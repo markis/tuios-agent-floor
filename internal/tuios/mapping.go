@@ -67,7 +67,9 @@ func ActivityOf(state, message, blockedBy string, tool *agent.ToolUse) agent.Act
 
 // Merge brings s.Agents in line with the rows: it adds, updates and sets leaving
 // the slots of panes and subagents, and deletes those whose walk-out is over. It
-// never seats anyone. It returns the pane of every slot still staying.
+// never seats anyone. tools is each pane's tool in flight, as the activity stream
+// told it: an entry, nil included, wins over the row's meta "now". It returns the
+// pane of every slot still staying.
 func Merge(s *agent.Scene, l *Lists, tools map[agent.ID]*agent.ToolUse, now time.Time) map[agent.ID]Pane {
 	for id, slot := range s.Agents {
 		if slot.ExitingAt != nil && now.Sub(*slot.ExitingAt) >= exitGrace {
@@ -85,7 +87,8 @@ func Merge(s *agent.Scene, l *Lists, tools map[agent.ID]*agent.ToolUse, now time
 		seen[id] = true
 		pane := Pane{Session: row.Session, Window: row.WindowID}
 		panes[id] = pane
-		mergePane(s, id, row, l.Windows[row.WindowID], tools[id], now)
+		tool, known := tools[id]
+		mergePane(s, id, row, l.Windows[row.WindowID], tool, known, now)
 		for j := range row.SubagentList {
 			sub := &row.SubagentList[j]
 			sid := SubagentID(row.WindowID, sub.ID)
@@ -107,8 +110,11 @@ func Merge(s *agent.Scene, l *Lists, tools map[agent.ID]*agent.ToolUse, now time
 	return panes
 }
 
-func mergePane(s *agent.Scene, id agent.ID, row *AgentRow, w WindowRow, tool *agent.ToolUse, now time.Time) {
-	if tool == nil && row.State == "working" {
+// mergePane adds or updates a pane's slot. known says the activity stream told of
+// the pane's tool in flight (tool, nil for none); until it has, a working pane's
+// meta "now" names it.
+func mergePane(s *agent.Scene, id agent.ID, row *AgentRow, w WindowRow, tool *agent.ToolUse, known bool, now time.Time) {
+	if !known && row.State == "working" {
 		tool = ToolOf(row.Meta["now"])
 	}
 	act := ActivityOf(row.State, row.Message, row.BlockedBy, tool)
