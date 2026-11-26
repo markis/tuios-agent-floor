@@ -13,7 +13,8 @@ func SetMergeFunc(f func(*agent.Scene, *Lists, map[agent.ID]*agent.ToolUse, time
 	return func() { mergeFunc = old }
 }
 
-// Backoff is the wait before a try to reach tuios again, after failures failed ones.
+// Backoff is how long the source waits before it tries to reach tuios again,
+// once that many tries in a row have failed.
 func Backoff(failures int) time.Duration { return backoff(failures) }
 
 // PaneOf is paneOf, for the external tests.
