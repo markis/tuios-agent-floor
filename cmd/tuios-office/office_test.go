@@ -160,8 +160,9 @@ func TestTheSourceIsToldTheDesksAsTheScreenIs(t *testing.T) {
 // On a terminal too small for an office the source starts with the desks of the smallest one, which
 // the notice names: the footer counts whoever comes, and they are at their desks as it grows.
 func TestATooSmallTerminalCountsEverybody(t *testing.T) {
-	r := newHouse(t).opens(40, 10)
 	need := tui.Need()
+	// Too short for an office, and wide enough for the footer's counts and keys.
+	r := newHouse(t).opens(90, 10)
 	if want := tui.Capacities(need.X, need.Y, 0); r.cfg.Caps != want || r.cfg.Caps[0] == 0 {
 		t.Errorf("it starts with %v, want %v", r.cfg.Caps, want)
 	}

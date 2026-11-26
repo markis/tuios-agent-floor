@@ -15,6 +15,7 @@ import (
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/paint"
@@ -543,5 +544,18 @@ func TestRenderingLeavesTheCachedLayoutAlone(t *testing.T) {
 		if dumped(f.Layout) != before {
 			t.Fatalf("%s: rendering changed the cached layout", r.name)
 		}
+	}
+}
+
+// A figure's bounds are its frame's size from its top-left pixel.
+func TestFigureBounds(t *testing.T) {
+	p, err := bundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fr := p.Piece(art.Typing).FrameAt(0)
+	got := NewEngine(p).FigureBounds(figure.Placement{Piece: art.Typing, Frame: 0, TopLeft: layout.Point{X: 10, Y: 20}})
+	if want := image.Rect(10, 20, 10+fr.W(), 20+fr.H()); got != want || got.Empty() {
+		t.Errorf("FigureBounds = %v, want %v", got, want)
 	}
 }

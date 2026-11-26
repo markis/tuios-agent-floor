@@ -79,10 +79,21 @@ type Painter func(cols, rows int, now time.Time) Frame
 
 // FooterKeys and FooterAlertKeys are the key hints a footer ends with: after its
 // counts, and after a warning or in a row too narrow for FooterKeys. They name the
-// App's pause and quit keys.
+// App's pick, go, pause and quit keys.
 const (
-	FooterKeys      = " [p]ause [q]uit "
+	FooterKeys      = " [tab]pick [enter]go [p]ause [q]uit "
 	FooterAlertKeys = " [q]uit "
+)
+
+// PickKey is a key that picks an agent.
+type PickKey int
+
+// The pick keys: Tab, Shift+Tab, Enter and Esc.
+const (
+	PickNext PickKey = iota
+	PickPrev
+	PickGo
+	PickClear
 )
 
 // App owns the screen: it paints on a timer and handles keys and resizes, all
@@ -102,6 +113,11 @@ type App struct {
 
 	// floor is what a floor key calls, nil for nothing.
 	floor func(by int)
+	// pick and point are what the pick keys and the mouse call, nil for nothing.
+	pick  func(PickKey)
+	point func(col, row int, press bool)
+	// down is whether button 1 was down at the last mouse event.
+	down bool
 
 	failed <-chan error // ends the run with what it gives
 
@@ -132,6 +148,15 @@ func (a *App) OnSuspend(before, after func()) { a.before, a.after = before, afte
 // j with -1, whatever modifiers they have, as the reference's do. Unset, they do
 // nothing. step runs on the goroutine that runs Run.
 func (a *App) OnFloorKey(step func(by int)) { a.floor = step }
+
+// OnPickKey has Tab call pick with PickNext, Shift+Tab with PickPrev, Enter with PickGo
+// and Esc with PickClear. Unset, they do nothing. pick runs on the goroutine that runs Run.
+func (a *App) OnPickKey(pick func(PickKey)) { a.pick = pick }
+
+// OnPointer has each mouse event call point with the cell the pointer is over, and press
+// whether button 1 is down now and was not at the event before. Each call is followed by a
+// frame. point runs on the goroutine that runs Run.
+func (a *App) OnPointer(point func(col, row int, press bool)) { a.point = point }
 
 // Run paints and handles input until q or Ctrl+C (nil), ctx is done (nil), the
 // input ends (an error, but nil where a hangup ends ctx within ending.AtOnce of
@@ -167,16 +192,23 @@ func (a *App) Run(ctx context.Context) error {
 				a.s.Sync()
 				a.invalidate()
 				a.paint()
+			case *tcell.EventMouse:
+				a.handleMouse(ev)
 			case *tcell.EventKey:
-				if quit, err := a.handleKey(ctx, ev); quit || err != nil {
+				if ended, err := a.keyed(ctx, ev); ended {
 					return err
-				}
-				if ctx.Err() != nil {
-					return nil
 				}
 			}
 		}
 	}
+}
+
+// keyed handles ev, and reports whether it ends the run, with the error to end it with.
+func (a *App) keyed(ctx context.Context, ev *tcell.EventKey) (bool, error) {
+	if quit, err := a.handleKey(ctx, ev); quit || err != nil {
+		return true, err
+	}
+	return ctx.Err() != nil, nil
 }
 
 // inputEnd is what an input error ends the run with: nothing where it is the terminal's closing,
@@ -236,8 +268,31 @@ func (a *App) handleKey(ctx context.Context, ev *tcell.EventKey) (bool, error) {
 		}
 	case a.floor != nil && floorStep(ev) != 0:
 		a.floor(floorStep(ev))
+	default:
+		if k, ok := pickKeys[ev.Key()]; ok && a.pick != nil {
+			a.pick(k)
+			a.paint()
+		}
 	}
 	return false, nil
+}
+
+// handleMouse tells the pointer of ev to what OnPointer was given, then paints.
+func (a *App) handleMouse(ev *tcell.EventMouse) {
+	down := ev.Buttons()&tcell.Button1 != 0
+	press := down && !a.down
+	a.down = down
+	if a.point == nil {
+		return
+	}
+	col, row := ev.Position()
+	a.point(col, row, press)
+	a.paint()
+}
+
+// pickKeys are the keys that pick: Tab, Shift+Tab, Enter and Esc.
+var pickKeys = map[tcell.Key]PickKey{
+	tcell.KeyTab: PickNext, tcell.KeyBacktab: PickPrev, tcell.KeyEnter: PickGo, tcell.KeyEscape: PickClear,
 }
 
 // floorStep is how many floors up ev goes, if it is a floor key: 1 or -1, else 0. Ctrl

@@ -291,6 +291,7 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 			Scene:     func() *agent.Scene { return f.Scene() },
 			Warning:   func() string { return f.Warning() },
 			Seats:     func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },
+			Go:        func(id agent.ID) { f.Go(id) },
 			MostDesks: o.maxDesks,
 		})
 		cfg := tuios.Config{
@@ -308,6 +309,8 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 		app := tui.NewApp(s, office.Paint, now)
 		app.FailOn(f.Failed())
 		app.OnFloorKey(office.Step)
+		app.OnPickKey(office.Pick)
+		app.OnPointer(office.Point)
 		return app.Run(ctx)
 	})
 	quit()
