@@ -8,19 +8,18 @@ import (
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/floor"
-	"tuios-office/internal/scene/footer"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
 )
 
 // Live is the agents an Office shows, and who is told how many desks it has for them.
-// Each of its functions may be nil, for nobody, no death and no one told.
+// Each of its functions may be nil, for nobody, no warning and no one told.
 type Live struct {
 	// Scene is the newest scene, which nobody changes; nil for nobody.
 	Scene func() *agent.Scene
-	// Dead is the names of the sources that died, in order.
-	Dead func() []string
+	// Warning is the footer's warning, "" for none.
+	Warning func() string
 	// Seats is told how many desks each floor has, after the first frame of an
 	// office at a size the last it was told of was not.
 	Seats func(caps *[agent.MaxFloors]int)
@@ -62,7 +61,7 @@ func Need() image.Point {
 	return image.Pt(max(least.W, 20), max((least.H+1)/2, 12)+FooterRows)
 }
 
-// Paint is the Office's Painter. Each frame takes the newest scene and the deaths
+// Paint is the Office's Painter. Each frame takes the newest scene and the warning
 // once, keeps the floor shown in the building that scene has, and has the engine
 // draw that floor of the whole office. The footer is there whether or not an office
 // fits; a frame that is too small has the notice's ink. Once an office is drawn at
@@ -79,9 +78,9 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		o.floors = floor.Count(agents)
 	}
 	o.nav.Settle(o.floors)
-	var dead []string
-	if o.live.Dead != nil {
-		dead = o.live.Dead()
+	warning := ""
+	if o.live.Warning != nil {
+		warning = o.live.Warning()
 	}
 	in := &scene.Input{
 		Viewport: layout.Full(cols, rows*2),
@@ -93,7 +92,7 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		Scale:    1,
 	}
 	f := Frame{
-		Footer: scene.FooterOf(in, cols, footer.Warning(dead), FooterKeys, FooterAlertKeys),
+		Footer: scene.FooterOf(in, cols, warning, FooterKeys, FooterAlertKeys),
 		Need:   o.need, NoticeInk: o.th.UI.TooltipDim,
 	}
 	if cols < o.need.X || rows+FooterRows < o.need.Y {

@@ -78,18 +78,6 @@ func Of(in *Inputs, width int, th *theme.Theme) []text.Span {
 		tail, in.AlertKeys, width, neutral)
 }
 
-// Warning is the footer's warning for the sources named, which died: "" while
-// none has. The footer writes the ⚠ before it.
-func Warning(deadSources []string) string {
-	switch len(deadSources) {
-	case 0:
-		return ""
-	case 1:
-		return agent.StripUnsafe(deadSources[0]) + " source died — its agents are frozen; restart tuios-office (see log)"
-	}
-	return strconv.Itoa(len(deadSources)) + " sources died — restart tuios-office (see log)"
-}
-
 // warned is a row width wide of warn, then alertKeys, which stay whatever the
 // width: cut to it, never dropped. The alarm for those who need their user, need
 // of them, holds on through the cut: the warning's body goes first, then the end of
