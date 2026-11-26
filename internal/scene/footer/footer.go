@@ -54,8 +54,8 @@ type Inputs struct {
 // first cell. A warning takes the row, cut to fit, with the alert keys after it.
 // Else it is the widest tier that fits with the floor's place and the keys:
 // every state and the tools, the states in short, the alarm and the count, then
-// the keys alone, the alert keys alone, the alert keys cut; the counts keep to
-// the short keys before the keys go. Widths count
+// the keys alone, the alert keys alone, the alert keys cut; the long keys give
+// way to the short ones before the counts narrow, and the counts before the keys go. Widths count
 // characters, as the reference's do: every glyph the footer writes takes one cell.
 func Of(in *Inputs, width int, th *theme.Theme) []text.Span {
 	width = max(width, 0)
@@ -203,12 +203,13 @@ func least(count string, c *tally.Counts, th *theme.Theme) []text.Span {
 }
 
 // fit is the first of tiers that fits width with the first of tails it fits with after
-// it, the longest tail first: so the counts stay while any tail fits beside them. With
+// it, the longest tail first: the widest counts go first, so a footer that shows pixoffice's
+// counts shows them whatever tail fits beside them, and the longer keys only where they fit. With
 // none, the first tail that fits alone, else alertKeys, else alertKeys cut: a tail goes
 // whole before it is cut.
 func fit(tiers [][]text.Span, tails []string, alertKeys string, width int, neutral pix.RGB) []text.Span {
-	for _, tail := range tails {
-		for _, tier := range tiers {
+	for _, tier := range tiers {
+		for _, tail := range tails {
 			if spansCols(tier)+cols(tail) <= width {
 				return flushed(tier, tail, width, neutral)
 			}
