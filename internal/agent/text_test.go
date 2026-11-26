@@ -82,3 +82,13 @@ func TestDeriveLabel(t *testing.T) {
 		t.Errorf("a control-only basename: %+v", got)
 	}
 }
+
+func TestLabelPrefix(t *testing.T) {
+	for source, want := range map[string]string{
+		"claude-code": "cc", "opencode": "oc", "codex": "cx", "gemini-cli": "gm", "kimi": "kimi",
+	} {
+		if got := LabelPrefix(source); got != want {
+			t.Errorf("LabelPrefix(%q) = %q, want %q", source, got, want)
+		}
+	}
+}
