@@ -13,9 +13,10 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"unicode/utf8"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/theme"
-	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 )

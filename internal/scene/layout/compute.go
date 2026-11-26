@@ -2,6 +2,7 @@ package layout
 
 import (
 	"slices"
+
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/rng"
 )

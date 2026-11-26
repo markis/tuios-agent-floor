@@ -3,6 +3,7 @@ package paint
 import (
 	"cmp"
 	"slices"
+
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"

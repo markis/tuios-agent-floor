@@ -2,6 +2,7 @@ package light
 
 import (
 	"slices"
+
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 )

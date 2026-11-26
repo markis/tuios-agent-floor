@@ -4,6 +4,7 @@ import (
 	"image"
 	"strings"
 	"testing"
+
 	"tuios-office/internal/scene/theme"
 )
 

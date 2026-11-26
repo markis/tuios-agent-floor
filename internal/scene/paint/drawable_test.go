@@ -3,6 +3,7 @@ package paint
 import (
 	"slices"
 	"testing"
+
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"

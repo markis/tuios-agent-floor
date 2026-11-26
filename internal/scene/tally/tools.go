@@ -4,8 +4,9 @@ import (
 	"cmp"
 	"slices"
 	"strings"
-	"tuios-office/internal/agent"
 	"unicode"
+
+	"tuios-office/internal/agent"
 )
 
 // maxTools is how many tools Tools names.

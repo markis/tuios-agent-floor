@@ -3,6 +3,7 @@ package text
 import (
 	"slices"
 	"testing"
+
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/tally"

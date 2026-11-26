@@ -8,8 +8,9 @@ package text
 import (
 	"iter"
 	"strings"
-	"tuios-office/internal/agent"
 	"unicode/utf8"
+
+	"tuios-office/internal/agent"
 
 	"github.com/clipperhouse/displaywidth"
 )

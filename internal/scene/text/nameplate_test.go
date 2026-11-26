@@ -4,8 +4,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"tuios-office/internal/agent"
 	"unicode/utf8"
+
+	"tuios-office/internal/agent"
 )
 
 // named is an idle agent of claude-code wearing label, its id keyed by key, at

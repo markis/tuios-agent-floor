@@ -7,6 +7,7 @@ package light
 
 import (
 	"math"
+
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 )

@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"image"
 	"slices"
+	"unicode/utf8"
+
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/text"
-	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
 )

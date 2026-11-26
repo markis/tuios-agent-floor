@@ -8,6 +8,7 @@ package room
 import (
 	"math"
 	"time"
+
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/tally"

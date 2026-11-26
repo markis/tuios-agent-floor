@@ -3,6 +3,7 @@ package floor
 import (
 	"math"
 	"testing"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/layout"
 )

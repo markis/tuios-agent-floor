@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
 	"tuios-office/internal/panics"
 
 	"github.com/gdamore/tcell/v3"

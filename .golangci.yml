@@ -191,7 +191,7 @@ linters:
         - .WithMessagef(
         - .WithStack(
       ignore-package-globs:
-        - pixoffice/*
+        - tuios-office/*
 
   exclusions:
     generated: lax
@@ -223,7 +223,7 @@ formatters:
     - goimports
   settings:
     gofumpt:
-      module-path: pixoffice
+      module-path: tuios-office
     goimports:
       local-prefixes:
-        - pixoffice
+        - tuios-office
