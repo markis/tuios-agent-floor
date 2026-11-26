@@ -217,39 +217,6 @@ func TestFooterCrossFloorAlarmPointsAtRequiresActionFloor(t *testing.T) {
 	}
 }
 
-// The death half of the_footer_warns_of_a_death_then_an_unsaved_setting_then_drift:
-// one death names its source, several are counted, none is no warning; the footer
-// adds the ⚠ itself.
-func TestTheFooterWarnsOfADeathThenAnUnsavedSettingThenDrift(t *testing.T) {
-	for _, tc := range []struct {
-		dead []string
-		want string
-	}{
-		{[]string{"claude-code"}, "claude-code source died — its agents are frozen; restart tuios-office (see log)"},
-		{[]string{"claude-code", "hook-router"}, "2 sources died — restart tuios-office (see log)"},
-		{[]string{"hook-router", "claude-code", "x"}, "3 sources died — restart tuios-office (see log)"},
-		{nil, ""},
-		{[]string{}, ""},
-	} {
-		got := Warning(tc.dead)
-		if got != tc.want {
-			t.Errorf("%q: %q, want %q", tc.dead, got, tc.want)
-		}
-		if strings.Contains(got, "⚠") {
-			t.Errorf("%q: the warning embeds the ⚠: %q", tc.dead, got)
-		}
-	}
-}
-
-// A source's name reaches the footer display-safe, so the row's width counts
-// every character a terminal shows.
-func TestADeadSourcesNameIsShownDisplaySafe(t *testing.T) {
-	got := Warning([]string{"claude\x1b[2J-code\u202e"})
-	if want := "claude[2J-code source died — its agents are frozen; restart tuios-office (see log)"; got != want {
-		t.Errorf("%q, want %q", got, want)
-	}
-}
-
 // Every span takes its ink from the theme's roles: the counts, separators, keys
 // and padding label_idle, each rung its state's, each tool its kind's glow, the
 // warning label_warn.

@@ -1,0 +1,342 @@
+// Command tuios-office shows a terminal office in a tuios pane, with the agents that tuios tracks
+// at its desks. It reads them from tuios's socket and writes nothing there, and in its state
+// directory it writes only its log and its crash file.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/gdamore/tcell/v3"
+
+	"tuios-office/internal/agent"
+	"tuios-office/internal/config"
+	"tuios-office/internal/logfile"
+	"tuios-office/internal/panics"
+	"tuios-office/internal/scene"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/tui"
+	"tuios-office/internal/tuios"
+)
+
+const (
+	// traceWait is how long the office waits to open for the crash file, on a disk that may hang.
+	traceWait = 500 * time.Millisecond
+	// doneWait is how long an office that ends waits for its source to be done: a goroutine of it
+	// may be held for good.
+	doneWait = time.Second
+)
+
+// What can be wrong with the command line.
+var (
+	errArgument = errors.New("unexpected argument")
+	errTheme    = errors.New("unknown theme")
+	errMotion   = errors.New("unknown motion")
+	errWeather  = errors.New("unknown weather")
+	errMaxDesks = errors.New("bad --max-desks")
+)
+
+func main() {
+	os.Exit(command(os.Args[1:], os.Getenv, os.Stderr, &office{term: &tui.Terminal{}, pack: art.LoadBundled, start: startSource}))
+}
+
+// command is the program. It returns what to exit with. Whoever reads what it says may have left:
+// that is an error of the next write, and no signal that kills, with the report of a crash not
+// written yet.
+func command(args []string, getenv func(string) string, stderr io.Writer, of *office) int {
+	// Taken from the start, into a channel that nobody reads: a write to a reader that has left
+	// fails with EPIPE, on stderr too, and kills nothing. Not ignored, which every child of the
+	// process would inherit, exec or not, with no way back: a child, as tmux for zoom and jump,
+	// has it as a program does by default.
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
+	opts, err := parseOptions(args, getenv, stderr)
+	switch {
+	case errors.Is(err, flag.ErrHelp):
+		return 0
+	case err != nil:
+		fmt.Fprintln(stderr, "tuios-office:", err)
+		return 2
+	}
+	err = run(opts, getenv, stderr, of)
+	switch {
+	case err == nil:
+		return 0
+	case errors.Is(err, tui.ErrCrashed): // which has said so
+	default:
+		fmt.Fprintln(stderr, "tuios-office:", err)
+	}
+	return 1
+}
+
+// options are the command line's choices, checked.
+type options struct {
+	theme   *theme.Theme
+	motion  clock.Motion
+	weather sky.Policy
+	// maxDesks caps the desks of a floor; 0 sets none.
+	maxDesks int
+	// warnings are what is wrong with the config file, to be said where the office is run.
+	warnings []string
+}
+
+func parseOptions(args []string, getenv func(string) string, out io.Writer) (options, error) {
+	fs := flag.NewFlagSet("tuios-office", flag.ContinueOnError)
+	fs.SetOutput(io.Discard) // Parse prints its error, which main prints as well
+	// A flag left out is told from one that says its default, so neither has a default here.
+	themeName := fs.String("theme", "", "color theme: "+themeNames()+" (default: the config's, else normal)")
+	motion := fs.String("motion", "",
+		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
+	weather := fs.String("weather", "", "weather: "+weatherNames()+" (default: by the clock)")
+	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
+	if err := fs.Parse(args); err != nil {
+		fs.SetOutput(out)
+		fs.Usage()
+		return options{}, fmt.Errorf("reading the flags: %w", err)
+	}
+	if fs.NArg() > 0 {
+		return options{}, fmt.Errorf("%w %q", errArgument, fs.Arg(0))
+	}
+	given := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	if given["max-desks"] && *maxDesks < 1 {
+		return options{}, fmt.Errorf("%w %d, it must be at least 1", errMaxDesks, *maxDesks)
+	}
+	// The file is read whatever the flags say, so that a value of it that is stale is told of.
+	cfg, warnings := config.Load(config.Path(getenv))
+	o := options{maxDesks: cfg.MaxDesks, warnings: warnings}
+	if given["max-desks"] {
+		o.maxDesks = *maxDesks
+	}
+	name := cfg.Theme
+	if given["theme"] {
+		name = *themeName // whatever it is, even nothing: a flag that names no theme is an error
+	} else if name == "" {
+		name = "normal"
+	}
+	if o.theme = theme.ByName(name); o.theme == nil {
+		return options{}, fmt.Errorf("%w %q, choose one of: %s", errTheme, name, themeNames())
+	}
+	mode := cfg.Motion
+	if given["motion"] {
+		var ok bool
+		if mode, ok = config.ParseMotion(*motion); !ok {
+			return options{}, fmt.Errorf("%w %q, choose one of: auto, full, calm, still", errMotion, *motion)
+		}
+	}
+	o.motion = mode.Resolve(getenv)
+	o.weather = sky.ByClock()
+	if *weather != "" {
+		w, ok := sky.ParseWeather(*weather)
+		if !ok {
+			return options{}, fmt.Errorf("%w %q, choose one of: %s", errWeather, *weather, weatherNames())
+		}
+		o.weather = sky.Forced(w)
+	}
+	return o, nil
+}
+
+func themeNames() string {
+	names := make([]string, 0, len(theme.All))
+	for _, t := range theme.All {
+		names = append(names, t.Name)
+	}
+	return strings.Join(names, ", ")
+}
+
+func weatherNames() string {
+	names := make([]string, 0, len(sky.AllWeathers))
+	for _, w := range sky.AllWeathers {
+		names = append(names, w.Name())
+	}
+	return strings.Join(names, ", ")
+}
+
+// terminal is what run needs of a tui.Terminal.
+type terminal interface {
+	Contain(crash tui.Crash, run func() error) error
+	NotifyEnd(exit func(code int)) (context.Context, context.CancelFunc)
+	Open(ctx context.Context) (tcell.Screen, error)
+}
+
+// live is what the office asks of its source.
+type live interface {
+	Scene() *agent.Scene
+	Warning() string
+	SetCapacities(caps *[agent.MaxFloors]int)
+	Failed() <-chan error
+	Done() <-chan struct{}
+}
+
+// startSource is tuios.Start.
+func startSource(ctx context.Context, cfg *tuios.Config) live { return tuios.Start(ctx, cfg) }
+
+// office is what a run shows the office with: a test stands in for any of it.
+type office struct {
+	term terminal
+	// pack loads the art.
+	pack func() (*art.Pack, error)
+	// start starts the source of the agents shown, until ctx ends.
+	start func(ctx context.Context, cfg *tuios.Config) live
+	// now is the clock the office is painted by; nil for time.Now. The source's is time.Now.
+	now func() time.Time
+}
+
+// run shows the office until it is told to end. A panic, in whichever goroutine of ours, ends
+// it with the terminal restored, unless it costs no more than a part of it, and is told of on
+// stderr and in the crash file.
+func run(o options, getenv func(string) string, stderr io.Writer, of *office) error {
+	// Nothing that is logged, by the log package either, is written to the screen. With nowhere
+	// to write, nothing is.
+	path, _ := logfile.Path(getenv)
+	slog.SetDefault(slog.New(logfile.Handler(path)))
+	// The config's warnings go before the screen opens, which would hide them.
+	for _, w := range o.warnings {
+		slog.Warn(w)
+		fmt.Fprintln(stderr, "⚠ tuios-office:", w)
+	}
+	if err := tui.CheckEnvironment(getenv); err != nil {
+		return err
+	}
+	// So does a state directory that cannot be written, of which the log would hold the warning.
+	if dir, ok := logfile.Dir(getenv); ok {
+		if err := unwritable(dir); err != nil {
+			fmt.Fprintln(stderr, "⚠ tuios-office:", agent.StripUnsafe(fmt.Sprintf(
+				"the state directory %s cannot be written (%v): the log and the crash file are not kept", dir, err)))
+		}
+	}
+	file, _ := logfile.CrashPath(getenv)
+	crash := tui.Crash{File: file, Say: func(line string) { fmt.Fprintln(stderr, "tuios-office:", agent.StripUnsafe(line)) }}
+	return of.term.Contain(crash, func() error {
+		if err := traces(func() error { return logfile.CrashOutput(file) }); err != nil {
+			return err
+		}
+		return show(o, getenv, crash, of)
+	})
+}
+
+// unwritable is why the state directory dir cannot be written, or nil where it can, or where that is
+// not known by traceWait: the office opens though a disk hangs.
+func unwritable(dir string) error {
+	tried := make(chan error, 1)
+	go panics.Run(func() error { return logfile.Writable(dir) }, func(err error) { tried <- err })
+	select {
+	case err := <-tried:
+		return err
+	case <-time.After(traceWait):
+		return nil
+	}
+}
+
+// traces has save see to it that what the runtime says of a crash is saved, which is all that is
+// left of one in a goroutine that is none of ours: tcell's, or its own. The terminal
+// is not restored then, which only another process could do. The office opens whether or not
+// that can be saved, and though it hangs; the error is a panic.
+func traces(save func() error) error {
+	done := make(chan error, 1)
+	go panics.Run(save, func(err error) {
+		if err != nil {
+			slog.Warn("no trace of a crash can be saved", "error", err)
+		}
+		done <- err
+	})
+	select {
+	case err := <-done:
+		if panics.Is(err) {
+			return err
+		}
+	case <-time.After(traceWait):
+	}
+	return nil
+}
+
+// show opens the terminal, and shows the office there with the agents of a source, which starts
+// with the desks of the terminal's size, at the socket and session that getenv names. However the
+// run ends, by a key, a signal or a failure of the source's, the terminal is restored first; then
+// the source is ended, and waited for, a second at most. A failure of the source's as it ends is
+// the run's.
+func show(o options, getenv func(string) string, crash tui.Crash, of *office) error {
+	ctx, stop := of.term.NotifyEnd(os.Exit)
+	defer stop()
+	pack, err := of.pack()
+	if err != nil {
+		return err
+	}
+	s, err := of.term.Open(ctx)
+	switch {
+	case err != nil && ctx.Err() != nil && !panics.Is(err):
+		return nil // told to end while starting up
+	case err != nil:
+		return err
+	}
+	// Not ctx: a signal ends the source once the terminal is restored, and not before.
+	running, quit := context.WithCancel(context.Background())
+	defer quit()
+	var f live
+	err = tui.Guard(s, crash, func() error {
+		// The source is started below, before the first frame.
+		office := tui.NewOffice(scene.NewEngine(pack), o.theme, o.motion, o.weather, tui.Live{
+			Scene:     func() *agent.Scene { return f.Scene() },
+			Warning:   func() string { return f.Warning() },
+			Seats:     func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },
+			MostDesks: o.maxDesks,
+		})
+		cfg := tuios.Config{
+			Path:    tuios.SocketPath(getenv, os.Getuid(), exists),
+			Session: getenv("TUIOS_SESSION"),
+			// The desks of the first frame's, which it does not tell again.
+			Caps: office.Boot(s.Size()),
+			Now:  time.Now,
+		}
+		f = of.start(running, &cfg)
+		now := of.now
+		if now == nil {
+			now = time.Now
+		}
+		app := tui.NewApp(s, office.Paint, now)
+		app.FailOn(f.Failed())
+		app.OnFloorKey(office.Step)
+		return app.Run(ctx)
+	})
+	quit()
+	if f == nil {
+		return err
+	}
+	awaited(f.Done(), doneWait)
+	if err != nil {
+		return err
+	}
+	select {
+	case failure := <-f.Failed(): // as it ended, with nobody there for it: Contain tells of it
+		return failure
+	default:
+		return nil
+	}
+}
+
+// awaited waits for done, as long as wait at most.
+func awaited(done <-chan struct{}, wait time.Duration) {
+	late := time.NewTimer(wait)
+	defer late.Stop()
+	select {
+	case <-done:
+	case <-late.C:
+	}
+}
+
+// exists reports whether path is there, as SocketPath asks of the runtime folder's socket.
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}

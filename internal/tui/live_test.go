@@ -177,18 +177,31 @@ func TestAPausedOfficeStillTakesTheNewestScene(t *testing.T) {
 	}
 }
 
-// A source that died takes the footer, over an office or under the notice.
-func TestADeadSourceTakesTheFooter(t *testing.T) {
-	o := liveOffice(t, Live{Dead: func() []string { return []string{"hook-router"} }})
-	const whole = " ⚠ hook-router source died — its agents are frozen; restart tuios-office (see log) "
+// The source's warning takes the footer, over an office or under the notice.
+func TestTheFooterShowsTheSourcesWarning(t *testing.T) {
+	o := liveOffice(t, Live{Warning: func() string { return "tuios went away — retrying" }})
+	const whole = " ⚠ tuios went away — retrying "
 	for _, tc := range []struct {
 		cols, rows int
 		ok         bool
 		begins     string
-	}{{140, 43, true, whole}, {40, 11, false, " ⚠ hook-router source "}} {
+	}{{140, 43, true, whole}, {40, 11, false, whole}} {
 		f := o.Paint(tc.cols, tc.rows, t0)
 		if got := footerText(&f); f.OK != tc.ok || !strings.HasPrefix(got, tc.begins) || !strings.HasSuffix(got, FooterAlertKeys) {
 			t.Errorf("%dx%d: drawn %v, the footer reads %q", tc.cols, tc.rows, f.OK, got)
+		}
+	}
+}
+
+// No warning, or none yet, is no warning tier.
+func TestNoWarningLeavesTheFooterToTheCounts(t *testing.T) {
+	for name, live := range map[string]Live{
+		"no function": {},
+		"empty":       {Warning: func() string { return "" }},
+	} {
+		f := liveOffice(t, live).Paint(140, 43, t0)
+		if got := footerText(&f); strings.Contains(got, "⚠") {
+			t.Errorf("%s: the footer reads %q", name, got)
 		}
 	}
 }
