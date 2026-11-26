@@ -67,6 +67,13 @@ type Source struct {
 	snap    atomic.Pointer[snapshot]
 	warning atomic.Pointer[string]
 	cli     atomic.Pointer[Client]
+	// notice is what the last jump that failed told, and jumping says that a jump runs.
+	notice  atomic.Pointer[notice]
+	jumping atomic.Bool
+	path    string
+	home    string
+	now     func() time.Time
+	ctx     context.Context //nolint:containedctx // the jumps end with the source, and a field is how they reach its ctx
 	// caps is the latest layout, and recap says that it is another.
 	caps  atomic.Pointer[[agent.MaxFloors]int]
 	recap chan struct{}
@@ -116,6 +123,7 @@ func Start(ctx context.Context, cfg *Config) *Source {
 	s.warning.Store(new(""))
 	s.caps.Store(new(c.Caps))
 	ctx, s.quit = context.WithCancel(ctx)
+	s.ctx, s.path, s.home, s.now = ctx, c.Path, c.Session, c.Now
 	streams := make(chan *Stream, 1)
 	events := make(chan message)
 	l := &loop{
@@ -144,7 +152,13 @@ func (s *Source) SetCapacities(caps *[agent.MaxFloors]int) {
 }
 
 // Warning is what the footer should say of the source, "" for nothing.
-func (s *Source) Warning() string { return *s.warning.Load() }
+// A notice of a failed jump comes ahead of it, while it lasts.
+func (s *Source) Warning() string {
+	if n := s.notice.Load(); n != nil && s.now().Before(n.until) {
+		return n.text
+	}
+	return *s.warning.Load()
+}
 
 // Failed has one value when a goroutine of the source panicked (a
 // *panics.Error), and none otherwise. The source then ends, as at its context's
@@ -182,10 +196,15 @@ func (s *Source) guard(do func()) {
 			s.fail.Do(func() { s.failed <- err })
 		}
 		s.quit()
-		if s.running.Add(-1) == 0 {
-			close(s.done)
-		}
+		s.leave()
 	})
+}
+
+// leave ends one of the goroutines counted in running.
+func (s *Source) leave() {
+	if s.running.Add(-1) == 0 {
+		close(s.done)
+	}
 }
 
 // read hands the loop every event of each stream it is given, then the error
@@ -522,7 +541,7 @@ func (l *loop) read(ctx context.Context, c *Client) (Lists, error) {
 		}
 	}
 	if l.scoped {
-		if err := call(ctx, c, "list-agents", map[string]any{"session": l.cfg.Session}, &got); err != nil {
+		if err := call(ctx, c, "list-agents", map[string]any{keySession: l.cfg.Session}, &got); err != nil {
 			return Lists{}, err
 		}
 	}

@@ -175,6 +175,7 @@ type live interface {
 	Scene() *agent.Scene
 	Warning() string
 	SetCapacities(caps *[agent.MaxFloors]int)
+	Go(id agent.ID)
 	Failed() <-chan error
 	Done() <-chan struct{}
 }

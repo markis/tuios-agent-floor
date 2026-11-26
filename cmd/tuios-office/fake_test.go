@@ -21,6 +21,7 @@ type fakeLive struct {
 	scene   *agent.Scene
 	warning string
 	told    [][agent.MaxFloors]int
+	went    []agent.ID
 
 	failed chan error
 	done   chan struct{}
@@ -125,6 +126,13 @@ func (f *fakeLive) timesTold() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return len(f.told)
+}
+
+// Go notes the agent it is asked to go to.
+func (f *fakeLive) Go(id agent.ID) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.went = append(f.went, id)
 }
 
 func (f *fakeLive) Failed() <-chan error { return f.failed }
