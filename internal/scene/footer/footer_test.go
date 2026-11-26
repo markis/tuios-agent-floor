@@ -252,8 +252,8 @@ func TestEachSpanTakesItsRolesInk(t *testing.T) {
 	}
 }
 
-// The counts keep to the short keys where the long ones leave no room for them: at each width
-// the longest keys that fit beside the narrowest counts, and the widest counts beside them.
+// The widest counts keep the row before the long keys do: at each width the widest counts that
+// fit with any keys, and the longest keys that fit beside them.
 func TestTheCountsKeepToTheShortKeysBeforeTheLongOnesGo(t *testing.T) {
 	const long = " [tab]pick [enter]go [p]ause [q]uit "
 	s := office(slot("a", agent.IdleActivity()))
@@ -266,14 +266,59 @@ func TestTheCountsKeepToTheShortKeysBeforeTheLongOnesGo(t *testing.T) {
 		width int
 		want  string
 	}{
-		{46, " 1 · ○1 I " + long},
-		{39, " 1 " + long},                                  // the least counts just fit beside the long keys
-		{38, " 1 · ○1 I " + strings.Repeat(" ", 12) + keys}, // so the counts go wide beside the short ones
+		{46, " 1 · ○1 I " + long},                           // the full counts and the long keys
+		{45, " 1 · ○1 I " + strings.Repeat(" ", 19) + keys}, // the full counts keep, beside the short keys
+		{39, " 1 · ○1 I " + strings.Repeat(" ", 13) + keys}, // where the least counts would fit beside the long ones
+		{26, " 1 · ○1 I " + keys},                           // the narrowest the full counts fit
+		{25, " 1 · ○1I " + keys},                            // then the states in short
 		{19, " 1 " + keys},                                  // as narrow as the short keys keep counts
 		{18, "  " + keys},                                   // then the keys alone
 	} {
 		if got := at(tc.width); got != tc.want {
 			t.Errorf("at %d: %q, want %q", tc.width, got, tc.want)
+		}
+	}
+}
+
+// Wherever pixoffice's footer showed its counts, so does this one with the same row: the pick
+// hints show only where they fit beside the counts it chose. Pixoffice has one tail and it is
+// the short keys here, so its footer is this one without the long keys; the parity runs from
+// its narrowest counted width up to the first width the long keys fit beside its counts.
+func TestTheFooterIsPixofficesWhereThePickHintsDoNotFit(t *testing.T) {
+	const long = " [tab]pick [enter]go [p]ause [q]uit "
+	cases := map[string]*agent.Scene{
+		"idle":    office(slot("a", agent.IdleActivity())),
+		"working": office(slot("a", agent.RunningActivity(nil)), slot("b", agent.IdleActivity())),
+	}
+	for name, s := range cases {
+		counted := 0 // the narrowest width at which pixoffice's footer shows counts
+		for w := 1; w < 80 && counted == 0; w++ {
+			if !strings.HasPrefix(lineOf(Of(inputsOf(s, nil, ""), w, normal)), "  ") {
+				counted = w
+			}
+		}
+		if counted == 0 || counted > 30 {
+			t.Fatalf("%s: counted at %d", name, counted)
+		}
+		checked := 0
+		for w := counted; w < 80; w++ {
+			ours := inputsOf(s, nil, "")
+			ours.Keys, ours.ShortKeys = long, keys
+			want, got := lineOf(Of(inputsOf(s, nil, ""), w, normal)), lineOf(Of(ours, w, normal))
+			if strings.HasSuffix(got, long) {
+				// The long keys fit: beside the very counts pixoffice showed.
+				if g, wnt := strings.TrimRight(strings.TrimSuffix(got, long), " "), strings.TrimRight(strings.TrimSuffix(want, keys), " "); g != wnt {
+					t.Errorf("%s at %d: counts %q beside the long keys, pixoffice's %q", name, w, g, wnt)
+				}
+				break
+			}
+			if got != want {
+				t.Errorf("%s at %d: %q, want pixoffice's %q", name, w, got, want)
+			}
+			checked++
+		}
+		if checked < 15 {
+			t.Errorf("%s: only %d widths checked", name, checked)
 		}
 	}
 }
