@@ -157,7 +157,7 @@ func OctilePathLen(path []layout.Point) uint32 {
 type Segment struct {
 	from, to layout.Point
 	progress uint16
-	walked   uint32
+	traveled uint32
 }
 
 // Straight is the segment a leg is drawn on when no route bends it: the one
@@ -167,17 +167,17 @@ func Straight(from, to layout.Point, t LegProgress) Segment {
 		from:     from,
 		to:       to,
 		progress: uint16(t),
-		walked:   distanceAt(t, OctileDistance(from, to)),
+		traveled: distanceAt(t, OctileDistance(from, to)),
 	}
 }
 
 // OnRoute is t of the whole leg along path (two or more points), its last
 // segment taking the end (physics.rs:379-396).
 func OnRoute(path []layout.Point, t LegProgress) Segment {
-	walked := distanceAt(t, OctilePathLen(path))
+	traveled := distanceAt(t, OctilePathLen(path))
 	var acc uint32
 	i := 0
-	for i+2 < len(path) && acc+OctileDistance(path[i], path[i+1]) < walked {
+	for i+2 < len(path) && acc+OctileDistance(path[i], path[i+1]) < traveled {
 		acc += OctileDistance(path[i], path[i+1])
 		i++
 	}
@@ -185,8 +185,8 @@ func OnRoute(path []layout.Point, t LegProgress) Segment {
 	return Segment{
 		from:     from,
 		to:       to,
-		progress: steps(uint64(walked-acc), uint64(OctileDistance(from, to))),
-		walked:   walked,
+		progress: steps(uint64(traveled-acc), uint64(OctileDistance(from, to))),
+		traveled: traveled,
 	}
 }
 
@@ -200,4 +200,4 @@ func (s Segment) From() layout.Point { return s.from }
 func (s Segment) To() layout.Point { return s.to }
 
 // The method named by the plan: how far into the whole leg the walker is, in octile units.
-func (s Segment) Travelled() uint32 { return s.walked } //nolint:misspell // the name the plan fixes; the reference's is travelled
+func (s Segment) Traveled() uint32 { return s.traveled }

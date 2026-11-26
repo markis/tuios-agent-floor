@@ -125,19 +125,19 @@ func TestOnRouteStartsAndEndsWhereTheLegDoes(t *testing.T) {
 	a, b, c := pt{X: 10, Y: 10}, pt{X: 30, Y: 10}, pt{X: 30, Y: 30}
 	path := []pt{a, b, c}
 	s := OnRoute(path, LegZero)
-	if s.At() != a || walkedOf(s) != 0 {
-		t.Errorf("start at %v walked %d", s.At(), walkedOf(s))
+	if s.At() != a || s.Traveled() != 0 {
+		t.Errorf("start at %v traveled %d", s.At(), s.Traveled())
 	}
 	e := OnRoute(path, LegDone)
-	if e.From() != b || e.To() != c || e.At() != c || walkedOf(e) != 400 {
-		t.Errorf("end %v->%v at %v walked %d", e.From(), e.To(), e.At(), walkedOf(e))
+	if e.From() != b || e.To() != c || e.At() != c || e.Traveled() != 400 {
+		t.Errorf("end %v->%v at %v traveled %d", e.From(), e.To(), e.At(), e.Traveled())
 	}
 }
 
 // pose/tests.rs:1980 on_route_never_walks_back.
 func TestOnRouteNeverWalksBack(t *testing.T) {
 	path := []pt{{X: 10, Y: 10}, {X: 30, Y: 10}, {X: 50, Y: 30}, {X: 50, Y: 60}}
-	var lastTravelled uint32
+	var lastTraveled uint32
 	var lastIndex int
 	for q := range uint64(65) {
 		s := OnRoute(path, LegOf(q, 64))
@@ -145,20 +145,17 @@ func TestOnRouteNeverWalksBack(t *testing.T) {
 		if idx < 0 {
 			t.Fatalf("step %d: segment starts off the route", q)
 		}
-		if walkedOf(s) < lastTravelled || idx < lastIndex {
+		if s.Traveled() < lastTraveled || idx < lastIndex {
 			t.Fatalf("step %d: walked back", q)
 		}
-		lastTravelled, lastIndex = walkedOf(s), idx
+		lastTraveled, lastIndex = s.Traveled(), idx
 	}
 }
 
 func TestStraightSegment(t *testing.T) {
 	a, b := pt{X: 0, Y: 0}, pt{X: 10, Y: 0}
 	s := Straight(a, b, LegOf(1, 2))
-	if s.At() != (pt{X: 5}) || walkedOf(s) != 50 || s != Straight(a, b, LegOf(1, 2)) {
-		t.Errorf("straight: at %v walked %d", s.At(), walkedOf(s))
+	if s.At() != (pt{X: 5}) || s.Traveled() != 50 || s != Straight(a, b, LegOf(1, 2)) {
+		t.Errorf("straight: at %v traveled %d", s.At(), s.Traveled())
 	}
 }
-
-// walkedOf reads the segment's distance walked behind a name the misspell linter accepts.
-func walkedOf(s Segment) uint32 { return s.Travelled() } //nolint:misspell // the name the plan fixes
