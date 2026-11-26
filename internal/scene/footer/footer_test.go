@@ -305,9 +305,10 @@ func TestTheFooterIsPixofficesWhereThePickHintsDoNotFit(t *testing.T) {
 			ours := inputsOf(s, nil, "")
 			ours.Keys, ours.ShortKeys = long, keys
 			want, got := lineOf(Of(inputsOf(s, nil, ""), w, normal)), lineOf(Of(ours, w, normal))
-			if strings.HasSuffix(got, long) {
+			if counts, ok := strings.CutSuffix(got, long); ok {
 				// The long keys fit: beside the very counts pixoffice showed.
-				if g, wnt := strings.TrimRight(strings.TrimSuffix(got, long), " "), strings.TrimRight(strings.TrimSuffix(want, keys), " "); g != wnt {
+				wantCounts, _ := strings.CutSuffix(want, keys)
+				if g, wnt := strings.TrimRight(counts, " "), strings.TrimRight(wantCounts, " "); g != wnt {
 					t.Errorf("%s at %d: counts %q beside the long keys, pixoffice's %q", name, w, g, wnt)
 				}
 				break
