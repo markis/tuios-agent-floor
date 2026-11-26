@@ -189,30 +189,57 @@ func TestTheHighlightedBadgeIsInverted(t *testing.T) {
 }
 
 func TestAGoneAgentDropsItsHighlight(t *testing.T) {
-	scene := officeOf(idleAt("a", 0, 0), idleAt("b", 1, 0))
-	var went []agent.ID
-	o := liveOffice(t, goer(&scene, &went))
-	o.Paint(testCols, testRows, t0)
-	o.Pick(PickNext) // a, the ground floor's
-	if f := o.Paint(testCols, testRows, t0); badgeOf(&f.Text, idOf("a")).Plate != normal.UI.TooltipTitle {
-		t.Fatal("a is not picked")
-	}
-	o.Step(1) // to the floor of b
-	f := o.Paint(testCols, testRows, t0)
-	for _, b := range f.Text.Badges {
-		if b.Plate == normal.UI.TooltipTitle {
-			t.Errorf("the badge of %v is highlighted on a floor without the picked agent", b.Agent)
+	noHighlight := func(t *testing.T, o *Office, went *[]agent.ID) {
+		t.Helper()
+		f := o.Paint(testCols, testRows, t0)
+		for _, b := range f.Text.Badges {
+			if b.Plate == normal.UI.TooltipTitle {
+				t.Errorf("the badge of %v is highlighted without the picked agent on the floor", b.Agent)
+			}
+		}
+		o.Pick(PickGo)
+		if len(*went) != 0 {
+			t.Errorf("Enter goes to %v, whose figure is not shown", *went)
 		}
 	}
-	o.Pick(PickGo)
-	if len(went) != 0 {
-		t.Errorf("Enter goes to %v, whose figure is not shown", went)
+	// pickA is an office of a on the ground floor, a picked, and what it shows.
+	pickA := func(t *testing.T) (**agent.Scene, *Office, *[]agent.ID) {
+		t.Helper()
+		scene := officeOf(idleAt("a", 0, 0), idleAt("b", 1, 0))
+		went := new([]agent.ID)
+		o := liveOffice(t, goer(&scene, went))
+		o.Paint(testCols, testRows, t0)
+		o.Pick(PickNext) // a, the ground floor's
+		if f := o.Paint(testCols, testRows, t0); badgeOf(&f.Text, idOf("a")).Plate != normal.UI.TooltipTitle {
+			t.Fatal("a is not picked")
+		}
+		return &scene, o, went
 	}
-	// It does not come back with the floor.
-	o.Step(-1)
-	if f := o.Paint(testCols, testRows, t0); badgeOf(&f.Text, idOf("a")).Plate == normal.UI.TooltipTitle {
-		t.Error("the pick came back with its floor")
-	}
+
+	t.Run("floor key", func(t *testing.T) {
+		_, o, went := pickA(t)
+		o.Step(1) // to the floor of b
+		noHighlight(t, o, went)
+		// It does not come back with the floor.
+		o.Step(-1)
+		if f := o.Paint(testCols, testRows, t0); badgeOf(&f.Text, idOf("a")).Plate == normal.UI.TooltipTitle {
+			t.Error("the pick came back with its floor")
+		}
+	})
+	t.Run("exit", func(t *testing.T) {
+		at, o, went := pickA(t)
+		*at = officeOf(idleAt("b", 1, 0), idleAt("c", 0, 0)) // a left; c has its desk
+		noHighlight(t, o, went)
+		*at = officeOf(idleAt("a", 0, 0), idleAt("b", 1, 0)) // a comes back
+		if f := o.Paint(testCols, testRows, t0); badgeOf(&f.Text, idOf("a")).Plate == normal.UI.TooltipTitle {
+			t.Error("the pick came back with its agent")
+		}
+	})
+	t.Run("re-seat", func(t *testing.T) {
+		at, o, went := pickA(t)
+		*at = officeOf(idleAt("a", 1, 1), idleAt("b", 1, 0), idleAt("c", 0, 0)) // a is seated on another floor
+		noHighlight(t, o, went)
+	})
 }
 
 // While the terminal is too small for an office, nothing is picked or pointed at: Enter and a
