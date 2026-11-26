@@ -66,7 +66,11 @@ func (s *Source) enter() bool {
 // jump sends the verbs for pane, and tells of the one that failed.
 func (s *Source) jump(pane Pane, label string) {
 	err := s.send(pane)
-	if err == nil || s.ctx.Err() != nil {
+	if err == nil {
+		s.notice.Store(nil) // a jump that works ends the notice of one that did not
+		return
+	}
+	if s.ctx.Err() != nil {
 		return
 	}
 	msg := err.Error()

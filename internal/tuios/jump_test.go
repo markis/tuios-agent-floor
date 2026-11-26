@@ -111,6 +111,25 @@ func TestARefusalIsANotice(t *testing.T) {
 	}
 }
 
+func TestASuccessfulJumpClearsTheNotice(t *testing.T) {
+	o, src := jumpOffice(t, agentRow("work", "w1", "working"))
+	o.Handle("focus-window", func(json.RawMessage) (any, *tuios.Error) {
+		return nil, &tuios.Error{Code: "window_not_found", Message: "gone"}
+	})
+	src.Go(tuios.PaneID("w1"))
+	waitUntil(t, "the notice", func() bool { return src.Warning() != "" })
+	// The jump ended: a Go is taken again once its goroutine has cleared the flag.
+	o.Handle("focus-window", func(json.RawMessage) (any, *tuios.Error) { return map[string]any{}, nil })
+	waitUntil(t, "a jump that works clears it", func() bool {
+		src.Go(tuios.PaneID("w1"))
+		return src.Warning() == ""
+	})
+	o.clock.Add(time.Second)
+	if w := src.Warning(); w != "" {
+		t.Errorf("the notice came back: %q", w)
+	}
+}
+
 func TestOneJumpAtATime(t *testing.T) {
 	o, src := jumpOffice(t, agentRow("work", "w1", "working"))
 	gate := make(chan struct{})
