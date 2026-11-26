@@ -26,6 +26,9 @@ The owner's words:
 - Approach A (below): "go with A".
 - "Leave the pixoffice directory as is, create another project and copy in what
   you need from it, let's call this new plugin tuios-office".
+- On being a tuios plugin: "Use 2, eventually this will be a plugin, whichever
+  is easier for you to develop." Option 2 was: the config key while developing,
+  and a plugin manifest for when it's stable.
 
 ## Goals
 
@@ -54,9 +57,9 @@ The owner's words:
   design.
 - Agents on other machines (`tuios hosts`).
 - Any change to tuios itself.
-- Packaging as a tuios plugin manifest (see "How the office opens"). The owner
-  calls tuios-office a plugin. It's opened from a key in their tuios config, as
-  they chose.
+- Installing the plugin. The repo gets its manifest in this slice, but
+  installing it, with `admin`, is the owner's step (see "How the office
+  opens").
 - The day's count kept in `today.json`. See the mapping section.
 
 ## Anti-goals
@@ -125,8 +128,9 @@ These would make the work a failure even if it ran.
   click. tuios is unchanged. The cost is that the office draws only inside its
   own pane. A was first framed as a tuios plugin. The builder check found that
   a plugin's pane holds no more than the plugin, so packaging it that way needs
-  an `admin` plugin. The owner chose a key in their tuios config instead. A was
-  then to be built inside the pixoffice repo. The owner chose a new project
+  an `admin` plugin. The owner chose a key in their tuios config for
+  development, and a plugin manifest added once the office works (option 2).
+  A was then to be built inside the pixoffice repo. The owner chose a new project
   instead, so pixoffice stays as it is.
 - **B. Built into tuios.** Rejected. Porting the scene into tuios's window
   manager would let the office draw anywhere in tuios's chrome. But it means
@@ -139,8 +143,11 @@ These would make the work a failure even if it ran.
 
 ### How the office opens
 
-tuios-office is an ordinary program that runs in a tuios pane. No plugin
-manifest is involved. The owner's `~/.config/tuios/config.toml` gets one entry:
+tuios-office is an ordinary program that runs in a tuios pane. It's opened two
+ways, one for now and one for later.
+
+**While developing: a key.** The owner's `~/.config/tuios/config.toml` gets one
+entry:
 
 ```toml
 [[keybindings.command]]
@@ -158,15 +165,49 @@ rebuild needs no approval either. The key `prefix+alt+o` is my call. Check it
 is free with `tuios keybinds doctor` after adding it. Running `tuios-office` by
 hand in any tuios pane works the same.
 
-The owner chose this over a plugin manifest. A pane a plugin opens holds no
-more than the plugin, so a plugin would need `admin`. tuios's approval of
-`admin` hashes the files the plugin's commands name, so every rebuild would
-drop `admin` until the owner approved it again from a terminal outside tuios.
-
 The binary goes to `~/.local/bin/tuios-office`, which comes first on the
 owner's `PATH`. Its own name means `~/.local/bin/pixoffice` is never touched.
-Installing it, and adding the entry to the owner's tuios config, happen with
-their OK, or by the owner. Those are their files.
+
+**Once it works: a plugin.** The owner said it will be a plugin eventually, and
+left the timing to the builder. The repo gets a `tuios-plugin.toml` at its root
+in the last task, once the office works and rebuilds are rare:
+
+```toml
+api = 1
+id = "local.tuios-office"
+name = "Office"
+version = "0.1.0"
+description = "Your agents as people working in an office; click one to go to its pane"
+min_tuios = "0.13.3"
+platforms = ["linux"]
+
+[permissions]
+grants = ["admin"]
+
+[[build]]
+command = ["go", "build", "-o", "bin/tuios-office", "./cmd/tuios-office"]
+
+[[process]]
+id = "office"
+run = "pane"
+title = "Open the office"
+placement = "split"
+command = ["./bin/tuios-office"]
+```
+
+A pane a plugin opens holds no more than the plugin, so the plugin asks for
+`admin`: listing every session and moving the focus both need it. The owner
+installs it from a terminal outside tuios with
+`tuios plugins install --grant admin /home/markis/src/tuios-office` and types
+`admin` to approve. The approval hashes `bin/tuios-office`, so each rebuild
+drops `admin` at the plugin's next start until the owner runs
+`tuios plugins approve --grant admin local.tuios-office` again. That's why the
+key is the development path. The two can coexist. `.gitignore` already ignores
+`bin/`, so the built binary stays out of git.
+
+Installing the binary, adding the key to the owner's tuios config and
+installing the plugin all happen with the owner's OK, or by the owner. Those
+are their files and their tuios.
 
 ### Data: a tuios source
 
@@ -317,8 +358,11 @@ tmux don't.
   that runs `tuios set-agent-state working`, and checks that the agent shows up
   in the office's scene. It's skipped when `tuios` isn't on `PATH`. My call.
 - The copied image tests pass unchanged.
+- **The plugin manifest:** `tuios plugins check` on the repo reports nothing
+  wrong. Nothing installs it in a test.
 - **The owner's live check:** add the key, open the office, see their agents
-  in every session, click one and land in its pane.
+  in every session, click one and land in its pane. Later, install the plugin
+  and open the office from the palette.
 
 ## Left to the builder
 
@@ -329,5 +373,6 @@ What the footer shows for the selected agent. The order of the work.
 
 Walking (stage 4), the side panels (stage 5) and atmosphere (stage 6). A floor
 per tuios session. Agents on other machines through `subscribe` with `hosts`.
-Packaging as a tuios plugin manifest, which needs `admin`, and offering it to
-tuios's `plugins/` folder.
+A dock cell from the plugin (for example "3 working") that opens the office on
+a click, which needs the `ui` grant too. Offering the plugin to tuios's
+`plugins/` folder.
