@@ -427,3 +427,10 @@ func TestToolDetailDisplay(t *testing.T) {
 		t.Fatal("Agent maps to Task, nothing else does")
 	}
 }
+
+// core:state/reducer/mod.rs:25 EXIT_GRACE_WINDOW
+func TestExitGraceIsTheReferences(t *testing.T) {
+	if ExitGrace != 4500*time.Millisecond {
+		t.Fatalf("ExitGrace = %v, want 4.5s", ExitGrace)
+	}
+}

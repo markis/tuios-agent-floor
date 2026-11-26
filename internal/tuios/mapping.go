@@ -7,10 +7,6 @@ import (
 	"tuios-office/internal/agent"
 )
 
-// exitGrace is how long a leaving slot stays for its walk-out: pixoffice's
-// reducer's ExitGrace.
-const exitGrace = 4500 * time.Millisecond
-
 // Pane names the tuios pane a slot stands for.
 type Pane struct{ Session, Window string }
 
@@ -73,7 +69,7 @@ func ActivityOf(state, message, blockedBy string, tool *agent.ToolUse) agent.Act
 // pane of every slot still staying.
 func Merge(s *agent.Scene, l *Lists, tools map[agent.ID]*agent.ToolUse, now time.Time) map[agent.ID]Pane {
 	for id, slot := range s.Agents {
-		if slot.ExitingAt != nil && now.Sub(*slot.ExitingAt) >= exitGrace {
+		if slot.ExitingAt != nil && now.Sub(*slot.ExitingAt) >= agent.ExitGrace {
 			delete(s.Agents, id)
 		}
 	}
