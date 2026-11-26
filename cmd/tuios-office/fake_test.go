@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 
 	"tuios-office/internal/agent"
@@ -138,3 +139,10 @@ func (f *fakeLive) Go(id agent.ID) {
 func (f *fakeLive) Failed() <-chan error { return f.failed }
 
 func (f *fakeLive) Done() <-chan struct{} { return f.done }
+
+// goneTo is the agents it was asked to go to, in order.
+func (f *fakeLive) goneTo() []agent.ID {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.went)
+}
