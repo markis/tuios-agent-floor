@@ -215,4 +215,9 @@ func TestMergeUsesMetaNowBeforeAnyTool(t *testing.T) {
 	if got := s.Agents[PaneID("a")].State.Item; got == nil || got.Kind != agent.ToolBash {
 		t.Errorf("tools should win: %+v", got)
 	}
+	// tuios keeps meta's now after a tool_done: a nil entry says no tool is in flight.
+	Merge(s, &Lists{Agents: []AgentRow{a}}, map[agent.ID]*agent.ToolUse{PaneID("a"): nil}, t0)
+	if got := s.Agents[PaneID("a")].State; got.Kind != agent.ActivityRunning || got.Item != nil {
+		t.Errorf("a nil entry should win too: %+v", got)
+	}
 }
