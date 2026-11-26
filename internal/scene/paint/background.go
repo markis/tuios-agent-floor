@@ -3,6 +3,7 @@ package paint
 import (
 	"math"
 	"time"
+
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/pix"

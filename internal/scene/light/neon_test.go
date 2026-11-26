@@ -2,6 +2,7 @@ package light
 
 import (
 	"testing"
+
 	"tuios-office/internal/scene/clock"
 )
 

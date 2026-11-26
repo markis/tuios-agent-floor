@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"testing"
+
 	"tuios-office/internal/config"
 	"tuios-office/internal/scene/clock"
 )

@@ -3,9 +3,10 @@ package text
 import (
 	"fmt"
 	"iter"
+	"unicode/utf8"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/rng"
-	"unicode/utf8"
 )
 
 // Suffix is what tells an agent from its namesakes: 16 bits of its id, the low

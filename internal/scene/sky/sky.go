@@ -3,6 +3,7 @@ package sky
 import (
 	"math"
 	"time"
+
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/rng"
 )

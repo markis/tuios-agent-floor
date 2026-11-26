@@ -2,6 +2,7 @@ package figure
 
 import (
 	"maps"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/pix"

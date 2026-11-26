@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+	"unicode/utf8"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene/art"
@@ -15,7 +17,6 @@ import (
 	"tuios-office/internal/scene/paint"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
-	"unicode/utf8"
 )
 
 // The text of a badge, as the reference sets it over a figure (S/badge.rs,

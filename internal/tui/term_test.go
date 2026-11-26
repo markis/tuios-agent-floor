@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+
 	"tuios-office/internal/scene/pix"
 
 	"github.com/gdamore/tcell/v3"

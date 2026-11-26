@@ -3,6 +3,7 @@ package scene
 import (
 	"strings"
 	"testing"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/layout"

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 	"time"
+
 	"tuios-office/internal/ending"
 
 	"github.com/gdamore/tcell/v3"

@@ -6,12 +6,13 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
+	"unicode/utf8"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/tally"
-	"unicode"
-	"unicode/utf8"
 )
 
 // paintFrameMS is a frame of the terminal's 30 a second, in whole ms.

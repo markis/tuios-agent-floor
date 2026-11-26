@@ -7,13 +7,14 @@ package figure
 
 import (
 	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/theme"
-	"unicode"
-	"unicode/utf8"
 )
 
 // The palette keys a character sprite draws its shirt, hair, skin and pants in.

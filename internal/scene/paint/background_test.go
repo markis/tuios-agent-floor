@@ -3,6 +3,7 @@ package paint
 import (
 	"testing"
 	"time"
+
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"

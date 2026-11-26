@@ -2,6 +2,7 @@ package paint
 
 import (
 	"testing"
+
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
