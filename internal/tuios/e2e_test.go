@@ -1,11 +1,13 @@
 package tuios_test
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -70,13 +72,24 @@ func scratchDaemon(t *testing.T, bin string) string {
 
 	daemon := exec.Command(bin, "daemon")
 	daemon.Env = env
+	// A killed test binary must not leave a scratch daemon behind.
+	daemon.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+	var stderr lockedBuffer
+	daemon.Stderr = &stderr
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("scratch daemon stderr:\n%s", stderr.String())
+		}
+	})
 	if err = daemon.Start(); err != nil {
 		t.Fatal(err)
 	}
 	exited := make(chan struct{})
 	go func() { _ = daemon.Wait(); close(exited) }()
 	t.Cleanup(func() { // runs before the folder's removal (LIFO)
-		kill := exec.Command(bin, "kill-server")
+		kctx, kcancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer kcancel()
+		kill := exec.CommandContext(kctx, bin, "kill-server")
 		kill.Env = env
 		_ = kill.Run()
 		select {
@@ -160,4 +173,23 @@ func waitFor(t *testing.T, d time.Duration, what string, ok func() bool) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	t.Fatalf("timed out after %v waiting for %s", d, what)
+}
+
+// lockedBuffer is a bytes.Buffer that the exec package's copying goroutine and
+// the test may use at once.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
 }
