@@ -1,15 +1,19 @@
 package tui
 
 import (
+	"cmp"
 	"image"
+	"slices"
 	"time"
 
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/text"
 	"tuios-office/internal/scene/theme"
 )
 
@@ -23,6 +27,9 @@ type Live struct {
 	// Seats is told how many desks each floor has, after the first frame of an
 	// office at a size the last it was told of was not.
 	Seats func(caps *[agent.MaxFloors]int)
+	// Go goes to an agent's pane, as the person asked by clicking its figure or picking it;
+	// nil for nowhere.
+	Go func(id agent.ID)
 	// MostDesks caps the desks of a floor; 0 caps none.
 	MostDesks int
 }
@@ -45,6 +52,14 @@ type Office struct {
 	// keys go by.
 	floors int
 	sweep  floor.Sweep
+
+	// hit is the last frame's figures and text, which a pointer or a pick is taken against;
+	// a copy, as the engine's own are for its next frame.
+	hit scene.Frame
+	// hover and picked are the agent under the pointer and the one picked, each if its flag
+	// is set. Both are dropped by the frame that does not have the agent's figure.
+	hover, picked      agent.ID
+	hovering, isPicked bool
 }
 
 // NewOffice is the office of live drawn by e, in th, moving as m says, in the weather
@@ -67,7 +82,7 @@ func Need() image.Point {
 // fits; a frame that is too small has the notice's ink. Once an office is drawn at
 // another size than the last that Live.Seats was told of, it is told of its desks: so
 // the frame of a new size is of the scene before it, and the next one of the agents
-// at the new layout's desks, as soon as the feed has seated them.
+// at the new layout's desks, as soon as the source has seated them.
 func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 	var agents *agent.Scene
 	if o.live.Scene != nil {
@@ -103,6 +118,11 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		return f
 	}
 	f.Pixels, f.Text, f.OK = drawn.Pixels, drawn.Text, true
+	o.hit = scene.Frame{Placements: slices.Clone(drawn.Placements), Text: drawn.Text.Clone()}
+	o.dropGone()
+	if id, ok := o.lit(); ok {
+		f.Text = o.highlighted(id)
+	}
 	if o.live.Seats != nil {
 		if caps, fresh := o.sweep.Capacities(in.Viewport, o.live.MostDesks); fresh {
 			o.live.Seats(&caps)
@@ -111,12 +131,102 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 	return f
 }
 
+// dropGone forgets the hover and the pick whose figure the last frame did not draw.
+func (o *Office) dropGone() {
+	has := func(id agent.ID) bool {
+		return slices.ContainsFunc(o.hit.Placements, func(p figure.Placement) bool { return p.ID == id })
+	}
+	o.hovering = o.hovering && has(o.hover)
+	o.isPicked = o.isPicked && has(o.picked)
+}
+
+// lit is the agent whose badge is highlighted: the one under the pointer, else the picked.
+func (o *Office) lit() (agent.ID, bool) {
+	switch {
+	case o.hovering:
+		return o.hover, true
+	case o.isPicked:
+		return o.picked, true
+	}
+	return 0, false
+}
+
+// highlighted is the text of the last frame with id's badge inverted: the tooltip's title ink
+// as its plate and its background as the name's ink. It is a copy: the layer the engine
+// handed over is kept.
+func (o *Office) highlighted(id agent.ID) text.Layer {
+	l := o.hit.Text.Clone()
+	for i := range l.Badges {
+		if l.Badges[i].Agent == id {
+			l.Badges[i].Plate, l.Badges[i].Name.Ink = o.th.UI.TooltipTitle, o.th.UI.TooltipBg
+		}
+	}
+	return l
+}
+
+// Point is the pointer over the cell (col, row) of the last frame: the figure or badge there is
+// highlighted, and a press on it goes to its agent and picks it. A press elsewhere goes nowhere.
+func (o *Office) Point(col, row int, press bool) {
+	id, ok := hitTest(&o.hit, o.e.FigureBounds, col, row)
+	o.hover, o.hovering = id, ok
+	if ok && press {
+		o.picked, o.isPicked = id, true
+		o.goTo(id)
+	}
+}
+
+// Pick acts on a pick key: Tab and Shift+Tab pick the next and the previous figure of the floor
+// shown by its desk, round the floor, Enter goes to the picked agent and Esc picks none. The
+// pointer's highlight gives way to the pick until the pointer moves.
+func (o *Office) Pick(k PickKey) {
+	switch k {
+	case PickGo:
+		if o.isPicked {
+			o.goTo(o.picked)
+		}
+	case PickClear:
+		o.isPicked, o.hovering = false, false
+	case PickNext, PickPrev:
+		o.hovering = false
+		o.step(k == PickNext)
+	}
+}
+
+// step picks the figure after the picked one in desk order, or the one before it; with none
+// picked, the first or the last.
+func (o *Office) step(forward bool) {
+	order := slices.Clone(o.hit.Placements)
+	if len(order) == 0 {
+		return
+	}
+	slices.SortStableFunc(order, func(a, b figure.Placement) int { return cmp.Compare(a.Desk, b.Desk) })
+	at := slices.IndexFunc(order, func(p figure.Placement) bool { return o.isPicked && p.ID == o.picked })
+	switch {
+	case at < 0 && forward:
+		at = 0
+	case at < 0:
+		at = len(order) - 1
+	case forward:
+		at = (at + 1) % len(order)
+	default:
+		at = (at + len(order) - 1) % len(order)
+	}
+	o.picked, o.isPicked = order[at].ID, true
+}
+
+// goTo goes to id's pane, where Live.Go is set.
+func (o *Office) goTo(id agent.ID) {
+	if o.live.Go != nil {
+		o.live.Go(id)
+	}
+}
+
 // Step shows the floor by floors above the one shown, below it where by is under 0,
 // if the building as the last frame drew it has that floor; else the floor stays.
 func (o *Office) Step(by int) { o.nav.Navigate(o.nav.Current()+by, o.floors) }
 
 // Boot is how many desks each floor has on a terminal of cols x termRows cells, as
-// Capacities says, at most Live.MostDesks: what the feed starts with. A terminal that
+// Capacities says, at most Live.MostDesks: what the source starts with. A terminal that
 // is smaller than Need, which holds no office, has those of one of Need's size, so that
 // whoever comes is seated and counted by the footer, and at a desk once it grows.
 // Live.Seats is not told of them by the first frame at that size, which computes none;

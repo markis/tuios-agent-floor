@@ -94,6 +94,15 @@ type cachedLayout struct {
 // NewEngine is an engine that draws with pack.
 func NewEngine(pack *art.Pack) *Engine { return &Engine{pack: pack, looks: figure.NewCache(pack)} }
 
+// FigureBounds is the pixels of p's figure: its frame's size from its top-left pixel, in the
+// unscaled picture a Frame's Placements are of.
+//
+//nolint:gocritic // hugeParam: a Placement is passed by value, as the hit test takes its bounds
+func (e *Engine) FigureBounds(p figure.Placement) image.Rectangle {
+	fr := e.pack.Piece(p.Piece).FrameAt(p.Frame)
+	return image.Rect(p.TopLeft.X, p.TopLeft.Y, p.TopLeft.X+fr.W(), p.TopLeft.Y+fr.H())
+}
+
 // Render paints the office of in.Floor, lit for who is in it; false where the
 // viewport is too small for an office.
 func (e *Engine) Render(in *Input) (Frame, bool) {

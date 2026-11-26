@@ -214,7 +214,7 @@ func (s *told) seats(caps *[agent.MaxFloors]int) { s.caps = append(s.caps, *caps
 // What a terminal of a size seats as the office starts is Capacities' of it, of the area that an
 // App paints and at most the most desks a floor; where no office fits, those of the smallest
 // terminal that holds one, which the notice names, so that whoever comes is seated and counted.
-// The feed starts with them, so the first frame at that size tells them to nobody again: only a
+// The source starts with them, so the first frame at that size tells them to nobody again: only a
 // frame of another size does, and then one of that size again.
 func TestTheBootCapacitiesAreNotToldAgain(t *testing.T) {
 	need := Need()
@@ -284,7 +284,7 @@ func TestAResizeTellsTheDesksOnceAnOfficeFits(t *testing.T) {
 	}
 }
 
-// reseating is a feed that takes the desks it is told of at once.
+// reseating is a source that takes the desks it is told of at once.
 type reseating struct {
 	scene *agent.Scene
 	shown []*agent.Scene
@@ -297,7 +297,7 @@ func (r *reseating) newest() *agent.Scene {
 
 func (r *reseating) seats(caps *[agent.MaxFloors]int) {
 	if *caps == r.scene.Caps {
-		return // as the feed's: the same layout changes nothing
+		return // as the source's: the same layout changes nothing
 	}
 	next := r.scene.Clone()
 	next.SetCapacities(caps, t0)

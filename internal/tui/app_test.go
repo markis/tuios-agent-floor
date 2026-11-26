@@ -582,3 +582,58 @@ func (c *cellRecorder) Put(x, y int, _ string, _ tcell.Style) (string, int) { //
 }
 
 func (c *cellRecorder) Show() {}
+
+// A press is a frame of the mouse where button 1 is down that the one before had up; moving
+// with it down, or letting it go, is none.
+func TestTheAppReportsPresses(t *testing.T) {
+	h := startApp(t, 20, 10, nil)
+	got := make(chan [3]int, 8)
+	h.app.OnPointer(func(col, row int, press bool) {
+		p := 0
+		if press {
+			p = 1
+		}
+		got <- [3]int{col, row, p}
+	})
+	eventually(t, "first paint", func() bool { return len(h.paint.snapshot()) > 0 })
+	h.s.EnableMouse(tcell.MouseMotionEvents)
+	time.Sleep(20 * time.Millisecond)
+	for _, ev := range []vt.MouseEvent{
+		{Position: vt.Coord{X: 3, Y: 4}, Button: vt.Button1, Down: true},
+		{Position: vt.Coord{X: 5, Y: 4}, Button: vt.Button1, Down: true, Motion: true},
+		{Position: vt.Coord{X: 5, Y: 4}, Button: vt.Button1},
+		{Position: vt.Coord{X: 6, Y: 2}, Button: vt.Button1, Down: true},
+	} {
+		h.mt.MouseEvent(ev)
+	}
+	for i, want := range [][3]int{{3, 4, 1}, {5, 4, 0}, {5, 4, 0}, {6, 2, 1}} {
+		select {
+		case g := <-got:
+			if g != want {
+				t.Errorf("event %d: %v, want %v", i, g, want)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("event %d did not arrive", i)
+		}
+	}
+}
+
+// The pick keys call what OnPickKey was given.
+func TestThePickKeys(t *testing.T) {
+	h := startApp(t, 20, 10, nil)
+	got := make(chan PickKey, 8)
+	h.app.OnPickKey(func(k PickKey) { got <- k })
+	for _, raw := range []string{"\t", "\x1b[Z", "\r", "\x1b"} {
+		h.key(raw)
+	}
+	for i, want := range []PickKey{PickNext, PickPrev, PickGo, PickClear} {
+		select {
+		case g := <-got:
+			if g != want {
+				t.Errorf("key %d: %v, want %v", i, g, want)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("key %d did not arrive", i)
+		}
+	}
+}

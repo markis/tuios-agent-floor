@@ -234,7 +234,7 @@ func officeOf(slots ...*agent.Slot) *agent.Scene {
 // The footer of the ground floor of two names its floor and the building's count.
 func TestFooterShowsFloorIndicatorOnMultiFloor(t *testing.T) {
 	s := onScreen(t, footed(t, officeOf(idleAt("n0", 0, 0), idleAt("n1", 1, 0))), 120, 40)
-	if got, want := rowOf(s, 39, 120), " 1/2 · ○1 I "+strings.Repeat(" ", 82)+" F1/2 [↑↓] [p]ause [q]uit "; got != want {
+	if got, want := rowOf(s, 39, 120), " 1/2 · ○1 I "+strings.Repeat(" ", 62)+" F1/2 [↑↓] [tab]pick [enter]go [p]ause [q]uit "; got != want {
 		t.Errorf("the footer reads\n%q, want\n%q", got, want)
 	}
 }
@@ -244,7 +244,8 @@ func TestFooterShowsAgentCount(t *testing.T) {
 	typist := idleAt("f0", 0, 0)
 	typist.State = agent.RunningActivity(&agent.ToolUse{Detail: &edit, Kind: agent.ToolKindFromDisplay(edit)})
 	s := onScreen(t, footed(t, officeOf(typist, idleAt("f1", 0, 1), idleAt("f2", 0, 2))), 140, 44)
-	if got, want := rowOf(s, 43, 140), " 3 · ●1 R · ○2 I · Edit×1 "+strings.Repeat(" ", 98)+" [p]ause [q]uit "; got != want {
+	keys := " [tab]pick [enter]go [p]ause [q]uit "
+	if got, want := rowOf(s, 43, 140), " 3 · ●1 R · ○2 I · Edit×1 "+strings.Repeat(" ", 98-20)+keys; got != want {
 		t.Errorf("the footer reads\n%q, want\n%q", got, want)
 	}
 }
@@ -269,7 +270,7 @@ func TestATerminalUnderTheLayoutMinimumSaysWhyItIsNotDrawing(t *testing.T) {
 		lines      [2]string
 		footer     string
 	}{
-		{need.X, need.Y - 1, [2]string{"terminal too small", long}, " 1 · ○1 I " + strings.Repeat(" ", need.X-26) + " [p]ause [q]uit "},
+		{need.X, need.Y - 1, [2]string{"terminal too small", long}, " 1 · ○1 I " + strings.Repeat(" ", need.X-46) + FooterKeys},
 		{15, 8, [2]string{"too small", short}, strings.Repeat(" ", 7) + " [q]uit "},
 	} {
 		s := onScreen(t, p, tc.cols, tc.rows)
@@ -340,6 +341,6 @@ func TestLayoutComputeNoneBailsToFooterOnly(t *testing.T) {
 	rowsAre(t, "28x40", onScreen(t, p, 28, 40), 28, 40, map[int]string{
 		19: centered("terminal too small", 28),
 		20: centered(fmt.Sprintf("needs %dx%d, this is 28x40", need.X, need.Y), 28),
-		39: " 1 · ○1 I " + "  " + " [p]ause [q]uit ",
+		39: strings.Repeat(" ", 20) + " [q]uit ", // too narrow for the counts and the full keys
 	})
 }
