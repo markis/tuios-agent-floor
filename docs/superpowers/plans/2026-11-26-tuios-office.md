@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `tuios-office`, a new project copied from pixoffice's office, runs in a tuios pane and shows every agent tuios tracks as a person working at a desk. A click, or Tab and Enter, takes the owner to that agent's pane.
+**Goal:** `tuios-office`, a new project copied from pixoffice's office and shipped with a tuios plugin manifest, runs in a tuios pane and shows every agent tuios tracks as a person working at a desk. A click, or Tab and Enter, takes the owner to that agent's pane.
 
 **Architecture:** First, pixoffice's scene, TUI, config and art are copied into a new module, `tuios-office`, without its Claude feed. Then a new package `internal/tuios` talks to the tuios daemon over its JSON socket: one connection for requests, one for the event stream. A `Source` there builds `agent.Scene` snapshots from `list-agents` and `list-windows`. Events trigger those reads again, coalesced, and tool entries name the tool in flight. The TUI draws as pixoffice does. It gains a pointer and pick keys, hit-tests the last frame, highlights a badge, and asks the source to jump.
 
@@ -18,7 +18,7 @@
 - `.golangci.yml` is copied from pixoffice and belongs to the owner. It is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit. A `//nolint` is allowed only as one line naming the linter with a true reason, and it is listed in the task report.
 - Never build, install or run Rust, or compile any part of pixtuoid. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent connects to the owner's live tuios daemon (anything under `/run/user/1000/tuios`, or the `$TUIOS_SOCKET` of the session), reads their Claude files, or touches their tmux. A test passes an explicit socket path to a fake daemon, or to the scratch daemon of Task 8. `SocketPath` takes `getenv`, and no test hands it the real environment.
-- Don't install into `~/.local/bin` and don't edit `~/.config/tuios/config.toml`. The controller asks the owner after Task 8.
+- Don't install into `~/.local/bin`, don't edit `~/.config/tuios/config.toml`, and don't run `tuios plugins install`, `approve`, `enable`, `link` or `dev`. The controller asks the owner after Task 8. `tuios plugins check` is allowed: it only reads the folder.
 - Target tuios 0.13.3 (commit 135eb82). Verb parameters and results are in `git -C /home/markis/src/tuios show 135eb82:internal/session/verb_protocol.go`. The wire format is in `135eb82:docs/protocol.md` ("Transport and framing", "Response envelope", "Event stream"). The checkout's newer docs don't count.
 - Unix socket paths stay short. A test's socket folder comes from `os.MkdirTemp("", "pxt")` and is removed in `t.Cleanup`, never `t.TempDir()`, which can exceed the 108-byte limit.
 - Any text from tuios that reaches the screen passes `agent.DisplaySafe` (labels) or `agent.StripUnsafe` (notices). Nothing tuios sends is logged beyond verb names and error codes.
@@ -53,6 +53,7 @@
 | `internal/tui/hit.go` | Hit test over the last frame |
 | `internal/tui/office.go` | `Live.Warning`, `Live.Go`, hover, selection, highlight |
 | `cmd/tuios-office/` | The program: written from `cmd/pixoffice`, starting the source |
+| `tuios-plugin.toml` | The plugin manifest (Task 8) |
 
 ---
 
@@ -251,10 +252,10 @@
 - [ ] **Step 4: Run the full gate.** Expected: clean.
 - [ ] **Step 5: Commit** `feat: point at an agent, or pick one with Tab, and go to it`.
 
-### Task 8: End to end against a scratch tuios, and setup notes
+### Task 8: End to end against a scratch tuios, the plugin manifest, and setup notes
 
 **Files:**
-- Create: `internal/tuios/e2e_test.go`
+- Create: `internal/tuios/e2e_test.go`, `tuios-plugin.toml`
 - Modify: `README.md` (section "In tuios")
 
 **Interfaces:**
@@ -268,8 +269,9 @@
   5. `Call` `close-window` on that window, and wait up to 5 s for the agent's `ExitingAt`.
   6. Cleanup sends `kill-server`, then kills the daemon's pid if it's still alive after 2 s, then removes the folder.
 - [ ] **Step 2: Run `go test -run TestTheSourceAgainstAScratchTuios -v ./internal/tuios/`.** Expected: PASS, with tuios 0.13.3 on `PATH`. Then check that no `tuios daemon` started by the test is left: `pgrep -f "tuios daemon"` lists only pids that existed before the run.
-- [ ] **Step 3: Write the README's "In tuios" section.** Build with `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`. Add the config entry from the spec verbatim (`key = "prefix+alt+o"`, `type = "pane"`, `command = "tuios-office"`, `description = "Office"`), and say to check the key with `tuios keybinds doctor`. Add the keys: Tab and Shift+Tab, Enter, Esc, a click, `j`/`k`, `p`, `q`. Say that the office needs the pane's `admin` grant (the open default) to see every session and to jump. Say that the config lives at `~/.config/tuios-office/config.toml`, where pixoffice's `config.toml` can be copied, since the keys are the same.
-- [ ] **Step 4: Run the full gate.** Expected: clean.
-- [ ] **Step 5: Commit** `test: the source against a scratch tuios; docs: setting it up in tuios`.
+- [ ] **Step 3: Write `tuios-plugin.toml`** exactly as the spec's "How the office opens" gives it. Run `tuios plugins check /home/markis/src/tuios-office` (skip if `tuios` isn't on `PATH`, and say so). Expected: no problem reported. If 0.13.3 refuses a key, report the exact message and don't guess another.
+- [ ] **Step 4: Write the README's "In tuios" section.** Build with `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`. Add the config entry from the spec verbatim (`key = "prefix+alt+o"`, `type = "pane"`, `command = "tuios-office"`, `description = "Office"`), and say to check the key with `tuios keybinds doctor`. Add the keys: Tab and Shift+Tab, Enter, Esc, a click, `j`/`k`, `p`, `q`. Say that the office needs the pane's `admin` grant (the open default) to see every session and to jump. Say that the config lives at `~/.config/tuios-office/config.toml`, where pixoffice's `config.toml` can be copied, since the keys are the same. Add the plugin: `tuios plugins install --grant admin /home/markis/src/tuios-office` from a terminal outside tuios, why it asks for `admin`, and that each rebuild needs `tuios plugins approve --grant admin local.tuios-office` again.
+- [ ] **Step 5: Run the full gate.** Expected: clean.
+- [ ] **Step 6: Commit** `feat: the tuios plugin manifest; test: the source against a scratch tuios; docs: setting it up`.
 
-After Task 8, the controller asks the owner two things before the live check: may it build `tuios-office` into `~/.local/bin`, and may it add the config entry, or will they? The live check is theirs. Open the office with the key, see agents from every session, hover, Tab, click one, and land in its pane.
+After Task 8, the controller asks the owner before the live check: may it build `tuios-office` into `~/.local/bin`, and may it add the config entry, or will they? Installing the plugin is the owner's step, from a terminal outside tuios, whenever they want it. The live check is theirs. Open the office with the key, see agents from every session, hover, Tab, click one, and land in its pane.
