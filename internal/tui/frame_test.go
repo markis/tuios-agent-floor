@@ -71,7 +71,7 @@ func TestAFrameThatDiffersOnlyInTextReachesTheScreen(t *testing.T) {
 func TestAPausedAppPaintsNewScenesAtAFrozenTime(t *testing.T) {
 	s, mt := newTestScreen(t, 30, 6, screenOptions()...)
 	clk := newClock()
-	scene := 1 // what the feed has, which the painter reads as it paints
+	scene := 1 // what the source has, which the painter reads as it paints
 	var times []time.Time
 	a := NewApp(s, func(cols, rows int, now time.Time) Frame {
 		times = append(times, now)
