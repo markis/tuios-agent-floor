@@ -1,0 +1,84 @@
+package agent
+
+import (
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
+
+// The reference's ellipsize_caps_on_chars_only_past_the_limit.
+func TestEllipsizeCapsOnCharsOnlyPastTheLimit(t *testing.T) {
+	// Multi-byte characters, so a byte-slicing regression garbles.
+	exact := strings.Repeat("é", MaxFieldChars)
+	if got := Ellipsize(exact, MaxFieldChars); got != exact {
+		t.Errorf("at the limit: %q", got)
+	}
+	got := Ellipsize(exact+"é", MaxFieldChars)
+	if utf8.RuneCountInString(got) != MaxFieldChars+1 || got != exact+"…" {
+		t.Errorf("past the limit: %q, the cap must be marked", got)
+	}
+	if got := Ellipsize("", MaxFieldChars); got != "" {
+		t.Errorf("empty: %q", got)
+	}
+}
+
+// The path rules are Rust's Path::file_name.
+func TestCwdBasenameIsThePathsFileName(t *testing.T) {
+	for path, want := range map[string]string{
+		"/repo/app":       "app",
+		"/repo/app/":      "app",
+		"/repo/app//":     "app",
+		"/repo/app/.":     "app",
+		"./app":           "app",
+		"app":             "app",
+		"/repo/..app":     "..app",
+		`/repo/a\b`:       `a\b`,
+		"/repo/two words": "two words",
+		"":                "",
+		"/":               "",
+		"//":              "",
+		".":               "",
+		"./.":             "",
+		"..":              "",
+		"/repo/..":        "",
+		"/repo/../":       "",
+		"/repo/\xff":      "",
+	} {
+		got, ok := CwdBasename(path)
+		if ok != (want != "") {
+			t.Errorf("%q: found %v", path, ok)
+		}
+		if ok && got != want {
+			t.Errorf("%q: %q, want %q", path, got, want)
+		}
+	}
+}
+
+func TestDisplaySafeStripsThenCaps(t *testing.T) {
+	if got := DisplaySafe("a\x1b[31m\xe2\x80\xaeb\n"); got != "a[31mb" {
+		t.Errorf("%q", got)
+	}
+	got := DisplaySafe(strings.Repeat("\x01é", MaxFieldChars*2))
+	if utf8.RuneCountInString(got) != MaxFieldChars+1 || !strings.HasSuffix(got, "…") {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestDeriveLabel(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, cwd string
+		want              Label
+	}{
+		{"a cwd", "claude-code", "/home/u/src/tuios-office", CwdDerived("cc·tuios-office")},
+		{"no cwd", "kimi", "", PrefixFallback("kimi")},
+		{"a basename that is only escapes", "claude-code", "/x/\x1b[31m", CwdDerived("cc·[31m")},
+	} {
+		if got := DeriveLabel(tc.source, tc.cwd); got != tc.want {
+			t.Errorf("%s: %+v, want %+v", tc.name, got, tc.want)
+		}
+	}
+	// A basename with nothing left once made safe gives the prefix alone.
+	if got := DeriveLabel("claude-code", "/x/\x01"); got != PrefixFallback("cc") {
+		t.Errorf("a control-only basename: %+v", got)
+	}
+}

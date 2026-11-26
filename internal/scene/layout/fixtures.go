@@ -1,0 +1,680 @@
+package layout
+
+import (
+	"slices"
+	"tuios-office/internal/scene/art"
+)
+
+// The furniture roster: every physical thing the office stands on its floor or
+// hangs on its walls, placed and depth-keyed once. The painter draws from
+// Fixtures.
+
+// FixtureKind is what a fixture is. The Fixture's index fields say which one of
+// its kind it is.
+type FixtureKind int
+
+const (
+	// FixtureDesk is a home desk (Fixture.Desk).
+	FixtureDesk FixtureKind = iota
+	// FixtureFilingCabinet is the cabinet beside a home desk (Desk).
+	FixtureFilingCabinet
+	// FixtureDeskChair is the task chair of a desk whose occupant sits with
+	// their back to us (Desk).
+	FixtureDeskChair
+	// FixtureStation is a waypoint that is furniture itself (Waypoint, Station).
+	FixtureStation
+	// FixturePlant is a free-standing plant (Item into Scene.Plants).
+	FixturePlant
+	// FixturePod is decor in the aisles between desk pods (Item into
+	// Scene.PodDecor).
+	FixturePod
+	// FixtureWall is decor standing against or hung on a wall (Item into
+	// Scene.WallDecor).
+	FixtureWall
+	// FixtureMeetingRug is the rug under a meeting room's trio (Room).
+	FixtureMeetingRug
+	// FixtureMeetingSofa is a meeting-room sofa (Room, Seat, FacesAway).
+	FixtureMeetingSofa
+	// FixtureMeetingTable is a meeting room's table (Room).
+	FixtureMeetingTable
+	// FixtureMeetingChair is a head-of-table meeting chair (Waypoint, Facing).
+	FixtureMeetingChair
+	// FixtureCoatRack is a meeting room's coat rack (Room).
+	FixtureCoatRack
+	// FixtureDoormat is the doormat outside a meeting room (Room).
+	FixtureDoormat
+	// FixtureNoticeBoard is a meeting room's notice board (Room).
+	FixtureNoticeBoard
+	// FixtureLoungeRug is the rug the lounge couch stands on.
+	FixtureLoungeRug
+	// FixtureLoungeCouch is the lounge couch.
+	FixtureLoungeCouch
+	// FixtureSideTable is the lounge side table.
+	FixtureSideTable
+	// FixtureFloorLamp is the lounge floor lamp.
+	FixtureFloorLamp
+	// FixtureFishTank is the lounge aquarium.
+	FixtureFishTank
+	// FixtureKitchenIsland is the pantry's kitchen island.
+	FixtureKitchenIsland
+	// FixturePantryMat is the mat inside the pantry's north doorway.
+	FixturePantryMat
+	// FixtureIslandMat is the bar mat under the kitchen island's serving front.
+	FixtureIslandMat
+	// FixtureWaterCooler is the pantry's water cooler.
+	FixtureWaterCooler
+	// FixtureTrashBin is the pantry's trash bin.
+	FixtureTrashBin
+	// FixtureDoor is the elevator door.
+	FixtureDoor
+	// FixtureRunner is the corridor's runner carpet.
+	FixtureRunner
+	// FixtureNeonSign is the neon sign the wall board shows its text on.
+	FixtureNeonSign
+	// FixtureClock is the wall clock.
+	FixtureClock
+)
+
+// Station is a waypoint kind that is furniture in its own right.
+type Station int
+
+const (
+	// StationPantryCounter is the pantry counter.
+	StationPantryCounter Station = iota
+	// StationVendingMachine is a corridor vending machine.
+	StationVendingMachine
+	// StationPrinter is a corridor printer.
+	StationPrinter
+	// StationSnackShelf is the pantry's snack shelf.
+	StationSnackShelf
+)
+
+// Tie says which paints on top where a fixture and a figure (a character, a pet,
+// a mascot) sort at the same row. The order is the paint order.
+type Tie int
+
+const (
+	// FigureOver is the figure, which sits on the fixture or stands in front of
+	// it.
+	FigureOver Tie = iota
+	// FixtureOver is the fixture: a seat we see the back of hides whoever sits
+	// in it.
+	FixtureOver
+)
+
+// Fixture is one placed fixture.
+type Fixture struct {
+	Kind FixtureKind
+	// At is the point the layout placed it at, which its art is pinned to: its
+	// Pivot says how. For the coat rack it is the pole top.
+	At Point
+	// Pivot is how At pins the art: PivotCenter for a center-pinned piece,
+	// PivotTopLeft for the rest. Visual is the box either gives; TopLeft is its
+	// corner, which a centered piece clamps at column and row 0.
+	Pivot Pivot
+	// Visual is the box its art covers, in buffer pixels.
+	Visual Bounds
+	// SortRow is the row it sorts at among everything else painted; Tie orders
+	// it at an equal row. Neither means anything for a Backdrop fixture.
+	SortRow int
+	Tie     Tie
+	// Backdrop fixtures paint flat under the sorted scene, in roster order: the
+	// mats, the runner, and wall fixtures nothing stands behind.
+	Backdrop bool
+
+	// Piece is the art it draws, where HasPiece. The rugs, the mats, the
+	// runner and the neon sign are painted from their box with no piece. A desk
+	// draws Desk, DeskNorth or DeskFront by its Facing; a sofa south of its
+	// table, which shows its back, is MeetingSofaNorth.
+	Piece    art.Piece
+	HasPiece bool
+	// Contact is the one-row ground strip it casts its shadow on, where
+	// HasContact: its columns, on the row under its south edge. A fixture that
+	// lies flat on the floor or hangs on a wall casts none.
+	Contact    Bounds
+	HasContact bool
+
+	// Desk is the floor-local desk index of a desk, its filing cabinet and its
+	// chair. Waypoint is the index into Scene.Waypoints of a station or a
+	// meeting chair. Room is the meeting room of what belongs to one. Item is
+	// the index into Plants, PodDecor or WallDecor. Seat is a meeting sofa's, 0
+	// north and 1 south. All are zero where the kind has none.
+	Desk, Waypoint, Room, Item, Seat int
+	// Station is a station's kind.
+	Station Station
+	// FacesAway is a meeting sofa south of its table: we see its back.
+	FacesAway bool
+	// Facing is the way a meeting chair's sitter faces, and the way a desk's
+	// occupant does.
+	Facing art.Facing
+}
+
+// TopLeft is the top-left of the box its art covers.
+func (f *Fixture) TopLeft() Point { return Point{f.Visual.X, f.Visual.Y} }
+
+const (
+	noticeBoardSill = 2 // rows from the board's foot up off the band's trim
+	noticeBoardGap  = 1 // clear columns the board keeps from its neighbors
+	// loungeRugZLead is how far north of the couch center the lounge rug sorts:
+	// under the couch, which then sits on it.
+	loungeRugZLead = 2
+)
+
+var noticeBoard = Size{8, 5}
+
+// backdropFixture is a flat fixture over box.
+func backdropFixture(kind FixtureKind, box Bounds) *Fixture {
+	return &Fixture{Kind: kind, At: Point{box.X, box.Y}, Pivot: PivotTopLeft, Visual: box, Backdrop: true}
+}
+
+// uprightFixture is a fixture standing on the floor in box, sorting at its south
+// row.
+func uprightFixture(kind FixtureKind, at Point, box Bounds) *Fixture {
+	return &Fixture{Kind: kind, At: at, Pivot: PivotTopLeft, Visual: box, SortRow: box.Bottom() - 1}
+}
+
+// centredRow is a center-pinned furniture row at pos, sorting at its south row.
+func centredRow(kind FixtureKind, pos Point, row FurnitureKind) *Fixture {
+	size := Def(row).Visual
+	return &Fixture{Kind: kind, At: pos, Pivot: PivotCenter, Visual: centered(pos, size), SortRow: SortRowAt(PivotCenter, pos, size.H)}
+}
+
+// drawing gives f the art p.
+func (f *Fixture) drawing(p art.Piece) *Fixture {
+	f.Piece, f.HasPiece = p, true
+	return f
+}
+
+// inRoom puts f in meeting room i.
+func (f *Fixture) inRoom(i int) *Fixture {
+	f.Room = i
+	return f
+}
+
+// deskFixtures is each home desk's filing cabinet, then the desk, on a floor
+// ending at row floorEnd. The boxes are deskBoxes'.
+func deskFixtures(desks []Point, floorEnd int) []Fixture {
+	var out []Fixture
+	for i, at := range desks {
+		row := at.Y + DeskFurnitureDef().Visual.H
+		if cab, ok := filingCabinetBox(at, i, floorEnd); ok {
+			out = append(out, Fixture{
+				Kind: FixtureFilingCabinet, At: Point{cab.X, cab.Y}, Pivot: PivotTopLeft, Visual: cab, SortRow: row,
+				Piece: art.FilingCabinet, HasPiece: true, Desk: i,
+			})
+		}
+		out = append(out, Fixture{
+			Kind: FixtureDesk, At: at, Pivot: PivotTopLeft, Visual: boxed(at, DeskFurnitureDef().Visual), SortRow: row,
+			Piece: art.Desk, HasPiece: true, Desk: i,
+		})
+	}
+	return out
+}
+
+// deskChairFixtures is each home desk's task chair, where its facing turns it
+// north. The chair sorts at its seat's own row, with FixtureOver, so it draws
+// over its occupant throughout, with no flip where the walk ends and the sit
+// begins.
+func deskChairFixtures(desks []HomeDesk, inner Bounds) []Fixture {
+	var out []Fixture
+	for i, d := range desks {
+		box, ok := deskChairBox(d, inner)
+		if !ok {
+			continue
+		}
+		out = append(out, Fixture{
+			Kind: FixtureDeskChair, At: Point{box.X, box.Y}, Pivot: PivotTopLeft, Visual: box,
+			SortRow: DeskSeatRow(d.At, d.Facing), Tie: FixtureOver,
+			Piece: art.DeskChair, HasPiece: true, Desk: i, Facing: d.Facing,
+		})
+	}
+	return out
+}
+
+// Fixtures is every fixture of this office, backdrop first and then in the
+// order that breaks the y-sort's ties.
+func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the order of the reference's fixtures
+	floorEnd := s.Inner.Bottom()
+	var out []Fixture
+	add := func(f *Fixture) { out = append(out, *f) }
+
+	add(backdropFixture(FixtureNeonSign, s.BoardPanel()))
+	if at, ok := s.clockPos(); ok {
+		add(backdropFixture(FixtureClock, boxed(at, clockSize)).drawing(art.WallClock))
+	}
+	add(backdropFixture(FixtureRunner, s.Corridor))
+	for i, r := range s.MeetingRooms {
+		if mat, ok := s.doormat(r); ok {
+			add(backdropFixture(FixtureDoormat, mat).inRoom(i))
+		}
+	}
+	if mat, ok := s.pantryEntryMat(); ok {
+		add(backdropFixture(FixturePantryMat, mat))
+	}
+	if mat, ok := s.islandBarMat(); ok {
+		add(backdropFixture(FixtureIslandMat, mat))
+	}
+
+	desks := make([]Point, len(s.HomeDesks))
+	for i, d := range s.HomeDesks {
+		desks[i] = d.At
+	}
+	deskFx := deskFixtures(desks, floorEnd)
+	for i := range deskFx {
+		deskFx[i].Facing = s.HomeDesks[deskFx[i].Desk].Facing
+	}
+	out = append(out, deskFx...)
+
+	for i, r := range s.MeetingRooms {
+		if r.Trio == nil {
+			continue
+		}
+		// Off the corridor runner a south room's floor runs into.
+		rug := r.Trio.Rug(s.Corridor.Y)
+		add(&Fixture{
+			Kind: FixtureMeetingRug, At: Point{rug.X, rug.Y}, Pivot: PivotTopLeft, Visual: rug, SortRow: rug.Y, Room: i,
+		})
+	}
+	for i, r := range s.MeetingRooms {
+		if r.Trio == nil {
+			continue
+		}
+		for seat, sofa := range r.Trio.Sofas {
+			away := sofa.Y >= r.Trio.Table.Y
+			f := &Fixture{
+				Kind: FixtureMeetingSofa, At: sofa, Pivot: PivotCenter,
+				Visual:  centered(sofa, Def(MeetingSofaBody).Visual),
+				SortRow: SeatedSortRow(sofa), Room: i, Seat: seat, FacesAway: away,
+			}
+			piece := art.MeetingSofa
+			if away {
+				f.Tie, piece = FixtureOver, art.MeetingSofaNorth
+			}
+			add(f.drawing(piece))
+		}
+	}
+	for i, r := range s.MeetingRooms {
+		if r.Trio != nil {
+			add(centredRow(FixtureMeetingTable, r.Trio.Table, MeetingTable).inRoom(i).drawing(art.MeetingTable))
+		}
+	}
+	if p := s.Pantry; p != nil {
+		if p.KitchenIsland != nil {
+			add(centredRow(FixtureKitchenIsland, *p.KitchenIsland, KitchenIsland).drawing(art.KitchenIsland))
+		}
+		if b, ok := p.WaterCoolerRect(); ok {
+			add(uprightFixture(FixtureWaterCooler, Point{b.X, b.Y}, b).drawing(art.WaterCooler))
+		}
+		if b, ok := p.TrashBinRect(); ok {
+			add(uprightFixture(FixtureTrashBin, Point{b.X, b.Y}, b).drawing(art.PantryBin))
+		}
+	}
+	if l := s.Lounge; l != nil {
+		firstDeskRow := floorEnd
+		for _, d := range s.HomeDesks {
+			firstDeskRow = min(firstDeskRow, d.At.Y)
+		}
+		rug := l.Rug(firstDeskRow)
+		add(&Fixture{
+			Kind: FixtureLoungeRug, At: Point{rug.X, rug.Y}, Pivot: PivotTopLeft, Visual: rug,
+			SortRow: max(l.CouchCenter.Y-loungeRugZLead, 0),
+		})
+		add(centredRow(FixtureLoungeCouch, l.CouchCenter, MeetingSofaBody).drawing(art.MeetingSofa))
+		add(centredRow(FixtureSideTable, l.SideTable, LoungeSideTable).drawing(art.SideTable))
+	}
+	for i, wp := range s.Waypoints {
+		var station Station
+		switch wp.Kind {
+		case PantryWaypoint:
+			station = StationPantryCounter
+		case VendingMachineWaypoint:
+			station = StationVendingMachine
+		case PrinterWaypoint:
+			station = StationPrinter
+		case SnackShelfWaypoint:
+			station = StationSnackShelf
+		// Seats on the lounge couch, a meeting sofa, a meeting chair (rostered
+		// after the lamp) or the island.
+		case CouchWaypoint, MeetingSofaWaypoint, MeetingChairWaypoint, IslandWaypoint:
+			continue
+		// Promoted pod-decor slots, whose decor is the fixture.
+		case PhoneBoothWaypoint, StandingDeskWaypoint:
+			continue
+		}
+		var f *Fixture
+		switch station {
+		case StationPantryCounter:
+			// Runtime-sized: the furniture row is empty on purpose.
+			if s.Pantry == nil {
+				continue
+			}
+			counter, ok := s.Pantry.CounterRect()
+			if !ok {
+				continue
+			}
+			f = uprightFixture(FixtureStation, wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
+		case StationSnackShelf:
+			f = centredRow(FixtureStation, wp.Pos, wp.Kind.Kind()).drawing(art.SnackShelf)
+		case StationVendingMachine:
+			f = centredRow(FixtureStation, wp.Pos, wp.Kind.Kind()).drawing(art.VendingMachine)
+		case StationPrinter:
+			f = centredRow(FixtureStation, wp.Pos, wp.Kind.Kind()).drawing(art.Printer)
+		}
+		f.Waypoint, f.Station = i, station
+		add(f)
+	}
+	for i, d := range s.PodDecor {
+		f := centredRow(FixturePod, d.Pos, d.Kind.Kind()).drawing(d.Kind.Piece())
+		f.Item, f.Visual = i, podDecorBox(d)
+		add(f)
+	}
+	for i, p := range s.Plants {
+		f := centredRow(FixturePlant, p.Pos, p.Kind.Kind()).drawing(p.Kind.Piece())
+		f.Item = i
+		add(f)
+	}
+	if l := s.Lounge; l != nil {
+		add(centredRow(FixtureFloorLamp, l.FloorLamp, FloorLamp).drawing(art.FloorLamp))
+	}
+	for i, wp := range s.Waypoints {
+		if wp.Kind != MeetingChairWaypoint {
+			continue
+		}
+		add(&Fixture{
+			Kind: FixtureMeetingChair, At: wp.Pos, Pivot: PivotCenter,
+			Visual: centered(wp.Pos, Def(MeetingChair).Visual),
+			// Its sitter's own row: they sit on it.
+			SortRow: SeatedSortRow(wp.Pos),
+			Piece:   art.MeetingChair, HasPiece: true, Waypoint: i, Facing: wp.Facing,
+		})
+	}
+	if l := s.Lounge; l != nil && l.FishTank != nil {
+		add(centredRow(FixtureFishTank, *l.FishTank, FishTank).drawing(art.FishTank))
+	}
+	for i, r := range s.MeetingRooms {
+		if pole, ok := r.CoatRackPos(); ok {
+			f := uprightFixture(FixtureCoatRack, pole, CoatRackRectAt(pole)).drawing(art.CoatRack)
+			f.Room = i
+			add(f)
+		}
+	}
+	door := s.DoorRect()
+	add(&Fixture{
+		Kind: FixtureDoor, At: Point{door.X, door.Y}, Pivot: PivotTopLeft, Visual: door, SortRow: door.Bottom(),
+		Piece: art.Door, HasPiece: true,
+	})
+	for i, d := range s.WallDecor {
+		size := Def(d.Kind.Kind()).Visual
+		add(&Fixture{
+			Kind: FixtureWall, At: d.Pos, Pivot: PivotTopLeft, Visual: boxed(d.Pos, size),
+			SortRow: SortRowAt(PivotTopLeft, d.Pos, size.H),
+			Piece:   d.Kind.Piece(), HasPiece: true, Item: i,
+		})
+	}
+	for i := range s.MeetingRooms {
+		if b, ok := s.noticeBoardRect(i); ok {
+			f := uprightFixture(FixtureNoticeBoard, Point{b.X, b.Y}, b).drawing(art.NoticeBoard)
+			f.Room = i
+			add(f)
+		}
+	}
+	out = append(out, deskChairFixtures(s.HomeDesks, s.Inner)...)
+
+	for i := range out {
+		f := &out[i]
+		if f.Backdrop {
+			continue
+		}
+		if f.Kind == FixtureWall {
+			if !s.WallDecor[f.Item].Kind.StandsOnFloor() {
+				continue
+			}
+		} else if !standsOnFloor(f.Kind) {
+			continue
+		}
+		v := f.Visual
+		f.Contact, f.HasContact = Bounds{v.X, v.Bottom(), v.W, 1}, true
+	}
+	return out
+}
+
+// standsOnFloor reports whether a fixture of kind (a wall decor aside, which
+// asks its own kind) stands on the floor and so casts a shadow where its art
+// meets it, rather than lying flat or hanging on a wall.
+func standsOnFloor(kind FixtureKind) bool {
+	switch kind {
+	case FixtureDesk, FixtureFilingCabinet, FixtureDeskChair, FixtureStation, FixturePlant,
+		FixturePod, FixtureMeetingSofa, FixtureMeetingTable, FixtureMeetingChair,
+		FixtureCoatRack, FixtureLoungeCouch, FixtureSideTable, FixtureFloorLamp,
+		FixtureFishTank, FixtureKitchenIsland, FixtureWaterCooler, FixtureTrashBin:
+		return true
+	case FixtureWall, FixtureMeetingRug, FixtureDoormat, FixtureNoticeBoard, FixtureLoungeRug,
+		FixturePantryMat, FixtureIslandMat, FixtureDoor, FixtureRunner, FixtureNeonSign, FixtureClock:
+		return false
+	}
+	panic("layout: unknown fixture kind")
+}
+
+// takenFromBoards is the boxes of all a notice board hangs clear of.
+func (s *Scene) takenFromBoards() []Bounds {
+	var taken []Bounds
+	for _, d := range s.WallDecor {
+		taken = append(taken, boxed(d.Pos, Def(d.Kind.Kind()).Visual))
+	}
+	for _, p := range s.Plants {
+		taken = append(taken, centered(p.Pos, Def(p.Kind.Kind()).Visual))
+	}
+	taken = append(taken, s.DoorRect(), s.BoardPanel())
+	if at, ok := s.clockPos(); ok {
+		taken = append(taken, boxed(at, clockSize))
+	}
+	return taken
+}
+
+// noticeBoardRect is where the meeting room hangs its notice board: on the
+// band, its north wall, within the window pane nearest the room's middle, at the
+// free spot nearest the pane's center; false for a room whose north wall is not
+// the band, or with none free.
+func (s *Scene) noticeBoardRect(room int) (Bounds, bool) {
+	if room < 0 || room >= len(s.MeetingRooms) {
+		return Bounds{}, false
+	}
+	b := s.MeetingRooms[room].Bounds
+	if b.Y > s.TopMargin {
+		return Bounds{}, false
+	}
+	y := s.WallBandH() - (noticeBoardSill + noticeBoard.H)
+	if y < 0 {
+		return Bounds{}, false
+	}
+	taken := s.takenFromBoards()
+	free := func(board Bounds) bool {
+		spaced := board.Widened(noticeBoardGap)
+		return !slices.ContainsFunc(taken, spaced.Overlaps)
+	}
+	lo, hi := b.X+1, max(b.Right()-1, 0)
+	middle := b.X + b.W/2
+	var best Bounds
+	bestDist, found := 0, false
+	for _, bay := range s.WindowBays() {
+		for _, pane := range bay.Panes() {
+			// The free spot nearest the pane's center the room's wall allows.
+			west := max(pane.Start, lo)
+			east := min(pane.End, hi) - noticeBoard.W
+			if east < 0 {
+				continue
+			}
+			center := (pane.Start + pane.End - noticeBoard.W) / 2
+			var spot Bounds
+			spotDist, ok := 0, false
+			for x := west; x <= east; x++ {
+				board := boxed(Point{x, y}, noticeBoard)
+				if d := abs(x - center); free(board) && (!ok || d < spotDist) {
+					spot, spotDist, ok = board, d, true
+				}
+			}
+			if !ok {
+				continue
+			}
+			if d := abs(spot.X + spot.W/2 - middle); !found || d < bestDist {
+				best, bestDist, found = spot, d, true
+			}
+		}
+	}
+	return best, found
+}
+
+// clockPos is the wall clock's top-left: centered on the window post nearest the
+// wall's middle that the neon sign leaves clear; false on a wall with none.
+func (s *Scene) clockPos() (Point, bool) {
+	span := s.WallSpan()
+	middle := (span.Start + span.End) / 2
+	panel := s.BoardPanel()
+	best, bestDist, found := 0, 0, false
+	for _, post := range WindowPosts(span) {
+		center := (post.Start + post.End) / 2
+		if center-clockW/2 < panel.Right() {
+			continue
+		}
+		if d := abs(center - middle); !found || d < bestDist {
+			best, bestDist, found = center, d, true
+		}
+	}
+	if !found {
+		return Point{}, false
+	}
+	return Point{best - clockW/2, s.Inner.Y + clockY}, true
+}
+
+// Board is the wall board's text box: the neon sign's dark interior, not its
+// outer box, or the lit text overruns the glowing frame by the border on each
+// side.
+func (s *Scene) Board() Bounds {
+	panel := s.BoardPanel()
+	return Bounds{panel.X + NeonPanelBorder, panel.Y + NeonPanelBorder, NeonPanelInnerW, NeonPanelInnerH}
+}
+
+// doormat is the mat outside meeting room r's door; false when the lounge's side
+// table or a plant stands over it: half hidden, it reads as a stain.
+func (s *Scene) doormat(r MeetingRoom) (Bounds, bool) {
+	mat, ok := r.DoormatRect()
+	if !ok {
+		return Bounds{}, false
+	}
+	if l := s.Lounge; l != nil && centered(l.SideTable, Def(LoungeSideTable).Visual).Overlaps(mat) {
+		return Bounds{}, false
+	}
+	for _, p := range s.Plants {
+		if centered(p.Pos, Def(p.Kind.Kind()).Visual).Overlaps(mat) {
+			return Bounds{}, false
+		}
+	}
+	return mat, true
+}
+
+// pantryEntryMat is the mat inside the pantry's north doorway, one clear floor
+// row south of the wall face; false without a pantry or that doorway.
+func (s *Scene) pantryEntryMat() (Bounds, bool) {
+	entry := Size{16, 5}
+	p := s.Pantry
+	if p == nil {
+		return Bounds{}, false
+	}
+	dw := s.northDoorway(p.Bounds)
+	if dw == nil {
+		return Bounds{}, false
+	}
+	mat := centered(Point{(dw.Start.X + dw.End.X) / 2, dw.Start.Y + WallThickH + 1 + entry.H/2}, entry)
+	// Inside the room's columns, or none: past them it lies under the wall.
+	b := p.Bounds
+	lastX := b.Right() - mat.W
+	if lastX < b.X {
+		return Bounds{}, false
+	}
+	mat.X = clamp(mat.X, b.X, lastX)
+	// Shifted west off the cooler standing at the room's east edge.
+	if cooler, ok := p.WaterCoolerRect(); ok && cooler.Overlaps(mat) {
+		x := cooler.X - mat.W
+		if x < b.X {
+			return Bounds{}, false
+		}
+		mat.X = x
+	}
+	// Gives way to whatever stands or lies over it: half hidden, it reads as a
+	// stain.
+	if p.KitchenIsland != nil && centered(*p.KitchenIsland, Def(KitchenIsland).Visual).Overlaps(mat) {
+		return Bounds{}, false
+	}
+	for _, rect := range []func() (Bounds, bool){p.CounterRect, p.SnackShelfRect, p.TrashBinRect} {
+		if o, ok := rect(); ok && o.Overlaps(mat) {
+			return Bounds{}, false
+		}
+	}
+	if s.Corridor.Overlaps(mat) {
+		return Bounds{}, false
+	}
+	return mat, true
+}
+
+// northDoorway is the first doorway in the wall along a room's north row; nil
+// without one.
+func (s *Scene) northDoorway(room Bounds) *Doorway {
+	for i := range s.Doorways {
+		if d := &s.Doorways[i]; d.Start.Y == room.Y && d.End.Y == room.Y {
+			return d
+		}
+	}
+	return nil
+}
+
+// islandBarMat is the thin bar mat under the kitchen island: the island covers
+// most of it, leaving a sliver along the bar's south serving front.
+func (s *Scene) islandBarMat() (Bounds, bool) {
+	const barMatYOff = 4
+	if s.Pantry == nil || s.Pantry.KitchenIsland == nil {
+		return Bounds{}, false
+	}
+	isl := *s.Pantry.KitchenIsland
+	return centered(Point{isl.X, isl.Y + barMatYOff}, Size{26, 4}), true
+}
+
+// FloorLampBase is the floor lamp's base: the row its sprite stands on, where its
+// halo pools; false without a lounge.
+func (s *Scene) FloorLampBase() (Point, bool) {
+	if s.Lounge == nil {
+		return Point{}, false
+	}
+	lamp := s.Lounge.FloorLamp
+	return Point{lamp.X, SortRowAt(PivotCenter, lamp, Def(FloorLamp).Visual.H)}, true
+}
+
+// CoffeeMachine is the coffee machine's box on the pantry counter; false without
+// one.
+func (s *Scene) CoffeeMachine() (Bounds, bool) {
+	if s.Pantry == nil {
+		return Bounds{}, false
+	}
+	counter, ok := s.Pantry.CounterRect()
+	if !ok {
+		return Bounds{}, false
+	}
+	cols := coffeeMachineCols(counter.W)
+	return Bounds{counter.X + cols.Start, counter.Y, cols.End - cols.Start, counter.H}, true
+}
+
+// The coffee machine's columns [start, end) in the large counter: where the steam
+// and the click target sit, and its columns within the compact pantry_small
+// sprite.
+var (
+	pantryCoffeeColsLarge = Span{11, 18}
+	pantryCoffeeColsSmall = Span{9, 12}
+)
+
+// coffeeMachineCols is the coffee machine's columns [start, end) within a
+// counterW-wide counter's sprite.
+func coffeeMachineCols(counterW int) Span {
+	if counterW >= PantryCounterLargeW {
+		return pantryCoffeeColsLarge
+	}
+	return pantryCoffeeColsSmall
+}
