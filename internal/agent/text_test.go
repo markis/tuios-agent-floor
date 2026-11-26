@@ -92,3 +92,17 @@ func TestLabelPrefix(t *testing.T) {
 		}
 	}
 }
+
+func TestLabelPrefixOfAnUnknownSourceIsSafeAndShort(t *testing.T) {
+	if got := LabelPrefix("my-agent"); got != "my-agent" {
+		t.Errorf("plain: %q", got)
+	}
+	if got := LabelPrefix("x\x1b[2Jy"); got != "x[2Jy" {
+		t.Errorf("escape: %q", got)
+	}
+	long := strings.Repeat("é", 40)
+	want := strings.Repeat("é", MaxPrefixChars) + "…"
+	if got := LabelPrefix(long); got != want {
+		t.Errorf("long: %q", got)
+	}
+}

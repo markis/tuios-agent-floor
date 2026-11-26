@@ -1,6 +1,7 @@
 package tuios
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -220,5 +221,28 @@ func TestMergeUsesMetaNowBeforeAnyTool(t *testing.T) {
 	Merge(s, &Lists{Agents: []AgentRow{a}}, map[agent.ID]*agent.ToolUse{PaneID("a"): nil}, t0)
 	if got := s.Agents[PaneID("a")].State; got.Kind != agent.ActivityRunning || got.Item != nil {
 		t.Errorf("a nil entry should win too: %+v", got)
+	}
+}
+
+func TestAnUnsafeHarnessIDNeverReachesALabelRaw(t *testing.T) {
+	long := strings.Repeat("h", 60)
+	for _, c := range []struct{ name, harness, prefix string }{
+		{"escape", "ev\x1b[2Jil", "ev[2Jil"},
+		{"long", long, strings.Repeat("h", agent.MaxPrefixChars) + "…"},
+	} {
+		s := scene()
+		a := row("a", "working", 0)
+		a.HarnessID = c.harness
+		a.SubagentList = []SubagentRow{{ID: "s1", Type: "Explore", State: "running"}}
+		Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+		if got, want := s.Agents[PaneID("a")].Label, agent.DeriveLabel(c.harness, "/home/u/proj"); got != want {
+			t.Errorf("%s: pane label %+v, want %+v", c.name, got, want)
+		}
+		if got := s.Agents[PaneID("a")].Label.Text; !strings.HasPrefix(got, c.prefix) {
+			t.Errorf("%s: pane label %q lacks prefix %q", c.name, got, c.prefix)
+		}
+		if got, want := s.Agents[SubagentID("a", "s1")].Label.Text, agent.JoinLabel(c.prefix, "Explore"); got != want {
+			t.Errorf("%s: subagent label %q, want %q", c.name, got, want)
+		}
 	}
 }
