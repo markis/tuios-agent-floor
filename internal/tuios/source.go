@@ -3,6 +3,7 @@ package tuios
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"maps"
 	"sync"
 	"sync/atomic"
@@ -22,6 +23,9 @@ const (
 	// that fails doubles it, up to retryMost.
 	retryFirst = 250 * time.Millisecond
 	retryMost  = 5 * time.Second
+	// holdsAfter is how long a connection must have stayed up for its loss to
+	// start the backoff over: one that drops at once keeps backing off.
+	holdsAfter = 5 * time.Second
 	// callWait bounds each dial, verb and subscribe handshake, so that a daemon
 	// that hangs holds the source up no longer.
 	callWait = 2 * time.Second
@@ -29,6 +33,9 @@ const (
 	warnGone   = "tuios went away — retrying"
 	warnAbsent = "tuios is not running — retrying"
 	warnScoped = "sees only this session — every session needs the admin grant"
+	// warnRefused is for a daemon that answered an error that stops the office
+	// reading.
+	warnRefused = "tuios refused the office — retrying"
 )
 
 var (
@@ -77,6 +84,15 @@ type snapshot struct {
 	scene *agent.Scene
 	panes map[agent.ID]Pane
 }
+
+// verbError is the error a verb failed with.
+type verbError struct {
+	verb string
+	err  error
+}
+
+func (e *verbError) Error() string { return e.verb + ": " + e.err.Error() }
+func (e *verbError) Unwrap() error { return e.err }
 
 // message is what the reader hands the loop: an event of stream, or the error
 // stream ended with.
@@ -228,9 +244,15 @@ type loop struct {
 	events  <-chan message
 	// scoped says that listing every session was refused: the lists and the
 	// events are of cfg.Session alone, from then on.
-	scoped   bool
-	everUp   bool
+	scoped bool
+	everUp bool
+	// refused says that the daemon's error reply stopped the last try, and
+	// refusal is the verb and code last logged of one.
+	refused  bool
+	refusal  string
 	failures int
+	// upSince is when the connection came up, on the real clock.
+	upSince time.Time
 	// lastRead is when the last read of the lists started, on the real clock.
 	lastRead time.Time
 	// pending says that the refresh timer runs.
@@ -284,13 +306,13 @@ func (l *loop) connect(ctx context.Context) {
 	l.lastRead = time.Now()
 	c, err := dialWithin(ctx, l.cfg.Path)
 	if err != nil {
-		l.lost()
+		l.lost(err)
 		return
 	}
 	lists, err := l.read(ctx, c)
 	if err != nil {
 		_ = c.Close()
-		l.lost()
+		l.lost(err)
 		return
 	}
 	sctx, cancel := context.WithTimeout(ctx, callWait)
@@ -298,7 +320,7 @@ func (l *loop) connect(ctx context.Context) {
 	cancel()
 	if err != nil {
 		_ = c.Close()
-		l.lost()
+		l.lost(&verbError{"subscribe", err})
 		return
 	}
 	l.client, l.stream = c, st
@@ -309,11 +331,14 @@ func (l *loop) connect(ctx context.Context) {
 	default:
 	}
 	l.streams <- st
-	l.everUp, l.failures = true, 0
+	l.everUp, l.upSince = true, time.Now()
+	l.refused, l.refusal = false, ""
 	// What the stream told before is not known to hold: a new boot, or events
 	// missed meanwhile.
 	clear(l.tools)
 	l.apply(&lists)
+	// What changed between the lists and the subscribe no event tells of.
+	l.stale()
 }
 
 // session is what the lists and the events are of: "" for every session.
@@ -324,14 +349,37 @@ func (l *loop) session() string {
 	return ""
 }
 
-// lost drops the connection, says so, and tries again after the backoff.
-func (l *loop) lost() {
+// lost drops the connection over err, says so, and tries again after the
+// backoff. The backoff starts over only after a connection that held.
+func (l *loop) lost(err error) {
+	if l.stream != nil && time.Since(l.upSince) >= holdsAfter {
+		l.failures = 0
+	}
+	l.noteRefusal(err)
 	l.disconnect()
 	l.refresh.Stop()
 	l.pending = false
 	l.retry.Reset(backoff(l.failures))
 	l.failures++
 	l.warn()
+}
+
+// noteRefusal notes whether err is the daemon's error reply, and logs its verb
+// and code, once while they stay the same: nothing else of what tuios sends.
+func (l *loop) noteRefusal(err error) {
+	var reply *Error
+	l.refused = errors.As(err, &reply)
+	if !l.refused {
+		return
+	}
+	verb := ""
+	if ve, ok := errors.AsType[*verbError](err); ok {
+		verb = ve.verb
+	}
+	if r := verb + " " + reply.Code; r != l.refusal {
+		l.refusal = r
+		slog.Warn("tuios refused the office", "verb", verb, "code", reply.Code)
+	}
 }
 
 func (l *loop) disconnect() {
@@ -350,6 +398,8 @@ func (l *loop) disconnect() {
 func (l *loop) warn() {
 	w := ""
 	switch {
+	case l.stream == nil && l.refused:
+		w = warnRefused
 	case l.stream == nil && l.everUp:
 		w = warnGone
 	case l.stream == nil:
@@ -369,7 +419,7 @@ func (l *loop) take(m *message) {
 		return // of a stream dropped since
 	}
 	if m.err != nil {
-		l.lost()
+		l.lost(m.err)
 		return
 	}
 	switch m.event.Type {
@@ -415,7 +465,7 @@ func (l *loop) reread(ctx context.Context) {
 	l.lastRead = time.Now()
 	lists, err := l.read(ctx, l.client)
 	if err != nil {
-		l.lost()
+		l.lost(err)
 		return
 	}
 	l.apply(&lists)
@@ -511,7 +561,10 @@ func sessionsOf(rows []AgentRow) []string {
 func call(ctx context.Context, c *Client, verb string, params, result any) error {
 	ctx, cancel := context.WithTimeout(ctx, callWait)
 	defer cancel()
-	return c.Call(ctx, verb, params, result)
+	if err := c.Call(ctx, verb, params, result); err != nil {
+		return &verbError{verb, err}
+	}
+	return nil
 }
 
 func dialWithin(ctx context.Context, path string) (*Client, error) {

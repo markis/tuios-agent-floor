@@ -18,9 +18,13 @@ import (
 )
 
 const (
-	warnGone   = "tuios went away — retrying"
-	warnAbsent = "tuios is not running — retrying"
-	warnScoped = "sees only this session — every session needs the admin grant"
+	warnGone    = "tuios went away — retrying"
+	warnAbsent  = "tuios is not running — retrying"
+	warnScoped  = "sees only this session — every session needs the admin grant"
+	warnRefused = "tuios refused the office — retrying"
+
+	// refreshEvery is the source's least time between two reads of the lists.
+	refreshEvery = 250 * time.Millisecond
 )
 
 // fakeClock is the scene's clock in these tests: it moves only when told.
@@ -257,13 +261,33 @@ func exiting(src *tuios.Source, window string) bool {
 	return sl != nil && sl.ExitingAt != nil
 }
 
+// settle waits until no read of the lists is due: their count holds still for
+// two refresh periods, and the next event's read is due at once.
+func (o *office) settle(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	n := o.count("list-agents")
+	for {
+		time.Sleep(2 * refreshEvery)
+		m := o.count("list-agents")
+		if m == n {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the lists are read on and on")
+		}
+		n = m
+	}
+}
+
 // twoAgents is an office with a working and b idle in S1, and a source on it
-// once both are seated.
+// once both are seated and no read of the lists is due.
 func twoAgents(t *testing.T) (*office, *tuios.Source) {
 	t.Helper()
 	o := newOffice(t, agentRow("S1", "a", "working"), agentRow("S1", "b", "idle"))
 	src := o.start(t)
 	waitUntil(t, "both agents are seated", func() bool { return seated(src, "a", "b") })
+	o.settle(t)
 	return o, src
 }
 
@@ -398,6 +422,7 @@ func TestToolEntriesNameTheToolInFlight(t *testing.T) {
 	o := newOffice(t, workingOn("S1", "a", "Bash: go test ./..."), agentRow("S1", "b", "idle"))
 	src := o.start(t)
 	waitUntil(t, "a runs Bash, from meta", func() bool { return aRuns(src, agent.ToolBash, "Bash") })
+	o.settle(t) // no read is due that the hold would catch
 
 	release := o.holdLists(t)
 	o.tool("Edit")
@@ -412,6 +437,9 @@ func TestToolEntriesNameTheToolInFlight(t *testing.T) {
 		waitUntil(t, kind+" clears a's tool", func() bool { return runsNoTool(src, "a") })
 	}
 
+	// The reads those entries asked for are over: only the next entry can show
+	// the subagent.
+	o.settle(t)
 	a := workingOn("S1", "a", "Bash: go test ./...")
 	a.SubagentList = []tuios.SubagentRow{{ID: "s1", Type: "Explore", State: "running"}}
 	o.setAgents(a, agentRow("S1", "b", "idle"))
@@ -441,21 +469,26 @@ func TestAGapReReads(t *testing.T) {
 
 func TestTheDaemonGoingAwayKeepsTheSceneAndRetries(t *testing.T) {
 	o := newOffice(t, agentRow("S1", "a", "working"), agentRow("S1", "b", "idle"))
+	// While away, a call's connection dies under it.
 	var away atomic.Bool
-	o.Handle("subscribe", func(json.RawMessage) (any, *tuios.Error) {
+	var cut atomic.Int32
+	o.Handle("list-agents", func(params json.RawMessage) (any, *tuios.Error) {
 		if away.Load() {
-			return nil, &tuios.Error{Code: "unavailable", Message: "away"}
+			cut.Add(1)
+			o.Drop()
+			return map[string]any{}, nil
 		}
-		return map[string]any{"seq": 7, "boot_id": "b1"}, nil
+		return o.listAgents(params)
 	})
 	src := o.start(t)
 	waitUntil(t, "both agents are seated", func() bool { return seated(src, "a", "b") })
+	o.settle(t)
 
 	away.Store(true)
-	subscribes, lists := o.count("subscribe"), o.count("list-agents")
+	lists := o.count("list-agents")
 	o.Drop()
 	waitUntil(t, "the warning says tuios went away", func() bool { return src.Warning() == warnGone })
-	waitUntil(t, "a try to reach tuios again", func() bool { return o.count("subscribe") > subscribes })
+	waitUntil(t, "a try to reach tuios again", func() bool { return cut.Load() > 0 })
 	if src.Warning() != warnGone {
 		t.Errorf("warning = %q while tuios is away", src.Warning())
 	}
@@ -600,10 +633,62 @@ func TestRefusedAllSessionsFallsBack(t *testing.T) {
 		if n := o.count("subscribe"); n != 0 {
 			t.Errorf("%d subscribes without a list", n)
 		}
-		if w := src.Warning(); w == "" || w == warnScoped {
-			t.Errorf("warning = %q", w)
+		if w := src.Warning(); w != warnRefused {
+			t.Errorf("warning = %q, want %q", w, warnRefused)
 		}
 	})
+}
+
+func TestARefusedSubscribeSaysSo(t *testing.T) {
+	o := newOffice(t, agentRow("S1", "a", "working"))
+	o.Handle("subscribe", func(json.RawMessage) (any, *tuios.Error) {
+		return nil, &tuios.Error{Code: "permission_denied", Message: "no events for you"}
+	})
+	src := o.start(t)
+	waitUntil(t, "a second try at subscribing", func() bool { return o.count("subscribe") >= 2 })
+	if w := src.Warning(); w != warnRefused {
+		t.Errorf("warning = %q, want %q", w, warnRefused)
+	}
+}
+
+func TestAChangeWhileSubscribingIsSeen(t *testing.T) {
+	o := newOffice(t, agentRow("S1", "a", "working"))
+	// b turns up after the lists were read, before the stream opens: no event
+	// will tell of it.
+	var once sync.Once
+	o.Handle("subscribe", func(json.RawMessage) (any, *tuios.Error) {
+		once.Do(func() { o.setAgents(agentRow("S1", "a", "working"), agentRow("S1", "b", "idle")) })
+		return map[string]any{"seq": 7, "boot_id": "b1"}, nil
+	})
+	src := o.start(t)
+	waitUntil(t, "b is seen without an event", func() bool { return seated(src, "a", "b") })
+}
+
+func TestAFlappingStreamBacksOff(t *testing.T) {
+	o := newOffice(t, agentRow("S1", "a", "working"))
+	src := o.start(t)
+	var ups []time.Time
+	for i := 1; i <= 4; i++ {
+		waitUntil(t, "the source is up again", func() bool { return o.count("subscribe") >= i && src.Client() != nil })
+		ups = append(ups, time.Now())
+		o.Drop()
+	}
+	t.Logf("gaps between connections: %v", gaps(ups))
+	for i := 2; i < len(ups); i++ {
+		last, gap := ups[i-1].Sub(ups[i-2]), ups[i].Sub(ups[i-1])
+		if gap < last+refreshEvery/2 {
+			t.Errorf("gaps between connections %v, want each longer than the last", gaps(ups))
+			break
+		}
+	}
+}
+
+func gaps(times []time.Time) []time.Duration {
+	out := make([]time.Duration, 0, len(times))
+	for i := 1; i < len(times); i++ {
+		out = append(out, times[i].Sub(times[i-1]).Round(time.Millisecond))
+	}
+	return out
 }
 
 func TestCapacitiesReseat(t *testing.T) {
