@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"tuios-office/internal/tuios"
 )
@@ -46,7 +47,6 @@ func Start(t *testing.T) *Daemon {
 	if err != nil {
 		t.Fatalf("tuiostest: %v", err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	path := filepath.Join(dir, "d.sock")
 	var lc net.ListenConfig
 	ln, err := lc.Listen(context.Background(), "unix", path)
@@ -61,7 +61,13 @@ func Start(t *testing.T) *Daemon {
 	}
 	d.wg.Add(1)
 	go d.accept()
-	t.Cleanup(d.Close)
+	t.Cleanup(func() {
+		// Removal always runs, even when a handler outlives the test.
+		defer func() { _ = os.RemoveAll(dir) }()
+		if !d.closeWithin(5 * time.Second) {
+			t.Errorf("tuiostest: a handler was still running 5s after the test ended")
+		}
+	})
 	return d
 }
 
@@ -132,6 +138,22 @@ func (d *Daemon) Close() {
 	}
 	d.mu.Unlock()
 	d.wg.Wait()
+}
+
+// closeWithin is Close, but gives up waiting after limit. It reports whether
+// every goroutine ended in time.
+func (d *Daemon) closeWithin(limit time.Duration) bool {
+	done := make(chan struct{})
+	go func() {
+		d.Close()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return true
+	case <-time.After(limit):
+		return false
+	}
 }
 
 func (d *Daemon) accept() {

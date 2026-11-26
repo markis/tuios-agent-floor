@@ -3,6 +3,8 @@ package tuios_test
 import (
 	"context"
 	"encoding/json"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -112,9 +114,26 @@ func TestARefusalIsANotice(t *testing.T) {
 func TestOneJumpAtATime(t *testing.T) {
 	o, src := jumpOffice(t, agentRow("work", "w1", "working"))
 	gate := make(chan struct{})
+	var open sync.Once
+	openGate := func() { open.Do(func() { close(gate) }) }
+	// Registered after the daemon's cleanup, so it runs before it: a handler
+	// still blocked on the gate must not hold the daemon's Close.
+	t.Cleanup(openGate)
 	entered := make(chan struct{}, 4)
+	var running, most atomic.Int32
 	o.Handle("focus-window", func(json.RawMessage) (any, *tuios.Error) {
-		entered <- struct{}{}
+		n := running.Add(1)
+		defer running.Add(-1)
+		for {
+			m := most.Load()
+			if n <= m || most.CompareAndSwap(m, n) {
+				break
+			}
+		}
+		select {
+		case entered <- struct{}{}:
+		default:
+		}
 		<-gate
 		return map[string]any{}, nil
 	})
@@ -126,17 +145,17 @@ func TestOneJumpAtATime(t *testing.T) {
 	}
 	src.Go(tuios.PaneID("w1"))
 	time.Sleep(100 * time.Millisecond)
-	close(gate)
+	if n := o.count("focus-window"); n != 1 {
+		t.Errorf("the second Go sent a request while the first ran: %d focus-window", n)
+	}
+	openGate()
 	// Once the first ends, a jump is taken again.
 	waitUntil(t, "a second jump is taken", func() bool {
 		src.Go(tuios.PaneID("w1"))
-		return len(o.jumps()) >= 2
+		return o.count("focus-window") >= 2
 	})
-	if n := len(o.requests("focus-window")); n < 2 {
-		t.Errorf("focus-window sent %d times", n)
-	}
-	if len(entered) > 1 {
-		t.Errorf("the second Go ran while the first did")
+	if m := most.Load(); m != 1 {
+		t.Errorf("%d focus-window handlers ran at once, want 1", m)
 	}
 }
 
