@@ -1,12 +1,12 @@
 # tuios-office
 
-An animated pixel office for a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent session, at a desk, busy or idle.
+An animated pixel office for a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle.
 
 The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtuoid (MIT, see `LICENSE`), without pixoffice's Claude feed.
 
 ## Usage
 
-`tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It writes nothing to tuios, and in its state directory only its log and its crash file.
+`tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window) when you pick a figure; it never types into a pane. In its state directory only its log and its crash file.
 
     tuios-office [--theme NAME] [--motion MODE] [--weather NAME] [--max-desks N]
 
