@@ -201,7 +201,7 @@ func footed(t *testing.T, office *agent.Scene) Painter {
 	paint := testPainter(t, normal, clock.Still, sky.Forced(sky.Clear))
 	return func(cols, rows int, now time.Time) Frame {
 		f := paint(cols, rows, now)
-		f.Footer = scene.FooterOf(&scene.Input{Theme: normal, Agents: office}, cols, "", FooterKeys, FooterAlertKeys)
+		f.Footer = scene.FooterOf(&scene.Input{Theme: normal, Agents: office}, cols, "", FooterKeys, FooterShortKeys, FooterAlertKeys)
 		return f
 	}
 }
@@ -341,6 +341,6 @@ func TestLayoutComputeNoneBailsToFooterOnly(t *testing.T) {
 	rowsAre(t, "28x40", onScreen(t, p, 28, 40), 28, 40, map[int]string{
 		19: centered("terminal too small", 28),
 		20: centered(fmt.Sprintf("needs %dx%d, this is 28x40", need.X, need.Y), 28),
-		39: strings.Repeat(" ", 20) + " [q]uit ", // too narrow for the counts and the full keys
+		39: " 1 · ○1 I " + "  " + " [p]ause [q]uit ",
 	})
 }

@@ -77,11 +77,13 @@ func (f *Frame) held() *Frame {
 // at now.
 type Painter func(cols, rows int, now time.Time) Frame
 
-// FooterKeys and FooterAlertKeys are the key hints a footer ends with: after its
-// counts, and after a warning or in a row too narrow for FooterKeys. They name the
-// App's pick, go, pause and quit keys.
+// FooterKeys, FooterShortKeys and FooterAlertKeys are the key hints a footer ends
+// with: after its counts, then where FooterKeys leaves no room for them, and after a
+// warning or in a row too narrow for either. They name the App's pick, go, pause and
+// quit keys.
 const (
 	FooterKeys      = " [tab]pick [enter]go [p]ause [q]uit "
+	FooterShortKeys = " [p]ause [q]uit "
 	FooterAlertKeys = " [q]uit "
 )
 

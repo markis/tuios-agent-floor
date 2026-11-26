@@ -107,14 +107,16 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		Scale:    1,
 	}
 	f := Frame{
-		Footer: scene.FooterOf(in, cols, warning, FooterKeys, FooterAlertKeys),
+		Footer: scene.FooterOf(in, cols, warning, FooterKeys, FooterShortKeys, FooterAlertKeys),
 		Need:   o.need, NoticeInk: o.th.UI.TooltipDim,
 	}
 	if cols < o.need.X || rows+FooterRows < o.need.Y {
+		o.forget()
 		return f
 	}
 	drawn, ok := o.e.Render(in)
 	if !ok {
+		o.forget()
 		return f
 	}
 	f.Pixels, f.Text, f.OK = drawn.Pixels, drawn.Text, true
@@ -129,6 +131,13 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		}
 	}
 	return f
+}
+
+// forget is what a frame with no office leaves: no figure to point at or pick, so neither a
+// click nor Enter goes anywhere until an office is drawn again.
+func (o *Office) forget() {
+	o.hit = scene.Frame{}
+	o.hovering, o.isPicked = false, false
 }
 
 // dropGone forgets the hover and the pick whose figure the last frame did not draw.
