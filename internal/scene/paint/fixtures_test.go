@@ -1,0 +1,470 @@
+package paint
+
+import (
+	"slices"
+	"testing"
+	"time"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/light"
+	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/theme"
+)
+
+// alone is a context for painting one fixture on a blank buffer: no office
+// around it, no light but lights.
+func alone(tb testing.TB, th *theme.Theme, ms int64, lights *light.Lights) *Context {
+	tb.Helper()
+	timing := clock.Full.Timing(atMS(ms))
+	return &Context{Pack: testPack(tb), Theme: th, Lights: *lights, Timing: timing}
+}
+
+// The classic queues every fixture the roster yields, at the roster's depth and
+// in roster order: one it drops or reorders fails here.
+func TestTheClassicQueuesEveryFixtureTheRosterYields(t *testing.T) {
+	for _, s := range offices(t) {
+		fixtures := s.Fixtures()
+		backdrop, sorted := queueFixtures(fixtures)
+		var want []layout.Fixture
+		for _, f := range fixtures {
+			if f.Backdrop {
+				want = append(want, f)
+			}
+		}
+		if !slices.Equal(backdrop, want) {
+			t.Fatalf("%dx%d: backdrop %v, want %v", s.BufW, s.BufH, backdrop, want)
+		}
+		i := 0
+		for _, f := range fixtures {
+			if f.Backdrop {
+				continue
+			}
+			over := f.Tie == layout.FixtureOver
+			if d := sorted[i]; d.row != f.SortRow || (d.layer == overFigures) != over {
+				t.Fatalf("%dx%d: fixture %d at row %d layer %d, want row %d over %v", s.BufW, s.BufH, i, d.row, d.layer, f.SortRow, over)
+			}
+			i++
+		}
+		if i != len(sorted) {
+			t.Fatalf("%dx%d: %d drawables for %d fixtures", s.BufW, s.BufH, len(sorted), i)
+		}
+	}
+}
+
+// Every fixture paints something inside the buffer: a kind the painter drops
+// fails here.
+func TestEveryFixturePaints(t *testing.T) {
+	met := map[layout.FixtureKind]bool{}
+	for _, s := range offices(t) {
+		ctx := emptyOffice(t, s, normal(), atHour(0), sky.Clear)
+		for _, f := range s.Fixtures() {
+			if met[f.Kind] {
+				continue
+			}
+			met[f.Kind] = true
+			buf := pix.NewBuffer(s.BufW, s.BufH, blank)
+			paintFixture(ctx, buf, &f)
+			if _, ok := paintedBox(buf, blank); !ok {
+				t.Errorf("fixture kind %d paints nothing", f.Kind)
+			}
+		}
+	}
+	for k := layout.FixtureDesk; k <= layout.FixtureClock; k++ {
+		if !met[k] {
+			t.Errorf("no office places fixture kind %d", k)
+		}
+	}
+}
+
+// Every fixture but a desk, whose lamp lights what is round it, and a counter,
+// whose steam rises over it, paints inside its own box.
+func TestAFixturePaintsInsideItsBox(t *testing.T) {
+	for _, s := range offices(t) {
+		ctx := emptyOffice(t, s, normal(), atHour(12), sky.Clear)
+		for _, f := range s.Fixtures() {
+			if f.Kind == layout.FixtureDesk || f.Kind == layout.FixtureStation && f.Station == layout.StationPantryCounter {
+				continue
+			}
+			buf := pix.NewBuffer(s.BufW, s.BufH, blank)
+			paintFixture(ctx, buf, &f)
+			got, ok := paintedBox(buf, blank)
+			v := f.Visual
+			if !ok || got.X < v.X || got.Y < v.Y || got.Right() > v.Right() || got.Bottom() > v.Bottom() {
+				t.Fatalf("%dx%d: kind %d painted %+v, its box is %+v", s.BufW, s.BufH, f.Kind, got, v)
+			}
+		}
+		if s.BufW > 200 {
+			break
+		}
+	}
+}
+
+// The self-lit wall fixtures are the only ones spared the hour's wash.
+func TestOnlyTheNeonSignAndTheClockAreSparedTheWash(t *testing.T) {
+	for k := layout.FixtureDesk; k <= layout.FixtureClock; k++ {
+		if want := k == layout.FixtureNeonSign || k == layout.FixtureClock; sparedTheWash(k) != want {
+			t.Errorf("kind %d spared: %v", k, !want)
+		}
+	}
+}
+
+// Only the background pass can spare a fixture the hour's wash, and it paints
+// every spared one before every washed one, so the roster must list them that
+// way or the pass paints out of its order.
+func TestTheRosterListsSparedBackdropBeforeWashed(t *testing.T) {
+	spared := 0
+	for _, s := range offices(t) {
+		washed := false
+		for _, f := range s.Fixtures() {
+			if !sparedTheWash(f.Kind) {
+				washed = washed || f.Backdrop
+				continue
+			}
+			spared++
+			if !f.Backdrop {
+				t.Errorf("kind %d is spared, and no backdrop", f.Kind)
+			}
+			if washed {
+				t.Errorf("%dx%d: kind %d comes after a washed backdrop", s.BufW, s.BufH, f.Kind)
+			}
+		}
+	}
+	if spared == 0 {
+		t.Error("the sweep spares no fixture")
+	}
+}
+
+func deskAt(p layout.Point, f art.Facing) *layout.Fixture {
+	return &layout.Fixture{
+		Kind: layout.FixtureDesk, At: p, Pivot: layout.PivotTopLeft, Facing: f, Piece: art.Desk, HasPiece: true,
+		Visual: layout.Bounds{X: p.X, Y: p.Y, W: 14, H: 8},
+	}
+}
+
+// deskLights is the lights of a desk at p facing f at full dark, its lamp and
+// screen at indoor.
+func deskLights(tb testing.TB, p layout.Point, f art.Facing, indoor float32) *light.Lights {
+	tb.Helper()
+	bulb := testPack(tb).BulbOffset(f)
+	lamp := light.Emitter{Kind: light.DeskLamp, Light: light.Halo{
+		Center: layout.Point{X: p.X + bulb.X, Y: p.Y + bulb.Y}, Radius: light.DeskLampRadius, Share: 0.42,
+	}, Strength: indoor}
+	return &light.Lights{Desks: []light.DeskLights{{Lamp: lamp, ScreenIdle: light.ScreenIdle(f, 1, indoor)}}}
+}
+
+// An unlit desk is its art standing a bezel above its row, its front over it
+// where it faces the viewer, with no props.
+func TestAnUnlitEmptyDeskIsItsArtAlone(t *testing.T) {
+	pack, p := testPack(t), layout.Point{X: 40, Y: 30}
+	for _, f := range []art.Facing{art.North, art.South, art.East, art.West} {
+		buf, want := pix.NewBuffer(120, 80, blank), pix.NewBuffer(120, 80, blank)
+		paintFixture(alone(t, normal(), 0, deskLights(t, p, f, 0)), buf, deskAt(p, f))
+		if f == art.North {
+			art.Blit(pack.Piece(art.DeskNorth).FrameAt(0), 40, 27, want)
+		} else {
+			art.Blit(pack.Piece(art.Desk).FrameAt(0), 40, 29, want)
+			art.Blit(pack.Piece(art.DeskFront).FrameAt(0), 40, 29, want)
+		}
+		expectEqual(t, "desk", buf, want)
+	}
+}
+
+// The desk's lamp lights its front as it lights the desk: at night a monitor
+// cell under the pool keeps its lit color with the front drawn over it.
+func TestTheLampPoolLightsTheDeskFront(t *testing.T) {
+	pack, p := testPack(t), layout.Point{X: 40, Y: 30}
+	lights := deskLights(t, p, art.South, 1)
+	buf := pix.NewBuffer(120, 80, blank)
+	paintFixture(alone(t, normal(), 0, lights), buf, deskAt(p, art.South))
+	desk, front := pack.Piece(art.Desk).FrameAt(0), pack.Piece(art.DeskFront).FrameAt(0)
+	const top = 29
+	want := pix.NewBuffer(120, 80, blank)
+	art.Blit(desk, p.X, top, want)
+	paintLight(want, lights.Desks[0].Lamp, normal().Lighting.DeskLamp)
+	pooled := 0
+	for y := range front.H() {
+		for x := range front.W() {
+			if px, _ := front.Get(x, y); !px.Opaque {
+				continue
+			}
+			got, w := buf.At(p.X+x, top+y), want.At(p.X+x, top+y)
+			if got != w {
+				t.Errorf("the front at (%d, %d) lost its light: %v, want %v", x, y, got, w)
+			}
+			if px, _ := desk.Get(x, y); px.C != w {
+				pooled++
+			}
+		}
+	}
+	if pooled == 0 {
+		t.Error("the pool must reach the front")
+	}
+}
+
+// The standby glow lands on the back-turned desk's glass and nowhere else.
+func TestTheGlowLandsOnTheDeskArtsMonitor(t *testing.T) {
+	pack := testPack(t)
+	desk := pack.Piece(art.DeskNorth).FrameAt(0)
+	glass := make([]pix.RGB, 0, 2)
+	for _, key := range []rune{'j', 'J'} {
+		px, ok := pack.Palette().Get(key)
+		if !ok || !px.Opaque {
+			t.Fatalf("no opaque screen key %q", key)
+		}
+		glass = append(glass, px.C)
+	}
+	buf := pix.NewBuffer(14, 11, blank)
+	art.Blit(desk, 0, 0, buf)
+	paintScreenIdle(buf, layout.Point{}, normal().Effects.MonitorIdle, 0.5)
+	lit := 0
+	for y := range desk.H() {
+		for x := range desk.W() {
+			px, _ := desk.Get(x, y)
+			if !px.Opaque || buf.At(x, y) == px.C {
+				continue
+			}
+			lit++
+			if !slices.Contains(glass, px.C) {
+				t.Errorf("(%d,%d) glows and is no glass", x, y)
+			}
+			if want := pix.Blend(px.C, normal().Effects.MonitorIdle, 0.5); buf.At(x, y) != want {
+				t.Errorf("(%d,%d) is %v, want %v", x, y, buf.At(x, y), want)
+			}
+		}
+	}
+	if lit != 12 {
+		t.Errorf("%d cells glow, the glass is 6 by 2", lit)
+	}
+}
+
+// The office chair draws inside its own box, clear of both flank columns, so a
+// seated occupant's shoulders stay visible.
+func TestPaintChairBackWritesItsMaskAndNothingOutsideIt(t *testing.T) {
+	buf := pix.NewBuffer(64, 32, blank)
+	box := layout.Bounds{X: 20, Y: 10, W: 8, H: 5}
+	paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{
+		Kind: layout.FixtureDeskChair, At: layout.Point{X: 20, Y: 10}, Pivot: layout.PivotTopLeft, Visual: box,
+		Piece: art.DeskChair, HasPiece: true,
+	})
+	got, ok := paintedBox(buf, blank)
+	if !ok || got.Y != box.Y || got.Bottom() > box.Bottom() || got.X <= box.X || got.Right() >= box.Right() {
+		t.Errorf("the chair painted %+v of %+v", got, box)
+	}
+}
+
+// Seats we see the back of, and the lounge couch, are the sofa's art top to
+// bottom.
+func TestMeetingSofaMirroredFlipsVertically(t *testing.T) {
+	at := layout.Point{X: 30, Y: 30}
+	paint := func(kind layout.FixtureKind, away bool) *pix.Buffer {
+		buf := pix.NewBuffer(80, 80, blank)
+		paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{Kind: kind, At: at, FacesAway: away})
+		return buf
+	}
+	plain, flipped := paint(layout.FixtureMeetingSofa, false), paint(layout.FixtureMeetingSofa, true)
+	box, ok := paintedBox(plain, blank)
+	if !ok {
+		t.Fatal("no sofa")
+	}
+	differs := false
+	for y := range box.H {
+		for x := box.X; x < box.Right(); x++ {
+			up, down := plain.At(x, box.Y+y), flipped.At(x, box.Bottom()-1-y)
+			if up != down {
+				t.Fatalf("row %d column %d: %v, its mirror %v", y, x, up, down)
+			}
+			differs = differs || plain.At(x, box.Y+y) != flipped.At(x, box.Y+y)
+		}
+	}
+	if !differs {
+		t.Error("the sofa's art is the same both ways up")
+	}
+	expectEqual(t, "the lounge couch", paint(layout.FixtureLoungeCouch, false), flipped)
+}
+
+// A chair's backrest is on the side away from the table it faces.
+func TestAMeetingChairBacksAwayFromItsFacing(t *testing.T) {
+	at := layout.Point{X: 30, Y: 20}
+	for _, c := range []struct {
+		facing art.Facing
+		dx     int
+	}{{art.East, -3}, {art.West, 3}} {
+		buf := pix.NewBuffer(60, 40, blank)
+		paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{Kind: layout.FixtureMeetingChair, At: at, Facing: c.facing})
+		if buf.At(at.X+c.dx, at.Y) != normal().Furniture.ChairTrim || buf.At(at.X-c.dx, at.Y) != blank {
+			t.Errorf("facing %d: its back is not %d columns off its middle", c.facing, c.dx)
+		}
+	}
+}
+
+func applianceAt(tb testing.TB, station layout.Station, p art.Piece, th *theme.Theme, ms int64) *pix.Buffer {
+	tb.Helper()
+	buf := pix.NewBuffer(80, 80, blank)
+	paintFixture(alone(tb, th, ms, &light.Lights{}), buf, &layout.Fixture{
+		Kind: layout.FixtureStation, Station: station, At: layout.Point{X: 30, Y: 30}, Piece: p, HasPiece: true,
+	})
+	return buf
+}
+
+// In every theme, each appliance role lands on the cells the 1x vending art
+// draws in it.
+func TestAVendingMachineTakesItsThemesColours(t *testing.T) {
+	vis := layout.Def(layout.VendingMachine).Visual
+	vx, vy := 30-vis.W/2, 30-vis.H/2
+	for _, th := range theme.All {
+		a := th.Appliance
+		buf := applianceAt(t, layout.StationVendingMachine, art.VendingMachine, th, 0)
+		for _, c := range []struct {
+			dx, dy int
+			want   pix.RGB
+			role   string
+		}{
+			{0, 1, a.VendingPanel, "the panel, under its lit top row"},
+			{1, 2, a.VendingDrinks[0], "the first drink"},
+			{4, 2, a.VendingDrinks[3], "the fourth drink"},
+			{5, 5, a.VendingTrim, "the coin plate"},
+			{1, 10, a.VendingDark, "the pickup tray"},
+			{0, 2, a.VendingBody, "the body"},
+		} {
+			if got := buf.At(vx+c.dx, vy+c.dy); got != c.want {
+				t.Errorf("%s: %s is %v, want %v", th.Name, c.role, got, c.want)
+			}
+		}
+	}
+}
+
+func TestAPrinterTakesItsThemesColours(t *testing.T) {
+	vis := layout.Def(layout.Printer).Visual
+	px, py := 30-vis.W/2, 30-vis.H/2
+	for _, th := range theme.All {
+		a := th.Appliance
+		buf := applianceAt(t, layout.StationPrinter, art.Printer, th, 0)
+		for _, c := range []struct {
+			dx, dy int
+			want   pix.RGB
+			role   string
+		}{
+			{2, 1, a.PrinterGlass, "the scanner glass"},
+			{4, 0, a.PrinterTop, "the lid, east of its lit end"},
+			{2, 3, a.PrinterPaper, "the stack"},
+			{1, 2, a.PrinterTray, "the output bay"},
+			{2, 4, a.PrinterBody, "the chassis"},
+		} {
+			if got := buf.At(px+c.dx, py+c.dy); got != c.want {
+				t.Errorf("%s: %s is %v, want %v", th.Name, c.role, got, c.want)
+			}
+		}
+	}
+}
+
+// Nobody stands at an empty floor's appliances, so they hold still.
+func TestAnIdleApplianceHoldsStill(t *testing.T) {
+	for station, p := range map[layout.Station]art.Piece{
+		layout.StationVendingMachine: art.VendingMachine, layout.StationPrinter: art.Printer,
+	} {
+		rest := applianceAt(t, station, p, normal(), 0)
+		for i := int64(1); i < 40; i++ {
+			expectEqual(t, p.Name(), applianceAt(t, station, p, normal(), i*150), rest)
+		}
+	}
+}
+
+// A looping piece steps a frame each of its art's frame_ms and wraps; at rest
+// it holds its first.
+func TestALoopStepsItsFramesOnTheBeat(t *testing.T) {
+	tree := testPack(t).Piece(art.ChristmasTree)
+	n, ms := len(tree.Frames()), uint64(tree.FrameMS())
+	if n < 2 || ms == 0 {
+		t.Fatalf("%d frames of %d ms: nothing to step", n, ms)
+	}
+	for i := range 3 * n {
+		for _, into := range []uint64{0, ms - 1} {
+			if got := loopingFrame(tree, clock.BeatAtMS(uint64(i)*ms+into)); got != i%n {
+				t.Errorf("step %d at %d ms shows frame %d, want %d", i, into, got, i%n)
+			}
+		}
+	}
+	if got := loopingFrame(tree, clock.Still.Beat(atHour(12))); got != 0 {
+		t.Errorf("at rest it shows frame %d", got)
+	}
+	// A still piece has no frame to step by.
+	if got := loopingFrame(testPack(t).Piece(art.Plant), clock.BeatAtMS(12_345)); got >= len(testPack(t).Piece(art.Plant).Frames()) {
+		t.Errorf("frame %d of a plant", got)
+	}
+}
+
+func TestSteamAnchorSitsWithinTheCoffeeMachineColumns(t *testing.T) {
+	met := map[art.Piece]bool{}
+	for _, s := range offices(t) {
+		machine, ok := s.CoffeeMachine()
+		if !ok {
+			continue
+		}
+		for _, f := range s.Fixtures() {
+			if f.Kind != layout.FixtureStation || f.Station != layout.StationPantryCounter {
+				continue
+			}
+			met[f.Piece] = true
+			if at := steamSpout(&f); at.X < machine.X || at.X >= machine.Right() {
+				t.Errorf("%dx%d: steam rises from column %d, the machine spans %d to %d", s.BufW, s.BufH, at.X, machine.X, machine.Right())
+			}
+		}
+	}
+	if len(met) != 2 {
+		t.Errorf("the sweep met %d counters, want both", len(met))
+	}
+}
+
+// Three puffs rise a row a beat, a third of a cycle apart, fading as they go,
+// each wiggling a column every other pair of beats.
+func TestSteamRisesFadingInThreePuffs(t *testing.T) {
+	ink, spout := normal().Effects.CoffeeSteam, layout.Point{X: 20, Y: 30}
+	paint := func(ms uint64) *pix.Buffer {
+		buf := pix.NewBuffer(40, 40, blank)
+		paintSteam(buf, spout, clock.BeatAtMS(ms), ink)
+		return buf
+	}
+	// At the cycle's start the puffs are 0, 600 and 1200 ms into their rise.
+	buf := paint(0)
+	for _, c := range []struct{ x, y, phase int }{{20, 28, 0}, {20, 24, 600}, {20, 19, 1200}} {
+		alpha := float32(1-float32(c.phase)/1800) * 0.55
+		if want := pix.Blend(blank, ink, alpha); buf.At(c.x, c.y) != want {
+			t.Errorf("puff %d ms in is %v at (%d,%d), want %v", c.phase, buf.At(c.x, c.y), c.x, c.y, want)
+		}
+	}
+	// 250 ms on each has risen two rows and stands a column east.
+	if buf := paint(250); buf.At(21, 26) == blank || buf.At(20, 28) != blank {
+		t.Error("a puff does not rise and wiggle")
+	}
+	// The last 15% of its rise it is too faint to draw.
+	n := 0
+	for _, c := range paint(480).Pix() {
+		if c != blank {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("%d puffs show, want 2: one is 1680 ms in", n)
+	}
+}
+
+// A fixture paints at its own time: a fish tank at two beats shows two
+// pictures, and the same beat the same one.
+func TestAFixturePaintsOnTheBeat(t *testing.T) {
+	paint := func(ms int64) *pix.Buffer {
+		buf := pix.NewBuffer(60, 40, blank)
+		paintFixture(alone(t, normal(), ms, &light.Lights{}), buf, &layout.Fixture{Kind: layout.FixtureFishTank, At: layout.Point{X: 30, Y: 20}})
+		return buf
+	}
+	expectEqual(t, "one beat", paint(1000+int64(clock.FullTick/time.Millisecond)-1), paint(1000))
+	a, b := paint(0), paint(3000)
+	same := true
+	for i, c := range a.Pix() {
+		same = same && b.Pix()[i] == c
+	}
+	if same {
+		t.Error("the fish hold still")
+	}
+}

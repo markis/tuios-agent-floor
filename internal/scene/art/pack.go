@@ -1,0 +1,403 @@
+package art
+
+import (
+	"errors"
+	"fmt"
+	"image"
+	"io/fs"
+	"sort"
+	"strings"
+	"tuios-office/assets"
+	"tuios-office/internal/scene/pix"
+
+	"github.com/BurntSushi/toml"
+)
+
+const (
+	manifestName = "pack.toml"
+	// maxRampLevel is the farthest a ramp steps from its base color.
+	maxRampLevel = 10
+	maxStride    = 1<<16 - 1
+)
+
+// What can be wrong with a pack.
+var (
+	errNoFace       = fmt.Errorf("draws no face in %q along its middle row", ClockFaceKey)
+	errNoBulb       = fmt.Errorf("draws no bulb in %q the desk can hang", DeskBulbKey)
+	errNoMark       = errors.New("marks no")
+	errNoPiece      = errors.New("names no piece")
+	errTooFewFrames = errors.New("it needs at least")
+	errFrameMS      = errors.New("needs a frame_ms of 0 or more")
+	errStride       = fmt.Errorf("is not from 1 to %d", maxStride)
+	errMissingPiece = errors.New("[animations] has no")
+	errNoStride     = errors.New("is a walk and needs a stride")
+	errOneCharacter = errors.New("must be exactly one character")
+	errPaletteKeys  = fmt.Errorf("a frame can index %d", PaletteCapacity)
+	errDeclaredBoth = errors.New("is declared in both [palette] and [ramps]")
+	errRampBase     = errors.New("which has no opaque color in [palette]")
+	errRampLevel    = fmt.Errorf("it must be from -%d to %d, not 0", maxRampLevel, maxRampLevel)
+	errColorForm    = errors.New("color must start with '#' or be 'transparent'")
+	errColorDigits  = errors.New("must be 6 hex digits")
+)
+
+// manifest is the part of pack.toml this package loads; its other tables
+// (city, characters, hairstyles, buildings, icons) are ignored.
+type manifest struct {
+	Palette    map[string]string   `toml:"palette"`
+	Ramps      map[string]rampToml `toml:"ramps"`
+	Animations map[string]animToml `toml:"animations"`
+}
+
+type rampToml struct {
+	Of    string `toml:"of"`
+	Level int    `toml:"level"`
+}
+
+type animToml struct {
+	Frames  []string `toml:"frames"`
+	FrameMS *int     `toml:"frame_ms"`
+	Stride  *int     `toml:"stride"`
+}
+
+// missingFrameError is a frame file the manifest names that the pack lacks.
+type missingFrameError struct{ file string }
+
+func (e *missingFrameError) Error() string { return "missing embedded frame " + e.file }
+
+// deskArt is what the office reads off a desk's art: each prop's mark on the
+// art's own grid, how many rows above the desk's row the art starts, and where
+// its lamp's bulb hangs from the desk's row.
+type deskArt struct {
+	cup, tower point
+	rise       int
+	bulb       point
+}
+
+// Pack is a loaded sprite pack: every Piece's art and the palette it is drawn
+// in, with each desk's props and bulb read off its art.
+type Pack struct {
+	pieces  [PieceCount]*Sprite
+	palette *Palette
+	desks   [2]deskArt
+	// loaded is the frame files read, in the order they were.
+	loaded []string
+}
+
+// Piece is the art of p.
+func (k *Pack) Piece(p Piece) *Sprite { return k.pieces[p] }
+
+// Palette is the palette the pack's frames are drawn in.
+func (k *Pack) Palette() *Palette { return k.palette }
+
+// DeskMark is where the desk of a seat with this facing stands the prop ("cup"
+// or "tower"): its mark's cell on the desk art's own grid. Any other prop
+// panics.
+func (k *Pack) DeskMark(facing Facing, prop string) image.Point {
+	d := k.desks[deskFor(facing)]
+	switch prop {
+	case "cup":
+		return image.Pt(d.cup.x, d.cup.y)
+	case "tower":
+		return image.Pt(d.tower.x, d.tower.y)
+	}
+	panic("art: a desk has no prop " + prop)
+}
+
+// BulbOffset is where the desk of a seat with this facing hangs its lamp's bulb
+// from the desk's point: the rows are signed, a bulb may stand above the desk's
+// row.
+func (k *Pack) BulbOffset(facing Facing) image.Point {
+	d := k.desks[deskFor(facing)]
+	return image.Pt(d.bulb.x, d.bulb.y)
+}
+
+// DeskRise is how many rows above its own row the art of the desk of a seat with
+// this facing starts: its bezel stands proud of the desk's back, and a taller art
+// adds its rows above, so every desk ends on the base Desk's bottom row.
+func (k *Pack) DeskRise(facing Facing) int { return k.desks[deskFor(facing)].rise }
+
+// DeskArtTop is the row the art of the desk at row y of a seat with this facing
+// starts on: DeskRise above it, and never above the canvas. A screen's rows and a
+// prop's mark count from it.
+func (k *Pack) DeskArtTop(facing Facing, y int) int { return max(y-k.DeskRise(facing), 0) }
+
+// Head is where p's head is, in the pixels of the frame that index shows, and the
+// way it faces; false for a frame that marks none.
+func (k *Pack) Head(p Piece, frame int) (image.Point, HeadView, bool) {
+	s := k.pieces[p]
+	for _, m := range s.Marks(s.Wrap(frame)) {
+		if view, ok := strings.CutPrefix(m.Name, headMark); ok {
+			return image.Pt(m.X, m.Y), HeadView(view), true
+		}
+	}
+	return image.Point{}, "", false
+}
+
+// LoadBundled loads the pack embedded in the binary. It skips the manifest's
+// density variants (`@Nx`), which are not embedded.
+func LoadBundled() (*Pack, error) {
+	src, err := fs.ReadFile(assets.FS, manifestName)
+	if err != nil {
+		return nil, fmt.Errorf("reading the embedded manifest: %w", err)
+	}
+	return loadPack(string(src), func(name string) (string, error) {
+		b, err := fs.ReadFile(assets.FS, name)
+		if err != nil {
+			return "", &missingFrameError{name}
+		}
+		return string(b), nil
+	})
+}
+
+// loadPack builds a pack from manifest text, reading each frame file it names
+// through read.
+func loadPack(src string, read func(name string) (string, error)) (*Pack, error) {
+	var m manifest
+	if _, err := toml.Decode(src, &m); err != nil {
+		return nil, fmt.Errorf("parsing %s: %w", manifestName, err)
+	}
+	palette, err := buildPalette(m.Palette, m.Ramps)
+	if err != nil {
+		return nil, err
+	}
+	k := &Pack{palette: palette}
+	if err := k.buildPieces(m.Animations, read); err != nil {
+		return nil, err
+	}
+	for _, d := range []desk{deskSouth, deskNorth} {
+		a, err := readDesk(d, k.pieces[d.piece()])
+		if err != nil {
+			return nil, err
+		}
+		k.desks[d] = a
+	}
+	base := k.pieces[Desk].FrameAt(0).H()
+	for i := range k.desks {
+		d := &k.desks[i]
+		d.rise = deskBezelRaise + max(0, k.pieces[desk(i).piece()].FrameAt(0).H()-base)
+		// from the desk's row, not the art's top
+		d.bulb.y -= d.rise
+	}
+	if !drawsFace(k.pieces[WallClock]) {
+		return nil, fmt.Errorf("%s at 1x %w", WallClock.Name(), errNoFace)
+	}
+	return k, nil
+}
+
+func (k *Pack) buildPieces(anims map[string]animToml, read func(string) (string, error)) error {
+	// by key, so a pack reports the same bad key first every load
+	keys := make([]string, 0, len(anims))
+	for key := range anims {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		piece, variant, ok := parseKey(key)
+		if !ok {
+			return fmt.Errorf("[animations] key %q %w", key, errNoPiece)
+		}
+		if variant {
+			continue
+		}
+		a := anims[key]
+		parts, have, err := k.readFrames(a.Frames, read)
+		if err != nil {
+			return err
+		}
+		if need := piece.minFrames(); have == 0 || have < need {
+			return fmt.Errorf("%s has %d frames; %w %d", key, have, errTooFewFrames, need)
+		}
+		if a.FrameMS == nil || *a.FrameMS < 0 {
+			return fmt.Errorf("[animations.%s] %w", key, errFrameMS)
+		}
+		stride, err := a.stride(key)
+		if err != nil {
+			return err
+		}
+		s := join(parts, k.palette)
+		s.SetTiming(*a.FrameMS, stride)
+		k.pieces[piece] = s
+	}
+	for p := range PieceCount {
+		if k.pieces[p] == nil {
+			return fmt.Errorf("%w %s", errMissingPiece, p.Name())
+		}
+	}
+	for _, p := range walkPieces {
+		if k.pieces[p].Stride() == 0 {
+			return fmt.Errorf("%s %w", p.Name(), errNoStride)
+		}
+	}
+	return nil
+}
+
+// stride is the stride a, keyed key, declares; 0 for none.
+func (a animToml) stride(key string) (int, error) {
+	if a.Stride == nil {
+		return 0, nil
+	}
+	if *a.Stride < 1 || *a.Stride > maxStride {
+		return 0, fmt.Errorf("[animations.%s] stride %d %w", key, *a.Stride, errStride)
+	}
+	return *a.Stride, nil
+}
+
+// readFrames is the sprite of each of files, and how many frames they hold
+// together.
+func (k *Pack) readFrames(files []string, read func(string) (string, error)) ([]*Sprite, int, error) {
+	parts := make([]*Sprite, 0, len(files))
+	have := 0
+	for _, file := range files {
+		src, err := read(file)
+		if err != nil {
+			return nil, 0, err
+		}
+		k.loaded = append(k.loaded, file)
+		s, err := ParseSprite(src, k.palette)
+		if err != nil {
+			return nil, 0, fmt.Errorf("decoding %s: %w", file, err)
+		}
+		parts = append(parts, s)
+		have += len(s.Frames())
+	}
+	return parts, have, nil
+}
+
+// join is the one sprite whose frames are those of parts, in order.
+func join(parts []*Sprite, p *Palette) *Sprite {
+	var (
+		frames []indexedFrame
+		marks  [][]Mark
+	)
+	for _, s := range parts {
+		frames = append(frames, s.indexed...)
+		marks = append(marks, s.marks...)
+	}
+	return newSprite(frames, marks, p)
+}
+
+// readDesk reads a desk's props' marks and its bulb off its art's first frame.
+func readDesk(d desk, s *Sprite) (deskArt, error) {
+	name := d.piece().Name()
+	var a deskArt
+	for _, prop := range []struct {
+		name string
+		at   *point
+	}{{"cup", &a.cup}, {"tower", &a.tower}} {
+		found := false
+		for _, m := range s.Marks(0) {
+			if m.Name == prop.name {
+				*prop.at, found = point{x: m.X, y: m.Y}, true
+				break
+			}
+		}
+		if !found {
+			return a, fmt.Errorf("%s at 1x %w %s", name, errNoMark, prop.name)
+		}
+	}
+	bulb, ok := bulbCell(s)
+	if !ok {
+		return a, fmt.Errorf("%s at 1x %w", name, errNoBulb)
+	}
+	a.bulb = bulb
+	return a, nil
+}
+
+func singleKey(k, what string) (rune, error) {
+	r := []rune(k)
+	if len(r) != 1 {
+		return 0, fmt.Errorf("%s %q %w", what, k, errOneCharacter)
+	}
+	return r[0], nil
+}
+
+func buildPalette(colors map[string]string, ramps map[string]rampToml) (*Palette, error) {
+	if n := len(colors) + len(ramps); n > PaletteCapacity {
+		return nil, fmt.Errorf("the palette has %d keys; %w", n, errPaletteKeys)
+	}
+	p := NewPalette()
+	for _, k := range sortedKeys(colors) {
+		key, err := singleKey(k, "palette key")
+		if err != nil {
+			return nil, err
+		}
+		px, err := parseColour(colors[k])
+		if err != nil {
+			return nil, fmt.Errorf("palette key %q: %w", k, err)
+		}
+		p.Insert(key, px)
+	}
+	for _, k := range sortedKeys(ramps) {
+		r := ramps[k]
+		key, err := singleKey(k, "ramp key")
+		if err != nil {
+			return nil, err
+		}
+		of, err := singleKey(r.Of, "ramp `of`")
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := colors[k]; ok {
+			return nil, fmt.Errorf("%q %w", key, errDeclaredBoth)
+		}
+		// colors, not the palette being built, names the possible bases, so
+		// an earlier-loaded ramp is never one
+		base, _ := p.Get(of)
+		if _, ok := colors[r.Of]; !ok || !base.Opaque {
+			return nil, fmt.Errorf("ramp %q steps from %q, %w", key, of, errRampBase)
+		}
+		// zero is a second name for the base itself
+		if r.Level == 0 || r.Level > maxRampLevel || r.Level < -maxRampLevel {
+			return nil, fmt.Errorf("ramp %q has ramp level %d; %w", key, r.Level, errRampLevel)
+		}
+		p.InsertRamp(key, of, r.Level)
+	}
+	return p, nil
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func parseColour(v string) (Pixel, error) {
+	if strings.EqualFold(v, "transparent") {
+		return Pixel{}, nil
+	}
+	hex, ok := strings.CutPrefix(v, "#")
+	if !ok {
+		return Pixel{}, fmt.Errorf("%w, got %q", errColorForm, v)
+	}
+	if len(hex) != 6 {
+		return Pixel{}, fmt.Errorf("color %q %w", v, errColorDigits)
+	}
+	var ch [3]uint8
+	for i := range ch {
+		hi, ok1 := hexDigit(hex[2*i])
+		lo, ok2 := hexDigit(hex[2*i+1])
+		if !ok1 || !ok2 {
+			return Pixel{}, fmt.Errorf("color %q %w", v, errColorDigits)
+		}
+		ch[i] = hi<<4 | lo
+	}
+	return Pixel{C: pix.RGB{R: ch[0], G: ch[1], B: ch[2]}, Opaque: true}, nil
+}
+
+func hexDigit(c byte) (uint8, bool) {
+	switch {
+	case c >= '0' && c <= '9':
+		return c - '0', true
+	case c >= 'a' && c <= 'f':
+		return c - 'a' + 10, true
+	case c >= 'A' && c <= 'F':
+		return c - 'A' + 10, true
+	}
+	return 0, false
+}
+
+// point is a cell on a sprite's own grid.
+type point struct{ x, y int }

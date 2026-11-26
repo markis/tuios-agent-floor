@@ -1,0 +1,166 @@
+package figure
+
+import (
+	"time"
+	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/rng"
+	"tuios-office/internal/scene/theme"
+)
+
+// Input is everything the figures of one floor and their desks are drawn from,
+// for reading only.
+type Input struct {
+	Scene *layout.Scene
+	Pack  *art.Pack
+	Theme *theme.Theme
+	// Agents are the floor's own, as floor.Project gives them.
+	Agents *agent.Scene
+	Now    time.Time
+	Beat   clock.Beat
+	// Motion is the tier Beat is of. A falling sheet goes by it and by Now: it keeps
+	// real time, where it takes any.
+	Motion clock.Motion
+}
+
+// Placement is where and how an agent is drawn this frame, never mirrored: no
+// seat at a desk is.
+type Placement struct {
+	ID agent.ID
+	// SortRow is the row of its feet at its seat, which neither its breath nor the
+	// canvas's edge moves: a pixel's rise must not flip it past what stands by it.
+	SortRow int
+	Piece   art.Piece
+	Frame   int
+	// TopLeft is the pixel its frame's first is drawn at.
+	TopLeft layout.Point
+	// LabelAnchor is where its name badge hangs: the top center of its frame as it
+	// is without the breath, and no lower than the top of its desk's art.
+	LabelAnchor layout.Point
+	// Glow is the hue of the work its screen lights its face with; nil for none.
+	Glow *pix.RGB
+	// Effects ride on it, in paint order, all over its sprite.
+	Effects []Effect
+	// Desk is the index of the desk it sits at.
+	Desk int
+}
+
+// sleepers are the poses of an agent with nothing to do, picked by its id so that
+// a row of them is not one pose.
+var sleepers = [...]art.Piece{art.SeatedSleeping, art.SeatedSleepingAlt}
+
+// breathMS is one breath, half of it a pixel up, so that who sits still looks
+// alive.
+const breathMS = 4500
+
+// Place is every figure of in, in id order. Nothing walks: an agent is at its desk
+// from its first frame and gone from the first it leaves on, and one whose desk
+// the layout lacks is drawn nowhere.
+func Place(in *Input) []Placement {
+	slots := in.Agents.Sorted()
+	out := make([]Placement, 0, len(slots))
+	for _, s := range slots {
+		if desk, ok := deskOf(in.Scene, s); ok {
+			out = append(out, seat(in, s, desk))
+		}
+	}
+	return out
+}
+
+// deskOf is the index of the desk of scene that s sits at; false for one who is
+// leaving, who is unseated, or whose desk scene lacks.
+func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
+	if s.ExitingAt != nil || s.Desk == nil || s.Desk.Index < 0 || s.Desk.Index >= len(scene.HomeDesks) {
+		return 0, false
+	}
+	return s.Desk.Index, true
+}
+
+// seat is s at the desk of that index.
+func seat(in *Input, s *agent.Slot, index int) Placement {
+	desk := in.Scene.HomeDesks[index]
+	p := Placement{ID: s.ID, Desk: index, Piece: SpriteFor(poseOf(s), desk.Facing), Glow: WorkGlow(s, &in.Theme.ToolGlow)}
+	sprite := in.Pack.Piece(p.Piece)
+	if s.State.Kind == agent.ActivityRunning {
+		// of the art the seat resolved to, a back view's own loop included
+		p.Frame = typingFrame(s.StateStartedAt, in.Beat, sprite)
+	}
+	at := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, in.Scene.Inner)
+	p.SortRow = at.Y
+	f := sprite.FrameAt(p.Frame)
+	fitted := keepInside(seatTopLeft(at), f.W(), f.H(), in.Scene.Inner)
+	// Whatever the desk's art raises behind the sitter's head, the badge clears.
+	p.LabelAnchor = layout.Point{X: fitted.X + f.W()/2, Y: min(fitted.Y, in.Pack.DeskArtTop(desk.Facing, desk.At.Y))}
+	p.TopLeft = layout.Point{X: fitted.X, Y: max(fitted.Y-breath(s.ID, in.Beat), 0)}
+	p.Effects = effectsOn(in, s, &p)
+	return p
+}
+
+// poseOf is how s sits, seen from the front. One who waits is upright, as the one
+// state that wants the human: asleep, it would read as the opposite.
+func poseOf(s *agent.Slot) art.Piece {
+	switch s.State.Kind {
+	case agent.ActivityRunning:
+		return art.Typing
+	case agent.ActivityRequiresAction:
+		return art.Seated
+	case agent.ActivityIdle:
+	}
+	return sleepers[rng.Spread(uint64(s.ID), len(sleepers))]
+}
+
+// typingFrame is the frame of the loop anim of one who began typing at began: the
+// art's own pace, phased so that neighbors key out of step; the first at rest.
+func typingFrame(began time.Time, beat clock.Beat, anim *art.Sprite) int {
+	if beat.IsRest() {
+		return 0
+	}
+	ms, frames := uint64(max(anim.FrameMS(), 1)), uint64(len(anim.Frames()))
+	step := beat.MS()/ms%frames + clock.EpochMS(began)/ms%frames
+	return rng.Spread(step, len(anim.Frames()))
+}
+
+// seatTopLeft is where the sprite of who sits on the cell at starts, centered on
+// it and its feet on its row.
+func seatTopLeft(at layout.Point) layout.Point {
+	return layout.Point{X: max(at.X-layout.CharacterSpriteW/2, 0), Y: max(at.Y-layout.WalkingYOff, 0)}
+}
+
+// keepInside is at moved so that a w by h frame drawn there lies inside area; on
+// an area too small for it, so that it starts at area's corner.
+func keepInside(at layout.Point, w, h int, area layout.Bounds) layout.Point {
+	return layout.Point{
+		X: max(min(at.X, area.Right()-w), area.X),
+		Y: max(min(at.Y, area.Bottom()-h), area.Y),
+	}
+}
+
+// breath is how many rows id's breath has it up on beat.
+func breath(id agent.ID, beat clock.Beat) int {
+	if (beat.MS()+uint64(id)%breathMS)%breathMS < breathMS/2 {
+		return 0
+	}
+	return 1
+}
+
+// effectsOn is what rides on s drawn as p: its cap under its z or its mark, which
+// the cap would hide where they meet over a wide head.
+func effectsOn(in *Input, s *agent.Slot, p *Placement) []Effect {
+	var out []Effect
+	if e, ok := capOn(in.Pack, s, p.Piece, p.Frame, p.TopLeft); ok {
+		out = append(out, e)
+	}
+	switch s.State.Kind {
+	case agent.ActivityIdle:
+		if e, ok := sleepZ(p.TopLeft, uint64(s.ID), in.Beat, in.Theme.Effects.SleepZ); ok {
+			out = append(out, e)
+		}
+	case agent.ActivityRequiresAction:
+		out = append(out, Effect{Kind: RequiresActionMark, At: p.TopLeft, Ink: in.Theme.Effects.RequiresActionBubble})
+	case agent.ActivityRunning:
+	}
+	return out
+}

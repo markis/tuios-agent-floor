@@ -1,0 +1,722 @@
+package layout
+
+import (
+	"slices"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/rng"
+)
+
+// Computing an office: the size gate, the floor's zones and the order its pieces
+// are placed in.
+
+// midDividerW is the column between the left rooms and the cubicle band.
+const midDividerW = 1
+
+// bandW is the cubicle band's WIDTH in an area innerW wide inside the insets:
+// everything east of the left column and its divider. THE formula Compute and
+// minLayoutW both step from.
+func bandW(innerW, midXPct int) int {
+	return max(innerW-(Pct(innerW, midXPct)+midDividerW), 0)
+}
+
+// bandH is the band's HEIGHT in the area inner inside the insets of a viewport
+// viewportH tall: everything from the top margin to the area's south edge, less
+// the appliance aisle. Both its subtractions clamp at 0: the size gate reads it
+// on areas too short for a band, where the 0 refuses the office.
+func bandH(inner Bounds, viewportH int) int {
+	usable := max(inner.Bottom()-topMarginOf(viewportH, inner.Y), 0)
+	return max(usable-aisleH(usable), 0)
+}
+
+// seatsADesk reports whether the area inner of a viewport viewportH tall seats a
+// desk: its band holds the first pod row past the couch's gap, the y-clamp's
+// three terms.
+func seatsADesk(inner Bounds, viewportH int) bool {
+	return bandH(inner, viewportH) >= deskBandMinH+couchToDeskExtra(inner.Bottom())
+}
+
+// wallDepthPct is a look choice approved on the terminal, not derived from the
+// wall's pieces.
+const wallDepthPct = 30
+
+// wallPiecesH is the rows the north wall's tallest piece needs above its trim
+// row, from the north edge inside the insets: the neon sign and the clock hang
+// from the top, and the window the door stands in runs down from WindowTop as
+// tall as the door.
+const wallPiecesH = max(NeonPanelY+NeonPanelH, clockY+clockH, WindowTop+ElevatorH)
+
+// minWallDepth is the top margin's minimum depth below the insets, the apron
+// under the wall band included, where the canvas's share would leave too shallow
+// a wall to hang its pieces.
+const minWallDepth = wallPiecesH + TrimH + WallBandToTopMargin
+
+// topMarginOf is the top margin, the floor's north edge, in rows from the canvas
+// top: wallDepthPct of a viewport viewportH tall, a top inset counting toward it,
+// since the office paints its wall on under the inset; never less than
+// minWallDepth below an inset ending at row innerTop.
+func topMarginOf(viewportH, innerTop int) int {
+	return max(Pct(viewportH, wallDepthPct), min(innerTop+minWallDepth, maxCoord))
+}
+
+// minCubicleAisleH is what the appliance aisle south of the pods never shrinks
+// below.
+const minCubicleAisleH = 8
+
+func aisleH(usableH int) int {
+	const cubicleAislePct = 10
+	return max(Pct(usableH, cubicleAislePct), minCubicleAisleH)
+}
+
+// couchGapGrowthFloorEnd is the floor's south edge, from the canvas top, past
+// which the couch-to-desk gap grows. It once equalled the least layout height by
+// coincidence, so it keeps its own name and number.
+const couchGapGrowthFloorEnd = 60
+
+// couchToDeskExtra is the couch-to-desk gap's growth for a floor whose south
+// edge is floorEnd rows from the canvas top.
+func couchToDeskExtra(floorEnd int) int {
+	const rowsPerGapRow = 20
+	return max(floorEnd-couchGapGrowthFloorEnd, 0) / rowsPerGapRow
+}
+
+// widestMidXPct is the widest left column any variant takes: the band gets the
+// rest, so this variant prices the width floor for every seed.
+func widestMidXPct() int {
+	widest := 0
+	for _, v := range floorVariants {
+		widest = max(widest, v.midXPct())
+	}
+	return widest
+}
+
+// minLayoutW and minLayoutH are the smallest office Compute lays out: an area
+// minLayoutW wide inside the insets, and a bare viewport minLayoutH tall. Under
+// an inset on the top or bottom the gate asks seatsADesk itself, since the top
+// margin is a share of the whole canvas. BOTH axes are SOLVED against the band,
+// and the width against the north wall too: no narrower wall hangs the door clear
+// of the neon.
+var (
+	minLayoutW = func() int {
+		w := max(deskBandMinW, NeonDoorWallW)
+		for bandW(w, widestMidXPct()) < deskBandMinW {
+			w++
+		}
+		return w
+	}()
+	minLayoutH = func() int {
+		h := deskBandMinH
+		for !seatsADesk(Bounds{H: h}, h) {
+			h++
+		}
+		return h
+	}()
+)
+
+// MinSize is the smallest viewport no inset frames that lays out, for a painter
+// that has to TELL the user why it draws no office.
+func MinSize() Size { return Size{minLayoutW, minLayoutH} }
+
+// meetingFurnitureMinW is the width a meeting room needs to host the sofa body
+// with enough walkable margin for the coarse router to reach the seats buried in
+// it. Below it the room degrades to bare floor.
+const meetingFurnitureMinW = 30
+
+// roomFitsFurniture reports whether a meeting room's bounds can host its
+// sofa/table trio: wide enough for the sofa body and router margin AND tall
+// enough for the trio.
+func roomFitsFurniture(b Bounds) bool {
+	return b.W >= meetingFurnitureMinW && b.H >= trioFitH()
+}
+
+// floorVariant is a hand-authored floor geometry. A floor's seed selects one;
+// floors past the last repeat the same looks.
+type floorVariant int
+
+const (
+	// floorStandard is meeting and pantry, a vertical wall between them and the
+	// cubicle area, a horizontal wall between meeting and pantry.
+	floorStandard floorVariant = iota
+	// floorOpenPlan is pantry only, no vertical wall.
+	floorOpenPlan
+	// floorDense is two meeting rooms, no pantry: each gets a door. It degrades to
+	// Standard when too short for two rooms.
+	floorDense
+	// floorSenior is a larger meeting and pantry (like Standard but a wider left
+	// column).
+	floorSenior
+	// floorLounge is pantry only, no vertical wall (open break area).
+	floorLounge
+)
+
+// floorVariants is THE roster of variants, which floorVariantOf indexes.
+var floorVariants = []floorVariant{floorStandard, floorOpenPlan, floorDense, floorSenior, floorLounge}
+
+// floorVariantOf is the variant a floor of floorSeed takes. The multiplier is
+// searched, not derived: it maps floors 0 to 4 to distinct variants.
+func floorVariantOf(floorSeed uint64) floorVariant {
+	const hashMult = 0x4737819096da1dad
+	return floorVariants[floorSeed*hashMult%uint64(len(floorVariants))]
+}
+
+// hasMeeting reports whether this variant encloses a meeting room (which is the
+// vertical wall's presence).
+func (v floorVariant) hasMeeting() bool {
+	return v == floorStandard || v == floorDense || v == floorSenior
+}
+
+// hasPantryBase is the pantry's presence BEFORE the Dense degrade (Dense has none
+// until it degrades on a short terminal).
+func (v floorVariant) hasPantryBase() bool {
+	return v == floorStandard || v == floorOpenPlan || v == floorSenior || v == floorLounge
+}
+
+// midXPct is the left-column split as a percent of the width inside the insets,
+// BEFORE the Dense degrade.
+func (v floorVariant) midXPct() int {
+	switch v {
+	case floorOpenPlan:
+		return 18
+	case floorDense, floorLounge:
+		return 22
+	case floorSenior:
+		return 35
+	case floorStandard:
+	}
+	return 28
+}
+
+// floorGeometry is the resolved floor geometry: the variant plus the ONE
+// size-dependent bit, hasDualMeeting (a Dense floor tall enough for two meeting
+// rooms). A too-short Dense floor gains a pantry and widens to the Standard
+// column.
+type floorGeometry struct {
+	variant        floorVariant
+	hasDualMeeting bool
+}
+
+func (g floorGeometry) degraded() bool { return g.variant == floorDense && !g.hasDualMeeting }
+
+func (g floorGeometry) hasPantry() bool { return g.degraded() || g.variant.hasPantryBase() }
+
+func (g floorGeometry) midXPct() int {
+	if g.degraded() {
+		return floorStandard.midXPct()
+	}
+	return g.variant.midXPct()
+}
+
+// floorPlan is the floor's zones, fixed before the free-standing furniture,
+// plants and decor are placed in them: the side rooms west of the divider, and
+// the cubicle band with its aisle east of it.
+type floorPlan struct {
+	// inner is the area inside the insets, which every zone divides.
+	inner     Bounds
+	topMargin int
+	usableH   int
+	// loungeWestClear is the west bound lounge furniture and the whiteboard must
+	// clear: the divider wall's east edge, or the band start when no meeting room
+	// encloses one.
+	loungeWestClear int
+	cubicleAisle    Bounds
+	podGrid         podGrid
+	// pantry is nil on a floor without one.
+	pantry            *Bounds
+	pantryCounterSize Size
+	// meetingRooms is indexed by room id; room 0 is the top room.
+	meetingRooms []MeetingRoom
+}
+
+// newFloorPlan is the zones the area inner inside the insets of a viewport
+// viewportH tall divides into, on a floor of floorSeed's variant.
+func newFloorPlan(inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
+	topMargin := topMarginOf(viewportH, inner.Y)
+	usableH := inner.Bottom() - topMargin
+
+	variant := floorVariantOf(floorSeed)
+	hasMeeting := variant.hasMeeting()
+	hasDual := variant == floorDense && usableH >= MinDualMeetingH
+	geom := floorGeometry{variant, hasDual}
+	hasPantry := geom.hasPantry()
+	leftW := Pct(inner.W, geom.midXPct())
+	midX := inner.X + leftW
+
+	// Large counter and a routing clearance each side, else the compact fallback.
+	const counterSideClearance = 2
+	counter := compactCounter
+	if hasPantry && leftW >= PantryCounterLargeW+2*counterSideClearance {
+		counter = largeCounter
+	}
+
+	// CONTENT-FIT: the meeting room donates the surplus below ALL-OR-NOTHING, as a
+	// partial donation would cram the trio to its fit gate to buy rows the island
+	// still couldn't use.
+	halfSplit := usableH / 2
+	meetingH := halfSplit
+	if donated := max(usableH-pantryContentFitH(counter), 0); hasMeeting && !hasDual && donated >= trioFitH() && donated < halfSplit {
+		meetingH = donated
+	}
+	midYSplit := topMargin + meetingH
+
+	// A room too small for its trio still occupies its slot without one, so bounds
+	// and furniture can't mis-join. The second room only ever joins a first, so room
+	// 0 is always the top one.
+	var rooms []MeetingRoom
+	addRoom := func(b Bounds) {
+		room := MeetingRoom{Bounds: b}
+		if roomFitsFurniture(b) {
+			trio := placeTrio(b, len(rooms) != 0)
+			room.Trio = &trio
+		}
+		rooms = append(rooms, room)
+	}
+	if hasMeeting {
+		addRoom(Bounds{inner.X, topMargin, leftW, midYSplit - topMargin})
+	}
+	if hasDual {
+		addRoom(Bounds{inner.X, midYSplit, leftW, usableH - usableH/2})
+	}
+	var pantry *Bounds
+	if hasPantry {
+		pantry = &Bounds{inner.X, topMargin, leftW, usableH}
+		if hasMeeting {
+			pantry.Y = midYSplit
+			pantry.H = usableH - (midYSplit - topMargin)
+		}
+	}
+
+	rightX := midX + midDividerW
+	rightW := bandW(inner.W, geom.midXPct())
+	loungeWestClear := rightX
+	if hasMeeting {
+		loungeWestClear = midX + WallThickV
+	}
+	// NOT usableH less the aisle: see bandH for what its clamp buys below the gate.
+	cubicleH := bandH(inner, viewportH)
+
+	podW := PodSide*DeskW + (PodSide-1)*IntraPodGapX
+	podH := PodSide*DeskH + (PodSide-1)*IntraPodGapY
+	strideX, strideY := podW+InterPodAisleX, podH+InterPodAisleY
+	extra := couchToDeskExtra(inner.Bottom())
+	return &floorPlan{
+		inner:           inner,
+		topMargin:       topMargin,
+		usableH:         usableH,
+		loungeWestClear: loungeWestClear,
+		cubicleAisle:    Bounds{rightX, topMargin + cubicleH, rightW, aisleH(usableH)},
+		podGrid: podGrid{
+			band:             Bounds{rightX, topMargin, rightW, cubicleH},
+			cols:             max(max(rightW-InterPodAisleX/2, 0)/strideX, 1),
+			rows:             max((max(cubicleH-extra, 0)+InterPodAisleY)/strideY, 1),
+			strideX:          strideX,
+			strideY:          strideY,
+			couchToDeskExtra: extra,
+		},
+		pantry:            pantry,
+		pantryCounterSize: counter,
+		meetingRooms:      rooms,
+	}
+}
+
+// firstMeetingRoom is room 0, the top meeting room; nil on a floor without one.
+func (p *floorPlan) firstMeetingRoom() *MeetingRoom {
+	if len(p.meetingRooms) == 0 {
+		return nil
+	}
+	return &p.meetingRooms[0]
+}
+
+// officeArea is the area inside the viewport's insets an office lays out in;
+// false where it is narrower than the smallest office, or seats no desk below the
+// top margin, a share of the whole canvas.
+func officeArea(v Viewport) (Bounds, bool) {
+	inner, ok := v.Inner()
+	return inner, ok && inner.W >= minLayoutW && seatsADesk(inner, v.Size.H)
+}
+
+// FloorSeed is a floor's layout seed, from its index: the ONE definition every
+// call site shares, so a floor's look and capacity can't drift between paths.
+func FloorSeed(floor int) uint64 {
+	return uint64(floor) * rng.GoldenGamma //nolint:gosec // a floor's index, from 0
+}
+
+// Compute is the office of floor floorSeed on viewport v, laid out inside its
+// insets; false where that area is narrower than the smallest office, or seats no
+// desk below the top margin. maxDesks caps the desk count: nil fills the office
+// to its physical capacity. The pod grid's geometry is always the room's true
+// capacity regardless of the cap.
+//
+// It panics if the office is still sealed once the #566 guard has dropped every
+// decor that can seal it: a layout bug no size is known to reach.
+func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nolint:gocyclo // follows the reference's compute
+	inner, ok := officeArea(v)
+	if !ok {
+		return nil, false
+	}
+	bufW, bufH := v.Size.W, v.Size.H
+	plan := newFloorPlan(inner, bufH, floorSeed)
+
+	podDesks := computePodDesks(maxDesks, plan.podGrid)
+	deskPoints := make([]Point, len(podDesks))
+	for i, d := range podDesks {
+		deskPoints[i] = d.At
+	}
+	var deskArt []Rect
+	for _, b := range deskBoxes(deskPoints, inner.Bottom()) {
+		deskArt = append(deskArt, asRect(b))
+	}
+	for _, d := range podDesks {
+		if chair, ok := deskChairBox(d, inner); ok {
+			deskArt = append(deskArt, asRect(chair))
+		}
+	}
+	podDecor := computePodDecor(plan.podGrid, floorSeed, deskArt)
+
+	// Dense's inter-meeting wall is deliberately solid (#557 door policy).
+	roomWalls, doorways := deriveRoomWalls(plan.meetingRooms, plan.pantry)
+	// The strips under the insets are floor inside the rooms, so a wall that runs to
+	// the floor's edge runs on to the canvas's.
+	for i := range roomWalls {
+		switch w := &roomWalls[i]; {
+		case w.Axis == Vertical && w.End == inner.Bottom():
+			w.End = bufH
+		case w.Axis == Horizontal && w.Start == inner.X:
+			w.Start = 0
+		}
+	}
+
+	// The elevator door, in the window wall's last slot. Its bottom row is the
+	// band's trim row, so it stands on the floor line instead of floating mid-wall.
+	door := Point{
+		DoorX(WallSpan(inner)),
+		WallTrimRow(WallBandH(plan.topMargin)) + 1 - ElevatorH,
+	}
+	// How far SOUTH of the floor line the elevator spawn sits, so a character
+	// entering stands on open floor, not on the wall apron the straddling wall decor
+	// stamps into.
+	const doorThresholdClearancePx = 4
+	doorThreshold := Point{door.X + ElevatorW/2, plan.topMargin + doorThresholdClearancePx}
+
+	// #566: every lounge piece's padded ground ends west of the threshold column.
+	couch := couchPos(plan.podGrid.band, plan.topMargin, plan.loungeWestClear)
+	var lounge *Lounge
+	var fishTank, floorLamp, sideTable *Point
+	if east, blocks := loungeEastGround(couch); !blocks || east <= doorThreshold.X {
+		l := placeLounge(couch, door)
+		lounge = &l
+		fishTank, floorLamp, sideTable = l.FishTank, &l.FloorLamp, &l.SideTable
+	}
+
+	waypoints := computeWaypoints(plan, podDecor, lounge, deskPoints)
+	candidates := plantCandidates(plan, door, lounge)
+	wallDecor := placeWallDecor(plan, door, deskArt, podDecor)
+
+	// The island's 4 slots come BEFORE the shelf's.
+	var kitchenIsland *Point
+	if plan.pantry != nil {
+		var stands []Waypoint
+		kitchenIsland, stands = placeKitchenIsland(*plan.pantry, plan.pantryCounterSize)
+		waypoints = append(waypoints, stands...)
+		waypoints = append(waypoints, placeSnackShelf(*plan.pantry, plan.pantryCounterSize)...)
+	}
+
+	// Settle the plants only now, AFTER every waypoint exists.
+	singletons := plantObstacleRects(fishTank, floorLamp, sideTable, kitchenIsland, plan.meetingRooms)
+	plants := settlePlants(candidates, deskArt, waypoints, singletons, plan, floorSeed)
+
+	pieces := wallPieces(roomWalls, doorways, plan.topMargin)
+	buildMask := func(plants []PlantItem, wallDecor []WallDecorItem) *Mask {
+		return buildWalkableMask(&maskObstacles{
+			bufW:              bufW,
+			bufH:              bufH,
+			inner:             inner,
+			topMargin:         plan.topMargin,
+			homeDesks:         deskPoints,
+			meetingRooms:      plan.meetingRooms,
+			kitchenIsland:     kitchenIsland,
+			waypoints:         waypoints,
+			plants:            plants,
+			floorLamp:         floorLamp,
+			loungeSideTable:   sideTable,
+			fishTank:          fishTank,
+			wallDecor:         wallDecor,
+			podDecor:          podDecor,
+			wallPieces:        pieces,
+			pantryCounterSize: plan.pantryCounterSize,
+		})
+	}
+	// connected is the router's reach of a connected mask; nil while it is severed.
+	// ROUTER granularity, not just the pixel flood's: a 3 px channel is
+	// pixel-connected and coarse-IMPASSABLE (#566). The seed is the door, where
+	// agents enter, so it is always in the main component.
+	connected := func(mask *Mask) *ReachSet {
+		if len(unreachableWalkableCells(mask, doorThreshold)) > 0 {
+			return nil
+		}
+		reach := ReachFromMask(mask, doorThreshold)
+		// South is where the demotion pass below retreats, so a reachable south seat
+		// proves no decor arrangement strands a desk.
+		for _, d := range deskPoints {
+			if !deskRoutable(d, art.South, inner, plan.pantryCounterSize, mask, reach) {
+				return nil
+			}
+		}
+		return reach
+	}
+
+	walkable := buildMask(plants, wallDecor)
+	// Connectivity guard (#566): a decorative plant may NEVER disconnect the office.
+	// The flood runs on EVERY Compute: the check IS the guard, a net for ANY sealing
+	// decor.
+	reachable := connected(walkable)
+	if reachable == nil {
+		// The pocket cells sit ACROSS the drain from the seal-causing plant, so target
+		// by "settled into the aisle", not "borders the pocket".
+		plants = slices.DeleteFunc(plants, func(p PlantItem) bool { return plantGroundInBounds(p, plan.cubicleAisle) })
+		walkable = buildMask(plants, wallDecor)
+		reachable = connected(walkable)
+		// Next rung: only a wall decor that TOUCHES THE FLOOR can seal a lane, so drop
+		// those (by footprint, not by kind) before the drastic clear-all-plants.
+		if reachable == nil {
+			wallDecor = slices.DeleteFunc(wallDecor, func(d WallDecorItem) bool { return d.Kind.StandsOnFloor() })
+			walkable = buildMask(plants, wallDecor)
+			reachable = connected(walkable)
+		}
+		if reachable == nil {
+			plants = nil
+			walkable = buildMask(plants, wallDecor)
+			reachable = connected(walkable)
+		}
+	}
+	if reachable == nil {
+		panic("layout: #566 connectivity guard: a pocket (or a coarse-unroutable home desk) survived " +
+			"dropping every scatter plant AND every floor-standing wall decor; a new NON-decor " +
+			"seal cause needs its own fix")
+	}
+
+	// A narrow band can wall off a back-turned desk's SOUTH front: demote, don't
+	// drop.
+	for i, d := range podDesks {
+		if d.Facing == art.North && !deskRoutable(d.At, d.Facing, inner, plan.pantryCounterSize, walkable, reachable) {
+			podDesks[i].Facing = art.South
+		}
+	}
+
+	s := &Scene{
+		BufW:          bufW,
+		BufH:          bufH,
+		Inner:         inner,
+		CubicleBand:   plan.podGrid.band,
+		CubicleAisle:  plan.cubicleAisle,
+		HomeDesks:     podDesks,
+		Waypoints:     waypoints,
+		Plants:        plants,
+		WallDecor:     wallDecor,
+		PodDecor:      podDecor,
+		Lounge:        lounge,
+		Door:          door,
+		DoorThreshold: doorThreshold,
+		MeetingRooms:  plan.meetingRooms,
+		RoomWalls:     roomWalls,
+		Doorways:      doorways,
+		WallPieces:    pieces,
+		TopMargin:     plan.topMargin,
+		Corridor:      Bounds{inner.X, plan.cubicleAisle.Y, inner.W, plan.cubicleAisle.H},
+		Walkable:      walkable,
+		Reachable:     reachable,
+	}
+	if plan.pantry != nil {
+		s.Pantry = &PantryRoom{Bounds: *plan.pantry, CounterSize: plan.pantryCounterSize, KitchenIsland: kitchenIsland}
+	}
+	return s, true
+}
+
+// deskRoutable reports whether the seat of the desk at desk, facing facing, has
+// an approach: approachPoint returns the probed cell itself as its "no side"
+// sentinel.
+func deskRoutable(desk Point, facing art.Facing, inner Bounds, counter Size, mask *Mask, reach *ReachSet) bool {
+	chair := DeskWalkAnchorFacing(desk, facing, inner)
+	return approachPoint(Desk, chair, facing, counter, mask, chair, reach) != chair
+}
+
+// unreachableWalkableCells is the walkable cells NOT reachable from seed by
+// 4-connected flood (a sealed pocket), row by row. It is empty when the office is
+// one region OR when seed itself is blocked: a bad seed can't judge connectivity,
+// so the guard stays a no-op rather than falsely condemning every cell.
+func unreachableWalkableCells(mask *Mask, seed Point) []Point {
+	if !mask.Walkable(seed.X, seed.Y) {
+		return nil
+	}
+	w, h := mask.Width(), mask.Height()
+	open := mask.open.Cells()
+	seen := make([]bool, len(open))
+	stack := make([]int, 0, w+h)
+	visit := func(i int) {
+		if open[i] && !seen[i] {
+			seen[i] = true
+			stack = append(stack, i)
+		}
+	}
+	visit(seed.Y*w + seed.X)
+	for len(stack) > 0 {
+		i := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if i >= w {
+			visit(i - w)
+		}
+		if i+w < len(open) {
+			visit(i + w)
+		}
+		if i%w > 0 {
+			visit(i - 1)
+		}
+		if i%w < w-1 {
+			visit(i + 1)
+		}
+	}
+	var sealed []Point
+	for i, walkable := range open {
+		if walkable && !seen[i] {
+			sealed = append(sealed, Point{i % w, i / w})
+		}
+	}
+	return sealed
+}
+
+// The least corridor aisles the vending machine and printer stand in.
+const (
+	vendingMinAisleH = 10
+	vendingMinAisleW = 30
+	printerMinAisleH = 9
+	printerMinAisleW = 40
+)
+
+// vendingWestGap is the columns from the band's west edge to the vending
+// machine's, clear of a vertical wall's foot there.
+const vendingWestGap = 3
+
+// corridorCenterY is the center y of a corridor piece h tall: its base one row
+// off the aisle's south edge, its art overhanging north.
+func corridorCenterY(aisle Bounds, h int) int {
+	return CentreYStandingOn(max(aisle.Bottom()-2, 0), h)
+}
+
+// clearsTheWorkstations reports whether a corridor appliance centered at pos keeps
+// its art off every home desk's workstation: the desk and its filing cabinet, and
+// its sitter, since a south-row sitter hangs into the aisle, over the art's top.
+// Both facings, since a narrow band demotes a back-turned desk after this runs.
+func clearsTheWorkstations(kind FurnitureKind, pos Point, desks []Point, inner Bounds) bool {
+	piece := centered(pos, Def(kind).Visual)
+	if slices.ContainsFunc(deskBoxes(desks, inner.Bottom()), piece.Overlaps) {
+		return false
+	}
+	for _, desk := range desks {
+		for _, facing := range [2]art.Facing{art.North, art.South} {
+			foot := DeskWalkAnchorFacing(desk, facing, inner)
+			sitter := Bounds{max(foot.X-CharacterSpriteW/2, 0), max(foot.Y-WalkingYOff, 0), CharacterSpriteW, CharacterSpriteH}
+			if piece.Overlaps(sitter) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// vendingSpot is where the corridor's vending machine stands: slid east from the
+// band's west edge, a pod's stride at most, off a workstation standing over it;
+// false in an aisle too small for it, so nothing keeps off a machine that isn't
+// there.
+func vendingSpot(aisle Bounds, west, stride int, desks []Point, inner Bounds) (Point, bool) {
+	if aisle.H < vendingMinAisleH || aisle.W <= vendingMinAisleW {
+		return Point{}, false
+	}
+	vis := Def(VendingMachine).Visual
+	for dx := 0; dx <= stride; dx++ {
+		p := Point{west + vendingWestGap + vis.W/2 + dx, corridorCenterY(aisle, vis.H)}
+		if clearsTheWorkstations(VendingMachine, p, desks, inner) {
+			return p, true
+		}
+	}
+	return Point{}, false
+}
+
+// printerSpot is where the corridor's printer stands: slid west from its corner,
+// a pod's stride at most, into the gap between two pods' seats when a south-row
+// sitter stands over it, and off the columns of the vending machine, nil where
+// there is none; false in an aisle too small for it.
+func printerSpot(plan *floorPlan, vending *Point, desks []Point) (Point, bool) {
+	const cornerInset = 10
+	aisle := plan.cubicleAisle
+	if aisle.H < printerMinAisleH || aisle.W <= printerMinAisleW {
+		return Point{}, false
+	}
+	vis := Def(Printer).Visual
+	for dx := 0; dx <= plan.podGrid.strideX; dx++ {
+		p := Point{max(plan.podGrid.band.Right()-(cornerInset+dx), 0), corridorCenterY(aisle, vis.H)}
+		if !clearsTheWorkstations(Printer, p, desks, plan.inner) {
+			continue
+		}
+		if vending == nil || !centered(p, vis).SharesColumns(centered(*vending, Def(VendingMachine).Visual)) {
+			return p, true
+		}
+	}
+	return Point{}, false
+}
+
+// computeWaypoints is every waypoint but the pantry's island and snack-shelf
+// slots; the meeting rooms' sofa and chair slots are the only ones with a room.
+func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, desks []Point) []Waypoint {
+	var waypoints []Waypoint
+	stop := func(pos Point, kind WaypointKind, facing art.Facing) {
+		waypoints = append(waypoints, Waypoint{Pos: pos, Kind: kind, Facing: facing})
+	}
+	if lounge != nil {
+		for _, dx := range seatDX {
+			// SEATED facing: the sitter looks NORTH at the window.
+			stop(Point{max(lounge.CouchCenter.X+dx, 0), lounge.CouchCenter.Y}, CouchWaypoint, art.North)
+		}
+	}
+	if plan.pantry != nil {
+		if pos, ok := pantryCounterCenter(*plan.pantry, plan.pantryCounterSize); ok {
+			stop(pos, PantryWaypoint, art.South)
+		}
+	}
+	for _, d := range podDecor {
+		if kind, ok := d.Kind.Waypoint(); ok {
+			stop(d.Pos, kind, art.South)
+		}
+	}
+	var vending *Point
+	if pos, ok := vendingSpot(plan.cubicleAisle, plan.podGrid.band.X, plan.podGrid.strideX, desks, plan.inner); ok {
+		vending = &pos
+		stop(pos, VendingMachineWaypoint, art.South)
+	}
+	if pos, ok := printerSpot(plan, vending, desks); ok {
+		stop(pos, PrinterWaypoint, art.South)
+	}
+
+	// RoomID is the room's TRUE index: a trio-less room keeps its slot, so it never
+	// shifts.
+	for id, room := range plan.meetingRooms {
+		if room.Trio == nil {
+			continue
+		}
+		table := room.Trio.Table
+		seat := func(x, y int, kind WaypointKind, facing art.Facing) {
+			waypoints = append(waypoints, Waypoint{Pos: Point{max(x, 0), y}, Kind: kind, Facing: facing, RoomID: id, HasRoom: true})
+		}
+		for _, sofa := range room.Trio.Sofas {
+			facing := art.North
+			if sofa.Y < table.Y {
+				facing = art.South
+			}
+			for _, dx := range seatDX {
+				seat(sofa.X+dx, sofa.Y, MeetingSofaWaypoint, facing)
+			}
+		}
+		// The offsets must MIRROR: the table blocks a span symmetric about its center,
+		// and an asymmetric pair puts one chair closer to the wood.
+		seat(table.X-meetingChairTableDX, table.Y, MeetingChairWaypoint, art.East)
+		seat(table.X+meetingChairTableDX, table.Y, MeetingChairWaypoint, art.West)
+	}
+	return waypoints
+}

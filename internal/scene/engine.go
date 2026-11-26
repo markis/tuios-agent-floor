@@ -1,0 +1,279 @@
+// Package scene is the office's one entry for a terminal: Render turns a
+// viewport, a theme and an instant into the pixels of one frame.
+package scene
+
+import (
+	"image"
+	"maps"
+	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/figure"
+	"tuios-office/internal/scene/floor"
+	"tuios-office/internal/scene/footer"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/light"
+	"tuios-office/internal/scene/paint"
+	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/room"
+	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/tally"
+	"tuios-office/internal/scene/text"
+	"tuios-office/internal/scene/theme"
+)
+
+// layoutCacheSize is how many layouts an Engine keeps: enough to flip between
+// a few floors at one size, and a fixed bound however often the terminal is
+// resized. A capacity sweep lays out ten floors, so it does not come through
+// here (floor.Capacities): it would drop the floors that are shown.
+const layoutCacheSize = 4
+
+// Input is everything one frame depends on, besides the light of the live frames of
+// its floor before it.
+type Input struct {
+	Viewport layout.Viewport
+	Theme    *theme.Theme
+	Timing   clock.Timing
+	Weather  sky.Policy
+	// Floor is the floor's index, 0 the ground floor. Its building is as many
+	// floors tall as Agents say (placeOf), which the sky's altitude, the wall board
+	// and the floor indicator all count from.
+	Floor int
+	// Agents are the whole office's, for reading only; nil for nobody. The frame
+	// shows those with a desk on Floor.
+	Agents *agent.Scene
+	// Settled is for a still image, which has no time to fade in: the frame is of a
+	// floor that has long been as it is, and leaves the live ones as they were.
+	Settled bool
+	Scale   int             // 1 in stage 1; the zoom camera uses more
+	Crop    image.Rectangle // in scaled pixels; the zero Rectangle means everything
+}
+
+// Frame is a rendered frame and the layout it was painted from.
+type Frame struct {
+	Pixels *pix.Buffer
+	// Layout is always the unscaled layout, whatever Scale and Crop did to Pixels.
+	Layout *layout.Scene
+	// Placements are the figures drawn, in the order they were: whose badge
+	// hangs where, the last on top.
+	Placements []figure.Placement
+	// Text is what the terminal writes over the unscaled picture: a badge over
+	// each figure drawn, in Placements' order, then the wall board's lines and
+	// the floor indicator.
+	Text text.Layer
+}
+
+// Engine renders the office. One goroutine uses it at a time. A live frame depends
+// on the ones of its floor before it by what rooms keeps, and by nothing else: the
+// looks it keeps only spare their making again.
+// Live frames go by one clock: an instant behind the last frame's counts as no time
+// and the next one ahead in full, so the steps of two clocks fed to one engine add
+// up. A still has a clock of its own.
+type Engine struct {
+	pack    *art.Pack
+	layouts []cachedLayout // most recently used last
+	// rooms are the lights of a building's floors, by index. A floor not drawn for
+	// any time is frozen, and finds its light again when it is.
+	rooms [agent.MaxFloors]room.State
+	// looks are the agents' frames in their own colors, kept while they are in the
+	// office.
+	looks *figure.Cache
+}
+
+type layoutKey struct {
+	viewport layout.Viewport
+	floor    int
+}
+
+type cachedLayout struct {
+	key   layoutKey
+	scene *layout.Scene
+}
+
+// NewEngine is an engine that draws with pack.
+func NewEngine(pack *art.Pack) *Engine { return &Engine{pack: pack, looks: figure.NewCache(pack)} }
+
+// Render paints the office of in.Floor, lit for who is in it; false where the
+// viewport is too small for an office.
+func (e *Engine) Render(in *Input) (Frame, bool) {
+	ctx, ok := e.contextOf(in)
+	if !ok {
+		return Frame{}, false
+	}
+	s := ctx.Scene
+	buf := pix.NewBuffer(s.BufW, s.BufH, pix.RGB{})
+	drawn := paint.Frame(ctx, buf)
+	return Frame{Pixels: scaled(buf, in.Scale, in.Crop), Layout: s, Placements: drawn, Text: textOf(in, ctx, drawn)}, true
+}
+
+// textOf is the text over ctx's frame, which drew drawn: their badges, each named
+// among the agents of its floor, those drawn nowhere and those leaving included,
+// then the signs, which speak for that floor.
+func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement) text.Layer {
+	l := text.Layer{Within: ctx.Scene.TextArea()}
+	if ctx.Agents != nil {
+		names := text.NamesakesOf(maps.Values(ctx.Agents.Agents))
+		for i := range drawn {
+			if s := ctx.Agents.Agents[drawn[i].ID]; s != nil {
+				l.Badges = append(l.Badges, text.NewBadge(drawn[i].LabelAnchor, s, names, in.Theme))
+			}
+		}
+	}
+	place := placeOf(in)
+	board := text.WallBoard(ctx.Agents, place, in.Timing)
+	l.Signs = text.Signs(&board, ctx.Scene, place, in.Theme)
+	return l
+}
+
+// FooterOf is the footer of in's floor, width cells wide, with warning and the key
+// hints keys and alertKeys: the counts of the agents with a desk on it, and the
+// whole office's beside them. It needs no office, so a terminal too small for one
+// has it all the same.
+func FooterOf(in *Input, width int, warning, keys, alertKeys string) []text.Span {
+	place := placeOf(in)
+	fi := footer.Inputs{Floor: place.Index, Floors: place.Floors, Warning: warning, Keys: keys, AlertKeys: alertKeys}
+	if in.Agents != nil {
+		shown := floor.Project(in.Agents, in.Floor)
+		fi.Counts, fi.Tools = tally.Of(shown), tally.Tools(shown)
+		fi.PerFloor, fi.Unseated, fi.All = tally.PerFloor(in.Agents), tally.Unseated(in.Agents), len(in.Agents.Agents)
+	}
+	return footer.Of(&fi, width, in.Theme)
+}
+
+// placeOf is where in's floor stands, the one count of its building's floors the
+// sky, the board and the indicator share (floor/mod.rs FloorPlace): one floor past
+// the highest any agent has a desk on, and at least the one shown.
+func placeOf(in *Input) text.Place {
+	floors := 1
+	if in.Agents != nil {
+		floors = floor.Count(in.Agents)
+	}
+	return text.Place{Index: in.Floor, Floors: max(floors, in.Floor+1)}
+}
+
+// contextOf is what in's frame shows; false where the viewport is too small for
+// an office.
+func (e *Engine) contextOf(in *Input) (*paint.Context, bool) {
+	agents := e.floorOf(in)
+	s, ok := e.layoutFor(in.Viewport, in.Floor)
+	if !ok {
+		return nil, false
+	}
+	moment := momentOf(in)
+	indoor, neon := e.roomLight(in, agents)
+	ctx := &paint.Context{Scene: s, Pack: e.pack, Theme: in.Theme, Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks}
+	if agents != nil {
+		// A sheet asks only whether anything moves, which the beat tells.
+		motion := clock.Full
+		if in.Timing.Beat.IsRest() {
+			motion = clock.Still
+		}
+		placing := &figure.Input{
+			Scene: s, Pack: e.pack, Theme: in.Theme, Agents: agents, Now: in.Timing.Now, Beat: in.Timing.Beat, Motion: motion,
+		}
+		ctx.Figures, ctx.Desks = figure.Place(placing), figure.Desks(placing)
+	}
+	ctx.Lights = light.Of(s, &moment, e.pack, light.Inputs{
+		IndoorScale: indoor,
+		Neon:        neon,
+		Beat:        in.Timing.Beat,
+		Screens:     litScreens(ctx.Desks),
+	})
+	return ctx, true
+}
+
+// floorOf is the agents of in's floor; nil for nobody. The looks of all who are
+// in the office are kept, whichever floor they are on: one floor's alone would
+// have the others' made anew each time another is shown.
+func (e *Engine) floorOf(in *Input) *agent.Scene {
+	if in.Agents == nil {
+		e.looks.Retain(nil)
+		return nil
+	}
+	e.looks.Retain(in.Agents.Agents)
+	return floor.Project(in.Agents, in.Floor)
+}
+
+// roomLight is how lit in's floor is and how its sign shines, for agents, who are
+// on it; for a live frame, a step on from its last one. A floor past the
+// building's tenth, which no agent has a desk on, keeps no light, and is as a
+// still shows it.
+func (e *Engine) roomLight(in *Input, agents *agent.Scene) (float32, light.NeonLevels) {
+	var counts tally.Counts
+	if agents != nil {
+		counts = tally.Of(agents)
+	}
+	occupied := counts.Total > 0
+	if in.Settled || in.Floor < 0 || in.Floor >= len(e.rooms) {
+		return room.Settled(counts, occupied, in.Timing)
+	}
+	return e.rooms[in.Floor].Step(counts, occupied, in.Timing, in.Timing.Now)
+}
+
+// litScreens are the screens of desks that are lit, which the halos over them
+// share with the glow on them.
+func litScreens(desks []figure.DeskProps) []light.Screen {
+	var screens []light.Screen
+	for i := range desks {
+		if hue := desks[i].Screen; hue != nil {
+			screens = append(screens, light.Screen{Desk: i, Hue: *hue})
+		}
+	}
+	return screens
+}
+
+// momentOf is the sky of in, seen from its floor.
+func momentOf(in *Input) sky.Moment {
+	place := placeOf(in)
+	return sky.Resolve(sky.At(in.Timing, in.Weather), in.Theme, altitude(place.Index, place.Floors), in.Timing)
+}
+
+// altitude is 0 on the ground floor and 1 on the top one.
+func altitude(index, floors int) float32 {
+	if floors <= 1 {
+		return 0
+	}
+	return float32(min(max(index, 0), floors-1)) / float32(floors-1)
+}
+
+func (e *Engine) layoutFor(v layout.Viewport, index int) (*layout.Scene, bool) {
+	key := layoutKey{v, index}
+	for i, c := range e.layouts {
+		if c.key == key {
+			e.layouts = append(append(e.layouts[:i], e.layouts[i+1:]...), c)
+			return c.scene, true
+		}
+	}
+	s, ok := layout.Compute(v, nil, layout.FloorSeed(index))
+	if !ok {
+		return nil, false
+	}
+	if len(e.layouts) == layoutCacheSize {
+		e.layouts = append(e.layouts[:0], e.layouts[1:]...)
+	}
+	e.layouts = append(e.layouts, cachedLayout{key, s})
+	return s, true
+}
+
+// scaled is the part of buf that crop selects once every pixel is scale pixels
+// square, clipped to the scaled frame: all of it for the zero Rectangle, nothing
+// for any other empty one. At scale 1 with the zero crop that is buf itself.
+func scaled(buf *pix.Buffer, scale int, crop image.Rectangle) *pix.Buffer {
+	scale = max(scale, 1)
+	everything := crop == image.Rectangle{}
+	if scale == 1 && everything {
+		return buf
+	}
+	region := image.Rect(0, 0, buf.W()*scale, buf.H()*scale)
+	if !everything {
+		region = crop.Intersect(region)
+	}
+	out := pix.NewBuffer(region.Dx(), region.Dy(), pix.RGB{})
+	for y := range region.Dy() {
+		sy := (region.Min.Y + y) / scale
+		for x := range region.Dx() {
+			out.Put(x, y, buf.At((region.Min.X+x)/scale, sy))
+		}
+	}
+	return out
+}
