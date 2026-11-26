@@ -44,16 +44,18 @@ type Inputs struct {
 	All int
 	// Warning is the one warning to show, "" for none: it outranks every count.
 	Warning string
-	// Keys is the key hints that end the row; AlertKeys the fewer a warning keeps,
-	// and a row too narrow for Keys.
-	Keys, AlertKeys string
+	// Keys is the key hints that end the row; ShortKeys the fewer that keep the counts
+	// where Keys leaves no room for them ("" for none); AlertKeys the fewest, which a
+	// warning keeps, and a row too narrow for the others.
+	Keys, ShortKeys, AlertKeys string
 }
 
 // Of is the footer of in, width cells wide, as spans in their inks from the row's
 // first cell. A warning takes the row, cut to fit, with the alert keys after it.
 // Else it is the widest tier that fits with the floor's place and the keys:
 // every state and the tools, the states in short, the alarm and the count, then
-// the keys alone, the alert keys alone, the alert keys cut. Widths count
+// the keys alone, the alert keys alone, the alert keys cut; the counts keep to
+// the short keys before the keys go. Widths count
 // characters, as the reference's do: every glyph the footer writes takes one cell.
 func Of(in *Inputs, width int, th *theme.Theme) []text.Span {
 	width = max(width, 0)
@@ -63,19 +65,25 @@ func Of(in *Inputs, width int, th *theme.Theme) []text.Span {
 	if in.Warning != "" {
 		return warned(in.Warning, counts.RequiresAction, in.AlertKeys, width, th)
 	}
-	count, tail := strconv.Itoa(counts.Total), in.Keys
+	count, tails, at := strconv.Itoa(counts.Total), []string{in.Keys}, ""
+	if in.ShortKeys != "" {
+		tails = append(tails, in.ShortKeys)
+	}
 	if in.Floors > 1 {
 		count += "/" + strconv.Itoa(in.All)
-		tail = place(in) + tail
+		at = place(in)
+	}
+	for i := range tails {
+		tails[i] = at + tails[i]
 	}
 	neutral := th.UI.LabelIdle
 	if counts.Total == 0 {
 		// The board says the office is empty; here it is a bare count.
-		return fit([][]text.Span{{{Text: " " + count + " ", Ink: neutral}}}, tail, in.AlertKeys, width, neutral)
+		return fit([][]text.Span{{{Text: " " + count + " ", Ink: neutral}}}, tails, in.AlertKeys, width, neutral)
 	}
 	rungs := rungsOf(&counts, th)
 	return fit([][]text.Span{full(count, &rungs, in.Tools, th), medium(count, &rungs, neutral), least(count, &counts, th)},
-		tail, in.AlertKeys, width, neutral)
+		tails, in.AlertKeys, width, neutral)
 }
 
 // warned is a row width wide of warn, then alertKeys, which stay whatever the
@@ -194,20 +202,27 @@ func least(count string, c *tally.Counts, th *theme.Theme) []text.Span {
 	}
 }
 
-// fit is the first of tiers that fits width with tail after it; with none, tail
-// alone, else alertKeys, else alertKeys cut: a tail goes whole before it is cut.
-func fit(tiers [][]text.Span, tail, alertKeys string, width int, neutral pix.RGB) []text.Span {
-	for _, tier := range tiers {
-		if spansCols(tier)+cols(tail) <= width {
-			return flushed(tier, tail, width, neutral)
+// fit is the first of tiers that fits width with the first of tails it fits with after
+// it, the longest tail first: so the counts stay while any tail fits beside them. With
+// none, the first tail that fits alone, else alertKeys, else alertKeys cut: a tail goes
+// whole before it is cut.
+func fit(tiers [][]text.Span, tails []string, alertKeys string, width int, neutral pix.RGB) []text.Span {
+	for _, tail := range tails {
+		for _, tier := range tiers {
+			if spansCols(tier)+cols(tail) <= width {
+				return flushed(tier, tail, width, neutral)
+			}
 		}
 	}
-	switch {
-	case cols(tail) <= width:
-	case cols(alertKeys) <= width:
+	tail := clip(alertKeys, width)
+	if cols(alertKeys) <= width {
 		tail = alertKeys
-	default:
-		tail = clip(alertKeys, width)
+	}
+	for _, t := range tails {
+		if cols(t) <= width {
+			tail = t
+			break
+		}
 	}
 	return flushed(nil, tail, width, neutral)
 }

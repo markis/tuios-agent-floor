@@ -21,7 +21,7 @@ const (
 // footing is the footer of floor fl of office, width cells wide, with warning,
 // in the normal theme.
 func footing(office *agent.Scene, fl, width int, warning string) []text.Span {
-	return FooterOf(&Input{Theme: theme.ByName("normal"), Agents: office, Floor: fl}, width, warning, footerKeys, footerAlertKeys)
+	return FooterOf(&Input{Theme: theme.ByName("normal"), Agents: office, Floor: fl}, width, warning, footerKeys, "", footerAlertKeys)
 }
 
 // footerLine is what a terminal writes of footing.
@@ -381,7 +381,7 @@ func TestTheFooterNeedsNoOffice(t *testing.T) {
 	want := footerLine(s, 0, 60, "")
 	for _, v := range []layout.Viewport{layout.Full(168, 116), layout.Full(10, 10), {}} {
 		in := &Input{Viewport: v, Theme: theme.ByName("normal"), Agents: s}
-		if got := glyphsOf(FooterOf(in, 60, "", footerKeys, footerAlertKeys)); got != want {
+		if got := glyphsOf(FooterOf(in, 60, "", footerKeys, "", footerAlertKeys)); got != want {
 			t.Errorf("%+v: %q, want %q", v, got, want)
 		}
 	}

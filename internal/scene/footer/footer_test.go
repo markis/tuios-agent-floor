@@ -251,3 +251,29 @@ func TestEachSpanTakesItsRolesInk(t *testing.T) {
 		}
 	}
 }
+
+// The counts keep to the short keys where the long ones leave no room for them: at each width
+// the longest keys that fit beside the narrowest counts, and the widest counts beside them.
+func TestTheCountsKeepToTheShortKeysBeforeTheLongOnesGo(t *testing.T) {
+	const long = " [tab]pick [enter]go [p]ause [q]uit "
+	s := office(slot("a", agent.IdleActivity()))
+	at := func(width int) string {
+		in := inputsOf(s, nil, "")
+		in.Keys, in.ShortKeys = long, keys
+		return lineOf(Of(in, width, normal))
+	}
+	for _, tc := range []struct {
+		width int
+		want  string
+	}{
+		{46, " 1 · ○1 I " + long},
+		{39, " 1 " + long},                                  // the least counts just fit beside the long keys
+		{38, " 1 · ○1 I " + strings.Repeat(" ", 12) + keys}, // so the counts go wide beside the short ones
+		{19, " 1 " + keys},                                  // as narrow as the short keys keep counts
+		{18, "  " + keys},                                   // then the keys alone
+	} {
+		if got := at(tc.width); got != tc.want {
+			t.Errorf("at %d: %q, want %q", tc.width, got, tc.want)
+		}
+	}
+}

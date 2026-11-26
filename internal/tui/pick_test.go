@@ -41,7 +41,7 @@ func cellOver(t *testing.T, o *Office, id agent.ID) image.Point {
 		r := o.e.FigureBounds(p)
 		col, row := (r.Min.X+r.Max.X)/2, (r.Max.Y-1)/2
 		if got, ok := hitTest(&o.hit, o.e.FigureBounds, col, row); !ok || got != id {
-			t.Fatalf("the feet of %v at (%d,%d) are over %v, %v", id, col, row, got, ok)
+			t.Fatalf("the cell under %v at (%d,%d) are over %v, %v", id, col, row, got, ok)
 		}
 		return image.Pt(col, row)
 	}
@@ -59,7 +59,7 @@ func badgeOf(l *text.Layer, id agent.ID) *text.Badge {
 	return nil
 }
 
-// picking is the order Tab picks in, as a list of keys of agents, from pressing k as many times.
+// picked is the agents that Enter goes to after each of times presses of press, with a frame between.
 func picked(o *Office, press PickKey, times int, went *[]agent.ID) []agent.ID {
 	out := make([]agent.ID, 0, times)
 	for range times {
@@ -212,5 +212,27 @@ func TestAGoneAgentDropsItsHighlight(t *testing.T) {
 	o.Step(-1)
 	if f := o.Paint(testCols, testRows, t0); badgeOf(&f.Text, idOf("a")).Plate == normal.UI.TooltipTitle {
 		t.Error("the pick came back with its floor")
+	}
+}
+
+// While the terminal is too small for an office, nothing is picked or pointed at: Enter and a
+// click go nowhere, and the pick does not come back with the office.
+func TestAHiddenOfficePicksNobody(t *testing.T) {
+	scene := threeAtDesks()
+	var went []agent.ID
+	o := liveOffice(t, goer(&scene, &went))
+	o.Paint(testCols, testRows, t0)
+	c := cellOver(t, o, idOf("c"))
+	o.Pick(PickNext)
+	o.Paint(10, 5, t0) // too small for an office
+	o.Pick(PickGo)
+	o.Point(c.X, c.Y, true)
+	if len(went) != 0 {
+		t.Fatalf("Enter or a click goes to %v while no office is drawn", went)
+	}
+	o.Paint(testCols, testRows, t0)
+	o.Pick(PickGo)
+	if len(went) != 0 {
+		t.Errorf("the pick came back with the office: %v", went)
 	}
 }

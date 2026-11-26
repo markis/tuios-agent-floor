@@ -136,12 +136,12 @@ func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement) text.Layer 
 }
 
 // FooterOf is the footer of in's floor, width cells wide, with warning and the key
-// hints keys and alertKeys: the counts of the agents with a desk on it, and the
+// hints keys, shortKeys (which may be "") and alertKeys: the counts of the agents with a desk on it, and the
 // whole office's beside them. It needs no office, so a terminal too small for one
 // has it all the same.
-func FooterOf(in *Input, width int, warning, keys, alertKeys string) []text.Span {
+func FooterOf(in *Input, width int, warning, keys, shortKeys, alertKeys string) []text.Span {
 	place := placeOf(in)
-	fi := footer.Inputs{Floor: place.Index, Floors: place.Floors, Warning: warning, Keys: keys, AlertKeys: alertKeys}
+	fi := footer.Inputs{Floor: place.Index, Floors: place.Floors, Warning: warning, Keys: keys, ShortKeys: shortKeys, AlertKeys: alertKeys}
 	if in.Agents != nil {
 		shown := floor.Project(in.Agents, in.Floor)
 		fi.Counts, fi.Tools = tally.Of(shown), tally.Tools(shown)
