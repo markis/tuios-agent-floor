@@ -122,7 +122,7 @@ func TestMergeExits(t *testing.T) {
 	if !sb.ExitingAt.Equal(t3) {
 		t.Error("ExitingAt was reset")
 	}
-	Merge(s, &Lists{Agents: []AgentRow{a3}}, nil, t3.Add(exitGrace))
+	Merge(s, &Lists{Agents: []AgentRow{a3}}, nil, t3.Add(agent.ExitGrace))
 	if s.Agents[PaneID("b")] != nil || s.Agents[PaneID("a")] == nil {
 		t.Error("b should be deleted after the grace")
 	}

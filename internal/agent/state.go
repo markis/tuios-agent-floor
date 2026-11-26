@@ -7,6 +7,11 @@ import (
 	"unicode"
 )
 
+// ExitGrace is how long a leaving slot stays for its walk out: the reducer
+// reaps an exiting slot after it, and the exit walk is compressed to finish
+// inside it (core:state/reducer/mod.rs:25 EXIT_GRACE_WINDOW).
+const ExitGrace = 4500 * time.Millisecond
+
 // MaxFloors is the number of office floors a Scene tracks.
 const MaxFloors = 10
 
