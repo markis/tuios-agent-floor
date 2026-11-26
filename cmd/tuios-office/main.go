@@ -58,7 +58,8 @@ func main() {
 func command(args []string, getenv func(string) string, stderr io.Writer, of *office) int {
 	// Taken from the start, into a channel that nobody reads: a write to a reader that has left
 	// fails with EPIPE, on stderr too, and kills nothing. Not ignored, which every child of the
-	// process would inherit, exec or not, with no way back: a child process has it as a program does by default.
+	// process would inherit, exec or not, with no way back: a child
+	// process has it as a program does by default.
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
 	opts, err := parseOptions(args, getenv, stderr)
 	switch {

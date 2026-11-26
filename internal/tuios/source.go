@@ -66,7 +66,6 @@ type Config struct {
 type Source struct {
 	snap    atomic.Pointer[snapshot]
 	warning atomic.Pointer[string]
-	cli     atomic.Pointer[Client]
 	// notice is what the last jump that failed told, and jumping says that a jump runs.
 	notice  atomic.Pointer[notice]
 	jumping atomic.Bool
@@ -183,7 +182,6 @@ func (s *Source) paneOf(id agent.ID) (Pane, agent.Label, bool) {
 
 // client is the connection for verbs while tuios is reached, else nil. It may be
 // closed under its caller, whose call then fails.
-func (s *Source) client() *Client { return s.cli.Load() }
 
 // guard runs do, a goroutine of the source's own. A panic in it is told on
 // Failed. However it ended, the other goroutine is told to end too.
@@ -344,7 +342,6 @@ func (l *loop) connect(ctx context.Context) {
 		return
 	}
 	l.client, l.stream = c, st
-	l.src.cli.Store(c)
 	// The loop alone sends here. A stream the reader never took is closed by now.
 	select {
 	case <-l.streams:
@@ -403,7 +400,6 @@ func (l *loop) noteRefusal(err error) {
 }
 
 func (l *loop) disconnect() {
-	l.src.cli.Store(nil)
 	if l.client != nil {
 		_ = l.client.Close()
 		l.client = nil
@@ -521,8 +517,12 @@ func (l *loop) publish() {
 	l.src.snap.Store(&snapshot{scene: l.scene.Clone(), panes: l.panes})
 }
 
+// codeForbidden is the code tuios 0.13.3 refuses a grant with.
+const codeForbidden = "forbidden"
+
 // read calls the list verbs on c. Listing every session falls back to
-// cfg.Session for good when the daemon refuses it and there is one. A
+// cfg.Session for good when the daemon refuses the grant (code forbidden; any
+// other error is a failed read) and there is one. A
 // list-windows the daemon refuses leaves that session's panes unnamed, this
 // once.
 func (l *loop) read(ctx context.Context, c *Client) (Lists, error) {
@@ -534,7 +534,7 @@ func (l *loop) read(ctx context.Context, c *Client) (Lists, error) {
 		var refused *Error
 		switch {
 		case err == nil:
-		case errors.As(err, &refused) && l.cfg.Session != "":
+		case errors.As(err, &refused) && refused.Code == codeForbidden && l.cfg.Session != "":
 			l.scoped = true
 		default:
 			return Lists{}, err

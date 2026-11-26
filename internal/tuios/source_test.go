@@ -352,9 +352,6 @@ func TestStartListsEverySession(t *testing.T) {
 	if _, _, ok := src.PaneOf(tuios.PaneID("zz")); ok {
 		t.Error("PaneOf an unknown id should say so")
 	}
-	if src.Client() == nil {
-		t.Error("a connected source should have a client")
-	}
 	if w := src.Warning(); w != "" {
 		t.Errorf("warning = %q", w)
 	}
@@ -496,9 +493,6 @@ func TestTheDaemonGoingAwayKeepsTheSceneAndRetries(t *testing.T) {
 	if !seated(src, "a", "b") || exiting(src, "a") || exiting(src, "b") {
 		t.Errorf("the scene should keep both agents: %+v", src.Scene().Agents)
 	}
-	if src.Client() != nil {
-		t.Error("a source that lost tuios should have no client")
-	}
 
 	retried := o.count("subscribe")
 	away.Store(false)
@@ -506,8 +500,8 @@ func TestTheDaemonGoingAwayKeepsTheSceneAndRetries(t *testing.T) {
 	if o.count("subscribe") <= retried || o.count("list-agents") <= lists {
 		t.Errorf("want a new subscribe and list-agents: %+v", o.Requests())
 	}
-	if !seated(src, "a", "b") || src.Client() == nil {
-		t.Errorf("after the reconnect: client %v, agents %+v", src.Client(), src.Scene().Agents)
+	if !seated(src, "a", "b") {
+		t.Errorf("after the reconnect: agents %+v", src.Scene().Agents)
 	}
 }
 
@@ -572,7 +566,7 @@ func TestNoDaemonAtStart(t *testing.T) {
 func refuseAllSessions(o *office) {
 	o.Handle("list-agents", func(params json.RawMessage) (any, *tuios.Error) {
 		if strings.Contains(string(params), "all_sessions") {
-			return nil, &tuios.Error{Code: "permission_denied", Message: "needs the admin grant"}
+			return nil, &tuios.Error{Code: "forbidden", Message: "needs the admin grant"}
 		}
 		return o.listAgents(params)
 	})
@@ -640,6 +634,29 @@ func TestRefusedAllSessionsFallsBack(t *testing.T) {
 	})
 }
 
+func TestOnlyAForbiddenListScopesToTheOwnSession(t *testing.T) {
+	o := newOffice(t, agentRow("work", "a", "working"))
+	o.Handle("list-agents", func(params json.RawMessage) (any, *tuios.Error) {
+		if strings.Contains(string(params), "all_sessions") {
+			return nil, &tuios.Error{Code: "internal", Message: "busy"}
+		}
+		return o.listAgents(params)
+	})
+	src := startSource(t, o.Path(), "work", o.clock)
+	waitUntil(t, "a second try at the full list", func() bool { return o.count("list-agents") >= 2 })
+	for _, r := range o.requests("list-agents") {
+		if string(r.Params) != `{"all_sessions":true}` {
+			t.Errorf("list-agents %s after a non-forbidden error", r.Params)
+		}
+	}
+	if w := src.Warning(); w == warnScoped {
+		t.Errorf("warning = %q: scoped without a grant refusal", w)
+	}
+	if slotOf(src, "a") != nil {
+		t.Error("a is seated from a list that failed")
+	}
+}
+
 func TestARefusedSubscribeSaysSo(t *testing.T) {
 	o := newOffice(t, agentRow("S1", "a", "working"))
 	o.Handle("subscribe", func(json.RawMessage) (any, *tuios.Error) {
@@ -667,10 +684,10 @@ func TestAChangeWhileSubscribingIsSeen(t *testing.T) {
 
 func TestAFlappingStreamBacksOff(t *testing.T) {
 	o := newOffice(t, agentRow("S1", "a", "working"))
-	src := o.start(t)
+	o.start(t)
 	var ups []time.Time
 	for i := 1; i <= 4; i++ {
-		waitUntil(t, "the source is up again", func() bool { return o.count("subscribe") >= i && src.Client() != nil })
+		waitUntil(t, "the source is up again", func() bool { return o.count("list-agents") >= i })
 		ups = append(ups, time.Now())
 		o.Drop()
 	}

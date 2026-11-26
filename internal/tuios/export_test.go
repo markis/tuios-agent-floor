@@ -20,6 +20,3 @@ func Backoff(failures int) time.Duration { return backoff(failures) }
 
 // PaneOf is paneOf, for the external tests.
 func (s *Source) PaneOf(id agent.ID) (Pane, agent.Label, bool) { return s.paneOf(id) }
-
-// Client is client, for the external tests.
-func (s *Source) Client() *Client { return s.client() }
