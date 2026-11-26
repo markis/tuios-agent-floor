@@ -83,6 +83,10 @@ func LabelPrefix(source string) string {
 		return "cc"
 	case "opencode":
 		return "oc"
+	case "codex":
+		return "cx"
+	case "gemini-cli":
+		return "gm"
 	}
 	return source
 }
