@@ -75,8 +75,11 @@ func DisplaySafe(s string) string {
 	return Ellipsize(StripUnsafe(s), MaxFieldChars)
 }
 
-// LabelPrefix is a source's two-character display prefix, or its own name when it
-// is unregistered: the one authority, so no deriver spells a prefix of its own.
+// MaxPrefixChars caps an unregistered source shown as its own prefix.
+const MaxPrefixChars = 16
+
+// LabelPrefix is a source's two-character display prefix, or its own name, made
+// display-safe and cut to MaxPrefixChars, when it is unregistered: the one authority, so no deriver spells a prefix of its own.
 func LabelPrefix(source string) string {
 	switch source {
 	case "claude-code":
@@ -88,7 +91,7 @@ func LabelPrefix(source string) string {
 	case "gemini-cli":
 		return "gm"
 	}
-	return source
+	return Ellipsize(DisplaySafe(source), MaxPrefixChars)
 }
 
 // DeriveLabel is the label a session of source gets from its working directory:
