@@ -16,3 +16,51 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 - `--max-desks`: the most desks on a floor, at least 1 (default: the config's, else what fits).
 
 The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`.
+
+## In tuios
+
+Build the binary where your `PATH` finds it:
+
+    go build -o ~/.local/bin/tuios-office ./cmd/tuios-office
+
+Then add one entry to `~/.config/tuios/config.toml`:
+
+```toml
+[[keybindings.command]]
+key = "prefix+alt+o"
+type = "pane"
+command = "tuios-office"
+description = "Office"
+```
+
+`type = "pane"` opens a new pane next to the focused one and closes it when the office exits; `description` is its name in the command palette. Check that the key is free with `tuios keybinds doctor`. Running `tuios-office` by hand in any tuios pane works the same.
+
+Keys in the office:
+
+- Tab and Shift+Tab: pick the next or previous agent.
+- Enter: go to the picked agent's pane.
+- Esc: drop the pick.
+- A click on a figure: go to that agent's pane.
+- `j` / `k`: move between floors.
+- `p`: pause.
+- `q`: quit.
+
+The office needs the pane's `admin` grant to list every session and to move tuios's focus. A pane you open from a key binding holds `admin` under tuios's open default, so nothing needs approving.
+
+The config lives at `~/.config/tuios-office/config.toml`. pixoffice's `config.toml` can be copied there, since the keys are the same.
+
+### As a plugin
+
+`tuios-plugin.toml` at the root of this repo makes it a tuios plugin. From a terminal outside tuios:
+
+    tuios plugins install --grant admin /home/markis/src/tuios-office
+
+and type `admin` to approve. A pane a plugin opens holds no more than the plugin, so it asks for `admin`: listing every session and moving the focus both need it. The approval covers the hash of `bin/tuios-office`, so each rebuild drops `admin` at the plugin's next start until you run this again:
+
+    tuios plugins approve --grant admin local.tuios-office
+
+That is why the key binding is the way to run it while you change the code. The two can coexist.
+
+### Tests against a real tuios
+
+`go test ./internal/tuios/` includes `TestTheSourceAgainstAScratchTuios`. It starts its own `tuios daemon` with every XDG directory under a temporary folder and no `TUIOS_*` variable, so it never reaches your daemon. It is skipped with `-short` or when `tuios` isn't on `PATH`.

@@ -1,0 +1,20 @@
+api = 1
+id = "local.tuios-office"
+name = "Office"
+version = "0.1.0"
+description = "Your agents as people working in an office; click one to go to its pane"
+min_tuios = "0.13.3"
+platforms = ["linux"]
+
+[permissions]
+grants = ["admin"]
+
+[[build]]
+command = ["go", "build", "-o", "bin/tuios-office", "./cmd/tuios-office"]
+
+[[process]]
+id = "office"
+run = "pane"
+title = "Open the office"
+placement = "split"
+command = ["./bin/tuios-office"]
