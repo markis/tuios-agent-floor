@@ -49,6 +49,20 @@ The office needs the pane's `admin` grant to list every session and to move tuio
 
 The config lives at `~/.config/tuios-office/config.toml`. pixoffice's `config.toml` can be copied there, since the keys are the same.
 
+### Colours over SSH
+
+If the office shows your tuios theme's colours (one-dark, say) instead of its own, tuios is sending 256 colours to your terminal. The office draws in 24-bit colour, but tuios steps every colour down to its palette when the client it attaches from has `TERM=xterm-256color` and no `COLORTERM` (tuios's `docs/THEMES.md`). That is what happens over SSH: `ssh` passes `TERM` through but not `COLORTERM`.
+
+Set it on the machine you attach on, in your zsh environment file (for example `~/.config/zsh/zshenv`):
+
+```zsh
+export COLORTERM="${COLORTERM:-truecolor}"
+```
+
+The `${COLORTERM:-…}` form keeps a value your terminal sets itself. Instead, `SendEnv COLORTERM` in your SSH client config with `AcceptEnv COLORTERM` in the server's `sshd_config` does the same, and `COLORTERM=truecolor tuios attach` fixes one session.
+
+tuios reads the terminal's colour support when the client starts, so detach, open a fresh shell (a new SSH login, or `exec zsh -l`), and run `tuios attach` again.
+
 ### As a plugin
 
 `tuios-plugin.toml` at the root of this repo makes it a tuios plugin. From a terminal outside tuios:
