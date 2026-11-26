@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"image"
 	"os"
 	"os/signal"
@@ -340,4 +341,50 @@ func TestTheSocketDefaultsToTuiosOwn(t *testing.T) {
 	if want := filepath.Join(h.home, "tuios", "tuios.sock"); r.cfg.Path != want || r.cfg.Session != "" {
 		t.Errorf("started with path %q and session %q, want %q and none", r.cfg.Path, r.cfg.Session, want)
 	}
+}
+
+// Picking an agent goes to it, through the program's own wiring: Tab then Enter, and a click on
+// its figure, each reach the source's Go with the agent's id.
+func TestPickingAnAgentGoesToIt(t *testing.T) {
+	id := agent.FromParts("claude-code", "00000000-0000-0000-0000-000000000000")
+	arrived := func(t *testing.T) *running {
+		t.Helper()
+		r := newHouse(t).opens(168, 60)
+		r.live.arrive(1)
+		r.until("its badge", func() bool { return r.shows("cc·app") })
+		r.settled()
+		return r
+	}
+	t.Run("Tab and Enter", func(t *testing.T) {
+		r := arrived(t)
+		r.types("\t\r")
+		r.until("the jump", func() bool { return len(r.live.goneTo()) > 0 })
+		if got := r.live.goneTo(); !slices.Equal(got, []agent.ID{id}) {
+			t.Errorf("went to %v, want %v", got, id)
+		}
+	})
+	t.Run("a click on its figure", func(t *testing.T) {
+		r := arrived(t)
+		// The figure stands under its badge: press on the cells below it until one is over it.
+		x0, y0 := -1, -1
+		for y := range r.rows - 1 {
+			if x := strings.Index(r.row(y), "cc·app"); x >= 0 {
+				x0, y0 = len([]rune(r.row(y)[:x])), y
+				break
+			}
+		}
+		if y0 < 0 {
+			t.Fatal("no badge on the screen")
+		}
+		for y := y0 + 1; y <= y0+10 && len(r.live.goneTo()) == 0; y++ {
+			for x := max(x0-6, 0); x <= x0+14 && len(r.live.goneTo()) == 0; x++ {
+				r.types(fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", x+1, y+1, x+1, y+1))
+				time.Sleep(time.Millisecond)
+			}
+		}
+		r.until("the jump", func() bool { return len(r.live.goneTo()) > 0 })
+		if got := r.live.goneTo(); got[0] != id {
+			t.Errorf("went to %v, want %v", got, id)
+		}
+	})
 }
