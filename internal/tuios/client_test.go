@@ -138,3 +138,69 @@ func TestCallHonoursItsContext(t *testing.T) {
 		t.Fatal("want a timeout")
 	}
 }
+
+func TestCallAfterATimeoutFailsFastAndNeverGetsTheLateReply(t *testing.T) {
+	d := tuiostest.Start(t)
+	release := make(chan struct{})
+	d.Handle("slow", func(json.RawMessage) (any, *tuios.Error) {
+		<-release
+		return map[string]string{"who": "late"}, nil
+	})
+	d.Handle("fast", func(json.RawMessage) (any, *tuios.Error) { return map[string]string{"who": "fast"}, nil })
+	c := dialT(t, d)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	if err := c.Call(ctx, "slow", nil, nil); err == nil {
+		t.Fatal("want a timeout")
+	}
+	close(release) // the late reply is now on its way
+	time.Sleep(50 * time.Millisecond)
+
+	var out map[string]string
+	start := time.Now()
+	if err := c.Call(ctxT(t), "fast", nil, &out); err == nil {
+		t.Fatalf("want an error, got result %v", out)
+	}
+	if time.Since(start) > time.Second {
+		t.Fatal("the call did not fail fast")
+	}
+	if out != nil {
+		t.Fatalf("result = %v, want none", out)
+	}
+}
+
+func TestAResponseWithAnotherIDIsAnErrorAndBreaksTheClient(t *testing.T) {
+	d := tuiostest.Start(t)
+	d.SetResponseID(99)
+	d.Handle("a", func(json.RawMessage) (any, *tuios.Error) { return map[string]string{}, nil })
+	c := dialT(t, d)
+	if err := c.Call(ctxT(t), "a", nil, nil); err == nil {
+		t.Fatal("want an id mismatch error")
+	}
+	n := len(d.Requests())
+	if err := c.Call(ctxT(t), "a", nil, nil); err == nil {
+		t.Fatal("want the broken client to fail")
+	}
+	if got := len(d.Requests()); got != n {
+		t.Fatalf("the broken client sent another request (%d -> %d)", n, got)
+	}
+}
+
+func TestCallAfterAnOversizeLineFailsFast(t *testing.T) {
+	d := tuiostest.Start(t)
+	big := strings.Repeat("a", 13<<20)
+	d.Handle("big", func(json.RawMessage) (any, *tuios.Error) { return map[string]string{"s": big}, nil })
+	d.Handle("small", func(json.RawMessage) (any, *tuios.Error) { return map[string]string{}, nil })
+	c := dialT(t, d)
+	if err := c.Call(ctxT(t), "big", nil, nil); err == nil {
+		t.Fatal("want an error for a line over the cap")
+	}
+	n := len(d.Requests())
+	if err := c.Call(ctxT(t), "small", nil, nil); err == nil {
+		t.Fatal("want the broken client to fail")
+	}
+	if got := len(d.Requests()); got != n {
+		t.Fatalf("the broken client sent another request (%d -> %d)", n, got)
+	}
+}

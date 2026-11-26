@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 	"tuios-office/internal/tuios"
@@ -32,6 +33,7 @@ type Daemon struct {
 	conns    map[net.Conn]struct{}
 	subs     map[net.Conn]struct{}
 	closed   bool
+	respID   json.RawMessage // when set, every response carries this id instead
 	wg       sync.WaitGroup
 }
 
@@ -60,6 +62,13 @@ func Start(t *testing.T) *Daemon {
 	go d.accept()
 	t.Cleanup(d.Close)
 	return d
+}
+
+// SetResponseID makes every response carry id instead of the request's.
+func (d *Daemon) SetResponseID(id int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.respID = json.RawMessage(strconv.Itoa(id))
 }
 
 // Path is the socket's path.
@@ -172,6 +181,9 @@ func (d *Daemon) serve(c net.Conn) {
 		d.mu.Lock()
 		d.requests = append(d.requests, Request{Verb: req.Verb, Params: req.Params})
 		fn := d.handlers[req.Verb]
+		if d.respID != nil {
+			req.ID = d.respID
+		}
 		if req.Verb == "subscribe" {
 			// Registered before the reply, so an Emit after Subscribe returns
 			// always reaches this connection.
