@@ -170,3 +170,16 @@ func TestAMoverAndTheUnseatedShareTheFreeDesks(t *testing.T) {
 	seatAll(s)
 	sameDesks(t, desksOf(s, ids), []*FloorDesk{desk(0, 0), desk(0, 1), desk(1, 0)})
 }
+
+// An agent moved downstairs takes its new desk with the arrival given, so it
+// walks in on its new floor from then.
+func TestAMoverDownstairsWalksInFromItsArrival(t *testing.T) {
+	s, ids := sceneHolding(&[MaxFloors]int{1, 1}, []*FloorDesk{desk(0, 0), desk(1, 0)})
+	delete(s.Agents, ids[0])
+	s.SeatUnseated(func(*Slot) bool { return true }, func(*Slot) *time.Time { t := epoch; return &t })
+	mover := s.Agents[ids[1]]
+	sameDesks(t, []*FloorDesk{mover.Desk}, []*FloorDesk{desk(0, 0)})
+	if mover.ArrivedAt == nil || !mover.ArrivedAt.Equal(epoch) {
+		t.Errorf("the mover arrived at %v, want %v", mover.ArrivedAt, epoch)
+	}
+}

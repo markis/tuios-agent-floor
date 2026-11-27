@@ -165,3 +165,17 @@ func TestFlashScheduleStartsOnAPhaseBoundaryInsideItsBucket(t *testing.T) {
 		t.Error("a phase before the run")
 	}
 }
+
+// A beat tells the tier it is of back: Still at rest, Calm on Calm's pace, and
+// Full on Full's, a beat off any tier's tick included.
+func TestABeatKnowsItsTier(t *testing.T) {
+	nightfall := time.Date(2026, 1, 2, 23, 0, 0, 0, time.UTC)
+	for _, m := range Motions {
+		if got := m.Beat(nightfall).Motion(); got != m {
+			t.Errorf("%v's beat is of %v", m, got)
+		}
+	}
+	if got := BeatAtMS(7).Motion(); got != Full {
+		t.Errorf("a beat at 7 ms is of %v, want Full", got)
+	}
+}

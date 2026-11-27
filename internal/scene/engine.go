@@ -17,10 +17,12 @@ import (
 	"tuios-office/internal/scene/paint"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/room"
+	"tuios-office/internal/scene/route"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/tally"
 	"tuios-office/internal/scene/text"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/walk"
 )
 
 // layoutCacheSize is how many layouts an Engine keeps: enough to flip between
@@ -44,7 +46,8 @@ type Input struct {
 	// shows those with a desk on Floor.
 	Agents *agent.Scene
 	// Settled is for a still image, which has no time to fade in: the frame is of a
-	// floor that has long been as it is, and leaves the live ones as they were.
+	// floor that has long been as it is, and leaves the live ones as they were. Its
+	// walks are its own, from a fresh floor, as if the office opened at its instant.
 	Settled bool
 	Scale   int             // 1 in stage 1; the zoom camera uses more
 	Crop    image.Rectangle // in scaled pixels; the zero Rectangle means everything
@@ -65,8 +68,8 @@ type Frame struct {
 }
 
 // Engine renders the office. One goroutine uses it at a time. A live frame depends
-// on the ones of its floor before it by what rooms keeps, and by nothing else: the
-// looks it keeps only spare their making again.
+// on the ones of its floor before it by what rooms and walks keep, and by nothing
+// else: the looks it keeps only spare their making again.
 // Live frames go by one clock: an instant behind the last frame's counts as no time
 // and the next one ahead in full, so the steps of two clocks fed to one engine add
 // up. A still has a clock of its own.
@@ -76,6 +79,10 @@ type Engine struct {
 	// rooms are the lights of a building's floors, by index. A floor not drawn for
 	// any time is frozen, and finds its light again when it is.
 	rooms [agent.MaxFloors]room.State
+	// walks are the walks of a building's floors, by index, each made as its floor is
+	// first drawn. Only the floor drawn steps, and a walk goes by wall time, so one
+	// under way on a floor not drawn is as far on as the clock says when it is.
+	walks [agent.MaxFloors]*walk.Floor
 	// looks are the agents' frames in their own colors, kept while they are in the
 	// office.
 	looks *figure.Cache
@@ -173,13 +180,11 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, bool) {
 	indoor, neon := e.roomLight(in, agents)
 	ctx := &paint.Context{Scene: s, Pack: e.pack, Theme: in.Theme, Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks}
 	if agents != nil {
-		// A sheet asks only whether anything moves, which the beat tells.
-		motion := clock.Full
-		if in.Timing.Beat.IsRest() {
-			motion = clock.Still
-		}
+		motion := in.Timing.Beat.Motion()
+		step := e.walksOf(in).Step(s, agents, in.Timing.Now, motion)
 		placing := &figure.Input{
 			Scene: s, Pack: e.pack, Theme: in.Theme, Agents: agents, Now: in.Timing.Now, Beat: in.Timing.Beat, Motion: motion,
+			Poses: step.Poses,
 		}
 		ctx.Figures, ctx.Desks = figure.Place(placing), figure.Desks(placing)
 	}
@@ -202,6 +207,19 @@ func (e *Engine) floorOf(in *Input) *agent.Scene {
 	}
 	e.looks.Retain(in.Agents.Agents)
 	return floor.Project(in.Agents, in.Floor)
+}
+
+// walksOf is the walks in's frame steps: for a live frame, those of its floor, made
+// on its first; a fresh floor's for a still, and for a floor outside the building's
+// ten, which keeps none.
+func (e *Engine) walksOf(in *Input) *walk.Floor {
+	if in.Settled || in.Floor < 0 || in.Floor >= len(e.walks) {
+		return walk.NewFloor(route.NewAStar())
+	}
+	if e.walks[in.Floor] == nil {
+		e.walks[in.Floor] = walk.NewFloor(route.NewAStar())
+	}
+	return e.walks[in.Floor]
 }
 
 // roomLight is how lit in's floor is and how its sign shines, for agents, who are

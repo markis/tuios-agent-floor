@@ -45,8 +45,10 @@ func seated(name string, index int, state agent.Activity) *agent.Slot {
 
 func editing() agent.Activity { return agent.RunningActivity(&agent.ToolUse{Kind: agent.ToolEdit}) }
 
+// exiting is s gone from the office by nightfall: its exit window began
+// agent.ExitGrace before, so it has walked out to the elevator.
 func exiting(s *agent.Slot) *agent.Slot {
-	s.ExitingAt = new(nightfall)
+	s.ExitingAt = new(nightfall.Add(-agent.ExitGrace))
 	return s
 }
 

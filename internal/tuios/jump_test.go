@@ -91,6 +91,23 @@ func TestGoUnknownSendsNothing(t *testing.T) {
 	}
 }
 
+// A leaver is drawn walking out, and may be clicked, but the source keeps no pane
+// for it: Go sends nothing and tells of nothing.
+func TestGoOnALeaverSendsNothing(t *testing.T) {
+	o, src := jumpOffice(t, agentRow("work", "a", "working"), agentRow("work", "b", "idle"))
+	o.setAgents(agentRow("work", "a", "working"))
+	o.Emit(map[string]any{"type": "gap", "reason": "overflow", "dropped": 1, "boot_id": "b1"})
+	waitUntil(t, "b walks out", func() bool { return exiting(src, "b") })
+	src.Go(tuios.PaneID("b"))
+	time.Sleep(200 * time.Millisecond)
+	if got := o.jumps(); len(got) != 0 {
+		t.Errorf("sent %q", got)
+	}
+	if w := src.Warning(); w != "" {
+		t.Errorf("warning = %q", w)
+	}
+}
+
 func TestARefusalIsANotice(t *testing.T) {
 	row := agentRow("work", "w1", "working")
 	row.Cwd = "/home/u/api"

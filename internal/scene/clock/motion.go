@@ -101,6 +101,18 @@ func (b Beat) MS() uint64 { return b.loopMS }
 // IsRest is whether nothing moves.
 func (b Beat) IsRest() bool { return !b.moving }
 
+// Motion is the tier the beat is of: Still at rest, Calm on Calm's pace, else
+// Full.
+func (b Beat) Motion() Motion {
+	switch {
+	case !b.moving:
+		return Still
+	case b.pace == CalmTickMS/FullTickMS:
+		return Calm
+	}
+	return Full
+}
+
 // WallMS is the wall-clock ms loop time loopMS plays at, where what keeps real
 // time (the weather) is read.
 func (b Beat) WallMS(loopMS uint64) uint64 {

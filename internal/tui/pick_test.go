@@ -4,8 +4,11 @@ import (
 	"image"
 	"slices"
 	"testing"
+	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/text"
 )
 
@@ -153,6 +156,32 @@ func TestClickGoesAndPicks(t *testing.T) {
 	f = o.Paint(testCols, testRows, t0)
 	if p := badgeOf(&f.Text, idOf("a")).Plate; p == normal.UI.TooltipTitle {
 		t.Error("the hover of a is there after a press elsewhere")
+	}
+}
+
+// A figure walking in from the elevator is a figure like any: a press on it goes to
+// its agent's pane.
+func TestAClickOnAnArrivingFigureGoesToItsPane(t *testing.T) {
+	walker := idleAt("walker", 0, 0)
+	walker.ArrivedAt = new(t0)
+	office := officeOf(walker)
+	var went []agent.ID
+	o := liveOffice(t, goer(&office, &went))
+	o.m = clock.Full // a walk set off under Still takes no time
+	if f := o.Paint(120, 39, t0.Add(300*time.Millisecond)); !f.OK {
+		t.Fatal("no office")
+	}
+	if n := len(o.hit.Placements); n != 1 {
+		t.Fatalf("%d figures, want the walker's", n)
+	}
+	fig := o.hit.Placements[0]
+	if fig.Piece != art.Walking && fig.Piece != art.WalkingBack {
+		t.Fatalf("premise: the arrival walks, but is drawn as %v", fig.Piece)
+	}
+	r := o.e.FigureBounds(fig)
+	o.Point((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2/2, true)
+	if !slices.Equal(went, []agent.ID{walker.ID}) {
+		t.Errorf("a press on the walker goes to %v, want %v", went, walker.ID)
 	}
 }
 
