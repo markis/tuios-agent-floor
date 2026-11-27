@@ -1,6 +1,7 @@
 package busy
 
 import (
+	"math"
 	"slices"
 	"sync"
 	"testing"
@@ -83,6 +84,26 @@ func TestASharePastItsEndsIsClamped(t *testing.T) {
 	r.Add(t0.Add(SliceSpan), 0)
 	if got := r.Slices(); len(got) != 1 || got[0].Busy != 0.5 {
 		t.Errorf("slices = %v, want one at 0.5 (1 and 0 averaged)", got)
+	}
+}
+
+// A NaN share is no sample: it is dropped, so it neither opens, closes nor
+// counts toward a slice, and the slice's average stays a number.
+func TestANaNSampleIsDropped(t *testing.T) {
+	nan := float32(math.NaN())
+	var r Recorder
+	r.Add(t0.Add(-time.Minute), nan)
+	r.Add(t0, 0.25)
+	r.Add(t0.Add(time.Second), nan)
+	r.Add(t0.Add(2*time.Second), 0.75)
+	r.Add(t0.Add(SliceSpan), nan)
+	if got := r.Slices(); got != nil {
+		t.Fatalf("a NaN closed a slice: %v", got)
+	}
+	r.Add(t0.Add(SliceSpan+time.Second), 0)
+	want := []Slice{{Start: t0, Busy: 0.5}}
+	if got := r.Slices(); !slices.Equal(got, want) {
+		t.Errorf("slices = %v, want %v", got, want)
 	}
 }
 

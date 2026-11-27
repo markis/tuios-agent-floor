@@ -143,7 +143,7 @@ func TestSnapDrawsTheCPUsClouds(t *testing.T) {
 			}
 		}
 	}
-	for _, f := range []string{"1.5", "-0.5"} {
+	for _, f := range []string{"1.5", "-0.5", "NaN", "-Inf", "+Inf"} {
 		if err := run([]string{"--busy", f, filepath.Join(t.TempDir(), "out.png")}); !errors.Is(err, errBusy) {
 			t.Errorf("--busy %s: %v", f, err)
 		}

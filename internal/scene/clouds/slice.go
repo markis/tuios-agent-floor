@@ -16,9 +16,10 @@ import (
 const idleBelow float32 = 0.03
 
 // load is how far a slice at busy share stands between idleBelow and a full
-// load, 0..1; false under idleBelow, where it hangs no cloud.
+// load, 0..1; false under idleBelow, where it hangs no cloud, and for a NaN,
+// which is no share at all.
 func load(share float32) (float32, bool) {
-	if share < idleBelow {
+	if !(share >= idleBelow) {
 		return 0, false
 	}
 	return max(0, min(1, (share-idleBelow)/(1-idleBelow))), true
