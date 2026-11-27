@@ -2,7 +2,7 @@
 // pixel with no footer, to set beside the reference images by eye: empty, or with
 // the first agents of the cast pixtuoid's snapshot tool draws.
 //
-//	snap --cols 168 --rows 59 --theme dracula --at 2026-01-02T17:00:00Z --agents 6 out.png
+//	snap --cols 168 --rows 59 --theme dracula --at 2026-01-02T17:00:00Z --agents 6 --busy 0.5 out.png
 package main
 
 import (
@@ -15,6 +15,7 @@ import (
 	"os"
 	"time"
 
+	"tuios-office/internal/busy"
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
@@ -34,6 +35,7 @@ var (
 	errTheme    = errors.New("unknown theme")
 	errTooSmall = errors.New("is too small for an office")
 	errAgents   = errors.New("--agents is below 0")
+	errBusy     = errors.New("--busy is outside 0..1")
 )
 
 func main() {
@@ -50,14 +52,15 @@ func run(args []string) error {
 	themeName := fs.String("theme", "normal", "theme name")
 	at := fs.String("at", "2026-01-02T10:00:00Z", "instant, RFC 3339")
 	agents := fs.Int("agents", 0, "how many of the snapshot tool's sample agents sit in it")
+	load := fs.Float64("busy", -1, "the CPU's share, 0..1, over the last ten minutes: its clouds; none by default")
 	if err := fs.Parse(args); err != nil {
 		return fmt.Errorf("%w: %w", errUsage, err)
 	}
 	if fs.NArg() != 1 {
 		return errUsage
 	}
-	if *agents < 0 {
-		return errAgents
+	if err := checkCounts(*agents, *load); err != nil {
+		return err
 	}
 	th := theme.ByName(*themeName)
 	if th == nil {
@@ -82,6 +85,9 @@ func run(args []string) error {
 	if *agents > 0 {
 		in.Agents = refimg.SampleScene(now, sampleDesks, *agents)
 	}
+	if *load >= 0 {
+		in.CPU = cpuAt(now, float32(*load))
+	}
 	f, ok := scene.NewEngine(pack).Render(in)
 	if !ok {
 		return fmt.Errorf("%dx%d %w", *cols, *rows, errTooSmall)
@@ -103,6 +109,28 @@ func run(args []string) error {
 	}
 	if err := out.Close(); err != nil {
 		return fmt.Errorf("writing the image: %w", err)
+	}
+	return nil
+}
+
+// cpuAt is forty closed slices at share, the last ending at end truncated to the
+// slice span.
+func cpuAt(end time.Time, share float32) []busy.Slice {
+	last := end.Truncate(busy.SliceSpan)
+	out := make([]busy.Slice, 40)
+	for i := range out {
+		out[i] = busy.Slice{Start: last.Add(time.Duration(i-40) * busy.SliceSpan), Busy: share}
+	}
+	return out
+}
+
+// checkCounts refuses a negative cast and a share outside 0..1 (-1 is none).
+func checkCounts(agents int, load float64) error {
+	if agents < 0 {
+		return errAgents
+	}
+	if load != -1 && (load < 0 || load > 1) {
+		return fmt.Errorf("%w: %v", errBusy, load)
 	}
 	return nil
 }

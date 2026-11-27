@@ -20,6 +20,8 @@ An idle agent now and then gets up, walks to the coffee counter, the couch, a me
 
 Switching floors drops a floor's walks; when you look at it again they are worked out afresh by wall time. A floor looked at again, or the pane resized, shows its wanderers back at their desks. An arrival still inside its first 4 seconds walks on from where the clock puts it; a later one is already at its desk, and an exit that was under way starts again from the chair.
 
+The windows look out on a city that stays as it is, under a sky that keeps the hour: the sun and the moon on their arcs, stars at night, dawn and dusk. The clouds are the machine's CPU over the last ten minutes, the oldest at the west end of the windows and the newest at the east: the busier it was, the more and the bigger the clouds, and they drift west as time passes. The sky starts clear when the office opens, and a machine whose CPU can't be read shows no clouds. Under `--motion still` the clouds step once every 15 seconds.
+
 The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`.
 
 ## In tuios

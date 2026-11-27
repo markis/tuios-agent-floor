@@ -12,6 +12,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/chitchat"
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/clouds"
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/footer"
@@ -23,6 +24,7 @@ import (
 	"tuios-office/internal/scene/room"
 	"tuios-office/internal/scene/route"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/skyline"
 	"tuios-office/internal/scene/tally"
 	"tuios-office/internal/scene/text"
 	"tuios-office/internal/scene/theme"
@@ -91,6 +93,8 @@ type Frame struct {
 // whichever floor is shown.
 type Engine struct {
 	pack    *art.Pack
+	city    skyline.Cache  // the city behind the windows, drawn again only when its colors change
+	clouds  clouds.Cache   // the CPU's clouds, a raster to a slice
 	layouts []cachedLayout // most recently used last
 	// rooms are the lights of a building's floors, by index. A floor not drawn for
 	// any time is frozen, and finds its light again when it is.
@@ -223,7 +227,7 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) 
 	moment := momentOf(in)
 	indoor, neon := e.roomLight(in, agents)
 	ctx := &paint.Context{Scene: s, Pack: e.pack, Theme: in.Theme, Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks}
-	ctx.Outside = outside.Views(&outside.Input{Moment: &moment, Wall: outside.WallOf(s), Theme: in.Theme})
+	ctx.Outside = outside.Views(e.outsideOf(in, s, &moment))
 	var bubbles []chitchat.Bubble
 	if agents != nil {
 		bubbles = e.figuresOf(in, ctx, agents)
@@ -404,6 +408,24 @@ func (e *Engine) layoutFor(v layout.Viewport, index int) (*layout.Scene, bool) {
 	}
 	e.layouts = append(e.layouts, cachedLayout{key, s})
 	return s, true
+}
+
+// outsideOf is what the windows of s show at moment: the sky, the clouds of in's
+// CPU over it and the city before them. A nil pointer is left out, as it would be
+// no nil interface.
+func (e *Engine) outsideOf(in *Input, s *layout.Scene, moment *sky.Moment) *outside.Input {
+	wall := outside.WallOf(s)
+	out := &outside.Input{Moment: moment, Wall: wall, Theme: in.Theme}
+	if strip := e.city.Strip(&skyline.Input{
+		Pack: e.pack, RunW: wall.Run().Len(), GlassH: wall.GlassH(),
+		Altitude: moment.Altitude, Tones: &moment.Tones, Theme: in.Theme,
+	}); strip != nil {
+		out.City = strip
+	}
+	if layer := e.clouds.Layer(&clouds.Input{Moment: moment, Wall: wall, CPU: in.CPU}); layer != nil {
+		out.Clouds = layer
+	}
+	return out
 }
 
 // scaled is the part of buf that crop selects once every pixel is scale pixels

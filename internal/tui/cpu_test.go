@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"tuios-office/internal/busy"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/outside"
 )
 
 func TestPaintAsksForTheCPUOnceAFrame(t *testing.T) {
@@ -19,5 +21,55 @@ func TestPaintAsksForTheCPUOnceAFrame(t *testing.T) {
 	}
 	if f := liveOffice(t, Live{}).Paint(140, 43, now); !f.OK {
 		t.Error("an office with no CPU does not paint")
+	}
+}
+
+// fullLoadAt is forty closed slices at full load, the last ending at end.
+func fullLoadAt(end time.Time) []busy.Slice {
+	last := end.Truncate(busy.SliceSpan)
+	out := make([]busy.Slice, 40)
+	for i := range out {
+		out[i] = busy.Slice{Start: last.Add(time.Duration(i-40) * busy.SliceSpan), Busy: 1}
+	}
+	return out
+}
+
+func TestTheOfficeShowsTheCPUInItsWindows(t *testing.T) {
+	start := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	const cols, rows = 140, 43
+	load := fullLoadAt(start)
+	with := liveOffice(t, Live{CPU: func() []busy.Slice { return load }}).Paint(cols, rows, start)
+	without := liveOffice(t, Live{}).Paint(cols, rows, start)
+	if !with.OK || !without.OK {
+		t.Fatal("the office does not paint")
+	}
+	s, ok := layout.Compute(layout.Full(cols, rows*2), nil, layout.FloorSeed(0))
+	if !ok {
+		t.Fatal("no layout")
+	}
+	wall := outside.WallOf(s)
+	glass := func(x, y int) bool {
+		for _, b := range wall.Bays {
+			g := b.GlassBox(wall.Rows())
+			if x >= g.X && x < g.Right() && y >= g.Y && y < g.Bottom() {
+				return true
+			}
+		}
+		return false
+	}
+	inside := false
+	for y := range with.Pixels.H() {
+		for x := range with.Pixels.W() {
+			if with.Pixels.At(x, y) == without.Pixels.At(x, y) {
+				continue
+			}
+			if !glass(x, y) {
+				t.Fatalf("(%d,%d) outside the glass differs", x, y)
+			}
+			inside = true
+		}
+	}
+	if !inside {
+		t.Error("the CPU draws nothing in the windows")
 	}
 }
