@@ -337,27 +337,42 @@ func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 
 // pixel_painter/tests.rs:1320 seated_foot_cell_settles_on_the_render_top_left.
 func TestASeatedFootCellSettlesOnTheRenderTopLeft(t *testing.T) {
-	inner := layout.Bounds{W: 4000, H: 4000}
-	catalog := art.BundledFurniture()
-	for _, pos := range []layout.Point{{X: 40, Y: 30}, {X: 100, Y: 60}, {X: 6, Y: 8}} {
-		for _, k := range []layout.FurnitureKind{layout.Couch, layout.MeetingSofa, layout.MeetingChair} {
-			foot, ok := layout.SeatedFootCell(k, pos, inner)
-			if !ok {
-				t.Fatalf("kind %d has no foot cell", k)
-			}
-			w := layout.Waypoint{Pos: pos, Facing: art.South, Piece: catalog[layout.CatalogName(k)]}
-			if got, want := walkerTopLeft(foot), waypointSeat(&w).renderTopLeft(); got != want {
-				t.Errorf("kind %d at %v: walk settles at %v, seat draws at %v", k, pos, got, want)
-			}
+	met := map[string]bool{}
+	for floor := range 5 {
+		s, ok := layout.Compute(layout.Full(226, 150), nil, layout.FloorSeed(floor))
+		if !ok {
+			t.Fatalf("floor %d lays out no office", floor)
 		}
-		foot, _ := layout.SeatedFootCell(layout.Desk, pos, inner)
-		if got, want := walkerTopLeft(foot), seatTopLeft(layout.DeskWalkAnchorFacing(pos, art.South, inner)); got != want {
-			t.Errorf("desk at %v: %v, want %v", pos, got, want)
+		for _, w := range s.Waypoints {
+			name := w.Piece.Name
+			foot, ok := s.SeatFoot(&w)
+			switch name {
+			case "couch_seat", "meeting_sofa_seat", "meeting_chair":
+				if !ok {
+					t.Fatalf("%s has no foot cell", name)
+				}
+				if got, want := walkerTopLeft(foot), waypointSeat(&w).renderTopLeft(); got != want {
+					t.Errorf("%s at %v: walk settles at %v, seat draws at %v", name, w.Pos, got, want)
+				}
+			case "pantry_counter", "vending_machine":
+				if ok {
+					t.Errorf("%s has a foot cell", name)
+				}
+			}
+			met[name] = true
+		}
+		// A walk home ends on the desk's own seat.
+		for _, d := range s.HomeDesks {
+			foot := layout.DeskWalkAnchorFacing(d.At, d.Facing, s.Inner)
+			if got, want := walkerTopLeft(foot), deskSeat(d, s.Inner).renderTopLeft(); got != want {
+				t.Errorf("desk at %v: %v, want %v", d.At, got, want)
+			}
+			met["desk"] = true
 		}
 	}
-	for _, k := range []layout.FurnitureKind{layout.Pantry, layout.VendingMachine} {
-		if _, ok := layout.SeatedFootCell(k, layout.Point{X: 40, Y: 30}, inner); ok {
-			t.Errorf("kind %d has a foot cell", k)
+	for _, name := range []string{"couch_seat", "meeting_sofa_seat", "meeting_chair", "pantry_counter", "vending_machine", "desk"} {
+		if !met[name] {
+			t.Errorf("premise: no %s on floors 0..4", name)
 		}
 	}
 }

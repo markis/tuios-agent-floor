@@ -577,7 +577,7 @@ func TestNoTwoAgentsEverShareAnExclusiveSpot(t *testing.T) {
 		held := map[int]agent.ID{}
 		for _, sl := range slots {
 			p := fr.Poses[sl.ID]
-			if p.Walking || p.Rest != AtWaypoint || !layout.Def(l.Waypoints[p.Waypoint].Kind.Kind()).Exclusive {
+			if p.Walking || p.Rest != AtWaypoint || !l.Waypoints[p.Waypoint].Piece.Exclusive {
 				delete(on, sl.ID)
 				continue
 			}
@@ -596,13 +596,13 @@ func TestNoTwoAgentsEverShareAnExclusiveSpot(t *testing.T) {
 	}
 }
 
-// sofaSeats is the indexes of the three MeetingSofa waypoints sharing the
+// sofaSeats is the indexes of the three meeting sofa seats sharing the
 // first one's Pos.Y and Group.
 func sofaSeats(t *testing.T, l *layout.Scene) []int {
 	t.Helper()
 	var sofa []int
 	for i, w := range l.Waypoints {
-		if w.Kind != layout.MeetingSofaWaypoint {
+		if w.Piece.Name != "meeting_sofa_seat" {
 			continue
 		}
 		if len(sofa) > 0 {
@@ -611,7 +611,7 @@ func sofaSeats(t *testing.T, l *layout.Scene) []int {
 			}
 		}
 		sofa = append(sofa, i)
-		if !layout.Def(w.Kind.Kind()).Exclusive {
+		if !w.Piece.Exclusive {
 			t.Fatalf("seat %d is not exclusive", i)
 		}
 	}

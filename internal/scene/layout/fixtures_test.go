@@ -1065,7 +1065,7 @@ func TestFixturesCarryTheirPieceAndPivot(t *testing.T) {
 	}
 	s = mustCompute(t, Full(160, 200), new(16), 0)
 	chair := fixtureOf(t, s, FixtureMeetingChair)
-	if wp := s.Waypoints[chair.Waypoint]; wp.Kind != MeetingChairWaypoint || chair.Facing != wp.Facing || chair.At != wp.Pos {
+	if wp := s.Waypoints[chair.Waypoint]; wp.kind != meetingChairWaypoint || chair.Facing != wp.Facing || chair.At != wp.Pos {
 		t.Errorf("a meeting chair names its waypoint, its facing and its place: %+v", chair)
 	}
 }

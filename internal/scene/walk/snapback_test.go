@@ -332,7 +332,7 @@ func TestAWorkingAgentReleasesItsSeat(t *testing.T) {
 		}
 		now = at(ms)
 		p := f.Step(l, as, now, clock.Full).Poses[id]
-		if !p.Walking && p.Rest == AtWaypoint && layout.Def(l.Waypoints[p.Waypoint].Kind.Kind()).OccupiesPos {
+		if !p.Walking && p.Rest == AtWaypoint && l.Waypoints[p.Waypoint].Piece.Occupies {
 			break
 		}
 	}

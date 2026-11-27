@@ -211,14 +211,21 @@ func TestGroupVenuesCollapseToTheFirstOfTheirOwnKind(t *testing.T) {
 	}
 }
 
+// waypointPieces are the catalog entries an agent rests at, one for each kind
+// of waypoint today's office places.
+var waypointPieces = []string{
+	"couch_seat", "pantry_counter", "phone_booth", "standing_desk", "vending_machine",
+	"printer", "meeting_sofa_seat", "meeting_chair", "island_stand", "snack_shelf",
+}
+
 // chitchat.rs:568 supports_chitchat_kinds.
 func TestSupportsChitchatKinds(t *testing.T) {
 	catalog := art.BundledFurniture()
-	for _, k := range layout.WaypointKinds {
-		w := layout.Waypoint{Kind: k, Piece: catalog[layout.CatalogName(k.Kind())]}
-		want := k != layout.PhoneBoothWaypoint && k != layout.StandingDeskWaypoint
+	for _, name := range waypointPieces {
+		w := layout.Waypoint{Piece: catalog[name]}
+		want := name != "phone_booth" && name != "standing_desk"
 		if Supports(&w) != want {
-			t.Errorf("Supports(%v) = %v", k, !want)
+			t.Errorf("Supports(%s) = %v", name, !want)
 		}
 	}
 }
@@ -227,8 +234,8 @@ func TestSupportsChitchatKinds(t *testing.T) {
 func TestExactlyTwoKindsAreGroupVenues(t *testing.T) {
 	catalog := art.BundledFurniture()
 	n := 0
-	for _, k := range layout.WaypointKinds {
-		if catalog[layout.CatalogName(k.Kind())].Chat == chatGroup {
+	for _, name := range waypointPieces {
+		if catalog[name].Chat == chatGroup {
 			n++
 		}
 	}

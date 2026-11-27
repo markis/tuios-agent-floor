@@ -25,9 +25,9 @@ func TestEveryWaypointCarriesItsPiece(t *testing.T) {
 	eachContractFloor(t, func(s *Scene) {
 		for i, w := range s.Waypoints {
 			if w.Piece == nil {
-				t.Fatalf("waypoint %d (%v at %v) has no piece", i, w.Kind, w.Pos)
+				t.Fatalf("waypoint %d (%v at %v) has no piece", i, w.kind, w.Pos)
 			}
-			if want := CatalogName(w.Kind.Kind()); w.Piece.Name != want {
+			if want := CatalogName(w.kind.Kind()); w.Piece.Name != want {
 				t.Errorf("waypoint %d: piece %q, want %q", i, w.Piece.Name, want)
 			}
 			meeting := w.Piece.Name == "meeting_sofa_seat" || w.Piece.Name == "meeting_chair"
@@ -51,23 +51,23 @@ func TestTheWaypointMethodsAreTheKindOnes(t *testing.T) {
 	eachContractFloor(t, func(s *Scene) {
 		for _, d := range s.HomeDesks {
 			for _, w := range s.Waypoints {
-				if got, want := s.Stand(&w, d.At), s.StandPoint(w.Kind, w.Pos, d.At, w.Facing); got != want {
-					t.Errorf("Stand(%v at %v) = %v, want %v", w.Kind, w.Pos, got, want)
+				if got, want := s.Stand(&w, d.At), s.standAt(w.kind, w.Pos, d.At, w.Facing); got != want {
+					t.Errorf("Stand(%v at %v) = %v, want %v", w.kind, w.Pos, got, want)
 				}
-				if got, want := s.Approach(&w, d.At), s.ApproachPoint(w.Kind.Kind(), w.Pos, d.At, w.Facing); got != want {
-					t.Errorf("Approach(%v at %v) = %v, want %v", w.Kind, w.Pos, got, want)
+				if got, want := s.Approach(&w, d.At), s.approachAt(w.kind.Kind(), w.Pos, d.At, w.Facing); got != want {
+					t.Errorf("Approach(%v at %v) = %v, want %v", w.kind, w.Pos, got, want)
 				}
 			}
 			chair := DeskWalkAnchorFacing(d.At, d.Facing, s.Inner)
-			if got, want := s.DeskApproach(d), s.ApproachPoint(Desk, chair, chair, d.Facing); got != want {
+			if got, want := s.DeskApproach(d), s.approachAt(Desk, chair, chair, d.Facing); got != want {
 				t.Errorf("DeskApproach(%v) = %v, want %v", d.At, got, want)
 			}
 		}
 		for _, w := range s.Waypoints {
 			gotP, gotOK := s.SeatFoot(&w)
-			wantP, wantOK := SeatedFootCell(w.Kind.Kind(), w.Pos, s.Inner)
+			wantP, wantOK := seatedFootCell(w.kind.Kind(), w.Pos, s.Inner)
 			if gotP != wantP || gotOK != wantOK {
-				t.Errorf("SeatFoot(%v at %v) = %v,%v, want %v,%v", w.Kind, w.Pos, gotP, gotOK, wantP, wantOK)
+				t.Errorf("SeatFoot(%v at %v) = %v,%v, want %v,%v", w.kind, w.Pos, gotP, gotOK, wantP, wantOK)
 			}
 		}
 	})

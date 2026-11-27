@@ -277,11 +277,11 @@ func classicWander(t *testing.T) *layout.Scene {
 	return s
 }
 
-// kindsAt is the indexes of s's waypoints of kind.
-func kindsAt(s *layout.Scene, kind layout.WaypointKind) []int {
+// piecesAt is the indexes of s's waypoints at the catalog piece called piece.
+func piecesAt(s *layout.Scene, piece string) []int {
 	var out []int
 	for i, w := range s.Waypoints {
-		if w.Kind == kind {
+		if w.Piece.Name == piece {
 			out = append(out, i)
 		}
 	}
@@ -293,8 +293,8 @@ func kindsAt(s *layout.Scene, kind layout.WaypointKind) []int {
 // spot rested at is busy.
 func TestVisitorsAndBusyOfVisits(t *testing.T) {
 	s := classicWander(t)
-	chairs, couches := kindsAt(s, layout.MeetingChairWaypoint), kindsAt(s, layout.CouchWaypoint)
-	booths, printers := kindsAt(s, layout.PhoneBoothWaypoint), kindsAt(s, layout.PrinterWaypoint)
+	chairs, couches := piecesAt(s, "meeting_chair"), piecesAt(s, "couch_seat")
+	booths, printers := piecesAt(s, "phone_booth"), piecesAt(s, "printer")
 	if len(chairs) == 0 || len(couches) < 3 || len(booths) == 0 || len(printers) == 0 {
 		t.Fatalf("premise: chairs %v, couches %v, booths %v, printers %v", chairs, couches, booths, printers)
 	}

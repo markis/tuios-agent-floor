@@ -31,11 +31,13 @@ func centredOn(at layout.Point, size layout.Size) layout.Point {
 	return layout.Point{X: at.X - size.W/2, Y: at.Y - size.H/2}
 }
 
-// paintSideTable paints the lounge's side table, a magazine stack on top so the
-// silhouette reads as "side table with a book".
-func paintSideTable(buf *pix.Buffer, at layout.Point, th *theme.Theme) {
+// sizeOf is box's size.
+func sizeOf(box layout.Bounds) layout.Size { return layout.Size{W: box.W, H: box.H} }
+
+// paintSideTable paints the lounge's side table, size centered on at, a magazine
+// stack on top so the silhouette reads as "side table with a book".
+func paintSideTable(buf *pix.Buffer, at layout.Point, size layout.Size, th *theme.Theme) {
 	f := &th.Furniture
-	size := layout.Def(layout.LoungeSideTable).Visual
 	tl := centredOn(at, size)
 	fill(buf, layout.Bounds{X: tl.X, Y: tl.Y, W: size.W, H: size.H - 1}, f.WoodTop)
 	fill(buf, layout.Bounds{X: tl.X, Y: tl.Y + size.H - 1, W: size.W, H: 1}, f.WoodTrim)
@@ -43,10 +45,10 @@ func paintSideTable(buf *pix.Buffer, at layout.Point, th *theme.Theme) {
 	fill(buf, layout.Bounds{X: at.X - 1, Y: at.Y, W: 3, H: 1}, f.MagazineTrim)
 }
 
-// paintKitchenIsland paints the pantry's counter-height center piece.
-func paintKitchenIsland(buf *pix.Buffer, at layout.Point, th *theme.Theme) {
+// paintKitchenIsland paints the pantry's counter-height center piece, size
+// centered on at.
+func paintKitchenIsland(buf *pix.Buffer, at layout.Point, size layout.Size, th *theme.Theme) {
 	f := &th.Furniture
-	size := layout.Def(layout.KitchenIsland).Visual
 	w, h, tl := size.W, size.H, centredOn(at, size)
 	put := func(dx, dy int, c pix.RGB) { buf.Put(tl.X+dx, tl.Y+dy, c) }
 	for dy := range h {
@@ -143,11 +145,11 @@ const (
 	fishW            = 3
 )
 
-// paintFishTank paints the aquarium on its low cabinet: two fish patrol opposite
-// lanes, a bubble rises, and a sprig of weed stands in front of them.
-func paintFishTank(buf *pix.Buffer, at layout.Point, beat clock.Beat, th *theme.Theme) {
+// paintFishTank paints the aquarium on its low cabinet, size centered on at: two
+// fish patrol opposite lanes, a bubble rises, and a sprig of weed stands in front
+// of them.
+func paintFishTank(buf *pix.Buffer, at layout.Point, size layout.Size, beat clock.Beat, th *theme.Theme) {
 	f, frame := &th.Furniture, th.Office.RoomWallTrimDark
-	size := layout.Def(layout.FishTank).Visual
 	w, h := size.W, size.H
 	tl := layout.AnchoredTopLeft(layout.PivotCenter, at, w, h)
 	put := func(dx, dy int, c pix.RGB) { buf.Put(tl.X+dx, tl.Y+dy, c) }

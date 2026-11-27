@@ -157,7 +157,7 @@ func TestTheCouchsEastGroundIsTheColumnPastItsStampedSeats(t *testing.T) {
 	obs := bareObstacles(160, 96)
 	obs.topMargin = 20
 	for _, dx := range seatDX {
-		obs.waypoints = append(obs.waypoints, Waypoint{Pos: Point{couch.X + dx, couch.Y}, Kind: CouchWaypoint})
+		obs.waypoints = append(obs.waypoints, Waypoint{Pos: Point{couch.X + dx, couch.Y}, kind: couchWaypoint})
 	}
 	mask := buildWalkableMask(&obs)
 	want := firstWalkableEast(t, mask, obs.waypoints[len(obs.waypoints)-1].Pos.X, couch.Y)

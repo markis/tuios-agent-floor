@@ -16,13 +16,13 @@ var painters = map[string]painter{
 	"doormat":  func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { paintDoormat(buf, f.Visual, ctx.Theme) },
 	"runner":   func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { paintRunner(buf, f.Visual, ctx.Theme) },
 	"side_table": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
-		paintSideTable(buf, f.At, ctx.Theme)
+		paintSideTable(buf, f.At, sizeOf(f.Visual), ctx.Theme)
 	},
 	"kitchen_island": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
-		paintKitchenIsland(buf, f.At, ctx.Theme)
+		paintKitchenIsland(buf, f.At, sizeOf(f.Visual), ctx.Theme)
 	},
 	"fish_tank": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
-		paintFishTank(buf, f.At, ctx.Timing.Beat, ctx.Theme)
+		paintFishTank(buf, f.At, sizeOf(f.Visual), ctx.Timing.Beat, ctx.Theme)
 	},
 	// The backrest is on the side away from the table: a chair facing east
 	// stands west of it.

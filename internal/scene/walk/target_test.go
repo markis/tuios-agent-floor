@@ -25,7 +25,7 @@ func l240(t *testing.T) *layout.Scene {
 // pantryIndex is the first pantry waypoint's index in s.
 func pantryIndex(s *layout.Scene) int {
 	for i, w := range s.Waypoints {
-		if w.Kind == layout.PantryWaypoint {
+		if w.Piece.Name == "pantry_counter" {
 			return i
 		}
 	}
@@ -414,8 +414,8 @@ func legacyPickAimlessDest(s *layout.Scene, seed uint64, desk layout.HomeDesk) l
 	if s.Pantry != nil {
 		pantry = s.Pantry.Bounds
 	}
-	if b, ok := s.MeetingRoomBounds(0); ok {
-		meeting = b
+	if len(s.MeetingRooms) > 0 {
+		meeting = s.MeetingRooms[0].Bounds
 	}
 	zones := [...]struct {
 		b layout.Bounds

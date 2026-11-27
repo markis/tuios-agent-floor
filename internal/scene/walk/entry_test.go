@@ -23,8 +23,8 @@ func oracle(s *layout.Scene, desk layout.HomeDesk, p *Pose) layout.Point {
 		pt = p.Segment.At()
 	case p.Rest == AtWaypoint:
 		wp := s.Waypoints[p.Waypoint]
-		pt = s.StandPoint(wp.Kind, wp.Pos, desk.At, wp.Facing)
-		if k := wp.Kind.Kind(); k == layout.Couch || k == layout.MeetingSofa || k == layout.MeetingChair {
+		pt = s.Stand(&wp, desk.At)
+		if n := wp.Piece.Name; n == "couch_seat" || n == "meeting_sofa_seat" || n == "meeting_chair" {
 			dy = 7
 		}
 	case p.Rest == AtSpot:

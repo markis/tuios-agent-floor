@@ -23,8 +23,8 @@ func squaredDistance(a, b Point) int {
 // obstacleFootprint is the ground footprint the walkable mask stamps for a
 // waypoint; false for slots that add no obstacle. The pantry is special-cased:
 // its counter scales with the terminal's width, so it is no static table row.
-func obstacleFootprint(kind WaypointKind, pantryCounterSize Size) (Size, bool) {
-	if kind == PantryWaypoint {
+func obstacleFootprint(kind waypointKind, pantryCounterSize Size) (Size, bool) {
+	if kind == pantryWaypoint {
 		return pantryCounterSize, true
 	}
 	def := Def(kind.Kind())
@@ -36,7 +36,7 @@ func obstacleFootprint(kind WaypointKind, pantryCounterSize Size) (Size, bool) {
 // approachPoint returns (else the sprite pops onto a different face on
 // arrival), the "no valid approach" sentinel pos included.
 func standPoint(
-	kind WaypointKind, pos Point, pantryCounterSize Size, mask *Mask, origin Point, facing art.Facing, reachable *ReachSet,
+	kind waypointKind, pos Point, pantryCounterSize Size, mask *Mask, origin Point, facing art.Facing, reachable *ReachSet,
 ) Point {
 	// approachPoint would return the off-side approach cell, not the seat.
 	if Def(kind.Kind()).OccupiesPos {

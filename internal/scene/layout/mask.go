@@ -152,12 +152,12 @@ func buildWalkableMask(obs *maskObstacles) *Mask {
 	for _, wp := range obs.waypoints {
 		// Meeting slots have none: they sit on sofa and table furniture already
 		// stamped above.
-		fp, ok := obstacleFootprint(wp.Kind, obs.pantryCounterSize)
+		fp, ok := obstacleFootprint(wp.kind, obs.pantryCounterSize)
 		if !ok {
 			continue
 		}
-		def := Def(wp.Kind.Kind())
-		if wp.Kind == PantryWaypoint {
+		def := Def(wp.kind.Kind())
+		if wp.kind == pantryWaypoint {
 			// Only the SOUTH base sits on the floor. standPoint uses the FULL visual
 			// instead, so the USER parks clear of the whole counter.
 			markRect(mask, pantryGroundRect(wp.Pos, fp), def.Pad)

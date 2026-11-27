@@ -343,21 +343,21 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 	}
 	for i, wp := range s.Waypoints {
 		var station Station
-		switch wp.Kind {
-		case PantryWaypoint:
+		switch wp.kind {
+		case pantryWaypoint:
 			station = StationPantryCounter
-		case VendingMachineWaypoint:
+		case vendingMachineWaypoint:
 			station = StationVendingMachine
-		case PrinterWaypoint:
+		case printerWaypoint:
 			station = StationPrinter
-		case SnackShelfWaypoint:
+		case snackShelfWaypoint:
 			station = StationSnackShelf
 		// Seats on the lounge couch, a meeting sofa, a meeting chair (rostered
 		// after the lamp) or the island.
-		case CouchWaypoint, MeetingSofaWaypoint, MeetingChairWaypoint, IslandWaypoint:
+		case couchWaypoint, meetingSofaWaypoint, meetingChairWaypoint, islandWaypoint:
 			continue
 		// Promoted pod-decor slots, whose decor is the fixture.
-		case PhoneBoothWaypoint, StandingDeskWaypoint:
+		case phoneBoothWaypoint, standingDeskWaypoint:
 			continue
 		}
 		var f *Fixture
@@ -371,13 +371,13 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 			if !ok {
 				continue
 			}
-			f = uprightFixture(FixtureStation, CatalogName(wp.Kind.Kind()), wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
+			f = uprightFixture(FixtureStation, CatalogName(wp.kind.Kind()), wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
 		case StationSnackShelf:
-			f = centredRow(FixtureStation, wp.Pos, wp.Kind.Kind()).drawing(art.SnackShelf)
+			f = centredRow(FixtureStation, wp.Pos, wp.kind.Kind()).drawing(art.SnackShelf)
 		case StationVendingMachine:
-			f = centredRow(FixtureStation, wp.Pos, wp.Kind.Kind()).drawing(art.VendingMachine)
+			f = centredRow(FixtureStation, wp.Pos, wp.kind.Kind()).drawing(art.VendingMachine)
 		case StationPrinter:
-			f = centredRow(FixtureStation, wp.Pos, wp.Kind.Kind()).drawing(art.Printer)
+			f = centredRow(FixtureStation, wp.Pos, wp.kind.Kind()).drawing(art.Printer)
 		}
 		f.Waypoint, f.Station = i, station
 		add(f)
@@ -396,7 +396,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		add(centredRow(FixtureFloorLamp, l.FloorLamp, FloorLamp).drawing(art.FloorLamp))
 	}
 	for i, wp := range s.Waypoints {
-		if wp.Kind != MeetingChairWaypoint {
+		if wp.kind != meetingChairWaypoint {
 			continue
 		}
 		add(&Fixture{

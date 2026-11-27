@@ -383,7 +383,7 @@ func placeKitchenIsland(pr Bounds, counter Size) (*Point, []Waypoint) {
 	// standers' legs.
 	var stands []Waypoint
 	for _, s := range seats {
-		stands = append(stands, Waypoint{Pos: Point{max(at.X+s.DX, 0), at.Y + s.DY}, Kind: IslandWaypoint, Facing: s.Facing})
+		stands = append(stands, Waypoint{Pos: Point{max(at.X+s.DX, 0), at.Y + s.DY}, kind: islandWaypoint, Facing: s.Facing})
 	}
 	return &at, stands
 }
@@ -395,5 +395,5 @@ func placeSnackShelf(pr Bounds, counter Size) []Waypoint {
 	if !ok {
 		return nil
 	}
-	return []Waypoint{{Pos: pos, Kind: SnackShelfWaypoint, Facing: art.West}}
+	return []Waypoint{{Pos: pos, kind: snackShelfWaypoint, Facing: art.West}}
 }
