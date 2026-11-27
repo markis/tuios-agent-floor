@@ -123,15 +123,9 @@ func (c *Chat) Bubble(now time.Time) (Bubble, bool) {
 	}, true
 }
 
-// The catalog's chat words that matter here; "solo" is any other.
-const (
-	chatNone  art.Chat = "none"
-	chatGroup art.Chat = "group"
-)
-
 // Supports reports whether agents resting at w can chat: its piece's chat word
 // is not "none" (chitchat.rs:187-223).
-func Supports(w *layout.Waypoint) bool { return w.Piece.Chat != chatNone }
+func Supports(w *layout.Waypoint) bool { return w.Piece.Chat != art.ChatNone }
 
 // VenueWaypoint is the waypoint a chat at waypoints[wp] is keyed to: the first
 // waypoint of the same piece for a group piece, else wp itself. One piece's
@@ -141,7 +135,7 @@ func VenueWaypoint(wp int, waypoints []layout.Waypoint) int {
 		return wp
 	}
 	piece := waypoints[wp].Piece
-	if piece.Chat != chatGroup {
+	if piece.Chat != art.ChatGroup {
 		return wp
 	}
 	if i := slices.IndexFunc(waypoints, func(w layout.Waypoint) bool { return w.Piece.Name == piece.Name }); i >= 0 {

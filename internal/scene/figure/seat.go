@@ -27,21 +27,12 @@ func deskSeat(d layout.HomeDesk, inner layout.Bounds) seat {
 	return seat{desk: true, pos: layout.DeskWalkAnchorFacing(d.At, d.Facing, inner), facing: d.Facing}
 }
 
-// The catalog's poses, each how an occupant shows at a waypoint (art.Pose).
-const (
-	poseSit        art.Pose = "sit"
-	poseSide       art.Pose = "side"
-	poseStand      art.Pose = "stand"
-	poseStandSide  art.Pose = "stand_side"
-	poseHoldCoffee art.Pose = "hold_coffee"
-)
-
 // pose is the pose of a waypoint seat's piece. It panics, naming the piece, on a
 // pose the office has no view for, rather than draw a figure that silently
 // stands.
 func (s seat) pose() art.Pose {
 	switch p := s.piece.Pose; p {
-	case poseSit, poseSide, poseStand, poseStandSide, poseHoldCoffee:
+	case art.PoseSit, art.PoseSide, art.PoseStand, art.PoseStandSide, art.PoseHoldCoffee:
 		return p
 	}
 	panic("figure: " + s.piece.Name + " has a pose the office cannot seat: " + string(s.piece.Pose))
@@ -54,13 +45,13 @@ func (s seat) seatedFurniture() bool {
 		return false
 	}
 	p := s.pose()
-	return p == poseSit || p == poseSide
+	return p == art.PoseSit || p == art.PoseSide
 }
 
 // back is whether a desk seat or a sitter's seat shows its occupant from behind:
 // where it faces north.
 func (s seat) back() bool {
-	if !s.desk && s.pose() != poseSit {
+	if !s.desk && s.pose() != art.PoseSit {
 		return false
 	}
 	return s.facing == art.North
@@ -74,10 +65,11 @@ func (s seat) sideFlip() bool {
 		return false
 	}
 	switch s.pose() {
-	case poseSide:
+	case art.PoseSide:
 		return s.facing == art.West
-	case poseStandSide:
+	case art.PoseStandSide:
 		return s.facing == art.East
+	case art.PoseSit, art.PoseStand, art.PoseHoldCoffee:
 	}
 	return false
 }
@@ -92,15 +84,16 @@ func (s seat) spriteFor(base art.Piece) (art.Piece, bool) {
 		return base, false
 	}
 	switch s.pose() {
-	case poseSit:
+	case art.PoseSit:
 		if s.back() {
 			return art.BackCouch, false
 		}
 		return base, false
-	case poseSide:
+	case art.PoseSide:
 		return art.SideSeated, s.sideFlip()
-	case poseHoldCoffee:
+	case art.PoseHoldCoffee:
 		return art.HoldingCoffee, false
+	case art.PoseStand, art.PoseStandSide:
 	}
 	return art.Standing, s.sideFlip()
 }

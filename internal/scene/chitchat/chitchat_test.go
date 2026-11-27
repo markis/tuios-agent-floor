@@ -235,7 +235,7 @@ func TestExactlyTwoKindsAreGroupVenues(t *testing.T) {
 	catalog := art.BundledFurniture()
 	n := 0
 	for _, name := range waypointPieces {
-		if catalog[name].Chat == chatGroup {
+		if catalog[name].Chat == art.ChatGroup {
 			n++
 		}
 	}
