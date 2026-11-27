@@ -487,3 +487,23 @@ func TestAWindowWhoseProcessIsElsewhereNamesItsMachine(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeShowsAMachinesRows(t *testing.T) {
+	s := scene()
+	w9 := row("w9", "working", 0)
+	panes := Merge(s, &Lists{Hosts: []HostAgents{{Host: "buildbox", Agents: []AgentRow{w9, row("w8", "none", 0)}}}}, nil, t0)
+	id := HostPaneID("buildbox", "w9")
+	slot := s.Agents[id]
+	if slot == nil {
+		t.Fatalf("no slot for buildbox's w9: %+v", s.Agents)
+	}
+	if slot.Host != "buildbox" || slot.Label != agent.DeriveLabel("claude-code", w9.Cwd) || slot.State.Item != nil {
+		t.Errorf("w9 = host %q label %+v item %+v", slot.Host, slot.Label, slot.State.Item)
+	}
+	if want := (Pane{Host: "buildbox", Session: "S", Window: "w9"}); panes[id] != want {
+		t.Errorf("pane = %+v, want %+v", panes[id], want)
+	}
+	if s.Agents[HostPaneID("buildbox", "w8")] != nil || s.Agents[PaneID("w9")] != nil || len(s.Agents) != 1 {
+		t.Errorf("slots %+v, want buildbox's w9 alone", s.Agents)
+	}
+}
