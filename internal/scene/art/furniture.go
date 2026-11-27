@@ -108,7 +108,7 @@ var (
 	errFurnitureVisual   = errors.New("visual must be [w, h], both 0 or more")
 	errFurnitureFoot     = errors.New("footprint must be [w, h], from 0 to the visual")
 	errFurnitureDwell    = errors.New("dwell_ms must be [base, range], both 0 or more")
-	errFurnitureNoDwell  = errors.New("occupies and needs a dwell_ms")
+	errFurnitureNoDwell  = errors.New("occupies and needs a nonzero dwell_ms")
 	errFurnitureApproach = errors.New("approach must be some of \"NSEW\", in that order")
 	errFurniturePose     = errors.New("pose is not one of sit, side, stand, hold_coffee")
 	errFurnitureChat     = errors.New("chat is not one of solo, group, none")
@@ -254,7 +254,7 @@ func (e *furnitureToml) buildBehavior(f *Furniture, _ map[string]bool) error {
 		}
 		f.DwellMS = [2]int{e.DwellMS[0], e.DwellMS[1]}
 	}
-	if e.Occupies && e.DwellMS == nil {
+	if e.Occupies && f.DwellMS == ([2]int{}) {
 		return errFurnitureNoDwell
 	}
 	if e.Approach != nil {
