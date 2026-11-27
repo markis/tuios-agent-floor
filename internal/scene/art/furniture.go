@@ -33,13 +33,31 @@ var traits = []Trait{
 	TraitLight, TraitFlipBack, TraitArea, TraitPlantRepel,
 }
 
-// Pose is how an occupant shows: "sit" (from behind where it faces north),
-// "side" (seated in profile, mirrored by facing), "stand", "stand_side" (a
-// stander in profile, mirrored by facing), "hold_coffee", or "" for none.
+// Pose is how an occupant shows, or "" for none.
 type Pose string
 
-// Chat is how a spot takes part in chitchat: "solo", "group", "none".
+// The poses a catalog piece can name.
+const (
+	PoseSit        Pose = "sit"         // seated, from behind where it faces north
+	PoseSide       Pose = "side"        // seated in profile, mirrored by facing
+	PoseStand      Pose = "stand"       // standing
+	PoseStandSide  Pose = "stand_side"  // a stander in profile, mirrored by facing
+	PoseHoldCoffee Pose = "hold_coffee" // standing with a cup
+)
+
+var poses = []Pose{PoseSit, PoseSide, PoseStand, PoseStandSide, PoseHoldCoffee}
+
+// Chat is how a spot takes part in chitchat.
 type Chat string
+
+// The chat words a catalog piece can name; ChatNone where it names none.
+const (
+	ChatNone  Chat = "none"
+	ChatSolo  Chat = "solo"
+	ChatGroup Chat = "group"
+)
+
+var chats = []Chat{ChatSolo, ChatGroup, ChatNone}
 
 // Seat is one place an agent rests at a piece.
 type Seat struct {
@@ -224,7 +242,7 @@ func (e *furnitureToml) build(name string) (*Furniture, error) {
 	f := &Furniture{
 		Name: name, Sprite: e.Sprite, Painter: e.Painter, Pad: defaultPad,
 		GroundX: "center", GroundY: "end", Pivot: "center", Approach: "NSEW",
-		Occupies: e.Occupies, Exclusive: e.Exclusive, Pose: Pose(e.Pose), Chat: "none", Seat: e.Seat,
+		Occupies: e.Occupies, Exclusive: e.Exclusive, Pose: Pose(e.Pose), Chat: ChatNone, Seat: e.Seat,
 	}
 	for _, step := range []func(*Furniture) error{
 		e.buildArt, e.buildPlacement, e.buildBehavior, e.buildSeatsAndTraits,
@@ -306,11 +324,11 @@ func (e *furnitureToml) buildBehavior(f *Furniture) error {
 		}
 		f.Approach = *e.Approach
 	}
-	if !oneOf(e.Pose, "", "sit", "side", "stand", "stand_side", "hold_coffee") {
+	if e.Pose != "" && !slices.Contains(poses, Pose(e.Pose)) {
 		return fmt.Errorf("%w, not %q", errFurniturePose, e.Pose)
 	}
 	if e.Chat != "" {
-		if !oneOf(e.Chat, "solo", "group", "none") {
+		if !slices.Contains(chats, Chat(e.Chat)) {
 			return fmt.Errorf("%w, not %q", errFurnitureChat, e.Chat)
 		}
 		f.Chat = Chat(e.Chat)
