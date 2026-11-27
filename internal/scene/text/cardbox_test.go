@@ -179,9 +179,12 @@ func TestANarrowAreaCutsTheText(t *testing.T) {
 		t.Errorf("the cut kept the title's bold: %+v", c.Lines[1])
 	}
 	checkWidths(t, c)
-	c = LayCard([]CardRow{five}, CardAnchor{10, 18, 5}, image.Rect(0, 0, 15, 24), th)
-	if c.W != 20 || c.At.X != 0 {
-		t.Errorf("W %d At %v", c.W, c.At)
+	for _, rows := range [][]CardRow{{head, five}, {five}} {
+		c = LayCard(rows, CardAnchor{10, 18, 5}, image.Rect(0, 0, 15, 24), th)
+		if c.W != 20 || c.At.X != 0 {
+			t.Errorf("W %d At %v", c.W, c.At)
+		}
+		checkWidths(t, c)
 	}
 }
 
