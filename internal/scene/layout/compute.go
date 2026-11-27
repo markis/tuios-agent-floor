@@ -420,6 +420,8 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		waypoints = append(waypoints, placeSnackShelf(*plan.pantry, plan.pantryCounterSize)...)
 	}
 
+	equipWaypoints(waypoints)
+
 	// Settle the plants only now, AFTER every waypoint exists.
 	singletons := plantObstacleRects(fishTank, floorLamp, sideTable, kitchenIsland, plan.meetingRooms)
 	plants := settlePlants(candidates, deskArt, waypoints, singletons, plan, floorSeed)
