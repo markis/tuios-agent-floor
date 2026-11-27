@@ -130,7 +130,7 @@ type Input struct {
 // the clouds over it, the city before them both, so a cloud never paints a cell
 // the city fills.
 func Views(in *Input) []View {
-	tones := skyOf(&in.Moment.Tones)
+	tones := skyOf(in.Moment, in.Theme, in.Wall)
 	run, glassH := in.Wall.Run(), in.Wall.GlassH()
 	rows := in.Wall.Rows()
 	front := func(x, gy int) bool {
@@ -150,7 +150,7 @@ func Views(in *Input) []View {
 					return c
 				}
 			}
-			return tones.over(tones.color(x, y, gy, glassH))
+			return tones.over(tones.color(bay, x, y, gy, glassH))
 		})
 		if in.Clouds != nil {
 			in.Clouds.Paint(v, front)
