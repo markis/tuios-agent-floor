@@ -66,9 +66,9 @@ whether it still is.
   busy. Clouds rebuilt every frame must not push a frame past its budget. The
   agent card took a frame from 0.35 to 0.45 ms at 140x43, and this should stay
   in that range.
-- **Never a broken office.** On a machine without `/proc/stat`, or if a read
-  fails, the sky shows no clouds (it is never a crash or an error banner). The
-  failure is logged once.
+- **Never a broken office.** On a system where the CPU can't be read, or if a
+  read fails, the sky shows no clouds (it is never a crash or an error banner).
+  The failure is logged once.
 - **Never clouds in front of the city.** The city stands in front of the
   clouds, as in pixtuoid.
 
@@ -89,16 +89,28 @@ whether it still is.
   port of pixtuoid's `sky` and `atmosphere.rs`. Weather leaves it pinned to
   clear. The builder decides whether the remaining weather and lightning code
   is removed or left pinned, as long as nothing reachable shows weather.
+- **More than Linux** (owner, 2026-11-27: "add gopsutil so that it supports
+  more than linux"). The CPU is read through `github.com/shirou/gopsutil/v4`'s
+  `cpu` package, the slice's one new dependency. On macOS, gopsutil v4 reads
+  the Mach `host_statistics` counters through purego, with no cgo
+  ([gopsutil cpu docs](https://pkg.go.dev/github.com/shirou/gopsutil/v4/cpu)).
+  On Linux it reads `/proc/stat`. Builds must pass with
+  `CGO_ENABLED=0 GOOS=linux go build ./...` and
+  `CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build ./...`. macOS is checked by
+  cross-compiling only: no Mac is available here, so the owner's run on a Mac
+  is the live check. A Mac's office shows that Mac's CPU.
 - **The scene stays pure.** Nothing under `internal/scene` reads the clock,
-  the filesystem or `/proc`. The CPU history arrives in `scene.Input` as data,
+  the filesystem or the CPU. The CPU history arrives in `scene.Input` as data,
   as the agents do.
 - **Lint and tests.** `.golangci.yml` is the owner's and is never edited. All
   code passes `golangci-lint run ./...` with 0 issues. The gate is: `gofmt -l .`
   empty, `go vet ./...`, `go mod tidy -diff` empty, and
   `go test -race -count=1 ./...`.
 - **Tests stay away from the owner's things.** No test touches the owner's live
-  tuios daemon or socket, their Claude files or tmux. Tests may read a fake
-  `/proc/stat` from testdata, never the real one in an assertion.
+  tuios daemon or socket, their Claude files or tmux. The sampler reads its
+  counters through a small seam (for example a func returning
+  `[]cpu.TimesStat`), so tests feed it fake counters. No assertion depends on
+  the real machine's CPU.
 - **Reference snapshots.** The engine tests in `internal/scene` compare against
   pixtuoid's snapshots in `internal/refimg/testdata`, and they mask the window
   glass today. pixtuoid's snapshots show its own weather's clouds. Cloud pixels
@@ -129,11 +141,12 @@ city.
 
 ### The CPU history (outside the scene)
 
-- **Sampler.** A small package, for example `internal/cpu`, reads the
-  aggregate `cpu` line of `/proc/stat` about once a second (my call). Busy is
-  the share of time that is neither `idle` nor `iowait`, from the difference
-  between two reads, across all cores together: one percentage for the
-  machine, like the overall line in `top`.
+- **Sampler.** A small package, for example `internal/cpu`, reads the whole
+  machine's CPU times about once a second (my call), with gopsutil's
+  `cpu.Times(false)` (one aggregate row). Busy is the share of time that is
+  neither `Idle` nor `Iowait`, from the difference between two reads, across
+  all cores together: one percentage for the machine, like the overall line in
+  `top`. macOS reports no iowait, which then counts as zero.
 - **Slices.** Samples are averaged into slices of 15 seconds (my call), so 10
   minutes is 40 slices. Each slice keeps its start time and its average busy
   share (0 to 1).
@@ -143,8 +156,9 @@ city.
   with no goroutine left behind on exit. The office reads the newest history
   each frame through a function on `tui.Live`, as it reads the scene, and
   hands it to `scene.Input`. A nil history means no clouds.
-- **When there is no `/proc/stat`** (not Linux), or a read fails, the history
-  stays empty and the failure is logged once.
+- **When gopsutil can't read the CPU** on a system, or a read fails, the
+  history stays empty and the failure is logged once. A later successful read
+  resumes it.
 
 ### The skyline
 
@@ -240,7 +254,8 @@ city.
 ## Decisions I made for the owner to check
 
 - **Whole-machine CPU:** all 32 cores as one percentage, not just the agents'
-  processes.
+  processes. It is read through gopsutil (owner's call), so it works on Linux
+  and macOS.
 - **Clouds start clear** when the office opens and fill in from the east end.
   No history is kept on disk.
 - **No CPU number anywhere,** and the room's light ignores the clouds.
