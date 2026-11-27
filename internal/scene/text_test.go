@@ -213,6 +213,28 @@ func TestAnAgentDrawnNowhereHasNoBadge(t *testing.T) {
 	}
 }
 
+// A leaver on its way to the elevator is drawn, so its badge hangs over it beside
+// the badge of one who sits.
+func TestALeaverMidWalkHasItsBadge(t *testing.T) {
+	sits := wearing(seated("sits", 0, editing()), "cc·api")
+	leaves := wearing(seated("leaves", 2, editing()), "cc·web")
+	leaves.ExitingAt = new(nightfall)
+	f := render(t, live(0, nightfall, peopled(sits, leaves)))
+	if len(f.Text.Badges) != 2 || badgeFor(&f.Text, leaves.ID) == nil || badgeFor(&f.Text, sits.ID) == nil {
+		t.Errorf("badges %+v, want the sitter's and the leaver's", f.Text.Badges)
+	}
+}
+
+// badgeFor is id's badge in l, nil for none.
+func badgeFor(l *text.Layer, id agent.ID) *text.Badge {
+	for i := range l.Badges {
+		if l.Badges[i].Agent == id {
+			return &l.Badges[i]
+		}
+	}
+	return nil
+}
+
 // The board and the indicator speak for the floor shown: its counts, its oldest
 // agent, and its place among the building's floors, which one past the highest
 // desk counts, or the floor shown where it is higher.
