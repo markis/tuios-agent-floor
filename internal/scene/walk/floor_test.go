@@ -7,6 +7,7 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/physics"
 	"tuios-office/internal/scene/route"
 )
 
@@ -108,7 +109,8 @@ func TestALaterFloorForgetsWhoLeftIt(t *testing.T) {
 		t.Fatal("seated at t0+10s expected")
 	}
 	f.history[snapID] = layout.Point{X: 5, Y: 5}
-	f.walks[snapID] = &state{}
+	stale := physics.WalkProfile(500, physics.Entry, snapID)
+	f.walks[snapID] = &state{entry: &leg{startedAt: t0, profile: stale, from: layout.Point{X: 5, Y: 5}}}
 	f.Step(l, sceneOf(), at(10_500), clock.Full)
 	if _, ok := f.walks[snapID]; ok {
 		t.Fatal("state kept while absent")

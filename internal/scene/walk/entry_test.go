@@ -203,8 +203,9 @@ func TestAStraightLegIsDrawnAtTheLerpAndRecordsItsRoute(t *testing.T) {
 	}
 }
 
-// pose/tests.rs:1928 (route_walking_pose_measures_ distance along the whole route, per Segment.Traveled).
-func TestACorneredWalkMeasuresTravelledAlongTheWholeRoute(t *testing.T) {
+// pose/tests.rs:1928 route_walking_pose_cornered_walk_measures_trav*_along_the_whole_route (the linter's US locale rejects the
+// reference's spelling of the measure; Go spells it Traveled).
+func TestACorneredWalkMeasuresTraveledAlongTheWholeRoute(t *testing.T) {
 	l := l120(t)
 	path := []layout.Point{{X: 10, Y: 10}, {X: 30, Y: 10}, {X: 30, Y: 30}}
 	f := NewFloor(stub(path...))
@@ -217,24 +218,37 @@ func TestACorneredWalkMeasuresTravelledAlongTheWholeRoute(t *testing.T) {
 	}
 }
 
-// pose/tests.rs:2163 under_still_no_walk_is_drawn (its "in").
+// pose/tests.rs:2163 under_still_no_walk_is_drawn (its "in" and "out").
 func TestUnderStillNoWalkIsDrawn(t *testing.T) {
 	l := l120(t)
-	walked := func(m clock.Motion) bool {
+	walked := func(m clock.Motion, sl *agent.Slot) [2]bool {
+		var walked, first bool
 		f := NewFloor(route.NewAStar())
-		as := sceneOf(entrySlot(t0))
-		for i := range 4 * 30 {
-			if f.Step(l, as, t0.Add(time.Duration(i)*paintFrame), m).Poses[snapID].Walking {
-				return true
+		as := sceneOf(sl)
+		for i := range 5 * 30 {
+			_, has := f.Step(l, as, t0.Add(time.Duration(i)*paintFrame), m).Poses[snapID]
+			if i == 0 {
+				first = has
+			}
+			if f.walks[snapID] != nil && f.walks[snapID].path != nil {
+				walked = true
 			}
 		}
-		return false
+		return [2]bool{walked, first}
 	}
-	if !walked(clock.Full) {
-		t.Fatal("no walk under Full")
+	out := func() *agent.Slot {
+		sl := entrySlot(t0.Add(-time.Hour))
+		e := t0
+		sl.ExitingAt = &e
+		return sl
 	}
-	if walked(clock.Still) {
-		t.Fatal("a walk under Still")
+	for name, mk := range map[string]func() *agent.Slot{"in": func() *agent.Slot { return entrySlot(t0) }, "out": out} {
+		if full := walked(clock.Full, mk()); !full[0] {
+			t.Fatalf("%s: no walk under Full", name)
+		}
+		if still := walked(clock.Still, mk()); still[0] || (name == "out" && still[1]) {
+			t.Fatalf("%s: a walk under Still (walked %v, first frame posed %v)", name, still[0], still[1])
+		}
 	}
 }
 

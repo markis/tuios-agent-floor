@@ -34,10 +34,25 @@ func (f *Floor) derive(sl *agent.Slot, now time.Time, s *layout.Scene, p planner
 		st.path = nil
 	}
 	desk, ok := homeDesk(s, sl)
-	if !ok || sl.ExitingAt != nil {
+	if !ok {
 		return Pose{}, false
 	}
-	pose, drawn, walking := f.entryPose(sl, now, s, desk, p)
+	// The exit outranks the canceled walkout, which outranks the entry
+	// (pose/mod.rs:262-367). A walked-out leaver has no pose and leaves the
+	// history as it was.
+	if sl.ExitingAt != nil {
+		pose, drawn, walking := f.exitPose(sl, *sl.ExitingAt, now, s, desk, p)
+		if walking {
+			f.history[sl.ID] = drawn
+		}
+		return pose, walking
+	}
+	var live *layout.Point
+	if h, ok := f.history[sl.ID]; ok {
+		live = &h
+	}
+	reFrom, reEnter := takeCancelledWalkout(f.walks[sl.ID], now, s.DoorThreshold, live)
+	pose, drawn, walking := f.entryPose(sl, now, s, desk, p, reFrom, reEnter)
 	if walking {
 		f.history[sl.ID] = drawn
 	} else {
@@ -46,26 +61,97 @@ func (f *Floor) derive(sl *agent.Slot, now time.Time, s *layout.Scene, p planner
 	return pose, true
 }
 
+// takeCancelledWalkout takes the exit leg a staying agent still holds and
+// drops its entry; it says where the entry re-arms from: the door when the
+// compressed exit had arrived or nothing was drawn, else the live point
+// (pose/mod.rs:175-207).
+func takeCancelledWalkout(st *state, now time.Time, door layout.Point, live *layout.Point) (layout.Point, bool) {
+	if st == nil || st.exit == nil {
+		return layout.Point{}, false
+	}
+	lg := st.exit
+	st.exit, st.entry = nil, nil
+	if physics.WalkArrived(&lg.profile, exitElapsedMS(&lg.profile, elapsedMS(now, lg.startedAt))) || live == nil {
+		return door, true
+	}
+	return *live, true
+}
+
+// exitPose is the exit walk of a leaver holding desk: armed once, on first
+// sight of exitingAt, then walked on the compressed clock until it arrives
+// (pose/mod.rs:262-342).
+func (f *Floor) exitPose(
+	sl *agent.Slot, exitingAt, now time.Time, s *layout.Scene, desk layout.HomeDesk, p planner,
+) (Pose, layout.Point, bool) {
+	chair := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+	// endpoints is the leg's route start and the chair to rise off, rebuilt
+	// from the stored origin so they match the snapshotted profile.
+	endpoints := func(from layout.Point) (layout.Point, settle) {
+		if from == chair {
+			approach, seat := deskLegEndpoint(desk, s)
+			return approach, settle{start: seat}
+		}
+		return from, settle{}
+	}
+	w := f.walks[sl.ID]
+	if w == nil {
+		w = &state{}
+		f.walks[sl.ID] = w
+	}
+	if w.exit == nil {
+		from, ok := f.history[sl.ID]
+		if !ok {
+			from = chair
+		}
+		routeFrom, st := endpoints(from)
+		w.exit = &leg{
+			startedAt: exitingAt,
+			profile: p.snapshotLegProfile(s.Walkable, sl.ID, legPlan{
+				from: routeFrom, to: s.DoorThreshold, settle: st, intent: physics.Exit,
+			}),
+			from: from,
+		}
+	}
+	eff := exitElapsedMS(&w.exit.profile, elapsedMS(now, w.exit.startedAt))
+	if physics.WalkArrived(&w.exit.profile, eff) {
+		return Pose{}, layout.Point{}, false
+	}
+	routeFrom, st := endpoints(w.exit.from)
+	pose, at := f.routeWalkingPose(sl.ID, s, legPose{
+		from:     routeFrom,
+		to:       s.DoorThreshold,
+		progress: physics.WalkProgress(&w.exit.profile, eff),
+	}, st)
+	return pose, at, true
+}
+
 // entryPose is the entry walk of an agent holding desk, or its seat once the
-// walk is over (pose/mod.rs:353-416). The walk is armed once, within the entry
+// walk is over (pose/mod.rs:353-416); reEnter re-arms it now, from reFrom
+// (pose/mod.rs:359-367). The walk is armed once, within the entry
 // window, and runs to its end by physics.
-func (f *Floor) entryPose(sl *agent.Slot, now time.Time, s *layout.Scene, desk layout.HomeDesk, p planner) (Pose, layout.Point, bool) {
+func (f *Floor) entryPose(
+	sl *agent.Slot, now time.Time, s *layout.Scene, desk layout.HomeDesk, p planner, reFrom layout.Point, reEnter bool,
+) (Pose, layout.Point, bool) {
 	approach, chair := deskLegEndpoint(desk, s)
 	st := settle{end: chair}
 	w := f.walks[sl.ID]
 	if w == nil || w.entry == nil {
-		if started, ok := arriving(sl, now); ok {
+		started, ok := arriving(sl, now)
+		from := s.DoorThreshold
+		if reEnter {
+			started, ok, from = now, true, reFrom
+		}
+		if ok {
 			if w == nil {
 				w = &state{}
 				f.walks[sl.ID] = w
 			}
-			door := s.DoorThreshold
 			w.entry = &leg{
 				startedAt: started,
 				profile: p.snapshotLegProfile(s.Walkable, sl.ID, legPlan{
-					from: door, to: approach, settle: st, intent: physics.Entry,
+					from: from, to: approach, settle: st, intent: physics.Entry,
 				}),
-				from: door,
+				from: from,
 			}
 		}
 	}
