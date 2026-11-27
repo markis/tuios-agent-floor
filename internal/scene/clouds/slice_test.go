@@ -70,9 +70,10 @@ func starts() []time.Time {
 
 // The design's "monotonic in it" and "a busier slice gives no fewer cloud
 // pixels", by construction: at every step of the load a slice covers every cell
-// it covered at the step before, from the pane at Need() up.
+// it covered at the step before, from the narrowest axis measured up (80x60, 21
+// columns; the pane at Need() has no sky east of the sign and draws none).
 func TestABusierSliceHasNoFewerCloudCells(t *testing.T) {
-	for _, size := range []layout.Size{{W: 55, H: 46}, {W: 140, H: 84}, {W: 168, H: 116}, {W: 226, H: 148}} {
+	for _, size := range []layout.Size{{W: 80, H: 60}, {W: 140, H: 84}, {W: 168, H: 116}, {W: 226, H: 148}} {
 		wall := wallAt(t, size.W, size.H)
 		for k := range busy.Kept {
 			start := instant(12, 0, 0).Add(time.Duration(k) * busy.SliceSpan)
@@ -96,9 +97,10 @@ func TestABusierSliceHasNoFewerCloudCells(t *testing.T) {
 	}
 }
 
-// The design's "full load stays above the city", from the pane at Need() up.
+// The design's "full load stays above the city", from the narrowest axis measured
+// up.
 func TestAFullSliceStaysAboveTheCity(t *testing.T) {
-	for _, size := range []layout.Size{{W: 55, H: 46}, {W: 140, H: 84}, {W: 168, H: 116}, {W: 226, H: 148}} {
+	for _, size := range []layout.Size{{W: 80, H: 60}, {W: 140, H: 84}, {W: 168, H: 116}, {W: 226, H: 148}} {
 		wall := wallAt(t, size.W, size.H)
 		rows := skyline.ClearRows(wall.GlassH())
 		for k := range 20 {
@@ -164,12 +166,21 @@ func TestAFullSliceCrowdsItsStretch(t *testing.T) {
 	}
 }
 
-func TestAMomentsXIsItsAgeAlongTheAxis(t *testing.T) {
+// A moment's column is its age along the axis: the east end now, the quarters,
+// the west end ten minutes ago, each within the one column its rounding on the
+// fixed grid may take, whatever the instant.
+func TestAMomentsColumnIsItsAgeAlongTheAxis(t *testing.T) {
 	axis := layout.Span{Start: 4, End: 112}
-	for age, want := range map[time.Duration]float32{0: 112, 150 * time.Second: 85, 300 * time.Second: 58, 600 * time.Second: 4} {
-		if got := axisX(axis, age); got != want {
-			t.Errorf("axisX(%v, %v) = %v, want %v", axis, age, got, want)
+	for step := range 64 {
+		now := instant(12, 0, 0).Add(time.Duration(step) * 1300 * time.Millisecond)
+		for age, want := range map[time.Duration]int{0: 112, 150 * time.Second: 85, 300 * time.Second: 58, 600 * time.Second: 4} {
+			if got := columnOf(axis, now.Add(-age), now); got < want-1 || got > want+1 {
+				t.Errorf("at %s, columnOf(%v) of a moment %v old = %d, want %d within one", now.Format(time.StampMilli), axis, age, got, want)
+			}
 		}
+	}
+	if got := columnOf(axis, instant(12, 0, 0), instant(12, 0, 0)); got != 112 {
+		t.Errorf("the frame's own instant is at column %d, want the east end's 112", got)
 	}
 }
 

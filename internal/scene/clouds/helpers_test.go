@@ -1,7 +1,6 @@
 package clouds
 
 import (
-	"math"
 	"testing"
 	"time"
 
@@ -102,10 +101,7 @@ func bySlice(l *Layer) map[int64][]*placed {
 	return out
 }
 
-// xOf is where the frame at t puts the moment of the slice starting at start.
-func xOf(axis layout.Span, t clock.Timing, start time.Time) float32 {
-	return axisX(axis, axisNow(t).Sub(busy.Slice{Start: start}.Moment()))
+// colOf is the column the frame at t lays the slice starting at start at.
+func colOf(axis layout.Span, t clock.Timing, start time.Time) int {
+	return columnOf(axis, busy.Slice{Start: start}.Moment(), axisNow(t))
 }
-
-// col is x rounded to its column, as a layer lays a mass.
-func col(x float32) int { return int(math.Round(float64(x))) }

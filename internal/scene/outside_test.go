@@ -60,21 +60,6 @@ func cellsOf(tb testing.TB, e *Engine, in *Input) []cell {
 	return out
 }
 
-// differing is the glass rows (gy) where a and b differ.
-func differing(t *testing.T, a, b []cell) []int {
-	t.Helper()
-	if len(a) != len(b) {
-		t.Fatalf("%d cells against %d", len(a), len(b))
-	}
-	var rows []int
-	for i := range a {
-		if a[i] != b[i] && !slices.Contains(rows, a[i].gy) {
-			rows = append(rows, a[i].gy)
-		}
-	}
-	return rows
-}
-
 // glassHOf is the glass rows of the windows at the viewport.
 func glassHOf(t *testing.T, e *Engine, in *Input) int {
 	t.Helper()
@@ -126,23 +111,82 @@ func TestTheCityHoldsAcrossFramesAgentsAndAPause(t *testing.T) {
 	}
 }
 
+// pixelsOf is the frame the engine renders for in.
+func pixelsOf(tb testing.TB, e *Engine, in *Input) *pix.Buffer {
+	tb.Helper()
+	f, ok := e.Render(in)
+	if !ok {
+		tb.Fatal("too small")
+	}
+	return f.Pixels
+}
+
+// The clouds as the frame shows them, the sign hung: a full load's stay over the
+// city and east of the sign, and an idle machine's frame is a clear sky's. At
+// 140x84 the sign hangs over every clear row; at 168x116 the clear sky runs on
+// below it, in the first window, which shows no cloud either.
 func TestTheCloudsAreTheCPUs(t *testing.T) {
 	e := testEngine(t)
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
-	none := cellsOf(t, e, atmosphereInput(140, 84, now, nil))
-	full := cellsOf(t, e, atmosphereInput(140, 84, now, cpuAt(now, 1)))
-	rows := differing(t, none, full)
-	if len(rows) == 0 {
-		t.Fatal("a full load draws no cloud")
-	}
-	for _, gy := range rows {
-		if gy >= 6 {
-			t.Errorf("a cloud reaches glass row %d", gy)
+	for _, size := range [][2]int{{140, 84}, {168, 116}} {
+		w, h := size[0], size[1]
+		none := pixelsOf(t, e, atmosphereInput(w, h, now, nil))
+		full := pixelsOf(t, e, atmosphereInput(w, h, now, cpuAt(now, 1)))
+		s, _ := e.layoutFor(layout.Full(w, h), 0)
+		wall, sign := outside.WallOf(s), s.BoardPanel()
+		clearRows := skyline.ClearRows(wall.GlassH())
+		clouded := 0
+		for y := range full.H() {
+			for x := range full.W() {
+				if full.At(x, y) == none.At(x, y) {
+					continue
+				}
+				clouded++
+				if gy := y - wall.GlassTop(); gy < 0 || gy >= clearRows {
+					t.Errorf("%dx%d: (%d,%d) differs, glass row %d, outside the clear sky's %d rows", w, h, x, y, gy, clearRows)
+				}
+				if x >= sign.X && x < sign.Right() {
+					t.Errorf("%dx%d: (%d,%d) differs, in a column the sign covers (%d..%d)", w, h, x, y, sign.X, sign.Right()-1)
+				}
+			}
+		}
+		if clouded == 0 {
+			t.Fatalf("%dx%d: a full load draws no cloud", w, h)
+		}
+		if idle := pixelsOf(t, e, atmosphereInput(w, h, now, cpuAt(now, 0))); !slices.Equal(idle.Pix(), none.Pix()) {
+			t.Errorf("%dx%d: an idle machine's frame is not a clear sky's", w, h)
 		}
 	}
-	idle := cellsOf(t, e, atmosphereInput(140, 84, now, cpuAt(now, 0)))
-	if rows := differing(t, none, idle); len(rows) != 0 {
-		t.Errorf("an idle machine draws cloud in rows %v", rows)
+}
+
+// The sign hides no cloud: at every size, the clouds' axis starts east of it, and
+// the windows' views (drawn before the sign is hung) show no cloud in a column it
+// covers, though at 168x116 the clear sky runs on below it.
+func TestNoCloudHidesBehindTheSign(t *testing.T) {
+	e := testEngine(t)
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	for _, size := range [][2]int{{80, 60}, {140, 84}, {168, 116}} {
+		s, _ := e.layoutFor(layout.Full(size[0], size[1]), 0)
+		wall, sign := outside.WallOf(s), s.BoardPanel()
+		clearRows := skyline.ClearRows(wall.GlassH())
+		none := cellsOf(t, e, atmosphereInput(size[0], size[1], now, nil))
+		full := cellsOf(t, e, atmosphereInput(size[0], size[1], now, cpuAt(now, 1)))
+		if len(none) != len(full) {
+			t.Fatalf("%dx%d: %d cells against %d", size[0], size[1], len(none), len(full))
+		}
+		clouded := 0
+		for i, c := range full {
+			if c == none[i] || c.gy >= clearRows {
+				continue
+			}
+			clouded++
+			if c.x >= sign.X && c.x < sign.Right() {
+				t.Errorf("%dx%d: a cloud at (%d,%d), in a column the sign covers (%d..%d)", size[0], size[1], c.x, c.y, sign.X, sign.Right()-1)
+			}
+		}
+		if clouded == 0 {
+			t.Errorf("%dx%d: a full load shows no cloud", size[0], size[1])
+		}
 	}
 }
 
@@ -214,22 +258,22 @@ func TestEveryFloorShowsTheSameSky(t *testing.T) {
 	}
 }
 
-// Review Focus 1: a pane at its least still shows its clouds.
-func TestAPaneAtItsLeastShowsClouds(t *testing.T) {
+// Review Focus 1: a pane at its least has one window, whose glass ends under the
+// sign. With no sky east of the sign its clouds' axis is empty, and its frame is
+// the same whatever the CPU.
+func TestAPaneAtItsLeastShowsNoClouds(t *testing.T) {
 	e := testEngine(t)
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 	with := atmosphereInput(55, 46, now, cpuAt(now, 1))
 	if rows := skyline.ClearRows(glassHOf(t, e, with)); rows != 5 {
 		t.Fatalf("%d clear rows, the plan says 5", rows)
 	}
-	rows := differing(t, cellsOf(t, e, atmosphereInput(55, 46, now, nil)), cellsOf(t, e, with))
-	if len(rows) == 0 {
-		t.Fatal("a full load shows no cloud in the least pane")
+	s, _ := e.layoutFor(with.Viewport, 0)
+	if axis := outside.WallOf(s).Axis(); !axis.Empty() {
+		t.Fatalf("premise: the axis is %v, want none east of the sign %v", axis, s.BoardPanel())
 	}
-	for _, gy := range rows {
-		if gy >= 5 {
-			t.Errorf("a cloud reaches glass row %d", gy)
-		}
+	if !slices.Equal(pixelsOf(t, e, with).Pix(), pixelsOf(t, e, atmosphereInput(55, 46, now, nil)).Pix()) {
+		t.Error("a full load changes the frame of the least pane")
 	}
 }
 
