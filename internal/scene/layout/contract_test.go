@@ -116,3 +116,14 @@ func TestTheLampsAreTheFloorLamps(t *testing.T) {
 		}
 	})
 }
+
+func TestAFloorWithoutALoungeHasNoLamp(t *testing.T) {
+	s := mustCompute(t, Full(192, 158), nil, 0)
+	if s.Lounge == nil {
+		t.Fatal("a lounge")
+	}
+	s.Lounge = nil
+	if got := lamps(s); len(got) != 0 {
+		t.Errorf("no lounge, yet lamps %v", got)
+	}
+}
