@@ -20,7 +20,13 @@ const (
 	SleepZ
 	// RequiresActionMark is the question mark over who waits for the human.
 	RequiresActionMark
+	// WalkingDust is the speck a walker's planted foot kicks up.
+	WalkingDust
 )
+
+// Beneath is whether the effect is drawn under its figure, not over it: the dust
+// alone (effects.rs:45-47).
+func (k EffectKind) Beneath() bool { return k == WalkingDust }
 
 // Effect is one thing that rides on a figure this frame.
 type Effect struct {
@@ -28,12 +34,15 @@ type Effect struct {
 	// At is the point its cells are drawn from: a cap's brow, or else the top-left
 	// of its figure.
 	At layout.Point
-	// Phase is the ms a z is into its rise; 0 for the others, which are still.
+	// Phase is the ms a z is into its rise, or which foot a dust is under: 0 the
+	// art's east, 1 its west; 0 for the others, which are still.
 	Phase uint64
 	Ink   pix.RGB
 	// Line is the color around a cap, and View how the head it sits on is seen.
 	Line pix.RGB
 	View art.HeadView
+	// Flip mirrors a cap's cells about its brow, on a mirrored figure.
+	Flip bool
 }
 
 // Cell is a pixel an effect draws: C over Alpha of what is there, 1 for all.
@@ -60,6 +69,14 @@ const (
 	// capShadeLevel is the step of its ink a cap is shaded in: the darkest ink's
 	// still reads against the line.
 	capShadeLevel = -1
+
+	// dustAlpha is how faint a speck of dust is (effects/look.rs:239-256), and
+	// dustEastCol and dustWestCol the columns of the feet it rises under, from the
+	// frame's left, on the row under it.
+	dustAlpha   = 0.45
+	dustEastCol = 6
+	dustWestCol = 1
+	dustRow     = layout.WalkingYOff
 )
 
 // What a glyph draws in: nothing, its ink's shade, the line around it, or for any
@@ -154,9 +171,10 @@ func ringed(g glyph) []dot {
 }
 
 // capOn is the cap of s in that frame of p, drawn at topLeft: its team's ink, its
-// brim on the art's brow. False for one who is no subagent, or whose art marks no
-// head.
-func capOn(pack *art.Pack, s *agent.Slot, p art.Piece, frame int, topLeft layout.Point) (Effect, bool) {
+// brim on the art's brow. On a mirrored frame the brow is as far from the east edge
+// as the art's is from the west, and the cap mirrors with it (sim/mod.rs:867-890).
+// False for one who is no subagent, or whose art marks no head.
+func capOn(pack *art.Pack, s *agent.Slot, p art.Piece, frame int, topLeft layout.Point, flip bool) (Effect, bool) {
 	if s.ParentID == nil {
 		return Effect{}, false
 	}
@@ -165,12 +183,17 @@ func capOn(pack *art.Pack, s *agent.Slot, p art.Piece, frame int, topLeft layout
 		return Effect{}, false
 	}
 	outline, _ := pack.Palette().Get(outlineKey)
+	brow := head.X
+	if flip {
+		brow = pack.Piece(p).FrameAt(frame).W() - 1 - head.X
+	}
 	return Effect{
 		Kind: SubagentCap,
-		At:   layout.Point{X: topLeft.X + head.X, Y: topLeft.Y + head.Y},
+		At:   layout.Point{X: topLeft.X + brow, Y: topLeft.Y + head.Y},
 		Ink:  CapInk(*s.ParentID),
 		Line: outline.C,
 		View: view,
+		Flip: flip,
 	}, true
 }
 
@@ -193,6 +216,12 @@ func (e *Effect) Cells() []Cell {
 		return e.stamp(caps[e.View], e.At, 1)
 	case SleepZ:
 		return e.zCells()
+	case WalkingDust:
+		col := dustEastCol
+		if e.Phase != 0 {
+			col = dustWestCol
+		}
+		return e.stamp([]dot{{image.Pt(0, 0), '#'}}, layout.Point{X: e.At.X + col, Y: e.At.Y + dustRow}, dustAlpha)
 	case RequiresActionMark:
 		// its first row is a terminal cell's own
 		return e.stamp(questionDots, layout.Point{X: e.At.X + 2, Y: max(e.At.Y-5, 0) &^ 1}, 1)
@@ -217,7 +246,11 @@ func (e *Effect) zCells() []Cell {
 func (e *Effect) stamp(dots []dot, at layout.Point, alpha float32) []Cell {
 	out := make([]Cell, 0, len(dots))
 	for _, d := range dots {
-		p := layout.Point{X: at.X + d.off.X, Y: at.Y + d.off.Y}
+		dx := d.off.X
+		if e.Flip {
+			dx = -dx
+		}
+		p := layout.Point{X: at.X + dx, Y: at.Y + d.off.Y}
 		if p.X < 0 || p.Y < 0 {
 			continue
 		}

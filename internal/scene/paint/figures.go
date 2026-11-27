@@ -17,9 +17,7 @@ func queueFigures(ctx *Context) []drawable {
 	out := make([]drawable, len(ctx.Figures))
 	for i := range ctx.Figures {
 		p := &ctx.Figures[i]
-		out[i] = drawable{row: p.SortRow, layer: figureLayer, placed: p, paint: func(ctx *Context, buf *pix.Buffer) {
-			paintFigure(ctx, buf, p)
-		}}
+		out[i] = drawable{row: p.SortRow, layer: figureLayer, placed: p}
 	}
 	return out
 }
@@ -34,11 +32,17 @@ func paintFigure(ctx *Context, buf *pix.Buffer, p *figure.Placement) bool {
 	if s == nil {
 		return false
 	}
-	f := ctx.Looks.Frame(s, figure.Pose{Piece: p.Piece, Frame: p.Frame, Glow: p.Glow})
-	art.Blit(f, p.TopLeft.X, p.TopLeft.Y, buf)
-	// Nothing at a desk raises dust, the one effect drawn under its figure.
 	for i := range p.Effects {
-		paintEffect(buf, &p.Effects[i])
+		if p.Effects[i].Kind.Beneath() {
+			paintEffect(buf, &p.Effects[i])
+		}
+	}
+	f := ctx.Looks.Frame(s, figure.Pose{Piece: p.Piece, Frame: p.Frame, Flip: p.Flip, Glow: p.Glow})
+	art.Blit(f, p.TopLeft.X, p.TopLeft.Y, buf)
+	for i := range p.Effects {
+		if !p.Effects[i].Kind.Beneath() {
+			paintEffect(buf, &p.Effects[i])
+		}
 	}
 	return true
 }

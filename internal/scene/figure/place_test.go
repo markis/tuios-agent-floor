@@ -233,9 +233,10 @@ func TestRequiresActionStateStaysSeatedAndLetsTheBubbleSaySo(t *testing.T) {
 	}
 }
 
-// The arrival, the leaving and the coming back of under_still_no_walk_is_drawn,
-// on every motion: here nothing walks on any.
-func TestUnderStillNoWalkIsDrawn(t *testing.T) {
+// Pins the nil-poses rule: with no Poses nothing walks, whatever the motion. The
+// arrival, the leaving and the coming back of under_still_no_walk_is_drawn
+// (pose/tests.rs:2163-2261) are ported in walk (Tasks 4 and 5).
+func TestWithoutPosesNothingWalks(t *testing.T) {
 	s := officeOf(t)
 	settled := rigNow.Add(-time.Hour)
 	for _, m := range clock.Motions {
@@ -503,7 +504,7 @@ func TestPlacingChangesNothing(t *testing.T) {
 		}
 		clear(desks[i].Papers)
 	}
-	if *in != before {
+	if !reflect.DeepEqual(*in, before) {
 		t.Error("the input changed")
 	}
 	if !in.Agents.Equal(agents) {
