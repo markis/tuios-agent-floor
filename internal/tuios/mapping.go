@@ -24,26 +24,49 @@ func SubagentID(window, sub string) agent.ID {
 	return agent.FromParts("tuios-subagent", window+"\x00"+sub)
 }
 
-// ToolOf is the tool a "Tool: target" name shows: only the text before the first
-// colon, display-safe, or nil when that is empty.
+// ToolOf is the tool a "Tool: target" name shows: the text before the first
+// colon, display-safe, as the name, and the text after it, as a display line, the
+// target. It is nil when the name is empty.
 func ToolOf(name string) *agent.ToolUse {
-	head, _, _ := strings.Cut(name, ":")
+	head, rest, _ := strings.Cut(name, ":")
 	head = agent.DisplaySafe(strings.TrimSpace(head))
 	if head == "" {
 		return nil
 	}
 	d := agent.ToolDetailFromName(head)
-	return &agent.ToolUse{Detail: new(d.Display()), Kind: agent.ToolKindFromDetail(d)}
+	return &agent.ToolUse{Detail: new(d.Display()), Kind: agent.ToolKindFromDetail(d), Target: lineOf(rest)}
+}
+
+// ToolAt is the tool of an activity entry: ToolOf(tool), its target the entry's
+// own as a display line unless that is empty, when the name's own stays.
+func ToolAt(tool, target string) *agent.ToolUse {
+	t := ToolOf(tool)
+	if t == nil {
+		return nil
+	}
+	if line := lineOf(target); line != nil {
+		t.Target = line
+	}
+	return t
+}
+
+// lineOf is s as a display line, or nil when that is empty.
+func lineOf(s string) *string {
+	if line := agent.DisplayLine(s); line != "" {
+		return &line
+	}
+	return nil
 }
 
 // ActivityOf is the office's activity for a tuios agent state.
 func ActivityOf(state, message, blockedBy string, tool *agent.ToolUse) agent.Activity {
+	line := agent.DisplayLine(message)
 	switch state {
 	case "working":
 		return agent.RunningActivity(tool)
 	case "needs_input":
 		var parts []string
-		for _, p := range []string{blockedBy, message} {
+		for _, p := range []string{agent.DisplayLine(blockedBy), line} {
 			if p != "" {
 				parts = append(parts, p)
 			}
@@ -51,13 +74,13 @@ func ActivityOf(state, message, blockedBy string, tool *agent.ToolUse) agent.Act
 		if len(parts) == 0 {
 			return agent.RequiresActionActivity(nil)
 		}
-		return agent.RequiresActionActivity(new(agent.DisplaySafe(strings.Join(parts, ": "))))
+		return agent.RequiresActionActivity(new(agent.Ellipsize(strings.Join(parts, ": "), agent.MaxFieldChars)))
 	case "errored":
 		reason := "errored"
-		if message != "" {
-			reason += ": " + message
+		if line != "" {
+			reason += ": " + line
 		}
-		return agent.RequiresActionActivity(new(agent.DisplaySafe(reason)))
+		return agent.RequiresActionActivity(new(agent.Ellipsize(reason, agent.MaxFieldChars)))
 	}
 	return agent.IdleActivity()
 }
@@ -126,6 +149,56 @@ func mergePane(s *agent.Scene, id agent.ID, row *AgentRow, w WindowRow, tool *ag
 	}
 	setActivity(slot, act, started)
 	slot.Label = labelOf(row, w)
+	slot.Cwd = row.Cwd
+	slot.Prompt = lineOf(row.Meta["prompt"])
+	slot.Model = lineOf(row.Meta["model"])
+	slot.Cost = lineOf(row.Meta["cost"])
+	slot.Context = contextOf(row.Context)
+	slot.Subagents = subagentsOf(row.SubagentList)
+}
+
+func contextOf(c *ContextRow) *agent.ContextUse {
+	if c == nil {
+		return nil
+	}
+	u := agent.ContextUse{Tokens: c.Tokens, Window: c.Window, Percent: agent.ClonePtr(c.Percent), Near: c.Near}
+	return &u
+}
+
+func subagentsOf(rows []SubagentRow) []agent.Subagent {
+	if len(rows) == 0 {
+		return nil
+	}
+	out := make([]agent.Subagent, len(rows))
+	for i := range rows {
+		out[i] = subagentOf(&rows[i])
+	}
+	return out
+}
+
+// subagentOf is a row with its strings made display lines.
+func subagentOf(r *SubagentRow) agent.Subagent {
+	sub := agent.Subagent{
+		ID: agent.DisplayLine(r.ID), Type: agent.DisplayLine(r.Type), Description: agent.DisplayLine(r.Description),
+		State: subagentState(r.State), Now: agent.DisplayLine(r.Now), Last: agent.DisplayLine(r.Last),
+		Result: agent.DisplayLine(r.Result), Tools: r.Tools, StartedAt: time.Unix(0, r.StartedAt),
+	}
+	if r.EndedAt > 0 {
+		sub.EndedAt = new(time.Unix(0, r.EndedAt))
+	}
+	return sub
+}
+
+func subagentState(s string) agent.SubagentState {
+	switch s {
+	case "done":
+		return agent.SubagentDone
+	case "failed":
+		return agent.SubagentFailed
+	case "stopped":
+		return agent.SubagentStopped
+	}
+	return agent.SubagentRunning
 }
 
 // setActivity changes the activity only when it differs, and the start time only
@@ -166,16 +239,22 @@ func mergeSubagent(s *agent.Scene, id, parent agent.ID, row *AgentRow, sub *Suba
 	if sub.State == "running" {
 		act = agent.RunningActivity(ToolOf(sub.Now))
 	}
-	if slot == nil {
-		label := agent.LabelPrefix(row.HarnessID)
-		if t := agent.DisplaySafe(sub.Type); t != "" {
-			label = agent.JoinLabel(label, t)
-		}
-		s.Agents[id] = &agent.Slot{
-			ID: id, Source: row.HarnessID, Cwd: row.Cwd, Label: agent.PrefixFallback(label),
-			State: act, StateStartedAt: now, CreatedAt: now, LastEventAt: now, ParentID: &parent,
-		}
-		return
+	typ := agent.DisplaySafe(sub.Type)
+	label := agent.LabelPrefix(row.HarnessID)
+	if typ != "" {
+		label = agent.JoinLabel(label, typ)
 	}
-	setActivity(slot, act, now)
+	facts := subagentOf(sub)
+	if slot == nil {
+		slot = &agent.Slot{
+			ID: id, Source: row.HarnessID, State: act, StateStartedAt: now, CreatedAt: now,
+			LastEventAt: now, ParentID: &parent,
+		}
+		s.Agents[id] = slot
+	} else {
+		setActivity(slot, act, now)
+	}
+	slot.Cwd = row.Cwd
+	slot.Label = agent.PrefixFallback(label)
+	slot.Sub = &facts
 }
