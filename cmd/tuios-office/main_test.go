@@ -296,12 +296,12 @@ func TestFlagsAreGone(t *testing.T) {
 }
 
 // What is shown tells the flags that there are, and none of the old ones.
-func TestTheUsageNamesTheThreeFlags(t *testing.T) {
+func TestTheUsageNamesTheFlags(t *testing.T) {
 	var out strings.Builder
 	if _, err := parseOptions([]string{"-h"}, ownEnv(t), &out); !errors.Is(err, flag.ErrHelp) {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"-theme", "-motion", "-max-desks"} {
+	for _, want := range []string{"-theme", "-motion", "-max-desks", "-dock", "-open"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the usage lacks %s:\n%s", want, out.String())
 		}

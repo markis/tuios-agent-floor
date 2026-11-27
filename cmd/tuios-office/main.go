@@ -46,6 +46,7 @@ var (
 	errTheme    = errors.New("unknown theme")
 	errMotion   = errors.New("unknown motion")
 	errMaxDesks = errors.New("bad --max-desks")
+	errModes    = errors.New("--dock and --open are two modes: give one")
 )
 
 func main() {
@@ -70,7 +71,14 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 		fmt.Fprintln(stderr, "tuios-office:", err)
 		return 2
 	}
-	err = run(opts, getenv, stderr, of)
+	switch {
+	case opts.dock:
+		err = runUnderSignals(func(ctx context.Context) error { return runDock(ctx, getenv, stderr, of) })
+	case opts.open:
+		err = runOpen(context.Background(), getenv, of)
+	default:
+		err = run(opts, getenv, stderr, of)
+	}
 	switch {
 	case err == nil:
 		return 0
@@ -87,6 +95,9 @@ type options struct {
 	motion clock.Motion
 	// maxDesks caps the desks of a floor; 0 sets none.
 	maxDesks int
+	// dock keeps the plugin's dock cell current, and open opens the office's pane: modes of the
+	// program that shows no office.
+	dock, open bool
 	// warnings are what is wrong with the config file, to be said where the office is run.
 	warnings []string
 }
@@ -99,6 +110,8 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	motion := fs.String("motion", "",
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
+	dock := fs.Bool("dock", false, "keep the plugin's dock cell current; run by tuios")
+	open := fs.Bool("open", false, "open the office's pane; the dock cell's action")
 	if err := fs.Parse(args); err != nil {
 		fs.SetOutput(out)
 		fs.Usage()
@@ -107,6 +120,9 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	if fs.NArg() > 0 {
 		return options{}, fmt.Errorf("%w %q", errArgument, fs.Arg(0))
 	}
+	if *dock && *open {
+		return options{}, errModes
+	}
 	given := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
 	if given["max-desks"] && *maxDesks < 1 {
@@ -114,7 +130,7 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	}
 	// The file is read whatever the flags say, so that a value of it that is stale is told of.
 	cfg, warnings := config.Load(config.Path(getenv))
-	o := options{maxDesks: cfg.MaxDesks, warnings: warnings}
+	o := options{maxDesks: cfg.MaxDesks, warnings: warnings, dock: *dock, open: *open}
 	if given["max-desks"] {
 		o.maxDesks = *maxDesks
 	}
@@ -190,6 +206,10 @@ type office struct {
 	// sample starts the CPU's sampler until ctx ends, and returns the history it keeps and a channel
 	// that closes once it has ended; nil for none.
 	sample func(ctx context.Context) (func() []busy.Slice, <-chan struct{})
+	// setCell sets the dock cell's text at the socket path; nil for tuios.SetCell.
+	setCell func(ctx context.Context, path, text string) error
+	// exec runs a program and returns what it wrote; nil for exec.CommandContext's CombinedOutput.
+	exec func(ctx context.Context, argv []string) ([]byte, error)
 }
 
 // run shows the office until it is told to end. A panic, in whichever goroutine of ours, ends

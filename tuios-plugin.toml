@@ -1,13 +1,14 @@
 api = 1
 id = "local.tuios-office"
 name = "Office"
-version = "0.1.0"
+version = "0.2.0"
 description = "Your agents as people working in an office; click one to go to its pane"
 min_tuios = "0.13.3"
-platforms = ["linux"]
+platforms = ["linux", "macos"]
 
 [permissions]
-grants = ["admin"]
+# admin implies ui; ui is named for the dock cell
+grants = ["admin", "ui"]
 
 [[build]]
 command = ["go", "build", "-o", "bin/tuios-office", "./cmd/tuios-office"]
@@ -18,3 +19,18 @@ run = "pane"
 title = "Open the office"
 placement = "split"
 command = ["./bin/tuios-office"]
+
+[[process]]
+id = "open"
+run = "action"
+title = "Open the office from the dock"
+command = ["./bin/tuios-office", "--open"]
+
+[[process]]
+id = "dock"
+run = "startup"
+command = ["./bin/tuios-office", "--dock"]
+
+[[cell]]
+id = "office"
+side = "right"

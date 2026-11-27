@@ -86,6 +86,8 @@ and type `admin` to approve. A pane a plugin opens holds no more than the plugin
 
 That is why the key binding is the way to run it while you change the code. The two can coexist.
 
+The plugin also adds a dock cell on the right, `office ●N ◐M`, which says how many agents work and how many need you. Clicking it opens the office. A startup process (`tuios-office --dock`) keeps the cell current while the office is closed. The install command stays the same. Each rebuild needs `tuios plugins approve --grant admin local.tuios-office`, and until then the plugin cannot list sessions or set its cell. `tuios plugins log local.tuios-office` shows the dock's log. The plugin runs on Linux and macOS.
+
 ### Tests against a real tuios
 
 `go test ./internal/tuios/` includes `TestTheSourceAgainstAScratchTuios`. It starts its own `tuios daemon` with every XDG directory under a temporary folder and no `TUIOS_*` variable, so it never reaches your daemon. It is skipped with `-short` or when `tuios` isn't on `PATH`.
