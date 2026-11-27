@@ -162,7 +162,8 @@ func rendered(t *testing.T, e *Engine, r reference) (Frame, *pix.Buffer) {
 }
 
 // referenceMask is what the comparison leaves out of in's frame: the sky the
-// windows show, which is not painted yet, and the board's interior, the floor
+// windows show, which the snapshots draw with pixtuoid's own weather and clouds,
+// and the board's interior, the floor
 // indicator and the badges, which the terminal writes its text over. The windows' frames are
 // compared, and so is every glass pixel something opaque hangs in front of: the
 // clock, the sign's tube, the wall decor.
@@ -464,13 +465,13 @@ func TestACapacitySweepKeepsTheLayoutsOfTheFloorsShown(t *testing.T) {
 	}
 }
 
-func TestAltitudeFollowsTheFloorsPlace(t *testing.T) {
+func TestAltitudeCountsTheFloorAlone(t *testing.T) {
 	for _, tc := range []struct {
-		floor, floors int
-		want          float32
-	}{{0, 0, 0}, {0, 1, 0}, {2, 1, 0}, {0, 5, 0}, {1, 5, 0.25}, {4, 5, 1}, {9, 5, 1}} {
-		if got := altitude(tc.floor, tc.floors); got != tc.want {
-			t.Errorf("floor %d of %d: %v, want %v", tc.floor, tc.floors, got, tc.want)
+		floor int
+		want  float32
+	}{{-1, 0}, {0, 0}, {1, 1.0 / 9}, {3, 3.0 / 9}, {9, 1}, {12, 1}} {
+		if got := altitude(tc.floor); got != tc.want {
+			t.Errorf("floor %d: %v, want %v", tc.floor, got, tc.want)
 		}
 	}
 }
@@ -500,9 +501,8 @@ func BenchmarkRender(b *testing.B) {
 	}
 }
 
-// The sky sees the floor from where the board and the indicator count it: a
-// building one floor past the highest desk, and at least as tall as the floor
-// shown.
+// The sky sees the floor from its own height: the highest floor an office can
+// have is the top of the sky's scale, whoever has a desk where.
 func TestMomentOfSeesTheFloorsAltitude(t *testing.T) {
 	top := seated("top", 0, agent.IdleActivity())
 	top.Desk.Floor = 4
@@ -513,21 +513,17 @@ func TestMomentOfSeesTheFloorsAltitude(t *testing.T) {
 		agents *agent.Scene
 		want   float32
 	}{
-		{"floor 2 of 5", 1, five, 0.25},
-		{"floor 3 of 5", 2, five, 0.5},
-		{"the top of 5", 4, five, 1},
+		{"floor 2 of 5", 1, five, 1.0 / 9},
+		{"the top of 5", 4, five, 4.0 / 9},
 		{"the ground of 5", 0, five, 0},
 		{"nobody", 0, nil, 0},
-		{"floor 3 of nobody's", 2, nil, 1},
+		{"floor 2 of nobody's", 1, nil, 1.0 / 9},
 		{"floor 10 over 5", 9, five, 1},
 	} {
 		in := inputAt(168, 116)
 		in.Floor, in.Agents = tc.floor, tc.agents
 		if got := momentOf(in).Altitude; got != tc.want {
 			t.Errorf("%s: altitude %v, want %v", tc.name, got, tc.want)
-		}
-		if got, want := momentOf(in).Altitude, altitude(placeOf(in).Index, placeOf(in).Floors); got != want {
-			t.Errorf("%s: the sky's altitude %v, the signs' place gives %v", tc.name, got, want)
 		}
 	}
 }

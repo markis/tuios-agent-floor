@@ -10,6 +10,11 @@ import (
 	"tuios-office/internal/tuios"
 )
 
+// samplerLingers is how long the fake sampler goes on once its context ends, as the real
+// one finishes a read: well inside doneWait, and far longer than a run takes to end when
+// it does not wait for the sampler. So it is over when the run ends only if the run waited.
+const samplerLingers = 200 * time.Millisecond
+
 func TestTheSamplerRunsWithTheOfficeAndEndsWithIt(t *testing.T) {
 	h := newHouse(t)
 	ownLogs(t)
@@ -21,7 +26,7 @@ func TestTheSamplerRunsWithTheOfficeAndEndsWithIt(t *testing.T) {
 		start: func(ctx context.Context, cfg *tuios.Config) live { return startFake(ctx, cfg) },
 		sample: func(ctx context.Context) (func() []busy.Slice, <-chan struct{}) {
 			sampled <- ctx
-			go func() { <-ctx.Done(); close(over) }()
+			go func() { <-ctx.Done(); time.Sleep(samplerLingers); close(over) }()
 			return func() []busy.Slice { return nil }, over
 		},
 	}

@@ -191,7 +191,7 @@ func startSource(ctx context.Context, cfg *tuios.Config) live { return tuios.Sta
 func startCPU(ctx context.Context) (func() []busy.Slice, <-chan struct{}) {
 	rec := &busy.Recorder{}
 	s := &cpu.Sampler{Read: cpu.Times, Now: time.Now, Into: rec, Log: func(err error) {
-		slog.Warn("the CPU cannot be read; the windows show no clouds", "error", err)
+		slog.Warn("the CPU cannot be read; the windows show no new clouds while it cannot", "error", err)
 	}}
 	return rec.Slices, cpu.Start(ctx, s, cpu.Every)
 }

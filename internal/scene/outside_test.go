@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"tuios-office/internal/agent"
 	"tuios-office/internal/busy"
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene/clock"
@@ -108,6 +109,35 @@ func TestTheCityHoldsAcrossFramesAgentsAndAPause(t *testing.T) {
 	}
 	if !slices.Equal(a, city(third)) {
 		t.Error("the city changed across a pause")
+	}
+}
+
+// A floor's city stands as it is when the building grows over it or shrinks
+// back: the first desk taken upstairs changes nothing in the view from below.
+func TestAFloorsCityHoldsAsTheBuildingGrowsOverIt(t *testing.T) {
+	e := testEngine(t)
+	noon := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	on := func(name string, floor int) *agent.Slot {
+		sl := seated(name, 0, agent.IdleActivity())
+		sl.Desk.Floor = floor
+		return sl
+	}
+	in := func(slots ...*agent.Slot) *Input {
+		i := atmosphereInput(140, 84, noon, nil)
+		i.Floor, i.Agents = 1, peopled(slots...)
+		return i
+	}
+	two := cellsOf(t, e, in(on("a", 0), on("b", 1)))
+	three := cellsOf(t, e, in(on("a", 0), on("b", 1), on("c", 2)))
+	back := cellsOf(t, e, in(on("a", 0), on("b", 1)))
+	if len(two) == 0 {
+		t.Fatal("no glass cells")
+	}
+	if !slices.Equal(two, three) {
+		t.Error("floor 1's city changed when floor 2 took its first desk")
+	}
+	if !slices.Equal(two, back) {
+		t.Error("floor 1's city changed when floor 2 emptied")
 	}
 }
 

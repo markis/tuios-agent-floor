@@ -229,6 +229,30 @@ func axisNow(t clock.Timing) time.Time {
 	return t.Now.Truncate(tick)
 }
 
+// axisOf is the instant the axis's east end stands for in the frame at t that
+// draws cpu: axisNow, but under still held at the step before while the slice
+// that ended at this step is not yet in cpu. The sampler closes a slice on its
+// first sample past the slice's end, a second or so after it; so the sky steps
+// once, with the slice that closed (decision 4), and not at the step and again
+// as that slice comes in. A history that has stopped growing holds nothing.
+func axisOf(cpu []busy.Slice, t clock.Timing) time.Time {
+	now := axisNow(t)
+	if t.Beat.Motion() != clock.Still {
+		return now
+	}
+	before := now.Add(-busy.SliceSpan)
+	var newest time.Time
+	for _, s := range cpu {
+		if end := s.End(); !end.After(t.Now) && end.After(newest) {
+			newest = end
+		}
+	}
+	if newest.Equal(before) {
+		return before
+	}
+	return now
+}
+
 // columnOf is the column of moment along axis at now: its east end now, its
 // west end busy.Window before. Each instant is rounded on a grid fixed in time,
 // not to its column at this frame's now, so the whole sky shifts as one: two
@@ -236,22 +260,25 @@ func axisNow(t clock.Timing) time.Time {
 // never wobbles as it drifts.
 func columnOf(axis layout.Span, moment, now time.Time) int {
 	n := axis.Len()
-	return axis.End + gridded(n, moment) - gridded(n, now)
+	// The columns between two drawn moments are a few axes at most, whatever int
+	// is; it is their count from the epoch that needs 64 bits.
+	return axis.End + int(gridded(n, moment)-gridded(n, now))
 }
 
 // gridded is t on the grid of an axis n columns long: its columns from the Unix
-// epoch, rounded, at n columns to busy.Window.
-func gridded(n int, t time.Time) int {
+// epoch, rounded, at n columns to busy.Window. It is 64 bits whatever int is: an
+// axis of some 718 columns is already past 2^31 of them.
+func gridded(n int, t time.Time) int64 {
 	secs := float64(t.Unix()) + float64(t.Nanosecond())/1e9
-	return int(math.Round(float64(n) * secs / busy.Window.Seconds()))
+	return int64(math.Round(float64(n) * secs / busy.Window.Seconds()))
 }
 
-// drawnOf is the slices of cpu the frame at t draws, oldest first: each closed
-// by t.Now, and from its moment to the axis's now no less than 0 and no more
-// than busy.Window and a slice (decision 4). A slice newer than the frame's
-// instant, under a pause or a clock stepped back, is not drawn.
-func drawnOf(cpu []busy.Slice, t clock.Timing) []busy.Slice {
-	now := axisNow(t)
+// drawnOf is the slices of cpu the frame at t draws on an axis whose east end
+// stands for now, oldest first: each closed by t.Now, and from its moment to now
+// no less than 0 and no more than busy.Window and a slice (decision 4). A slice
+// newer than the frame's instant, under a pause or a clock stepped back, is not
+// drawn.
+func drawnOf(cpu []busy.Slice, t clock.Timing, now time.Time) []busy.Slice {
 	out := make([]busy.Slice, 0, len(cpu))
 	for _, s := range cpu {
 		if s.End().After(t.Now) {

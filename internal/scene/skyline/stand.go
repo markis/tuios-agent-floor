@@ -33,7 +33,7 @@ type Stand struct {
 }
 
 // Stands is pack's city across a run runW wide behind a glass glassH tall, seen
-// from altitude (0 at the ground floor, 1 at the top), far to near. A plane the
+// from altitude (0 at the ground floor, 1 at the highest an office can have), far to near. A plane the
 // pack stands no building in gets plain blocks, so every depth reads
 // (skyline.rs:265).
 func Stands(pack *art.Pack, runW, glassH int, altitude float32) []Stand {

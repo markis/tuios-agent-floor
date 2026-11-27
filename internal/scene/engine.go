@@ -38,7 +38,7 @@ import (
 const layoutCacheSize = 4
 
 // Input is everything one frame depends on, besides the light of the live frames of
-// its floor before it.
+// its floor before it and the cloud rasters earlier frames have yet to draw (Engine).
 type Input struct {
 	Viewport layout.Viewport
 	Theme    *theme.Theme
@@ -50,8 +50,8 @@ type Input struct {
 	// CPU is the machine's recent load: closed slices, oldest first; nil for none.
 	CPU []busy.Slice
 	// Floor is the floor's index, 0 the ground floor. Its building is as many
-	// floors tall as Agents say (placeOf), which the sky's altitude, the wall board
-	// and the floor indicator all count from.
+	// floors tall as Agents say (placeOf), which the wall board and the floor
+	// indicator count from; the sky's altitude counts the floor alone (altitude).
 	Floor int
 	// Agents are the whole office's, for reading only; nil for nobody. The frame
 	// shows those with a desk on Floor.
@@ -81,8 +81,11 @@ type Frame struct {
 }
 
 // Engine renders the office. One goroutine uses it at a time. A live frame depends
-// on the ones of its floor before it by what rooms and walks keep, and by nothing
-// else: the looks it keeps only spare their making again.
+// on the ones of its floor before it by what rooms and walks keep, and on any frame
+// before it by the clouds: a live frame draws only a few of the cloud rasters that a
+// resize, new slices or a step of the light leave missing or stale, newest first,
+// and lays the rest as earlier frames left them, until all are drawn. It depends on
+// nothing else: the looks and the city it keeps only spare their making again.
 // The rooms' light goes by one clock across live frames: an instant behind the last
 // frame's counts as no time and the next one ahead in full, so the steps of two
 // clocks fed to one engine add up. Walks go by wall time instead: a floor shown again
@@ -380,16 +383,16 @@ func litScreens(desks []figure.DeskProps) []light.Screen {
 
 // momentOf is the sky of in, seen from its floor.
 func momentOf(in *Input) sky.Moment {
-	place := placeOf(in)
-	return sky.Resolve(sky.At(in.Timing, in.weather), in.Theme, altitude(place.Index, place.Floors), in.Timing)
+	return sky.Resolve(sky.At(in.Timing, in.weather), in.Theme, altitude(in.Floor), in.Timing)
 }
 
-// altitude is 0 on the ground floor and 1 on the top one.
-func altitude(index, floors int) float32 {
-	if floors <= 1 {
-		return 0
-	}
-	return float32(min(max(index, 0), floors-1)) / float32(floors-1)
+// altitude is how high floor index stands: 0 on the ground floor and 1 on the
+// highest an office can have (agent.MaxFloors), whatever floors are in use, so a
+// floor's city does not change as the building grows over it or shrinks back.
+// pixtuoid counts from its building's top floor instead.
+func altitude(index int) float32 {
+	const top = agent.MaxFloors - 1
+	return float32(min(max(index, 0), top)) / top
 }
 
 func (e *Engine) layoutFor(v layout.Viewport, index int) (*layout.Scene, bool) {

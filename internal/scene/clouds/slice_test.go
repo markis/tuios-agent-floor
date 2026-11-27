@@ -185,6 +185,20 @@ func TestAMomentsColumnIsItsAgeAlongTheAxis(t *testing.T) {
 	}
 }
 
+// The axis of a pane near the widest a frame paints still lays a moment by its
+// age, whatever int's size: counted from the epoch its columns pass 2^31 from
+// some 718 on, which a 32-bit int (GOARCH=386 or arm) would fold onto one column.
+func TestAWideAxisLaysAMomentByItsAge(t *testing.T) {
+	axis := layout.Span{Start: 31, End: 971}
+	now := instant(12, 0, 0)
+	for _, age := range []time.Duration{0, 150 * time.Second, 300 * time.Second, 600 * time.Second} {
+		want := axis.End - int(math.Round(float64(axis.Len())*age.Seconds()/busy.Window.Seconds()))
+		if got := columnOf(axis, now.Add(-age), now); got < want-1 || got > want+1 {
+			t.Errorf("columnOf(%v) of a moment %v old = %d, want %d within one", axis, age, got, want)
+		}
+	}
+}
+
 func TestTheAxisKeepsTheMotionsBeat(t *testing.T) {
 	noon := instant(12, 0, 0)
 	for _, c := range []struct {
