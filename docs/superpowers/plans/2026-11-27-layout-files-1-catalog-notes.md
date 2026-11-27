@@ -1,0 +1,50 @@
+# Layout files, stage 1 (catalog): notes for stage 2
+
+Stage 1 moved the furniture table into `[furniture.*]` in `assets/pack.toml`.
+`layout.Def`, `RepelsPlants`, `seatsOf` and `paintPiece` read it. The Go table
+is gone; `catalog_test.go` keeps a frozen copy (`legacyDefs`) and
+`TestDefIsTheCatalogs` pins the catalog to it, so a number on an entry a
+`FurnitureKind` maps to cannot change without changing that test.
+
+## Single-source check (branch `layout-files`)
+
+- `grep -rn 'DwellWindow{[0-9]' internal --include='*.go' | grep -v _test.go`: prints nothing.
+- `grep -rn 'case Couch:\|case Printer:' internal/scene/layout --include='*.go' | grep -v _test.go`: prints nothing.
+
+## Dead constants removed
+
+`seatApproach`, `barApproach`, `DeskApproach`, `ApproachAll` and
+`PlantFootprint` (layout/decor.go) were used only by tests once Task 3 deleted
+the constructors. All five are deleted; their tests read the same value from
+`Def` (or state the literal side set), with every assertion kept. None stays.
+
+## Switches on kinds outside `layout` (stage 2 targets)
+
+Waypoint kind (`layout.WaypointKind`):
+
+- internal/scene/chitchat/chitchat.go:136 `classOf`: switch at :137 maps each kind to solo, group or notSocial. Catalog `chat` already holds this (pinned by the `...Catalog...` chitchat test). `Supports` (:149) rides on it.
+- internal/scene/figure/seat.go:31 `seatedFurniture` (switch :35): couch, sofa, chair seat at seat height. Catalog `pose`.
+- internal/scene/figure/seat.go:43 `back`: compares against `CouchWaypoint`, `MeetingSofaWaypoint` (:44). Catalog `flip_back`.
+- internal/scene/figure/seat.go:53 `sideFlip` (switch :57): chair and island mirror on opposite facings. Catalog `pose`.
+- internal/scene/figure/seat.go:68 `spriteFor` (switch :75): couch/sofa back, chair side-seated, pantry holding coffee. Catalog `pose` and `coffee`.
+- internal/scene/walk/target.go:180 `carriesCoffee`: `t.kind == layout.PantryWaypoint`. Catalog `coffee`.
+
+Furniture and fixture kind:
+
+- internal/scene/walk/leg.go:117: `s.ApproachPoint(layout.Desk, ...)`, a lookup by the constant `Desk`, not a switch; needs the desk entry by name once kinds go.
+- internal/scene/paint/furniture.go:202: `layout.Def(layout.MeetingChair).Visual`, same sort of constant lookup.
+- internal/scene/paint/fixtures.go:37 `sparedTheWash`: `k == FixtureNeonSign || k == FixtureClock` (:38), kinds the engine draws itself.
+- internal/scene/paint/fixtures.go:45 `paintFixture`: switch on `f.Kind` for `FixtureDesk` (:46), `FixtureDoor` (:48), `FixtureNeonSign` (:51), `FixtureClock` (:53); default (:55) is the catalog path. These four are engine-drawn on purpose.
+- internal/scene/paint/fixtures.go:28: `f.Tie == layout.FixtureOver`, a tie mode, not a kind.
+- internal/scene/paint/piece.go:14 `painters`: code-drawn pieces keyed by catalog name (`painter` key in the table), not by kind; :42 `pieceNamed` maps a sprite name to `art.Piece`.
+
+Inside `layout` itself, `SeatedFootCell` and `WaypointKind.Kind` still switch on kinds
+(they map to something other than a catalog number); not listed with file:line
+because stage 2 is about the outside.
+
+## Awkward in the catalog's shape
+
+- Names do not match kinds one to one: `couch` is `couch_seat`, `MeetingSofa` is `meeting_sofa_seat` while `MeetingSofaBody` is `meeting_sofa`, `pantry` is `pantry_counter`, `PlantFicus` is `plant`. `catalogNames` (layout/catalog.go:6) is the hand-kept bridge; stage 2 should key by catalog name and drop it.
+- A piece the office lays by hand but no `FurnitureKind` names (rug, doormat, runner, and others) is a catalog entry reached by name only; two ways in to one table.
+- Behaviour traits (`pose`, `chat`, `coffee`, `flip_back`) are still read by tests against the Go switches above, not by the switches. Stage 2 replaces the switches, then the pinning tests become the tests of the catalog read.
+- Waypoint kinds, furniture kinds and fixture kinds are three enums over one catalog; the catalog has no field saying which a piece is.

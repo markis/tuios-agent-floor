@@ -60,6 +60,8 @@ The office needs the pane's `admin` grant to list every session and to move tuio
 
 The config lives at `~/.config/tuios-office/config.toml`. pixoffice's `config.toml` can be copied there, since the keys are the same.
 
+The furniture is described in `assets/pack.toml`, one `[furniture.NAME]` table per piece. A table gives the piece's size and the ground it takes up, where an agent sits or stands at it, how long agents stay, and how it is drawn. Change a number there and the office follows, in where agents walk and in how the piece is drawn.
+
 ### Colours over SSH
 
 If the office shows your tuios theme's colours (one-dark, say) instead of its own, tuios is sending 256 colours to your terminal. The office draws in 24-bit colour, but tuios steps every colour down to its palette when the client it attaches from has `TERM=xterm-256color` and no `COLORTERM` (tuios's `docs/THEMES.md`). That is what happens over SSH: `ssh` passes `TERM` through but not `COLORTERM`.

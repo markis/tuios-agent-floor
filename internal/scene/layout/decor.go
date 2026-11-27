@@ -85,11 +85,6 @@ type DwellWindow struct {
 // DwellDecor is the decor sentinel: scenery, not a wander destination.
 var DwellDecor = DwellWindow{}
 
-// PlantFootprint is the plant GROUND footprint shared by the ficus and tall
-// plant rows: a shallow POT strip the mask south-anchors to the sprite's base,
-// with the leafy canopy overhanging it. Read it through the table.
-var PlantFootprint = Size{6, 3}
-
 // ApproachSides is which sides an agent may approach a piece of furniture
 // from, in the CANONICAL frame (furniture facing South, toward the viewer).
 // Rotated turns it to the live facing, so one stored set works for
@@ -104,22 +99,6 @@ type ApproachSides struct {
 	// W is approachable from the west (-x).
 	W bool
 }
-
-// ApproachAll is approachable from every open side (pantry counter).
-var ApproachAll = ApproachSides{true, true, true, true}
-
-// DeskApproach is the home desk's: exclude the south front (the monitor faces
-// the viewer; the agent sits behind it), so reachable from N/E/W.
-var DeskApproach = ApproachSides{N: true, E: true, W: true}
-
-// seatApproach is the canonical seat approach: front and sides, exclude the
-// back. For the couch, seated facing North at the window, that resolves to
-// {N, E, W}. A seat walled in on all of those is un-sittable.
-var seatApproach = ApproachSides{S: true, E: true, W: true}
-
-// barApproach is the canonical bar-slot approach: behind and sides, never
-// across the FRONT, the mirror of seatApproach.
-var barApproach = ApproachSides{N: true, E: true, W: true}
 
 // Rotated is this canonical (facing-South) set rotated to the live facing.
 func (s ApproachSides) Rotated(facing art.Facing) ApproachSides {
