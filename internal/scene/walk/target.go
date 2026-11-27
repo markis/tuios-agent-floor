@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
 )
@@ -29,15 +30,6 @@ const (
 	murmur64aM uint64 = 0xc6a4a7935bd1e995
 	// splitmix64M1 is core id.rs:23.
 	splitmix64M1 uint64 = 0xbf58476d1ce4e5b9
-
-	// The aimless zones (pose/pure.rs:202-215).
-	windowStripH      = 10
-	aimlessWindowPct  = 30
-	aimlessPantryPct  = 25
-	aimlessCorridor   = 20
-	aimlessCubiclePct = 15
-	aimlessMeetingPct = 10
-	aimlessTotalPct   = aimlessWindowPct + aimlessPantryPct + aimlessCorridor + aimlessCubiclePct + aimlessMeetingPct
 )
 
 // low16 keeps x's low 16 bits, as the reference's `as u16` casts do (notes §14).
@@ -55,10 +47,9 @@ func jitteredDwell(w layout.DwellWindow, id agent.ID, tag uint64) uint64 {
 	return uint64(w.BaseMS) + rng.SplitMix64(uint64(id)^tag)%uint64(max(w.RangeMS, 1)) //nolint:gosec // windows are positive
 }
 
-// dwellMS is how long an agent lingers at a waypoint of kind (pose/pure.rs:85-87
-// dwell_ms).
-func dwellMS(kind layout.WaypointKind, id agent.ID) uint64 {
-	return jitteredDwell(layout.Def(kind.Kind()).Dwell, id, phi3Gamma)
+// dwellMS is how long an agent lingers at piece (pose/pure.rs:85-87 dwell_ms).
+func dwellMS(piece *art.Furniture, id agent.ID) uint64 {
+	return jitteredDwell(layout.DwellWindow{BaseMS: piece.DwellMS[0], RangeMS: piece.DwellMS[1]}, id, phi3Gamma)
 }
 
 // seatedDwellMS is how long an agent sits at its desk between trips
@@ -109,35 +100,23 @@ func aimlessWanderSeed(id agent.ID, cycle uint64) uint64 {
 	return uint64(id) ^ cycle*phi3Gamma
 }
 
-// pickAimlessDest is a routable pixel to amble to, never one inside furniture
-// (pose/pure.rs:201-268 pick_aimless_dest).
+// pickAimlessDest is a routable pixel to amble to, never one inside furniture:
+// in the wander zone the seed rolls, else along the lane's middle row, else at
+// the desk (pose/pure.rs:201-268 pick_aimless_dest).
 func pickAimlessDest(s *layout.Scene, seed uint64, desk layout.HomeDesk) layout.Point {
-	strip := layout.Bounds{X: s.CubicleBand.X, Y: s.TopMargin + 1, W: s.CubicleBand.W, H: windowStripH}
-	pantry, meeting := strip, strip
-	if s.Pantry != nil {
-		pantry = s.Pantry.Bounds
+	zones := s.WanderZones
+	total := 0
+	for _, z := range zones {
+		total += z.Weight
 	}
-	if b, ok := s.MeetingRoomBounds(0); ok {
-		meeting = b
-	}
-	zones := [...]struct {
-		b layout.Bounds
-		w int
-	}{
-		{strip, aimlessWindowPct},
-		{pantry, aimlessPantryPct},
-		{s.Corridor, aimlessCorridor},
-		{s.CubicleBand, aimlessCubiclePct},
-		{meeting, aimlessMeetingPct},
-	}
-	roll := low16(seed>>32) % aimlessTotalPct
-	zone := zones[len(zones)-1].b
+	roll := low16(seed>>32) % total
+	zone := zones[len(zones)-1].Bounds
 	for _, z := range zones[:len(zones)-1] {
-		if roll < z.w {
-			zone = z.b
+		if roll < z.Weight {
+			zone = z.Bounds
 			break
 		}
-		roll -= z.w
+		roll -= z.Weight
 	}
 	routable := func(x, y int) bool {
 		return s.Walkable.Walkable(x, y) && s.Reachable.Reaches(layout.Point{X: x, Y: y})
@@ -150,7 +129,7 @@ func pickAimlessDest(s *layout.Scene, seed uint64, desk layout.HomeDesk) layout.
 			return layout.Point{X: x, Y: y}
 		}
 	}
-	c := s.Corridor
+	c := s.Lane
 	baseX := c.X + low16(seed)%max(c.W, 1)
 	midY := c.Y + c.H/2
 	inBand := func(x int) bool { return x >= c.X && x < c.X+c.W }
@@ -166,18 +145,18 @@ func pickAimlessDest(s *layout.Scene, seed uint64, desk layout.HomeDesk) layout.
 }
 
 // target is where a wander goes: a named waypoint (an index into s.Waypoints,
-// its kind, the seat foot cell it settles onto, nil to stand at dest) or an
+// its piece, the seat foot cell it settles onto, nil to stand at dest) or an
 // aimless amble to dest.
 type target struct {
 	dest     layout.Point
 	named    bool
 	waypoint int
-	kind     layout.WaypointKind
+	piece    *art.Furniture
 	seat     *layout.Point
 }
 
 // carriesCoffee is whether the walk holds a coffee (walk/mod.rs:111-119).
-func (t target) carriesCoffee() bool { return t.named && t.kind == layout.PantryWaypoint }
+func (t target) carriesCoffee() bool { return t.named && t.piece.Has(art.TraitCoffee) }
 
 // spotClaims are the exclusive waypoints already spoken for, by index
 // (pose/pure.rs:276-293 SpotClaims).
@@ -214,13 +193,13 @@ func resolveWanderTarget(id agent.ID, cycle uint64, s *layout.Scene, origin layo
 	if idx < 0 {
 		return amble()
 	}
-	wp := s.Waypoints[idx]
-	dest := s.ApproachPoint(wp.Kind.Kind(), wp.Pos, origin.At, wp.Facing)
+	wp := &s.Waypoints[idx]
+	dest := s.Approach(wp, origin.At)
 	if dest == wp.Pos {
 		return amble()
 	}
-	t := target{dest: dest, named: true, waypoint: idx, kind: wp.Kind}
-	if cell, ok := layout.SeatedFootCell(wp.Kind.Kind(), wp.Pos, s.Inner); ok {
+	t := target{dest: dest, named: true, waypoint: idx, piece: wp.Piece}
+	if cell, ok := s.SeatFoot(wp); ok {
 		t.seat = &cell
 	}
 	return t

@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/route"
 )
 
@@ -81,24 +83,24 @@ func TestWaypointIndexForCycle(t *testing.T) {
 // pose/pure/tests.rs:78 dwell_is_within_each_kinds_range.
 func TestDwellIsWithinEachKindsRange(t *testing.T) {
 	for _, c := range []struct {
-		kind   layout.WaypointKind
+		piece  string
 		lo, hi uint64
 	}{
-		{layout.CouchWaypoint, 20000, 40000},
-		{layout.MeetingSofaWaypoint, 20000, 40000},
-		{layout.MeetingChairWaypoint, 20000, 40000},
-		{layout.PantryWaypoint, 10000, 18000},
-		{layout.PhoneBoothWaypoint, 8000, 30000},
-		{layout.StandingDeskWaypoint, 8000, 30000},
-		{layout.VendingMachineWaypoint, 4000, 8000},
-		{layout.PrinterWaypoint, 4000, 8000},
-		{layout.IslandWaypoint, 9000, 18000},
-		{layout.SnackShelfWaypoint, 5000, 10000},
+		{"couch_seat", 20000, 40000},
+		{"meeting_sofa_seat", 20000, 40000},
+		{"meeting_chair", 20000, 40000},
+		{"pantry_counter", 10000, 18000},
+		{"phone_booth", 8000, 30000},
+		{"standing_desk", 8000, 30000},
+		{"vending_machine", 4000, 8000},
+		{"printer", 4000, 8000},
+		{"island_stand", 9000, 18000},
+		{"snack_shelf", 5000, 10000},
 	} {
 		for i := range 256 {
-			d := dwellMS(c.kind, fromPath(fmt.Sprintf("/p/dwell%d.jsonl", i)))
+			d := dwellMS(catalogPiece(c.piece), fromPath(fmt.Sprintf("/p/dwell%d.jsonl", i)))
 			if d < c.lo || d >= c.hi {
-				t.Fatalf("kind %v: dwell %d outside [%d, %d)", c.kind, d, c.lo, c.hi)
+				t.Fatalf("%s: dwell %d outside [%d, %d)", c.piece, d, c.lo, c.hi)
 			}
 		}
 	}
@@ -108,7 +110,7 @@ func TestDwellIsWithinEachKindsRange(t *testing.T) {
 func TestDwellVariesAcrossAgents(t *testing.T) {
 	seen := map[uint64]bool{}
 	for i := range 64 {
-		seen[dwellMS(layout.CouchWaypoint, fromPath(fmt.Sprintf("/p/dwell%d.jsonl", i)))] = true
+		seen[dwellMS(catalogPiece("couch_seat"), fromPath(fmt.Sprintf("/p/dwell%d.jsonl", i)))] = true
 	}
 	if len(seen) < 16 {
 		t.Fatalf("only %d distinct couch dwells", len(seen))
@@ -133,11 +135,11 @@ func TestTheSeatedDwellAndTheCycleEstimateAgree(t *testing.T) {
 func TestTheDwellsArePinned(t *testing.T) {
 	for _, c := range []struct{ got, want uint64 }{
 		{seatedDwellMS(agent.ID(0)), 27535},
-		{dwellMS(layout.CouchWaypoint, agent.ID(0)), 24112},
-		{dwellMS(layout.PantryWaypoint, agent.ID(0)), 14112},
+		{dwellMS(catalogPiece("couch_seat"), agent.ID(0)), 24112},
+		{dwellMS(catalogPiece("pantry_counter"), agent.ID(0)), 14112},
 		{estWanderCycleMS(agent.ID(0)), 52535},
 		{seatedDwellMS(agent.ID(42)), 20413},
-		{dwellMS(layout.CouchWaypoint, agent.ID(42)), 38107},
+		{dwellMS(catalogPiece("couch_seat"), agent.ID(42)), 38107},
 	} {
 		if c.got != c.want {
 			t.Errorf("got %d, want %d", c.got, c.want)
@@ -208,7 +210,7 @@ func TestTheWaypointChoiceChangesAcrossCycles(t *testing.T) {
 }
 
 // pocketScene is l120 with only a 12x12 pocket walkable, reached from its center.
-func pocketScene(t *testing.T) (*layout.Scene, layout.Point) {
+func pocketScene(t *testing.T) *layout.Scene {
 	t.Helper()
 	c := *l120(t)
 	cx, cy := c.Corridor.X+c.Corridor.W-6, c.Corridor.Y+c.Corridor.H/2
@@ -219,12 +221,12 @@ func pocketScene(t *testing.T) (*layout.Scene, layout.Point) {
 	b.MarkBlocked(cx+6, cy-6, c.BufW-cx-6, 12, 0)
 	c.Walkable = b.Freeze()
 	c.Reachable = layout.ReachFromMask(c.Walkable, layout.Point{X: cx, Y: cy})
-	return &c, layout.Point{X: cx, Y: cy}
+	return &c
 }
 
 // pose/pure/tests.rs:186 the aimless fallback scans the midline.
 func TestTheAimlessFallbackScansTheMidline(t *testing.T) {
-	c, _ := pocketScene(t)
+	c := pocketScene(t)
 	for seed := range uint64(16) {
 		d := pickAimlessDest(c, seed, c.HomeDesks[0])
 		if !c.Walkable.Walkable(d.X, d.Y) || !c.Reachable.Reaches(d) {
@@ -287,9 +289,9 @@ func TestANamedTargetHasASeatExactlyWhenItIsSatOn(t *testing.T) {
 		if !tg.named {
 			continue
 		}
-		occ := layout.Def(tg.kind.Kind()).OccupiesPos
+		occ := tg.piece.Occupies
 		if (tg.seat != nil) != occ {
-			t.Fatalf("kind %v: seat %v, occupies %v", tg.kind, tg.seat, occ)
+			t.Fatalf("%s: seat %v, occupies %v", tg.piece.Name, tg.seat, occ)
 		}
 		seated = seated || occ
 		standing = standing || !occ
@@ -302,8 +304,8 @@ func TestANamedTargetHasASeatExactlyWhenItIsSatOn(t *testing.T) {
 // walk/tests.rs:954 a claimed seat sends the agent to the next seat.
 func TestAClaimedSeatSendsTheAgentToTheNextSeat(t *testing.T) {
 	s := l240(t)
-	meeting := func(k layout.WaypointKind) bool {
-		return k == layout.MeetingSofaWaypoint || k == layout.MeetingChairWaypoint
+	meeting := func(p *art.Furniture) bool {
+		return p.Name == "meeting_sofa_seat" || p.Name == "meeting_chair"
 	}
 	for i := range 5000 {
 		id := fromPath(fmt.Sprintf("/p/probe_%d.jsonl", i))
@@ -311,7 +313,7 @@ func TestAClaimedSeatSendsTheAgentToTheNextSeat(t *testing.T) {
 			continue
 		}
 		tg := resolveWanderTarget(id, 0, s, s.HomeDesks[0], nil)
-		if !tg.named || !meeting(tg.kind) {
+		if !tg.named || !meeting(tg.piece) {
 			continue
 		}
 		next := (tg.waypoint + 1) % len(s.Waypoints)
@@ -321,7 +323,7 @@ func TestAClaimedSeatSendsTheAgentToTheNextSeat(t *testing.T) {
 		var claims spotClaims
 		claims.claim(tg.waypoint)
 		got := resolveWanderTarget(id, 0, s, s.HomeDesks[0], claims)
-		if !got.named || got.waypoint == tg.waypoint || !meeting(got.kind) ||
+		if !got.named || got.waypoint == tg.waypoint || !meeting(got.piece) ||
 			s.Waypoints[got.waypoint].Group != s.Waypoints[tg.waypoint].Group {
 			t.Fatalf("claimed %d, got %+v", tg.waypoint, got)
 		}
@@ -381,12 +383,150 @@ func TestOnlyANamedPantryTripCarriesCoffee(t *testing.T) {
 		tg   target
 		want bool
 	}{
-		{target{named: true, kind: layout.PantryWaypoint}, true},
-		{target{named: true, kind: layout.CouchWaypoint}, false},
-		{target{kind: layout.PantryWaypoint}, false},
+		{target{named: true, piece: catalogPiece("pantry_counter")}, true},
+		{target{named: true, piece: catalogPiece("couch_seat")}, false},
+		{target{piece: catalogPiece("pantry_counter")}, false},
 	} {
 		if got := c.tg.carriesCoffee(); got != c.want {
 			t.Errorf("%+v: %v", c.tg, got)
+		}
+	}
+}
+
+// The aimless zones as pickAimlessDest weighed them before the floor carried
+// its wander zones (pose/pure.rs:202-215).
+const (
+	legacyWindowStripH      = 10
+	legacyAimlessWindowPct  = 30
+	legacyAimlessPantryPct  = 25
+	legacyAimlessCorridor   = 20
+	legacyAimlessCubiclePct = 15
+	legacyAimlessMeetingPct = 10
+	legacyAimlessTotalPct   = legacyAimlessWindowPct + legacyAimlessPantryPct + legacyAimlessCorridor +
+		legacyAimlessCubiclePct + legacyAimlessMeetingPct
+)
+
+// legacyPickAimlessDest is pickAimlessDest as it read the floor's bands and
+// rooms itself, frozen as the oracle the zone-reading amble must match.
+func legacyPickAimlessDest(s *layout.Scene, seed uint64, desk layout.HomeDesk) layout.Point {
+	strip := layout.Bounds{X: s.CubicleBand.X, Y: s.TopMargin + 1, W: s.CubicleBand.W, H: legacyWindowStripH}
+	pantry, meeting := strip, strip
+	if s.Pantry != nil {
+		pantry = s.Pantry.Bounds
+	}
+	if b, ok := s.MeetingRoomBounds(0); ok {
+		meeting = b
+	}
+	zones := [...]struct {
+		b layout.Bounds
+		w int
+	}{
+		{strip, legacyAimlessWindowPct},
+		{pantry, legacyAimlessPantryPct},
+		{s.Corridor, legacyAimlessCorridor},
+		{s.CubicleBand, legacyAimlessCubiclePct},
+		{meeting, legacyAimlessMeetingPct},
+	}
+	roll := low16(seed>>32) % legacyAimlessTotalPct
+	zone := zones[len(zones)-1].b
+	for _, z := range zones[:len(zones)-1] {
+		if roll < z.w {
+			zone = z.b
+			break
+		}
+		roll -= z.w
+	}
+	routable := func(x, y int) bool {
+		return s.Walkable.Walkable(x, y) && s.Reachable.Reaches(layout.Point{X: x, Y: y})
+	}
+	for i := range uint64(aimlessSampleAttempts) {
+		h := (seed + i*rng.GoldenGamma) * murmur64aM
+		x := zone.X + low16(h)%max(zone.W, 1)
+		y := zone.Y + low16(h>>16)%max(zone.H, 1)
+		if routable(x, y) {
+			return layout.Point{X: x, Y: y}
+		}
+	}
+	c := s.Corridor
+	baseX := c.X + low16(seed)%max(c.W, 1)
+	midY := c.Y + c.H/2
+	inBand := func(x int) bool { return x >= c.X && x < c.X+c.W }
+	for d := range c.W {
+		if east := baseX + d; inBand(east) && routable(east, midY) {
+			return layout.Point{X: east, Y: midY}
+		}
+		if west := max(baseX-d, 0); inBand(west) && routable(west, midY) {
+			return layout.Point{X: west, Y: midY}
+		}
+	}
+	return layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+}
+
+// contractFloor is a floor layout's contract tests lay out, named by its size
+// and number.
+type contractFloor struct {
+	name string
+	s    *layout.Scene
+}
+
+// contractFloors are floors 0..4 at each size, in pixels, layout's contract
+// tests lay out.
+func contractFloors(t *testing.T) []contractFloor {
+	t.Helper()
+	sizes := [][2]int{{100, 80}, {168, 116}, {226, 150}}
+	const floors = 5
+	out := make([]contractFloor, 0, len(sizes)*floors)
+	for _, size := range sizes {
+		for floor := range floors {
+			s, ok := layout.Compute(layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
+			if !ok {
+				t.Fatalf("%dx%d floor %d: no layout", size[0], size[1], floor)
+			}
+			out = append(out, contractFloor{fmt.Sprintf("%dx%d/floor%d", size[0], size[1], floor), s})
+		}
+	}
+	return out
+}
+
+// An amble ends where it did when the walk read the floor's bands and rooms
+// itself: on every floor from every desk, and where it falls back to the lane
+// (the pocket) or to the desk (the blocked floor).
+func TestAnAmbleEndsWhereItDid(t *testing.T) {
+	same := func(t *testing.T, s *layout.Scene, desk layout.HomeDesk) {
+		t.Helper()
+		for id := agent.ID(1); id <= 40; id++ {
+			for cycle := range uint64(25) {
+				seed := aimlessWanderSeed(id, cycle)
+				if got, want := pickAimlessDest(s, seed, desk), legacyPickAimlessDest(s, seed, desk); got != want {
+					t.Fatalf("desk %v id %d cycle %d: %v, want %v", desk.At, id, cycle, got, want)
+				}
+			}
+		}
+	}
+	for _, f := range contractFloors(t) {
+		t.Run(f.name, func(t *testing.T) {
+			for _, desk := range f.s.HomeDesks {
+				same(t, f.s, desk)
+			}
+		})
+	}
+	base := l120(t)
+	for _, s := range []*layout.Scene{pocketScene(t), blockedScene(base, base.DoorThreshold)} {
+		same(t, s, s.HomeDesks[0])
+	}
+}
+
+// A dwell at a waypoint lies within its piece's window.
+func TestADwellIsItsPiecesWindow(t *testing.T) {
+	for _, f := range contractFloors(t) {
+		for _, w := range f.s.Waypoints {
+			lo := uint64(w.Piece.DwellMS[0])
+			hi := lo + uint64(w.Piece.DwellMS[1])
+			for id := agent.ID(1); id <= 20; id++ {
+				if d := dwellMS(w.Piece, id); d < lo || d > hi {
+					t.Errorf("%s %s, id %d: dwell %d outside [%d, %d]", f.name, w.Piece.Name, id, d, lo, hi)
+				}
+			}
 		}
 	}
 }

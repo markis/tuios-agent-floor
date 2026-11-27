@@ -43,7 +43,7 @@ func TestASnapBackFromASeatStartsAtTheSeat(t *testing.T) {
 		profile:        physics.WalkProfile(100, physics.WanderBack, snapID),
 		phaseStartedAt: t0,
 		lastAdvancedAt: t0,
-		target:         target{dest: approach, named: true, waypoint: 0, kind: layout.CouchWaypoint, seat: &seat},
+		target:         target{dest: approach, named: true, waypoint: 0, piece: catalogPiece("couch_seat"), seat: &seat},
 	}}
 	if p := f.Step(l, sceneOf(entrySlot(at(-60_000))), t0, clock.Full).Poses[snapID]; p.Walking || p.Rest != AtWaypoint {
 		t.Fatalf("the resting pose is %+v", p)

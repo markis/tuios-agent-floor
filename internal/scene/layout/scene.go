@@ -93,6 +93,12 @@ func (l *Lounge) Rug(groundEnd int) Bounds {
 	return r
 }
 
+// WanderZone is an area an idle agent ambles in, with its share of the roll.
+type WanderZone struct {
+	Bounds Bounds
+	Weight int
+}
+
 // HomeDesk is an agent's home desk.
 type HomeDesk struct {
 	// At is its top-left, where the pod grid places it.
@@ -148,9 +154,13 @@ type Scene struct {
 	// TopMargin is the px above the floor taken by the north wall and window band
 	// and its carpet apron.
 	TopMargin int
-	// Corridor is the full-width horizontal corridor below the desk pods, the
-	// router's preferred zone.
+	// Corridor is the full-width horizontal corridor below the desk pods.
 	Corridor Bounds
+	// WanderZones are rolled in order; the last takes what the others leave.
+	WanderZones []WanderZone
+	// Lane is the router's preferred zone, and where an amble that finds no
+	// floor ends.
+	Lane Bounds
 	// Walkable is the per-pixel walkability mask, the surface routing runs over.
 	Walkable *Mask
 	// Reachable is the component an agent can route to, which ApproachPoint

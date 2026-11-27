@@ -72,3 +72,29 @@ func TestTheWaypointMethodsAreTheKindOnes(t *testing.T) {
 		}
 	})
 }
+
+func TestTheWanderZonesAreTodaysFive(t *testing.T) {
+	eachContractFloor(t, func(s *Scene) {
+		strip := Bounds{s.CubicleBand.X, s.TopMargin + 1, s.CubicleBand.W, 10}
+		pantry, meeting := strip, strip
+		if s.Pantry != nil {
+			pantry = s.Pantry.Bounds
+		}
+		if len(s.MeetingRooms) > 0 {
+			meeting = s.MeetingRooms[0].Bounds
+		}
+		want := []WanderZone{
+			{strip, 30},
+			{pantry, 25},
+			{s.Corridor, 20},
+			{s.CubicleBand, 15},
+			{meeting, 10},
+		}
+		if !slices.Equal(s.WanderZones, want) {
+			t.Errorf("wander zones %v, want %v", s.WanderZones, want)
+		}
+		if s.Lane != s.Corridor {
+			t.Errorf("lane %v, want the corridor %v", s.Lane, s.Corridor)
+		}
+	})
+}
