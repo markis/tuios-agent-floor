@@ -1,6 +1,7 @@
 package busy
 
 import (
+	"math"
 	"slices"
 	"sync"
 	"time"
@@ -21,8 +22,12 @@ type Recorder struct {
 // the open slice's end closes it, at the average of its samples, and opens the slice that holds
 // at, which starts at a multiple of SliceSpan; a gap leaves no slice between. A sample before the
 // open slice's start is a clock that stepped back: the history is cleared and a slice is opened
-// afresh, so that none is ever from the future.
+// afresh, so that none is ever from the future. A NaN share is no sample: it is dropped, and
+// opens, closes and clears nothing.
 func (r *Recorder) Add(at time.Time, share float32) {
+	if math.IsNaN(float64(share)) {
+		return
+	}
 	share = min(max(share, 0), 1)
 	r.mu.Lock()
 	defer r.mu.Unlock()

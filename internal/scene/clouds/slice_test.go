@@ -1,6 +1,7 @@
 package clouds
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -21,8 +22,25 @@ func TestTheLoadIsLinearAboveTheFloor(t *testing.T) {
 	if u, ok := load(0.515); !ok || u < 0.5-1e-6 || u > 0.5+1e-6 {
 		t.Errorf("load(0.515) = %v, %v, want 0.5, true", u, ok)
 	}
-	if u, ok := load(0.0299); ok {
-		t.Errorf("load(0.0299) = %v, true, want no cloud", u)
+	for _, share := range []float32{0.0299, float32(math.NaN())} {
+		if u, ok := load(share); ok || u != 0 {
+			t.Errorf("load(%v) = %v, %v, want 0, false: no cloud", share, u, ok)
+		}
+	}
+}
+
+// A NaN share hangs no cloud and leaves nothing in the cache to draw again each
+// frame.
+func TestANaNSliceHasNoCloud(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	noon := at(clock.Full, 12, 0, 0)
+	nan := float32(math.NaN())
+	if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: nan}, geometryOf(wall.Axis(), wall.GlassH())); len(m) != 0 {
+		t.Errorf("a NaN share: %d masses, want none", len(m))
+	}
+	var c Cache
+	if l := frame(&c, wall, noon, history(noon.Now, nan)); l != nil || len(c.entries) != 0 {
+		t.Errorf("a history of NaN shares: layer %v, %d cache entries, want none", l != nil, len(c.entries))
 	}
 }
 

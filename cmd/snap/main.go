@@ -124,12 +124,13 @@ func cpuAt(end time.Time, share float32) []busy.Slice {
 	return out
 }
 
-// checkCounts refuses a negative cast and a share outside 0..1 (-1 is none).
+// checkCounts refuses a negative cast and a share that is not -1 (none) and not
+// within 0..1, a NaN among them.
 func checkCounts(agents int, load float64) error {
 	if agents < 0 {
 		return errAgents
 	}
-	if load != -1 && (load < 0 || load > 1) {
+	if load != -1 && (!(load >= 0) || load > 1) {
 		return fmt.Errorf("%w: %v", errBusy, load)
 	}
 	return nil
