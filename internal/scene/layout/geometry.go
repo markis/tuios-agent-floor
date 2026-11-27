@@ -178,13 +178,10 @@ const (
 )
 
 // DeskH is the desk body height in SLOT units, the N-S pod pitch; the blocked
-// ground is only DeskFootH deep. Its visual height, DeskH+2, equals
+// ground is only the desk entry's footprint deep, as only the front edge and
+// legs touch the floor. Its visual height, DeskH+2, equals
 // DeskSurfaceRows+DeskFrontRows+DeskLegRows.
 const DeskH = 6
-
-// DeskFootH is the desk's ground-CONTACT depth (rows): only the front edge and
-// legs touch the floor.
-const DeskFootH = 2
 
 // CharacterSpriteW is the default character sprite width (px), the fallback
 // where the pack's real frame is not threaded.

@@ -326,7 +326,7 @@ var DeskGroundW = DeskFurnitureDef().Footprint.W
 
 // DeskGroundH is the desk's blocked-GROUND SOUTH edge from its NW corner,
 // deliberately NOT the footprint height: GroundEnd anchors the shallow
-// DeskFootH strip to the sprite BASE, so its south edge sits the full visual
+// footprint strip to the sprite BASE, so its south edge sits the full visual
 // height below the corner.
 var DeskGroundH = func() int {
 	d := DeskFurnitureDef()
@@ -459,6 +459,15 @@ func (w WallDecor) Kind() FurnitureKind {
 // the wall: it has a footprint, which the mask stamps and a sealed lane can drop
 // it for.
 func (w WallDecor) StandsOnFloor() bool { return Def(w.Kind()).HasFootprint }
+
+// entry is its catalog entry: its kind's, but for the whiteboard, which hangs
+// as its own entry, pinned by its corner and still.
+func (w WallDecor) entry() string {
+	if w == WallWhiteboard {
+		return whiteboardWallEntry
+	}
+	return CatalogName(w.Kind())
+}
 
 // Piece is the piece it draws.
 func (w WallDecor) Piece() art.Piece {

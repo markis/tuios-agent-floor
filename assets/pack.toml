@@ -898,6 +898,7 @@ chat = "group"
 [furniture.pantry_counter]
 visual = [0, 0]
 ground = ["center", "center"]
+pivot = "top_left"
 dwell_ms = [10000, 8000]
 pose = "hold_coffee"
 chat = "solo"
@@ -990,6 +991,13 @@ visual = [14, 11]
 footprint = [10, 3]
 traits = ["loop"]
 
+# The whiteboard as wall decor: pinned by its corner, and still.
+[furniture.whiteboard_wall]
+sprite = "whiteboard"
+visual = [14, 11]
+footprint = [10, 3]
+pivot = "top_left"
+
 [furniture.tv_stand]
 sprite = "tv_stand"
 visual = [10, 10]
@@ -1000,19 +1008,23 @@ traits = ["loop"]
 sprite = "bookshelf"
 visual = [8, 12]
 footprint = [8, 3]
+pivot = "top_left"
 
 [furniture.bulletin_board]
 sprite = "bulletin_board"
 visual = [10, 6]
+pivot = "top_left"
 
 [furniture.exit_sign]
 sprite = "exit_sign"
 visual = [5, 3]
+pivot = "top_left"
 
 [furniture.meeting_screen]
 sprite = "meeting_screen"
 visual = [14, 12]
 footprint = [14, 3]
+pivot = "top_left"
 
 [furniture.meeting_sofa]
 sprite = "meeting_sofa"
@@ -1067,7 +1079,7 @@ occupies = true
 exclusive = true
 dwell_ms = [9000, 9000]
 approach = "NEW"
-pose = "stand"
+pose = "stand_side"
 chat = "group"
 
 [furniture.snack_shelf]
@@ -1083,6 +1095,7 @@ sprite = "desk"
 visual = [14, 8]
 footprint = [14, 2]
 pad = 2
+pivot = "top_left"
 occupies = true
 exclusive = true
 dwell_ms = [15000, 15000]
@@ -1098,10 +1111,12 @@ traits = ["plant_repel"]
 [furniture.desk_chair]
 sprite = "desk_chair"
 visual = [8, 5]
+pivot = "top_left"
 
 [furniture.filing_cabinet]
 sprite = "filing_cabinet"
 visual = [4, 6]
+pivot = "top_left"
 
 # The pieces the office lays by itself, each a built-in painter's. An area
 # piece is drawn over the box it is laid in.
@@ -1109,30 +1124,37 @@ visual = [4, 6]
 [furniture.area_rug]
 painter = "area_rug"
 visual = [0, 0]
+pivot = "top_left"
 traits = ["area"]
 
 [furniture.doormat]
 painter = "doormat"
 visual = [0, 0]
+pivot = "top_left"
 traits = ["area"]
 
 [furniture.runner]
 painter = "runner"
 visual = [0, 0]
+pivot = "top_left"
 traits = ["area"]
 
 [furniture.water_cooler]
 painter = "water_cooler"
 visual = [4, 9]
+pivot = "top_left"
 
 [furniture.trash_bin]
 painter = "trash_bin"
 visual = [4, 5]
+pivot = "top_left"
 
 [furniture.coat_rack]
 painter = "coat_rack"
 visual = [5, 12]
+pivot = "top_left"
 
 [furniture.notice_board]
 painter = "notice_board"
 visual = [8, 5]
+pivot = "top_left"

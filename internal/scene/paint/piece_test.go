@@ -3,6 +3,7 @@ package paint
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,19 @@ func TestEveryPainterTheCatalogNamesIsBuiltIn(t *testing.T) {
 			t.Errorf("no catalog entry names the painter %q", name)
 		}
 	}
+}
+
+// An entry naming a painter that is not built in panics, naming both.
+func TestAPainterNotBuiltInPanicsNamingIt(t *testing.T) {
+	defer func() {
+		msg := fmt.Sprint(recover())
+		for _, want := range []string{"easel", "chalk"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("panic %q lacks %q", msg, want)
+			}
+		}
+	}()
+	paintPiece(nil, nil, &art.Furniture{Name: "easel", Painter: "chalk"}, &layout.Fixture{})
 }
 
 // A fixture names its catalog entry unless the engine owns it: the door, the

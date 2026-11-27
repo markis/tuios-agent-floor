@@ -187,7 +187,7 @@ func TestDeskIsWalkBehindTheMonitor(t *testing.T) {
 			t.Errorf("desk %v: north row (monitor overhang) must be walkable (walk-behind)", d)
 		}
 		south := d.At.Y + vis.H - 1
-		if l.Walkable.Walkable(cx, south-DeskFootH/2) {
+		if l.Walkable.Walkable(cx, south-Def(Desk).Footprint.H/2) {
 			t.Errorf("desk %v: front-contact ground must be blocked", d)
 		}
 	}
