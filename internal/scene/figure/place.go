@@ -26,8 +26,8 @@ type Input struct {
 	// Motion is the tier Beat is of. A falling sheet goes by it and by Now: it keeps
 	// real time, where it takes any.
 	Motion clock.Motion
-	// Poses say where each agent is: seated at its desk or walking on a segment.
-	// Nil, everyone is at their desk and leavers are not drawn; set, an agent it
+	// Poses say where each agent is: seated at its desk, resting at a waypoint or a
+	// spot, or walking on a segment. Nil, everyone is at their desk and leavers are not drawn; set, an agent it
 	// lacks is not drawn.
 	Poses map[agent.ID]walk.Pose
 }
@@ -68,15 +68,19 @@ const breathMS = 4500
 
 // Place is every figure of in, in id order. Without Poses nothing walks: an agent
 // is at its desk from its first frame and gone from the first it leaves on. With
-// them an agent is drawn as its pose says, and not at all if it has none. One
-// whose desk the layout lacks is drawn nowhere.
+// them an agent is drawn as its pose says, and not at all if it has none: seated
+// at its desk, resting at a waypoint (a dweller, none drawn where the layout
+// lacks that waypoint) or at a spot (an ambler), or walking, with coffee if it
+// carries any. One whose desk the layout lacks is drawn nowhere. Whatever its
+// pose, Placement.Desk is its own desk.
 func Place(in *Input) []Placement {
 	slots := in.Agents.Sorted()
 	out := make([]Placement, 0, len(slots))
+	ranks := map[int]int{}
 	for _, s := range slots {
 		if in.Poses == nil {
 			if desk, ok := deskOf(in.Scene, s); ok {
-				out = append(out, seat(in, s, desk))
+				out = append(out, atHome(in, s, desk))
 			}
 			continue
 		}
@@ -84,12 +88,26 @@ func Place(in *Input) []Placement {
 		if !ok {
 			continue
 		}
-		if !pose.Walking {
-			if desk, ok := deskOf(in.Scene, s); ok {
-				out = append(out, seat(in, s, desk))
+		if pose.Walking {
+			if desk, found := deskIndex(in.Scene, s); found {
+				out = append(out, walker(in, s, desk, pose.Segment, pose.Coffee))
 			}
-		} else if desk, ok := deskIndex(in.Scene, s); ok {
-			out = append(out, walker(in, s, desk, pose.Segment))
+			continue
+		}
+		desk, ok := deskOf(in.Scene, s)
+		if !ok {
+			continue
+		}
+		switch pose.Rest {
+		case walk.AtWaypoint:
+			if v, drawn := restingAtWaypoint(in, s); drawn {
+				out = append(out, dweller(in, s, desk, v.Waypoint, ranks[v.Waypoint]))
+				ranks[v.Waypoint]++
+			}
+		case walk.AtSpot:
+			out = append(out, ambler(in, s, desk, pose.Spot))
+		case walk.AtDesk:
+			out = append(out, atHome(in, s, desk))
 		}
 	}
 	return out
@@ -113,10 +131,11 @@ func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
 	return deskIndex(scene, s)
 }
 
-// seat is s at the desk of that index.
-func seat(in *Input, s *agent.Slot, index int) Placement {
+// atHome is s seated at the desk of that index.
+func atHome(in *Input, s *agent.Slot, index int) Placement {
 	desk := in.Scene.HomeDesks[index]
-	p := Placement{ID: s.ID, Desk: index, Piece: SpriteFor(poseOf(s), desk.Facing), Glow: WorkGlow(s, &in.Theme.ToolGlow)}
+	piece, _ := deskSeat(desk, in.Scene.Inner).spriteFor(poseOf(s))
+	p := Placement{ID: s.ID, Desk: index, Piece: piece, Glow: WorkGlow(s, &in.Theme.ToolGlow)}
 	sprite := in.Pack.Piece(p.Piece)
 	if s.State.Kind == agent.ActivityRunning {
 		// of the art the seat resolved to, a back view's own loop included

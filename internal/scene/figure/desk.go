@@ -8,6 +8,7 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/walk"
 )
 
 const (
@@ -88,14 +89,14 @@ func Desks(in *Input) []DeskProps {
 	return out
 }
 
-// lit is whether the screen of s's desk glows: s is seated, or nothing says
+// lit is whether the screen of s's desk glows: s is seated at it, or nothing says
 // otherwise (sim/mod.rs:379-391).
 func lit(in *Input, s *agent.Slot) bool {
 	if in.Poses == nil {
 		return true
 	}
 	pose, ok := in.Poses[s.ID]
-	return ok && !pose.Walking
+	return ok && !pose.Walking && pose.Rest == walk.AtDesk
 }
 
 // scanlineColumn is the column of the glass that the scanline of a desk at column

@@ -246,6 +246,8 @@ func TestAWalkerSettlingOntoItsChairTakesTheSeatsView(t *testing.T) {
 	slot := atDesk(3, 0, agent.IdleActivity())
 	for i, d := range s.HomeDesks {
 		chair := layout.DeskWalkAnchorFacing(d.At, d.Facing, s.Inner)
+		// pixel_painter/tests.rs:1477: desks face only north or south
+		// (DeskWalkAnchorFacing), so a chair of another facing has no view to take.
 		if d.Facing != art.North && d.Facing != art.South {
 			continue
 		}

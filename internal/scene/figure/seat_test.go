@@ -306,3 +306,169 @@ func TestTheBreathIsPhasedByTheID(t *testing.T) {
 		}
 	}
 }
+
+// pixel_painter/tests.rs:328 a_seats_view_maps_facing_to_sprite_and_flip.
+func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
+	pos := layout.Point{X: 40, Y: 30}
+	for _, c := range []struct {
+		kind   layout.WaypointKind
+		facing art.Facing
+		piece  art.Piece
+		flip   bool
+	}{
+		{layout.CouchWaypoint, art.North, art.BackCouch, false},
+		{layout.MeetingSofaWaypoint, art.North, art.BackCouch, false},
+		{layout.MeetingSofaWaypoint, art.South, art.Seated, false},
+		{layout.MeetingChairWaypoint, art.East, art.SideSeated, false},
+		{layout.MeetingChairWaypoint, art.West, art.SideSeated, true},
+		{layout.IslandWaypoint, art.East, art.Standing, true},
+		{layout.IslandWaypoint, art.West, art.Standing, false},
+		{layout.PantryWaypoint, art.South, art.HoldingCoffee, false},
+		{layout.PrinterWaypoint, art.South, art.Standing, false},
+	} {
+		piece, flip := waypointSeat(c.kind, pos, c.facing).spriteFor(art.Seated)
+		if piece != c.piece || flip != c.flip {
+			t.Errorf("kind %d facing %d: %v flipped %v, want %v flipped %v", c.kind, c.facing, piece, flip, c.piece, c.flip)
+		}
+	}
+}
+
+// pixel_painter/tests.rs:1320 seated_foot_cell_settles_on_the_render_top_left.
+func TestASeatedFootCellSettlesOnTheRenderTopLeft(t *testing.T) {
+	inner := layout.Bounds{W: 4000, H: 4000}
+	for _, pos := range []layout.Point{{X: 40, Y: 30}, {X: 100, Y: 60}, {X: 6, Y: 8}} {
+		for _, k := range []layout.WaypointKind{layout.CouchWaypoint, layout.MeetingSofaWaypoint, layout.MeetingChairWaypoint} {
+			foot, ok := layout.SeatedFootCell(k.Kind(), pos, inner)
+			if !ok {
+				t.Fatalf("kind %d has no foot cell", k)
+			}
+			if got, want := walkerTopLeft(foot), waypointSeat(k, pos, art.South).renderTopLeft(); got != want {
+				t.Errorf("kind %d at %v: walk settles at %v, seat draws at %v", k, pos, got, want)
+			}
+		}
+		foot, _ := layout.SeatedFootCell(layout.Desk, pos, inner)
+		if got, want := walkerTopLeft(foot), seatTopLeft(layout.DeskWalkAnchorFacing(pos, art.South, inner)); got != want {
+			t.Errorf("desk at %v: %v, want %v", pos, got, want)
+		}
+	}
+	for _, k := range []layout.FurnitureKind{layout.Pantry, layout.VendingMachine} {
+		if _, ok := layout.SeatedFootCell(k, layout.Point{X: 40, Y: 30}, inner); ok {
+			t.Errorf("kind %d has a foot cell", k)
+		}
+	}
+}
+
+// pixel_painter/tests.rs:1370 the_settle_view_matches_the_seated_view_for_every_seat.
+func TestTheSettleViewMatchesTheSeatedViewForEverySeat(t *testing.T) {
+	s := l158(t)
+	north := false
+	for _, w := range s.Waypoints {
+		foot, ok := layout.SeatedFootCell(w.Kind.Kind(), w.Pos, s.Inner)
+		if !ok {
+			continue
+		}
+		if (w.Kind == layout.CouchWaypoint || w.Kind == layout.MeetingSofaWaypoint) && w.Facing == art.North {
+			north = true
+		}
+		want := waypointSeat(w.Kind, w.Pos, w.Facing)
+		got, ok := settleSeat(s, foot)
+		if !ok || got != want {
+			t.Errorf("kind %d at %v: settle seat %v %v, want %v", w.Kind, w.Pos, got, ok, want)
+		}
+		switch w.Kind { //nolint:exhaustive // only the seats have a foot cell
+		case layout.CouchWaypoint, layout.MeetingSofaWaypoint, layout.MeetingChairWaypoint, layout.IslandWaypoint:
+		default:
+			t.Errorf("kind %d has a foot cell", w.Kind)
+		}
+		piece, _ := want.spriteFor(art.Seated)
+		if back, _ := want.settleWalk(); back != (piece == art.BackCouch) {
+			t.Errorf("kind %d: settles from behind %v, sits as %v", w.Kind, back, piece)
+		}
+		if foot != w.Pos {
+			if _, ok := settleSeat(s, w.Pos); ok {
+				t.Errorf("kind %d: its own pos %v settles a walk", w.Kind, w.Pos)
+			}
+		}
+	}
+	if !north {
+		t.Error("no north-facing couch or sofa on the floor")
+	}
+}
+
+// pixel_painter/tests.rs:1432 an_island_settle_sorts_behind_the_counter.
+func TestAnIslandSettleSortsBehindTheCounter(t *testing.T) {
+	seen := 0
+	for seed := range uint64(5) {
+		s, ok := layout.Compute(layout.Full(240, 160), new(16), seed)
+		if !ok {
+			t.Fatal("no office")
+		}
+		var island *layout.Fixture
+		for _, f := range s.Fixtures() {
+			if f.Kind == layout.FixtureKitchenIsland {
+				island = &f
+			}
+		}
+		for _, w := range s.Waypoints {
+			if w.Kind != layout.IslandWaypoint {
+				continue
+			}
+			seen++
+			st, ok := settleSeat(s, w.Pos)
+			if !ok || st.sortRow() != w.Pos.Y {
+				t.Errorf("seed %d: island seat at %v sorts at %d (%v)", seed, w.Pos, st.sortRow(), ok)
+			}
+			if island == nil || st.sortRow() >= island.SortRow {
+				t.Errorf("seed %d: sorts at %d, not behind the island (%v)", seed, st.sortRow(), island)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no seed holds an island")
+	}
+}
+
+// pixel_painter/tests.rs:1477 the_settle_seat_recognizes_the_home_desk.
+func TestTheSettleSeatRecognizesTheHomeDesk(t *testing.T) {
+	s := l158(t)
+	desk := s.HomeDesks[0]
+	chair := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+	got, ok := settleSeat(s, chair)
+	if !ok || got != deskSeat(desk, s.Inner) || got.sortRow() != chair.Y {
+		t.Errorf("settle seat %v %v, sort %d, want the desk's at %d", got, ok, got.sortRow(), chair.Y)
+	}
+}
+
+// pixel_painter/tests.rs:2116 the_rank_offset_table.
+func TestTheRankOffsetTable(t *testing.T) {
+	if got := rankOffsetX(layout.CouchWaypoint, 0); got != 0 {
+		t.Errorf("couch rank 0: %d", got)
+	}
+	for rank, want := range map[int]int{0: 0, 1: 9, 2: -9, 5: 0} {
+		if got := rankOffsetX(layout.PantryWaypoint, rank); got != want {
+			t.Errorf("pantry rank %d: %d, want %d", rank, got, want)
+		}
+	}
+}
+
+// pixel_painter/tests.rs:2131 no_exclusive_kind_steps_aside.
+func TestNoExclusiveKindStepsAside(t *testing.T) {
+	steps := false
+	for _, k := range layout.WaypointKinds {
+		for rank := range 4 {
+			got := rankOffsetX(k, rank)
+			if layout.Def(k.Kind()).Exclusive && got != 0 {
+				t.Errorf("exclusive kind %d steps aside by %d at rank %d", k, got, rank)
+			}
+			if rank == 1 && got != 0 {
+				steps = true
+			}
+		}
+	}
+	if rankOffsetX(layout.PhoneBoothWaypoint, 1) != 0 {
+		t.Error("the phone booth steps aside")
+	}
+	if !steps {
+		t.Error("no kind steps aside")
+	}
+}
