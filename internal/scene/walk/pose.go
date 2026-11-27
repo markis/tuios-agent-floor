@@ -71,6 +71,12 @@ func (f *Floor) routedPose(sl *agent.Slot, now time.Time, s *layout.Scene, p pla
 		return pose, &drawn, true
 	}
 	if sl.State.Kind != agent.ActivityIdle {
+		// Called to work: release the claimed seat, then hurry home from where
+		// it is drawn, or sit (pose/mod.rs:414-419, 473-559).
+		f.releaseClaim(sl.ID)
+		if pose, drawn, walking := f.snapBack(sl, now, s, desk, p); walking {
+			return pose, &drawn, true
+		}
 		return Pose{}, nil, true
 	}
 	return f.wanderPose(sl, now, s, desk, p)
