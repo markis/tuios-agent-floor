@@ -123,10 +123,11 @@ type Fixture struct {
 	// mats, the runner, and wall fixtures nothing stands behind.
 	Backdrop bool
 
-	// Piece is the art it draws, where HasPiece. The rugs, the mats, the
-	// runner and the neon sign are painted from their box with no piece. A desk
-	// draws Desk, DeskNorth or DeskFront by its Facing; a sofa south of its
-	// table, which shows its back, is MeetingSofaNorth.
+	// Piece is the art the layout picked for it, where HasPiece. A catalog
+	// piece draws its entry's sprite where the entry names one, and its painter
+	// where it names that; Piece is drawn only where the entry names neither
+	// (the pantry counter, whose two sizes are two pieces) and for the engine's
+	// door.
 	Piece    art.Piece
 	HasPiece bool
 	// Furniture is its catalog entry; "" for a fixture the engine owns: the
@@ -424,7 +425,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		add(&Fixture{
 			Kind: FixtureWall, At: d.Pos, Pivot: PivotTopLeft, Visual: boxed(d.Pos, size),
 			SortRow: SortRowAt(PivotTopLeft, d.Pos, size.H),
-			Piece:   d.Kind.Piece(), HasPiece: true, Furniture: CatalogName(d.Kind.Kind()), Item: i,
+			Piece:   d.Kind.Piece(), HasPiece: true, Furniture: d.Kind.entry(), Item: i,
 		})
 	}
 	for i := range s.MeetingRooms {

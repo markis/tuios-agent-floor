@@ -321,3 +321,11 @@ func TestSofaEastDrainEdgeReadsThePlacedSofaAndIsNoneWhenBare(t *testing.T) {
 		t.Errorf("a bare room drains nothing, got %d", got)
 	}
 }
+
+// A coat rack's base is the last row of its art: CoatRackBaseDY rows under the
+// pole top, one short of the coat_rack entry's height.
+func TestACoatRacksBaseIsItsArtsLastRow(t *testing.T) {
+	if got, want := CoatRackBaseDY+1, visualOf(coatRackEntry).H; got != want {
+		t.Errorf("CoatRackBaseDY+1 is %d, the coat_rack entry is %d rows tall", got, want)
+	}
+}

@@ -91,6 +91,11 @@ const (
 	noticeBoardEntry = "notice_board"
 )
 
+// whiteboardWallEntry is the whiteboard hung as wall decor: the Whiteboard
+// kind's sprite and numbers, pinned by its corner rather than its center, and
+// still.
+const whiteboardWallEntry = "whiteboard_wall"
+
 // visualOf is the visual size the catalog gives the entry called name.
 func visualOf(name string) Size {
 	f, ok := art.BundledFurniture()[name]

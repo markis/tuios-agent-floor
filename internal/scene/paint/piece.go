@@ -37,31 +37,22 @@ var painters = map[string]painter{
 	"notice_board": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { paintNoticeBoard(buf, f.Visual, ctx.Theme) },
 }
 
-// pieceNamed is every piece by its [animations] name, the name a catalog
-// entry's sprite gives.
-var pieceNamed = func() map[string]art.Piece {
-	m := make(map[string]art.Piece, art.PieceCount)
-	for p := range art.PieceCount {
-		m[p.Name()] = p
-	}
-	return m
-}()
-
 // paintPiece draws f, a fixture of catalog entry e, by e's art and traits: its
-// painter, or else its sprite (f.Piece where e names none) at the frame its
-// traits pick, pinned by f.Pivot and flipped where f.Flipped, then its steam.
+// painter, or else the piece its sprite names (f.Piece where it names none) at
+// the frame its traits pick, pinned by f.Pivot and flipped where f.Flipped,
+// then its steam.
 func paintPiece(ctx *Context, buf *pix.Buffer, e *art.Furniture, f *layout.Fixture) {
 	if e.Painter != "" {
-		painters[e.Painter](ctx, buf, f)
+		paint, ok := painters[e.Painter]
+		if !ok {
+			panic("paint: the catalog entry \"" + e.Name + "\" names no built-in painter: \"" + e.Painter + "\"")
+		}
+		paint(ctx, buf, f)
 		return
 	}
 	p := f.Piece
-	if e.Sprite != "" {
-		named, ok := pieceNamed[e.Sprite]
-		if !ok {
-			panic("paint: " + e.Name + "'s sprite " + e.Sprite + " is no piece")
-		}
-		p = named
+	if e.HasPiece {
+		p = e.Piece
 	}
 	s, beat := ctx.Pack.Piece(p), ctx.Timing.Beat
 	var frame *art.Frame

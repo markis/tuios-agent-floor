@@ -10,8 +10,7 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// catalogOf parses text's [furniture] entries against the animations printer
-// and plant.
+// catalogOf parses text's [furniture] entries.
 func catalogOf(t *testing.T, text string) (map[string]*Furniture, error) {
 	t.Helper()
 	var m manifest
@@ -19,7 +18,7 @@ func catalogOf(t *testing.T, text string) (map[string]*Furniture, error) {
 	if err != nil {
 		t.Fatalf("decoding the test manifest: %v", err)
 	}
-	return buildCatalog(m.Furniture, md.Undecoded(), map[string]bool{"printer": true, "plant": true})
+	return buildCatalog(m.Furniture, md.Undecoded())
 }
 
 func TestAnEntryParsesWithItsDefaults(t *testing.T) {
@@ -33,7 +32,8 @@ traits = ["loop"]`)
 		t.Fatal(err)
 	}
 	want := &Furniture{
-		Name: "plant", Sprite: "plant", Visual: image.Pt(6, 7), Footprint: image.Pt(6, 3), HasFootprint: true,
+		Name: "plant", Sprite: "plant", Piece: Plant, HasPiece: true,
+		Visual: image.Pt(6, 7), Footprint: image.Pt(6, 3), HasFootprint: true,
 		Pad: 1, GroundX: "center", GroundY: "end", Pivot: "center", Approach: "NSEW", Chat: "none",
 		Traits: []Trait{TraitLoop},
 	}
@@ -74,6 +74,19 @@ seats = [{dx = -6, dy = 2, facing = "north"}]`)
 	}
 }
 
+func TestEveryPoseParses(t *testing.T) {
+	for _, pose := range []Pose{"", "sit", "side", "stand", "stand_side", "hold_coffee"} {
+		c, err := catalogOf(t, "[furniture.spot]\nvisual = [0, 0]\npose = \""+string(pose)+"\"")
+		if err != nil {
+			t.Errorf("pose %q: %v", pose, err)
+			continue
+		}
+		if got := c["spot"].Pose; got != pose {
+			t.Errorf("pose %q parses as %q", pose, got)
+		}
+	}
+}
+
 func TestAPantryLikeEntryIsLegal(t *testing.T) {
 	c, err := catalogOf(t, `
 [furniture.pantry]
@@ -96,7 +109,14 @@ func TestWhatIsWrongWithAnEntryNamesIt(t *testing.T) {
 	}{
 		{"unknown trait", `visual = [6, 7]` + "\n" + `traits = ["lopp"]`, []string{"lopp"}},
 		{"unknown key", "visual = [6, 7]\ncolour = 1", []string{"colour"}}, //nolint:misspell // the key under test,
+		// A quoted entry name with a dot in it is one name.
+		{
+			"unknown key under a dotted name",
+			"visual = [6, 7]\n" + `[furniture."thing.v2"]` + "\nvisual = [6, 7]\ncolour = 1", //nolint:misspell // the key under test
+			[]string{`[furniture.thing.v2] has an unknown key "colour"`},                     //nolint:misspell // the key under test
+		},
 		{"unknown sprite", `sprite = "nope"` + "\nvisual = [6, 7]", []string{"nope"}},
+		{"a density variant for a sprite", `sprite = "plant@4x"` + "\nvisual = [6, 7]", []string{"plant@4x"}},
 		{"sprite and painter", `sprite = "plant"` + "\n" + `painter = "x"` + "\nvisual = [6, 7]", []string{"sprite", "painter"}},
 		{"no visual", `sprite = "plant"`, []string{"visual"}},
 		{"footprint over visual", "visual = [6, 7]\nfootprint = [9, 3]", []string{"footprint"}},

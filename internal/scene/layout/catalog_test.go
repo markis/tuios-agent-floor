@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"fmt"
+	"maps"
 	"slices"
 	"testing"
 
@@ -19,6 +21,69 @@ func TestEveryKindHasItsCatalogEntry(t *testing.T) {
 			t.Errorf("kinds %d and %d share the entry %q", other, kind, name)
 		}
 		seen[name] = kind
+	}
+}
+
+// Every catalog entry is some kind's, or one the office lays by its name.
+func TestNoCatalogEntryIsAStray(t *testing.T) {
+	known := map[string]bool{}
+	for _, name := range catalogNames {
+		known[name] = true
+	}
+	for _, name := range []string{
+		areaRugEntry, doormatEntry, runnerEntry, waterCoolerEntry, trashBinEntry,
+		coatRackEntry, noticeBoardEntry, whiteboardWallEntry,
+	} {
+		known[name] = true
+	}
+	for name := range art.BundledFurniture() {
+		if !known[name] {
+			t.Errorf("the catalog entry %q is no kind's and no named entry", name)
+		}
+	}
+}
+
+// The wall whiteboard is the aisle's whiteboard pinned by its corner and still:
+// the same sprite and numbers, no loop.
+func TestTheWallWhiteboardIsTheAislesHungStill(t *testing.T) {
+	cat := art.BundledFurniture()
+	aisle, wall := cat[CatalogName(Whiteboard)], cat[whiteboardWallEntry]
+	if wall == nil {
+		t.Fatalf("the catalog has no entry %q", whiteboardWallEntry)
+	}
+	if wall.Sprite != aisle.Sprite || defOf(wall) != defOf(aisle) {
+		t.Errorf("the wall whiteboard is %+v, the aisle's %+v", wall, aisle)
+	}
+	if wall.Pivot != "top_left" || aisle.Pivot != "center" {
+		t.Errorf("pivots: wall %q, aisle %q", wall.Pivot, aisle.Pivot)
+	}
+	if wall.Has(art.TraitLoop) || !aisle.Has(art.TraitLoop) {
+		t.Errorf("loop: wall %v, aisle %v", wall.Has(art.TraitLoop), aisle.Has(art.TraitLoop))
+	}
+}
+
+// Every fixture with a catalog entry is pinned as the entry's pivot says.
+func TestAFixtureIsPinnedAsItsEntrySays(t *testing.T) {
+	pivots := map[string]Pivot{"center": PivotCenter, "top_left": PivotTopLeft}
+	cat := art.BundledFurniture()
+	wrong := map[string]string{}
+	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
+		for floor := range 5 {
+			s := mustCompute(t, Full(wh[0], wh[1]), nil, FloorSeed(floor))
+			for _, f := range s.Fixtures() {
+				e, ok := cat[f.Furniture]
+				if f.Furniture == "" || !ok {
+					continue // paint's TestEveryFixtureButTheEnginesNamesItsPiece reports a stray name
+				}
+				if want, ok := pivots[e.Pivot]; (!ok || f.Pivot != want) && wrong[e.Name] == "" {
+					wrong[e.Name] = fmt.Sprintf("%dx%d floor %d: fixture kind %d is pinned %d, its entry says %q",
+						wh[0], wh[1], floor, f.Kind, f.Pivot, e.Pivot)
+				}
+			}
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(wrong)) {
+		t.Errorf("%s: %s", name, wrong[name])
 	}
 }
 

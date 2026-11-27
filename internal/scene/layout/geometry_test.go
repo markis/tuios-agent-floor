@@ -138,6 +138,16 @@ func TestFloorIndicatorRowsAndExitSignPos(t *testing.T) {
 	}
 }
 
+// The pod grid prices a desk at DeskW slot columns and the rows its art draws:
+// the catalog's desk is those columns and two more each side, and exactly those
+// rows tall.
+func TestTheCatalogsDeskIsThePodGridsDesk(t *testing.T) {
+	want := Size{DeskW + 4, DeskSurfaceRows + DeskFrontRows + DeskLegRows}
+	if got := Def(Desk).Visual; got != want {
+		t.Errorf("the desk entry's visual is %v, the pod grid's constants make %v", got, want)
+	}
+}
+
 func TestTheReferenceCompileTimeAssertionsHold(t *testing.T) {
 	if DeskH+2 != DeskSurfaceRows+DeskFrontRows+DeskLegRows {
 		t.Error("the desk's visual height must equal the rows its art draws")

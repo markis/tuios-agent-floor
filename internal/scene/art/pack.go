@@ -202,11 +202,7 @@ func loadPack(src string, read func(name string) (string, error)) (*Pack, error)
 	if err != nil {
 		return nil, err
 	}
-	anims := make(map[string]bool, len(m.Animations))
-	for key := range m.Animations {
-		anims[key] = true
-	}
-	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded(), anims); err != nil {
+	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded()); err != nil {
 		return nil, err
 	}
 	return k, nil
