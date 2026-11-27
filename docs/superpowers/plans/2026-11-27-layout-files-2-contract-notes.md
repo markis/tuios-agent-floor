@@ -18,9 +18,9 @@ line, on any of these:
 
 The allow-list for hits the syntax can't clear is empty.
 
-All line numbers below are for branch `layout-files-2` at the commit that adds
-this file. A reader is non-test code outside `layout`. Test-only readers are
-listed separately.
+All line numbers below are for branch `layout-files-2` at the commit that last
+edits this file. A reader is non-test code outside `layout`. Test-only readers
+are listed separately.
 
 ## The contract a file layout must fill
 
@@ -33,9 +33,9 @@ else of a `Scene` in production.
 | Field | Readers | What `Compute` fills it from |
 |---|---|---|
 | `BufW`, `BufH` | engine.go:159 (both); paint/frame.go:62 (`BufH`) | the viewport's size, `v.Size` (compute.go:356) |
-| `Inner` | figure/away.go:68; figure/place.go:139, :146, :149; figure/seat.go:143; figure/walker.go:92; text/indicator.go:24; walk/leg.go:117, :126; walk/pose.go:137; walk/snapback.go:51; walk/target.go:144 | `officeArea(v)`, the viewport less its insets (compute.go:352, :332) |
-| `HomeDesks` | figure/away.go:50; figure/desk.go:72; figure/place.go:121, :138; figure/seat.go:142; floor/capacity.go:31; light/lights.go:102, :113, :167, :170; walk/pose.go:22, :25 | `computePodDesks(maxDesks, plan.podGrid)` (compute.go:359). A north-facing desk whose seat has no approach turns south (compute.go:501-505) |
-| `Waypoints` | engine.go:283, :298, :301, :306; figure/away.go:37, :48; figure/seat.go:136, :137; walk/target.go:184, :196; walk/wander.go:107 | `computeWaypoints` (compute.go:410, :674), then the island stands and the snack shelf (compute.go:419-420; rooms.go:386, :398). `equipWaypoints` gives each its `Piece` (compute.go:423; contract.go:7) |
+| `Inner` | figure/away.go:68; figure/place.go:139, :146, :149; figure/seat.go:136; figure/walker.go:92; text/indicator.go:24; walk/leg.go:117, :126; walk/pose.go:137; walk/snapback.go:51; walk/target.go:144 | `officeArea(v)`, the viewport less its insets (compute.go:352, :332) |
+| `HomeDesks` | figure/away.go:50; figure/desk.go:72; figure/place.go:121, :138; figure/seat.go:135; floor/capacity.go:31; light/lights.go:102, :113, :167, :170; walk/pose.go:22, :25 | `computePodDesks(maxDesks, plan.podGrid)` (compute.go:359). A north-facing desk whose seat has no approach turns south (compute.go:501-505) |
+| `Waypoints` | engine.go:283, :298, :301, :306; figure/away.go:37, :48; figure/seat.go:129, :130; walk/target.go:184, :196; walk/wander.go:107 | `computeWaypoints` (compute.go:410, :674), then the island stands and the snack shelf (compute.go:419-420; rooms.go:386, :398). `equipWaypoints` gives each its `Piece` (compute.go:423; contract.go:7) |
 | `Door` | text/indicator.go:24 | the elevator's top-left in the window wall's last slot (compute.go:390) |
 | `DoorThreshold` | walk/pose.go:69, :161, :173, :191 | door column + `ElevatorW/2`, `topMargin + 4` (compute.go:398) |
 | `WallPieces` | paint/drawable.go:72 | `wallPieces(roomWalls, doorways, topMargin)` (compute.go:429) |
@@ -59,7 +59,7 @@ else of a `Scene` in production.
 | `Fixtures()` | paint/frame.go:67 | today's classic fields. See "Awkward" below (fixtures.go:247) |
 | `Stand(w, origin)` | figure/away.go:50 | `w.kind`, `w.Pos`, `w.Facing`, the pantry counter's size, `Walkable`, `Reachable` (contract.go:58) |
 | `Approach(w, origin)` | walk/target.go:197 | the same (contract.go:64) |
-| `SeatFoot(w)` | figure/seat.go:138; walk/target.go:202 | `w.kind`, `w.Pos`, `Inner` (contract.go:70) |
+| `SeatFoot(w)` | figure/seat.go:131; walk/target.go:202 | `w.kind`, `w.Pos`, `Inner` (contract.go:70) |
 | `DeskApproach(desk)` | walk/leg.go:116 | the desk's seat, the pantry counter's size, `Walkable`, `Reachable` (contract.go:76) |
 
 Test-only readers outside `layout`: `FloorIndicator()` (text/indicator_test.go:76,
@@ -71,8 +71,8 @@ paint/frame_test.go:254) and `CoffeeMachine()` (paint/fixtures_test.go:428).
 | Field | Readers | What `Compute` fills it from |
 |---|---|---|
 | `Pos` | figure/seat.go:22; walk/target.go:198 | `computeWaypoints`'s `stop` and `seat` (compute.go:682, :687, :692, :698, :701, :720, :725-726); rooms.go:386, :398 |
-| `Facing` | figure/seat.go:22 | the same calls. A lounge seat's facing comes from `lounge_couch`'s `seats` (compute.go:682) and an island stand's from `island_stand`'s (rooms.go:386) |
-| `Piece` | chitchat/chitchat.go:134, :143, :147; figure/away.go:53; figure/seat.go:22; walk/target.go:201 | `equipWaypoints`: `cat[CatalogName(w.kind.Kind())]` (contract.go:7) |
+| `Facing` | figure/seat.go:22 | the same calls. A lounge seat's facing comes from `lounge_couch`'s `seats` (compute.go:682) and an island stand's from `kitchen_island`'s, through `seatsOf(KitchenIsland)` (rooms.go:363, :386). A meeting sofa seat's is computed, not read from the catalog (see "Awkward") |
+| `Piece` | chitchat/chitchat.go:128, :137, :141; figure/away.go:53; figure/seat.go:22; walk/target.go:201 | `equipWaypoints`: `cat[CatalogName(w.kind.Kind())]` (contract.go:7) |
 | `Group`, `HasGroup` | engine.go:308, :309 | meeting-room slots only, with the room's index into `MeetingRooms` (compute.go:711-726) |
 
 `Waypoint.kind` is unexported. `Stand`, `Approach` and `SeatFoot` read it, and
@@ -92,7 +92,7 @@ so do `Fixtures()` and the mask builder. No reader outside `layout` sees it.
   It is the walk home's end and where the desk's sitter draws (figure/place.go:146,
   figure/seat.go:27, walk/leg.go:117, :126, walk/pose.go:137,
   walk/snapback.go:51, walk/target.go:144). Its x carries a seeded nudge from the
-  desk's point (`seatCenterX`, decor.go:382-388), so it is code, not catalog. The desk's dwell
+  desk's point (`seatCenterX`, decor.go:383-389), so it is code, not catalog. The desk's dwell
   is `layout.DeskFurnitureDef().Dwell` (walk/target.go:58), which is the catalog's
   `desk` entry.
 - `Fixture` (paint only): `Kind` paint/fixtures.go:45, frame.go:70, :79 (only
@@ -115,7 +115,7 @@ so do `Fixtures()` and the mask builder. No reader outside `layout` sees it.
   `ReachSet.Reaches` walk/target.go:122.
 
 Other `layout` names production code outside `layout` uses are geometry and
-sprite constants, not floor facts: `SeatedSortRow` (figure/seat.go:118),
+sprite constants, not floor facts: `SeatedSortRow` (figure/seat.go:111),
 `WalkingYOff`, `SeatRenderYOff`, `CharacterSpriteW`, `AnchoredTopLeft`,
 `PivotCenter`, `DwellWindow`, `DeskW`, the window and neon constants, and
 `Compute`, `FloorSeed`, `Full` and `MinSize`, the entry points.
@@ -130,11 +130,16 @@ sprite constants, not floor facts: `SeatedSortRow` (figure/seat.go:118),
 - `Walkable` and `Reachable` are not nil. `Reaches` dereferences its receiver
   (reach.go:58), and walk/target.go:122 calls it on every amble.
 - Every waypoint's `Piece` is set. chitchat, figure and walk dereference it
-  without a nil check (chitchat/chitchat.go:134, figure/seat.go:43,
+  without a nil check (chitchat/chitchat.go:128, figure/seat.go:34,
   walk/target.go:52).
 - `Group` is an index the floor's chat venues key on (engine.go:308 →
-  chitchat/chitchat.go:165). Today it is the meeting room's index. For a file
+  chitchat/chitchat.go:159). Today it is the meeting room's index. For a file
   layout it is the gathering area's id.
+- Stage 3 should give the loader one `Scene` validator for the invariants
+  consumers rely on: a non-nil `Piece` on every waypoint, at least one wander
+  zone and a positive total weight, non-nil `Walkable` and `Reachable`, and
+  exactly one lane. One test per invariant, rather than a guard in each
+  consumer.
 
 ## Awkward
 
@@ -142,14 +147,41 @@ sprite constants, not floor facts: `SeatedSortRow` (figure/seat.go:118),
   waypoint kind, not on `Piece`.** `obstacleFootprint`
   (approach.go:26), `standPoint` (approach.go:38), `approachPoint`
   (approach.go:106) and `seatedFootCell`
-  (decor.go:409) take `w.kind` or its `FurnitureKind` and look the geometry up
-  through `Def`. The mask stamps each waypoint by kind (mask.go:155-160). A file
-  layout's waypoint has no kind. Either the loader lives in `layout` and sets
-  `kind` from the piece, or these move to read `w.Piece` (its `Approach`,
-  `Footprint`, `Pad`, `Occupies`). The pantry counter is the snag:
+  (decor.go:410) take `w.kind` or its `FurnitureKind` and look the geometry up
+  through `Def`. The mask stamps each waypoint by kind (mask.go:155-160). The
+  kinds count from 1 (decor.go:21), so a waypoint built outside `Compute` has
+  the zero kind, which is no kind: `Stand`, `Approach`, `SeatFoot` and the mask
+  panic on it ("layout: unknown waypoint kind", decor.go:74) rather than give it
+  a couch's geometry. `TestAWaypointWithNoKindPanicsRatherThanAnswer`
+  (layout/contract_test.go) pins that. So stage 3's first task, before any file
+  parsing, is to make this geometry read `w.Piece` (`defOf(w.Piece)`,
+  catalog.go:49, gives its `Approach`, `Footprint`, `Pad` and `Occupies`) and
+  delete `kind`, with `TestTheWaypointMethodsAreTheKindOnes`
+  (layout/contract_test.go) as its oracle. The pantry counter is the snag:
   `pantry_counter` has `visual = [0, 0]` because it is sized at run time, so its
   footprint comes from `PantryRoom.CounterSize` through `pantryCounterSize()`
   (scene.go:202), which reads `s.Pantry`.
+- **Meeting sofa seats are not catalog-driven.** `computeWaypoints` takes their
+  offsets from `seatDX` and their facing from the sofa's side of the table:
+  south above it, north below it (compute.go:714-722). The catalog's
+  `meeting_sofa` seats all face south (assets/pack.toml:1029, :1037-1041). That
+  is wrong for the sofa below the table: its sitters face north and draw as
+  `BackCouch` (figure/seat.go:89), and its body draws from behind,
+  `art.MeetingSofaNorth`, mirrored by its `flip_back` trait
+  (fixtures.go:296-305). A loader that reads `Seats` literally turns that sofa's
+  sitters south and changes their pose, so stage 3 needs a rule for seat facing
+  under a flipped body.
+- **Seat height is written twice.** The figure decides it from the piece's
+  `Pose`: `sit` or `side` sits at seat height (`seatedFurniture`,
+  figure/seat.go:43-49). The walk's end cell comes from the kind switch in
+  `seatedFootCell` (decor.go:410, the switch at :414-421). They agree today,
+  pinned by `TestASeatedFootCellSettlesOnTheRenderTopLeft`
+  (figure/seat_test.go:339). Stage 3 should derive `SeatFoot` from `Occupies`
+  plus `Pose`: no foot cell where the piece does not occupy, the seat-height
+  cell for `sit` and `side`, the waypoint's own cell for `stand_side` (the
+  island stand). Those are every occupying waypoint piece in the catalog; the
+  desk occupies too but is no waypoint, and its seat stays
+  `DeskWalkAnchorFacing`.
 - **`Fixtures()` is built from today's classic fields.** These are `Corridor`
   (the runner), `MeetingRooms` (doormats, rugs, trio sofas and tables, coat
   racks, notice boards), `Pantry` (mats, island, water cooler, bin, the counter
@@ -158,7 +190,9 @@ sprite constants, not floor facts: `SeatedSortRow` (figure/seat.go:118),
   and the meeting chairs), `HomeDesks`, `Door` and `Inner` (fixtures.go:247-457).
   Paint reads only `Fixtures()`. A file layout must either fill the classic
   fields or give `Scene` a general list of placed pieces for `Fixtures()` to
-  read.
+  read. The runner is laid over `s.Corridor`, not `s.Lane` (fixtures.go:257).
+  The two are the same box today (compute.go:527-528), so a layout whose lane
+  is not its corridor must decide which one the runner follows.
 - **The mask's obstacles are the classic fields too** (`maskObstacles`,
   compute.go:430-449). The spec says the mask is "built by today's mask builder"
   from the placed pieces' padded footprints, so the builder needs a placed-piece
@@ -166,7 +200,7 @@ sprite constants, not floor facts: `SeatedSortRow` (figure/seat.go:118),
 - **Waypoint order is load-bearing.** The walk picks a waypoint by index
   (`waypointIndexForCycle(id, cycle, len(s.Waypoints))`, walk/target.go:185).
   A group piece's venue is the first waypoint of that piece
-  (chitchat/chitchat.go:147). `Fixture.Waypoint` and `figure.Visit.Waypoint` are
+  (chitchat/chitchat.go:141). `Fixture.Waypoint` and `figure.Visit.Waypoint` are
   indexes into the slice. For stage 4 to keep every walk, the office files must
   give today's order: lounge seats, the pantry counter, promoted pod decor in
   pod-decor order, the vending machine, the printer, then each room's sofa seats
@@ -177,6 +211,19 @@ sprite constants, not floor facts: `SeatedSortRow` (figure/seat.go:118),
   lounges on one floor would share one chat. Today there is at most one of
   each, so a file with two `couch_seat` groups would differ. `Group` (the
   gathering area) is the general key; `VenueWaypoint` does not read it.
+- **A `chat = "none"` stop never joins a group.** `visitorsOf` drops a visitor
+  whose stop `chitchat.Supports` refuses (engine.go:302) before it reads
+  `Group` (engine.go:308). So a phone booth inside a gathering area would not
+  join that area's chat. The spec's "Every seat and stand inside one forms one
+  chat group" (docs/superpowers/specs/2026-11-27-layout-files-design.md:396-397)
+  reads the other way. Which one wins is an open question for stage 3.
+- **`Scene` pointer identity matters.** A `*Scene` other than the last one
+  stepped resets the router and every walk on the floor (walk/floor.go:93-98).
+  The engine caches scenes keyed by viewport and floor (`layoutKey`,
+  engine.go:127; `layoutFor`, :398-399), so a floor keeps its pointer while it
+  stays among the four most recently used (`layoutCacheSize`, engine.go:38). Stage 3 adds the layout's name to that
+  key, so that switching layouts gives a new scene and keeping one keeps every
+  walk.
 - **Painters size from the fixture's box.** `side_table`, `kitchen_island`,
   `fish_tank` and `meeting_chair` take their size from `Fixture.Visual`
   (paint/piece.go:18-31). The rugs, doormat, runner, water cooler, bin and
@@ -210,7 +257,7 @@ Left exported because another package reads it:
   `RoomWalls` and `Doorways`. No production code outside `layout` reads them;
   the ban test enforces that. Other packages' tests use them as scaffolding,
   for example walk/target_test.go:412-427 (`legacyPickAimlessDest`, the frozen
-  amble oracle), route/astar_test.go:64, :97, figure/away_test.go:159 and
+  amble oracle), route/astar_test.go:64, :97, figure/away_test.go:160 and
   light/lights_test.go:129-134. `layout` reads them throughout. Unexporting them
   would be a wide rename for no gain to the contract. `Fixtures()` and the mask
   still need them until stage 3 gives them a general source. Their types
