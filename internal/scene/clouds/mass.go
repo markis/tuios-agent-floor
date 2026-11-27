@@ -238,12 +238,23 @@ var (
 	bumpR   = [2]float32{0.3, 0.45}
 )
 
+// bumped is a heap's lobes with their bumps on, and each lobe's parent: the
+// index of the heap's lobe it is, or sits on.
+type bumped struct {
+	lobes   []lobe
+	parents []int
+}
+
 // cauliflower is lobes with every big lobe's arc broken by two or three smaller
 // bumps on its upper rim, so no silhouette is one clean circle (clouds.rs:391).
-func cauliflower(lobes []lobe, seed uint64) []lobe {
+func cauliflower(lobes []lobe, seed uint64) bumped {
 	r := rng.NewStream(seed)
 	out := slices.Clone(lobes)
-	for _, l := range lobes {
+	parents := make([]int, len(lobes), len(lobes)*2)
+	for i := range parents {
+		parents[i] = i
+	}
+	for i, l := range lobes {
 		if l.r < bumpFrom {
 			continue
 		}
@@ -256,9 +267,10 @@ func cauliflower(lobes []lobe, seed uint64) []lobe {
 			a := pi32 * r.Between(bumpArc[0], bumpArc[1])
 			b := l.r * r.Between(bumpR[0], bumpR[1])
 			out = append(out, lobe{x: l.x + cos32(a)*(l.r-b*bumpInset), y: l.y + sin32(a)*(l.r-b*bumpInset), r: b})
+			parents = append(parents, i)
 		}
 	}
-	return out
+	return bumped{lobes: out, parents: parents}
 }
 
 // noise is 0..1 value noise along x, one lattice point per cell, smoothstepped
