@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -136,63 +136,44 @@ func TestASuccessfulJumpClearsTheNotice(t *testing.T) {
 	})
 	src.Go(tuios.PaneID("w1"))
 	waitUntil(t, "the notice", func() bool { return src.Warning() != "" })
-	// The jump ended: a Go is taken again once its goroutine has cleared the flag.
 	o.Handle("focus-window", func(json.RawMessage) (any, *tuios.Error) { return map[string]any{}, nil })
-	waitUntil(t, "a jump that works clears it", func() bool {
-		src.Go(tuios.PaneID("w1"))
-		return src.Warning() == ""
-	})
+	src.Go(tuios.PaneID("w1"))
+	waitUntil(t, "a jump that works clears it", func() bool { return src.Warning() == "" })
 	o.clock.Add(time.Second)
 	if w := src.Warning(); w != "" {
 		t.Errorf("the notice came back: %q", w)
 	}
 }
 
-func TestOneJumpAtATime(t *testing.T) {
-	o, src := jumpOffice(t, agentRow("work", "w1", "working"))
+// The last click wins: a Go while a jump hangs cancels it and sends its own
+// verbs at once, and the jump it canceled tells nothing.
+func TestALaterClickCancelsAHangingJump(t *testing.T) {
+	o, src := jumpOffice(t, agentRow("work", "w1", "working"), agentRow("ops", "w2", "idle"))
 	gate := make(chan struct{})
 	var open sync.Once
 	openGate := func() { open.Do(func() { close(gate) }) }
 	// Registered after the daemon's cleanup, so it runs before it: a handler
 	// still blocked on the gate must not hold the daemon's Close.
 	t.Cleanup(openGate)
-	entered := make(chan struct{}, 4)
-	var running, most atomic.Int32
-	o.Handle("focus-window", func(json.RawMessage) (any, *tuios.Error) {
-		n := running.Add(1)
-		defer running.Add(-1)
-		for {
-			m := most.Load()
-			if n <= m || most.CompareAndSwap(m, n) {
-				break
-			}
+	o.Handle("focus-window", func(params json.RawMessage) (any, *tuios.Error) {
+		if strings.Contains(string(params), `"w1"`) {
+			<-gate
+			return nil, &tuios.Error{Code: "window_not_found", Message: "gone"}
 		}
-		select {
-		case entered <- struct{}{}:
-		default:
-		}
-		<-gate
 		return map[string]any{}, nil
 	})
 	src.Go(tuios.PaneID("w1"))
-	select {
-	case <-entered:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the first jump never sent")
-	}
-	src.Go(tuios.PaneID("w1"))
-	time.Sleep(100 * time.Millisecond)
-	if n := o.count("focus-window"); n != 1 {
-		t.Errorf("the second Go sent a request while the first ran: %d focus-window", n)
-	}
+	waitUntil(t, "the first jump's focus", func() bool { return o.count("focus-window") == 1 })
+	src.Go(tuios.PaneID("w2"))
+	wantJumps(t, o,
+		`focus-window {"session":"work","window":"w1"}`,
+		`switch-session {"name":"ops"}`,
+		`focus-window {"session":"ops","window":"w2"}`,
+	)
 	openGate()
-	// Once the first ends, a jump is taken again.
-	waitUntil(t, "a second jump is taken", func() bool {
-		src.Go(tuios.PaneID("w1"))
-		return o.count("focus-window") >= 2
-	})
-	if m := most.Load(); m != 1 {
-		t.Errorf("%d focus-window handlers ran at once, want 1", m)
+	time.Sleep(100 * time.Millisecond)
+	if w := src.Warning(); w != "" {
+		t.Errorf("the canceled jump told %q", w)
 	}
 }
 
@@ -339,14 +320,85 @@ func TestGoRemoteWaitsForASlowSwitch(t *testing.T) {
 	})
 	src.Go(tuios.PaneID("w9"))
 	waitUntil(t, "the switch arrives", func() bool { return o.count("switch-session") == 1 })
-	// The jump is over once a Go is taken again.
-	waitUntil(t, "a second jump is taken", func() bool {
-		src.Go(tuios.PaneID("w9"))
-		return o.count("open-host-connection") >= 2
-	})
+	// The jump is over once its notice that it is going ends.
+	waitUntil(t, "the jump ends", func() bool { return !strings.HasPrefix(src.Warning(), "going to ") })
 	if w := src.Warning(); w != "" {
 		t.Errorf("a slow switch is a notice: %q", w)
 	}
+}
+
+// The last click wins: a Go while a jump to another machine waits on its link
+// cancels that jump. The new jump's verbs go at once, and the one canceled
+// sends no switch and tells nothing.
+func TestALaterClickCancelsASlowRemoteJump(t *testing.T) {
+	placeOnBuildbox(t)
+	o := newOffice(t, agentRow("api", "w9", "working"), agentRow("ops", "w2", "idle"))
+	gate := make(chan struct{})
+	var open sync.Once
+	openGate := func() { open.Do(func() { close(gate) }) }
+	t.Cleanup(openGate)
+	answer := func(json.RawMessage) (any, *tuios.Error) { return map[string]any{}, nil }
+	o.Handle("open-host-connection", func(json.RawMessage) (any, *tuios.Error) {
+		<-gate
+		return map[string]any{"type": "host_connection", "host": "buildbox"}, nil
+	})
+	o.Handle("switch-session", answer)
+	o.Handle("focus-window", answer)
+	o.HandleOn("buildbox", "focus-window", answer)
+	src := startSource(t, o.Path(), "work", o.clock)
+	waitUntil(t, "w9 and w2 are seated", func() bool { return slotOf(src, "w9") != nil && slotOf(src, "w2") != nil })
+	o.settle(t)
+
+	src.Go(tuios.PaneID("w9"))
+	waitUntil(t, "the link is asked for", func() bool { return o.count("open-host-connection") == 1 })
+	clicked := time.Now()
+	src.Go(tuios.PaneID("w2"))
+	waitUntil(t, "the local jump's verbs", func() bool { return len(o.sent("switch-session", "focus-window")) >= 2 })
+	if took := time.Since(clicked); took > time.Second {
+		t.Errorf("the local jump took %v behind the slow one", took)
+	}
+	waitUntil(t, "the notice that it is going ends", func() bool { return src.Warning() == "" })
+
+	openGate() // the link answers, too late
+	time.Sleep(200 * time.Millisecond)
+	want := []string{
+		`|open-host-connection {"host":"buildbox"}`,
+		`|switch-session {"name":"ops"}`,
+		`|focus-window {"session":"ops","window":"w2"}`,
+	}
+	if got := o.sent(remoteVerbs...); !slices.Equal(got, want) {
+		t.Errorf("sent %q, want %q", got, want)
+	}
+	if w := src.Warning(); w != "" {
+		t.Errorf("the canceled jump told %q", w)
+	}
+}
+
+// While a jump to another machine waits, the footer says where it goes, for as
+// long as it waits; the jump's end replaces it.
+func TestARemoteJumpShowsItIsGoing(t *testing.T) {
+	o, src := remoteOffice(t)
+	gate := make(chan struct{})
+	var open sync.Once
+	openGate := func() { open.Do(func() { close(gate) }) }
+	t.Cleanup(openGate)
+	o.HandleOn("buildbox", "focus-window", func(json.RawMessage) (any, *tuios.Error) {
+		<-gate
+		return map[string]any{}, nil
+	})
+	src.Go(tuios.PaneID("w9"))
+	waitUntil(t, "the focus there", func() bool { return len(o.sent("focus-window")) == 1 })
+	want := "going to " + labelOf(t, src, "w9") + "…"
+	if w := src.Warning(); w != want {
+		t.Errorf("while the focus waits: %q, want %q", w, want)
+	}
+	o.clock.Add(time.Minute)
+	if w := src.Warning(); w != want {
+		t.Errorf("a minute on, while the focus still waits: %q, want %q", w, want)
+	}
+	openGate()
+	waitUntil(t, "the switch", func() bool { return o.count("switch-session") == 1 })
+	waitUntil(t, "the notice goes once the jump lands", func() bool { return src.Warning() == "" })
 }
 
 func TestTheSourceEndsWhileAJumpWaitsOnAMachine(t *testing.T) {

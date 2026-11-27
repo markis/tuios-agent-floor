@@ -118,9 +118,11 @@ type framing struct {
 }
 
 // refresh brings c up to drawn's frame: each slice of drawn gets its masses as
-// it is shaped now, the newest slice its every raster, the others shapeDraws
-// rasters missing and lightDraws drawn under another light, newest first; a
-// still image's frame draws them all. It drops every entry drawn does not name.
+// it is shaped now. The newest slice gets its every missing raster, and the
+// others shapeDraws missing rasters among them, newest first. Then lightDraws
+// rasters drawn under another light are drawn again, newest first, the newest
+// slice's among them: that budget spares no slice. A still image's frame draws
+// them all. It drops every entry drawn does not name.
 func (c *Cache) refresh(drawn []busy.Slice, f *framing) {
 	c.reshape(drawn, f)
 	shapes, lights := shapeDraws, lightDraws

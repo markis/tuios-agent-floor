@@ -67,13 +67,16 @@ type Config struct {
 type Source struct {
 	snap    atomic.Pointer[snapshot]
 	warning atomic.Pointer[string]
-	// notice is what the last jump that failed told, and jumping says that a jump runs.
-	notice  atomic.Pointer[notice]
-	jumping atomic.Bool
-	path    string
-	home    string
-	now     func() time.Time
-	ctx     context.Context //nolint:containedctx // the jumps end with the source, and a field is how they reach its ctx
+	// notice is what the footer says of a jump: of the last that failed, or of
+	// one to another machine under way.
+	notice atomic.Pointer[notice]
+	// flying guards inFlight, the jump under way, nil for none.
+	flying   sync.Mutex
+	inFlight *flight
+	path     string
+	home     string
+	now      func() time.Time
+	ctx      context.Context //nolint:containedctx // the jumps end with the source, and a field is how they reach its ctx
 	// caps is the latest layout, and recap says that it is another.
 	caps  atomic.Pointer[[agent.MaxFloors]int]
 	recap chan struct{}
@@ -152,9 +155,9 @@ func (s *Source) SetCapacities(caps *[agent.MaxFloors]int) {
 }
 
 // Warning is what the footer should say of the source, "" for nothing.
-// A notice of a failed jump comes ahead of it, while it lasts.
+// A notice of a jump comes ahead of it, while it lasts.
 func (s *Source) Warning() string {
-	if n := s.notice.Load(); n != nil && s.now().Before(n.until) {
+	if n := s.notice.Load(); n != nil && (n.pending || s.now().Before(n.until)) {
 		return n.text
 	}
 	return *s.warning.Load()
@@ -438,9 +441,10 @@ func (l *loop) warn() {
 	}
 }
 
-// take handles a message of the reader's. Every event marks the lists stale; a
-// tool entry also names the pane's tool in flight at once, and a host-changed
-// event or a gap has the other machines read.
+// take handles a message of the reader's. A host-changed event has the other
+// machines read, and nothing else. Every other event marks the lists stale; a
+// tool entry also names the pane's tool in flight at once, and a gap has the
+// other machines read too.
 func (l *loop) take(ctx context.Context, m *message) {
 	if m.stream != l.stream {
 		return // of a stream dropped since
@@ -450,10 +454,11 @@ func (l *loop) take(ctx context.Context, m *message) {
 		return
 	}
 	switch m.event.Type {
+	case "host-changed":
+		l.readHosts(ctx)
+		return
 	case "gap":
 		clear(l.tools)
-		l.readHosts(ctx)
-	case "host-changed":
 		l.readHosts(ctx)
 	case "agent-activity":
 		if l.track(&m.event) {
@@ -493,12 +498,16 @@ func (l *loop) stale() {
 
 func (l *loop) reread(ctx context.Context) {
 	l.lastRead = time.Now()
+	scoped := l.scoped
 	lists, err := l.read(ctx, l.client)
 	if err != nil {
 		l.lost(err)
 		return
 	}
 	l.apply(&lists)
+	if l.scoped != scoped {
+		l.readHosts(ctx) // which, scoped now, forgets the other machines
+	}
 }
 
 // apply takes lists as this machine's last read, and keeps the other machines'
