@@ -60,12 +60,12 @@ const CoatW = 2
 // y-sorts at.
 const CoatRackBaseDY = 11
 
-// CoatRackRectAt is the box a coat rack whose pole top is pos is drawn in: the
-// one authority for its painter, its sort row, its hover box and the
-// chair-clearance gate.
+// CoatRackRectAt is the box a coat rack whose pole top is pos is drawn in, its
+// catalog size centered on the pole: the one authority for its painter, its
+// sort row, its hover box and the chair-clearance gate.
 func CoatRackRectAt(pos Point) Bounds {
-	const reach = CoatHookDX + CoatW - 1
-	return Bounds{max(pos.X-reach, 0), pos.Y, 2*reach + 1, CoatRackBaseDY + 1}
+	size := visualOf(coatRackEntry)
+	return Bounds{max(pos.X-size.W/2, 0), pos.Y, size.W, size.H}
 }
 
 // CoatRackPos is the coat rack's pole top beside the corridor door (east wall,
@@ -174,7 +174,10 @@ func PantryCounterPiece(w int) art.Piece {
 }
 
 // waterCooler is the water cooler's size.
-var waterCooler = Size{4, 9}
+var waterCooler = visualOf(waterCoolerEntry)
+
+// trashBin is the trash bin's size.
+var trashBin = visualOf(trashBinEntry)
 
 // PantryRoom is the pantry: its bounds plus what it owns.
 type PantryRoom struct {
@@ -299,7 +302,7 @@ func (p PantryRoom) TrashBinRect() (Bounds, bool) {
 	if b.H <= 20 {
 		return Bounds{}, false
 	}
-	r, ok := p.offTheCounter(Bounds{b.X + 3, b.Bottom() - 14, 4, 5})
+	r, ok := p.offTheCounter(Bounds{b.X + 3, b.Bottom() - 14, trashBin.W, trashBin.H})
 	if !ok || !clearOf(r, p.SnackShelfRect, p.WaterCoolerRect) {
 		return Bounds{}, false
 	}

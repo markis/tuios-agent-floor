@@ -129,6 +129,11 @@ type Fixture struct {
 	// table, which shows its back, is MeetingSofaNorth.
 	Piece    art.Piece
 	HasPiece bool
+	// Furniture is its catalog entry; "" for a fixture the engine owns: the
+	// door, the neon sign and the clock.
+	Furniture string
+	// Flipped is drawn mirrored top to bottom: a seat we see the back of.
+	Flipped bool
 	// Contact is the one-row ground strip it casts its shadow on, where
 	// HasContact: its columns, on the row under its south edge. A fixture that
 	// lies flat on the floor or hangs on a wall casts none.
@@ -161,23 +166,27 @@ const (
 	loungeRugZLead = 2
 )
 
-var noticeBoard = Size{8, 5}
+var noticeBoard = visualOf(noticeBoardEntry)
 
-// backdropFixture is a flat fixture over box.
-func backdropFixture(kind FixtureKind, box Bounds) *Fixture {
-	return &Fixture{Kind: kind, At: Point{box.X, box.Y}, Pivot: PivotTopLeft, Visual: box, Backdrop: true}
+// backdropFixture is a flat fixture over box, its catalog piece the one called
+// entry.
+func backdropFixture(kind FixtureKind, entry string, box Bounds) *Fixture {
+	return &Fixture{Kind: kind, At: Point{box.X, box.Y}, Pivot: PivotTopLeft, Visual: box, Backdrop: true, Furniture: entry}
 }
 
 // uprightFixture is a fixture standing on the floor in box, sorting at its south
-// row.
-func uprightFixture(kind FixtureKind, at Point, box Bounds) *Fixture {
-	return &Fixture{Kind: kind, At: at, Pivot: PivotTopLeft, Visual: box, SortRow: box.Bottom() - 1}
+// row, its catalog piece the one called entry.
+func uprightFixture(kind FixtureKind, entry string, at Point, box Bounds) *Fixture {
+	return &Fixture{Kind: kind, At: at, Pivot: PivotTopLeft, Visual: box, SortRow: box.Bottom() - 1, Furniture: entry}
 }
 
 // centredRow is a center-pinned furniture row at pos, sorting at its south row.
 func centredRow(kind FixtureKind, pos Point, row FurnitureKind) *Fixture {
 	size := Def(row).Visual
-	return &Fixture{Kind: kind, At: pos, Pivot: PivotCenter, Visual: centered(pos, size), SortRow: SortRowAt(PivotCenter, pos, size.H)}
+	return &Fixture{
+		Kind: kind, At: pos, Pivot: PivotCenter, Visual: centered(pos, size), SortRow: SortRowAt(PivotCenter, pos, size.H),
+		Furniture: CatalogName(row),
+	}
 }
 
 // drawing gives f the art p.
@@ -201,12 +210,12 @@ func deskFixtures(desks []Point, floorEnd int) []Fixture {
 		if cab, ok := filingCabinetBox(at, i, floorEnd); ok {
 			out = append(out, Fixture{
 				Kind: FixtureFilingCabinet, At: Point{cab.X, cab.Y}, Pivot: PivotTopLeft, Visual: cab, SortRow: row,
-				Piece: art.FilingCabinet, HasPiece: true, Desk: i,
+				Piece: art.FilingCabinet, HasPiece: true, Furniture: CatalogName(FilingCabinet), Desk: i,
 			})
 		}
 		out = append(out, Fixture{
 			Kind: FixtureDesk, At: at, Pivot: PivotTopLeft, Visual: boxed(at, DeskFurnitureDef().Visual), SortRow: row,
-			Piece: art.Desk, HasPiece: true, Desk: i,
+			Piece: art.Desk, HasPiece: true, Furniture: CatalogName(Desk), Desk: i,
 		})
 	}
 	return out
@@ -226,7 +235,7 @@ func deskChairFixtures(desks []HomeDesk, inner Bounds) []Fixture {
 		out = append(out, Fixture{
 			Kind: FixtureDeskChair, At: Point{box.X, box.Y}, Pivot: PivotTopLeft, Visual: box,
 			SortRow: DeskSeatRow(d.At, d.Facing), Tie: FixtureOver,
-			Piece: art.DeskChair, HasPiece: true, Desk: i, Facing: d.Facing,
+			Piece: art.DeskChair, HasPiece: true, Furniture: CatalogName(DeskChair), Desk: i, Facing: d.Facing,
 		})
 	}
 	return out
@@ -239,21 +248,22 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 	var out []Fixture
 	add := func(f *Fixture) { out = append(out, *f) }
 
-	add(backdropFixture(FixtureNeonSign, s.BoardPanel()))
+	// The neon sign and the clock are the engine's own: no catalog piece.
+	add(backdropFixture(FixtureNeonSign, "", s.BoardPanel()))
 	if at, ok := s.clockPos(); ok {
-		add(backdropFixture(FixtureClock, boxed(at, clockSize)).drawing(art.WallClock))
+		add(backdropFixture(FixtureClock, "", boxed(at, clockSize)).drawing(art.WallClock))
 	}
-	add(backdropFixture(FixtureRunner, s.Corridor))
+	add(backdropFixture(FixtureRunner, runnerEntry, s.Corridor))
 	for i, r := range s.MeetingRooms {
 		if mat, ok := s.doormat(r); ok {
-			add(backdropFixture(FixtureDoormat, mat).inRoom(i))
+			add(backdropFixture(FixtureDoormat, doormatEntry, mat).inRoom(i))
 		}
 	}
 	if mat, ok := s.pantryEntryMat(); ok {
-		add(backdropFixture(FixturePantryMat, mat))
+		add(backdropFixture(FixturePantryMat, areaRugEntry, mat))
 	}
 	if mat, ok := s.islandBarMat(); ok {
-		add(backdropFixture(FixtureIslandMat, mat))
+		add(backdropFixture(FixtureIslandMat, areaRugEntry, mat))
 	}
 
 	desks := make([]Point, len(s.HomeDesks))
@@ -274,6 +284,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		rug := r.Trio.Rug(s.Corridor.Y)
 		add(&Fixture{
 			Kind: FixtureMeetingRug, At: Point{rug.X, rug.Y}, Pivot: PivotTopLeft, Visual: rug, SortRow: rug.Y, Room: i,
+			Furniture: areaRugEntry,
 		})
 	}
 	for i, r := range s.MeetingRooms {
@@ -286,6 +297,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 				Kind: FixtureMeetingSofa, At: sofa, Pivot: PivotCenter,
 				Visual:  centered(sofa, Def(MeetingSofaBody).Visual),
 				SortRow: SeatedSortRow(sofa), Room: i, Seat: seat, FacesAway: away,
+				Furniture: CatalogName(MeetingSofaBody), Flipped: away && flipsBack(MeetingSofaBody),
 			}
 			piece := art.MeetingSofa
 			if away {
@@ -304,10 +316,10 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 			add(centredRow(FixtureKitchenIsland, *p.KitchenIsland, KitchenIsland).drawing(art.KitchenIsland))
 		}
 		if b, ok := p.WaterCoolerRect(); ok {
-			add(uprightFixture(FixtureWaterCooler, Point{b.X, b.Y}, b).drawing(art.WaterCooler))
+			add(uprightFixture(FixtureWaterCooler, waterCoolerEntry, Point{b.X, b.Y}, b).drawing(art.WaterCooler))
 		}
 		if b, ok := p.TrashBinRect(); ok {
-			add(uprightFixture(FixtureTrashBin, Point{b.X, b.Y}, b).drawing(art.PantryBin))
+			add(uprightFixture(FixtureTrashBin, trashBinEntry, Point{b.X, b.Y}, b).drawing(art.PantryBin))
 		}
 	}
 	if l := s.Lounge; l != nil {
@@ -318,9 +330,12 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		rug := l.Rug(firstDeskRow)
 		add(&Fixture{
 			Kind: FixtureLoungeRug, At: Point{rug.X, rug.Y}, Pivot: PivotTopLeft, Visual: rug,
-			SortRow: max(l.CouchCenter.Y-loungeRugZLead, 0),
+			SortRow: max(l.CouchCenter.Y-loungeRugZLead, 0), Furniture: areaRugEntry,
 		})
-		add(centredRow(FixtureLoungeCouch, l.CouchCenter, MeetingSofaBody).drawing(art.MeetingSofa))
+		couch := centredRow(FixtureLoungeCouch, l.CouchCenter, MeetingSofaBody).drawing(art.MeetingSofa)
+		// Facing the windows, its back to us.
+		couch.Flipped = flipsBack(MeetingSofaBody)
+		add(couch)
 		add(centredRow(FixtureSideTable, l.SideTable, LoungeSideTable).drawing(art.SideTable))
 	}
 	for i, wp := range s.Waypoints {
@@ -353,7 +368,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 			if !ok {
 				continue
 			}
-			f = uprightFixture(FixtureStation, wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
+			f = uprightFixture(FixtureStation, CatalogName(wp.Kind.Kind()), wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
 		case StationSnackShelf:
 			f = centredRow(FixtureStation, wp.Pos, wp.Kind.Kind()).drawing(art.SnackShelf)
 		case StationVendingMachine:
@@ -386,7 +401,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 			Visual: centered(wp.Pos, Def(MeetingChair).Visual),
 			// Its sitter's own row: they sit on it.
 			SortRow: SeatedSortRow(wp.Pos),
-			Piece:   art.MeetingChair, HasPiece: true, Waypoint: i, Facing: wp.Facing,
+			Piece:   art.MeetingChair, HasPiece: true, Furniture: CatalogName(MeetingChair), Waypoint: i, Facing: wp.Facing,
 		})
 	}
 	if l := s.Lounge; l != nil && l.FishTank != nil {
@@ -394,7 +409,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 	}
 	for i, r := range s.MeetingRooms {
 		if pole, ok := r.CoatRackPos(); ok {
-			f := uprightFixture(FixtureCoatRack, pole, CoatRackRectAt(pole)).drawing(art.CoatRack)
+			f := uprightFixture(FixtureCoatRack, coatRackEntry, pole, CoatRackRectAt(pole)).drawing(art.CoatRack)
 			f.Room = i
 			add(f)
 		}
@@ -409,12 +424,12 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		add(&Fixture{
 			Kind: FixtureWall, At: d.Pos, Pivot: PivotTopLeft, Visual: boxed(d.Pos, size),
 			SortRow: SortRowAt(PivotTopLeft, d.Pos, size.H),
-			Piece:   d.Kind.Piece(), HasPiece: true, Item: i,
+			Piece:   d.Kind.Piece(), HasPiece: true, Furniture: CatalogName(d.Kind.Kind()), Item: i,
 		})
 	}
 	for i := range s.MeetingRooms {
 		if b, ok := s.noticeBoardRect(i); ok {
-			f := uprightFixture(FixtureNoticeBoard, Point{b.X, b.Y}, b).drawing(art.NoticeBoard)
+			f := uprightFixture(FixtureNoticeBoard, noticeBoardEntry, Point{b.X, b.Y}, b).drawing(art.NoticeBoard)
 			f.Room = i
 			add(f)
 		}

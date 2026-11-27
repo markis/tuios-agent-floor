@@ -250,7 +250,7 @@ func TestPaintChairBackWritesItsMaskAndNothingOutsideIt(t *testing.T) {
 	box := layout.Bounds{X: 20, Y: 10, W: 8, H: 5}
 	paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{
 		Kind: layout.FixtureDeskChair, At: layout.Point{X: 20, Y: 10}, Pivot: layout.PivotTopLeft, Visual: box,
-		Piece: art.DeskChair, HasPiece: true,
+		Piece: art.DeskChair, HasPiece: true, Furniture: layout.CatalogName(layout.DeskChair),
 	})
 	got, ok := paintedBox(buf, blank)
 	if !ok || got.Y != box.Y || got.Bottom() > box.Bottom() || got.X <= box.X || got.Right() >= box.Right() {
@@ -259,12 +259,29 @@ func TestPaintChairBackWritesItsMaskAndNothingOutsideIt(t *testing.T) {
 }
 
 // Seats we see the back of, and the lounge couch, are the sofa's art top to
-// bottom.
+// bottom: each as an office lays it, moved to one spot.
 func TestMeetingSofaMirroredFlipsVertically(t *testing.T) {
 	at := layout.Point{X: 30, Y: 30}
+	laid := map[layout.FixtureKind]map[bool]layout.Fixture{}
+	for _, s := range offices(t) {
+		for _, f := range s.Fixtures() {
+			if f.Kind != layout.FixtureMeetingSofa && f.Kind != layout.FixtureLoungeCouch {
+				continue
+			}
+			if laid[f.Kind] == nil {
+				laid[f.Kind] = map[bool]layout.Fixture{}
+			}
+			laid[f.Kind][f.FacesAway] = f
+		}
+	}
 	paint := func(kind layout.FixtureKind, away bool) *pix.Buffer {
+		f, ok := laid[kind][away]
+		if !ok {
+			t.Fatalf("no office lays kind %d facing away %v", kind, away)
+		}
+		f.At = at
 		buf := pix.NewBuffer(80, 80, blank)
-		paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{Kind: kind, At: at, FacesAway: away})
+		paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &f)
 		return buf
 	}
 	plain, flipped := paint(layout.FixtureMeetingSofa, false), paint(layout.FixtureMeetingSofa, true)
@@ -296,7 +313,9 @@ func TestAMeetingChairBacksAwayFromItsFacing(t *testing.T) {
 		dx     int
 	}{{art.East, -3}, {art.West, 3}} {
 		buf := pix.NewBuffer(60, 40, blank)
-		paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{Kind: layout.FixtureMeetingChair, At: at, Facing: c.facing})
+		paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{
+			Kind: layout.FixtureMeetingChair, At: at, Facing: c.facing, Furniture: layout.CatalogName(layout.MeetingChair),
+		})
 		if buf.At(at.X+c.dx, at.Y) != normal().Furniture.ChairTrim || buf.At(at.X-c.dx, at.Y) != blank {
 			t.Errorf("facing %d: its back is not %d columns off its middle", c.facing, c.dx)
 		}
@@ -306,8 +325,12 @@ func TestAMeetingChairBacksAwayFromItsFacing(t *testing.T) {
 func applianceAt(tb testing.TB, station layout.Station, p art.Piece, th *theme.Theme, ms int64) *pix.Buffer {
 	tb.Helper()
 	buf := pix.NewBuffer(80, 80, blank)
+	kind := map[layout.Station]layout.FurnitureKind{
+		layout.StationVendingMachine: layout.VendingMachine, layout.StationPrinter: layout.Printer,
+	}[station]
 	paintFixture(alone(tb, th, ms, &light.Lights{}), buf, &layout.Fixture{
 		Kind: layout.FixtureStation, Station: station, At: layout.Point{X: 30, Y: 30}, Piece: p, HasPiece: true,
+		Furniture: layout.CatalogName(kind),
 	})
 	return buf
 }
@@ -459,7 +482,9 @@ func TestSteamRisesFadingInThreePuffs(t *testing.T) {
 func TestAFixturePaintsOnTheBeat(t *testing.T) {
 	paint := func(ms int64) *pix.Buffer {
 		buf := pix.NewBuffer(60, 40, blank)
-		paintFixture(alone(t, normal(), ms, &light.Lights{}), buf, &layout.Fixture{Kind: layout.FixtureFishTank, At: layout.Point{X: 30, Y: 20}})
+		paintFixture(alone(t, normal(), ms, &light.Lights{}), buf, &layout.Fixture{
+			Kind: layout.FixtureFishTank, At: layout.Point{X: 30, Y: 20}, Furniture: layout.CatalogName(layout.FishTank),
+		})
 		return buf
 	}
 	expectEqual(t, "one beat", paint(1000+int64(clock.FullTick/time.Millisecond)-1), paint(1000))
@@ -668,8 +693,8 @@ func isAppliance(s layout.Station) bool {
 	return s == layout.StationVendingMachine || s == layout.StationPrinter
 }
 
-// The catalog's loop, busy and steam traits are the pieces paintFixture and
-// paintStation draw that way today.
+// The catalog's loop, busy and steam traits are the pieces paintFixture drew
+// that way by kind (legacyPaintFixture).
 func TestTheCatalogsLoopsAndBusyLoops(t *testing.T) {
 	catalog := art.BundledFurniture()
 	looping := map[string]bool{}

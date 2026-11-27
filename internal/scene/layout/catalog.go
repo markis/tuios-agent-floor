@@ -78,3 +78,30 @@ func hasSide(approach string, side byte) bool {
 func seatsOf(kind FurnitureKind) []art.Seat {
 	return art.BundledFurniture()[CatalogName(kind)].Seats
 }
+
+// The catalog entries no FurnitureKind names: pieces the office lays by
+// itself, each drawn by a built-in painter.
+const (
+	areaRugEntry     = "area_rug"
+	doormatEntry     = "doormat"
+	runnerEntry      = "runner"
+	waterCoolerEntry = "water_cooler"
+	trashBinEntry    = "trash_bin"
+	coatRackEntry    = "coat_rack"
+	noticeBoardEntry = "notice_board"
+)
+
+// visualOf is the visual size the catalog gives the entry called name.
+func visualOf(name string) Size {
+	f, ok := art.BundledFurniture()[name]
+	if !ok {
+		panic("layout: the catalog has no entry for " + name)
+	}
+	return Size{f.Visual.X, f.Visual.Y}
+}
+
+// flipsBack reports whether kind's piece is drawn mirrored where we see its
+// back: the catalog's flip_back trait.
+func flipsBack(kind FurnitureKind) bool {
+	return art.BundledFurniture()[CatalogName(kind)].Has(art.TraitFlipBack)
+}

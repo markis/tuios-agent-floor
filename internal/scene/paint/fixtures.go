@@ -38,67 +38,26 @@ func sparedTheWash(k layout.FixtureKind) bool {
 	return k == layout.FixtureNeonSign || k == layout.FixtureClock
 }
 
-// paintFixture paints f as it stands this frame, a desk with what its occupant
-// shows on it.
-func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //nolint:gocyclo // a case per kind, as the reference's paint_drawable
-	th, beat := ctx.Theme, ctx.Timing.Beat
-	first := func(p art.Piece) *art.Frame { return ctx.Pack.Piece(p).FrameAt(0) }
-	switch f.Kind {
+// paintFixture paints f as it stands this frame: a desk with what its occupant
+// shows on it, the engine's own door, neon sign and clock, and every other
+// fixture as its catalog piece.
+func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
+	switch f.Kind { //nolint:exhaustive // every other kind is a catalog piece, drawn by paintPiece
 	case layout.FixtureDesk:
 		paintDesk(ctx, buf, f)
-	case layout.FixtureFilingCabinet, layout.FixtureDeskChair, layout.FixtureWall:
-		art.Blit(first(f.Piece), f.TopLeft().X, f.TopLeft().Y, buf)
 	case layout.FixtureDoor:
 		// The elevator shows the frame its walkers have it at: 0 is shut.
 		art.Blit(ctx.Pack.Piece(f.Piece).FrameAt(ctx.Door), f.TopLeft().X, f.TopLeft().Y, buf)
-	case layout.FixtureStation:
-		paintStation(ctx, buf, f)
-	case layout.FixturePlant, layout.FixturePod:
-		s := ctx.Pack.Piece(f.Piece)
-		blitCentred(s.FrameAt(loopingFrame(s, beat)), f.At, buf)
-	case layout.FixtureMeetingTable, layout.FixtureFloorLamp:
-		blitCentred(first(f.Piece), f.At, buf)
-	case layout.FixtureMeetingSofa:
-		// A sofa whose back we see is the sofa's art turned upside down: its backrest
-		// is its top rows. The pack's own back view is the other look's.
-		if f.FacesAway {
-			blitCentredFlipped(first(art.MeetingSofa), f.At, buf)
-		} else {
-			blitCentred(first(art.MeetingSofa), f.At, buf)
-		}
-	case layout.FixtureLoungeCouch:
-		// Facing the windows, its back to us.
-		blitCentredFlipped(first(art.MeetingSofa), f.At, buf)
-	case layout.FixtureMeetingRug, layout.FixtureLoungeRug, layout.FixturePantryMat, layout.FixtureIslandMat:
-		paintAreaRug(buf, f.Visual, th)
-	case layout.FixtureMeetingChair:
-		// The backrest is on the side away from the table: a chair facing east
-		// stands west of it.
-		paintMeetingChair(buf, f.At, f.Facing == art.East, th)
-	case layout.FixtureCoatRack:
-		paintCoatRack(buf, f.At, th)
-	case layout.FixtureDoormat:
-		paintDoormat(buf, f.Visual, th)
-	case layout.FixtureNoticeBoard:
-		paintNoticeBoard(buf, f.Visual, th)
-	case layout.FixtureSideTable:
-		paintSideTable(buf, f.At, th)
-	case layout.FixtureFishTank:
-		paintFishTank(buf, f.At, beat, th)
-	case layout.FixtureKitchenIsland:
-		paintKitchenIsland(buf, f.At, th)
-	case layout.FixtureWaterCooler:
-		paintWaterCooler(buf, f.Visual, beat, th)
-	case layout.FixtureTrashBin:
-		paintTrashBin(buf, f.Visual)
-	case layout.FixtureRunner:
-		paintRunner(buf, f.Visual, th)
 	case layout.FixtureNeonSign:
-		paintNeonPanel(buf, f.Visual, neonLookOf(ctx.Lights.NeonLevels, th))
+		paintNeonPanel(buf, f.Visual, neonLookOf(ctx.Lights.NeonLevels, ctx.Theme))
 	case layout.FixtureClock:
-		paintClock(buf, f.TopLeft(), ctx.Timing.Now, th)
+		paintClock(buf, f.TopLeft(), ctx.Timing.Now, ctx.Theme)
 	default:
-		panic("paint: unknown fixture kind")
+		e, ok := ctx.Pack.Furniture(f.Furniture)
+		if !ok {
+			panic("paint: a fixture names no catalog piece: \"" + f.Furniture + "\"")
+		}
+		paintPiece(ctx, buf, e, f)
 	}
 }
 
@@ -163,26 +122,6 @@ func paintScreenIdle(buf *pix.Buffer, top layout.Point, tint pix.RGB, strength f
 		for dy := screenGlassRowStart; dy <= screenGlassRowEnd; dy++ {
 			blendPixel(buf, top.X+dx, top.Y+dy, tint, strength)
 		}
-	}
-}
-
-// paintStation paints a station, an appliance playing its busy loop while someone
-// rests at it.
-func paintStation(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
-	s := ctx.Pack.Piece(f.Piece)
-	switch f.Station {
-	case layout.StationPantryCounter:
-		blitCentred(s.FrameAt(0), f.At, buf)
-		// The coffee machine always steams.
-		paintSteam(buf, steamSpout(f), ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam)
-	case layout.StationVendingMachine, layout.StationPrinter:
-		busy := f.Waypoint >= 0 && f.Waypoint < len(ctx.Busy) && ctx.Busy[f.Waypoint]
-		frame := applianceFrame(s, busy, ctx.Timing.Beat)
-		blitCentred(s.Recolored(frame, art.ApplianceOverrides(&ctx.Theme.Appliance)), f.At, buf)
-	case layout.StationSnackShelf:
-		blitCentred(s.FrameAt(0), f.At, buf)
-	default:
-		panic("paint: unknown station")
 	}
 }
 
