@@ -51,6 +51,8 @@ Keys in the office:
 - `p`: pause.
 - `q`: quit.
 
+Pointing at a figure, or picking it with Tab, opens its card beside the figure. The card shows what the agent is doing and on what, the last prompt you gave it, its folder, its model, how long it has been in its state, its context and cost when tuios knows them, and what its subagents are doing. A card opened by pointing closes when the pointer moves off; one opened by Tab stays until Esc. A click still goes to the agent's pane, even when the card covers the figure.
+
 The office needs the pane's `admin` grant to list every session and to move tuios's focus. A pane you open from a key binding holds `admin` under tuios's open default, so nothing needs approving.
 
 The config lives at `~/.config/tuios-office/config.toml`. pixoffice's `config.toml` can be copied there, since the keys are the same.
