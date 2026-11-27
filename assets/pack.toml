@@ -995,6 +995,11 @@ footprint = [16, 3]
 pad = 2
 ground = ["center", "center"]
 traits = ["plant_repel"]
+seats = [
+  { dx = -6, dy = 0, facing = "south" },
+  { dx = 0, dy = 0, facing = "south" },
+  { dx = 6, dy = 0, facing = "south" },
+]
 
 [furniture.meeting_table]
 sprite = "meeting_table"
@@ -1022,6 +1027,12 @@ visual = [20, 7]
 footprint = [20, 5]
 pad = 2
 traits = ["plant_repel"]
+seats = [
+  { dx = -13, facing = "east" },
+  { dx = 13, facing = "west" },
+  { dx = -5, facing = "south" },
+  { dx = 5, facing = "south" },
+]
 
 [furniture.island_stand]
 visual = [0, 0]

@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"slices"
 	"testing"
 
 	"tuios-office/internal/scene/art"
@@ -436,5 +437,29 @@ func TestDefIsTheCatalogs(t *testing.T) {
 		if got, want := RepelsPlants(kind), legacyRepels[kind]; got != want {
 			t.Errorf("kind %d: RepelsPlants is %v, want %v", kind, got, want)
 		}
+	}
+}
+
+func TestTheSeatsAreTheCatalogs(t *testing.T) {
+	if seatDX != [3]int{-6, 0, 6} {
+		t.Errorf("seatDX = %v, want [-6 0 6]", seatDX)
+	}
+
+	island, stands := placeKitchenIsland(Bounds{0, 40, 60, 60}, largeCounter)
+	if island == nil {
+		t.Fatal("the island was refused")
+	}
+	want := []Waypoint{
+		{Pos: Point{island.X - 13, island.Y}, Kind: IslandWaypoint, Facing: art.East},
+		{Pos: Point{island.X + 13, island.Y}, Kind: IslandWaypoint, Facing: art.West},
+		{Pos: Point{island.X - 5, island.Y}, Kind: IslandWaypoint, Facing: art.South},
+		{Pos: Point{island.X + 5, island.Y}, Kind: IslandWaypoint, Facing: art.South},
+	}
+	if !slices.Equal(stands, want) {
+		t.Errorf("stands = %v, want %v", stands, want)
+	}
+
+	if got, cat := seatsOf(KitchenIsland), art.BundledFurniture()["kitchen_island"].Seats; !slices.Equal(got, cat) {
+		t.Errorf("seatsOf(KitchenIsland) = %v, the catalog has %v", got, cat)
 	}
 }

@@ -353,11 +353,17 @@ func (p PantryRoom) SnackShelfRect() (Bounds, bool) {
 func placeKitchenIsland(pr Bounds, counter Size) (*Point, []Waypoint) {
 	island := Def(KitchenIsland)
 	vis := island.Visual
-	halfW, halfH := vis.W/2, vis.H/2
+	halfH := vis.H / 2
 	const clr = WallThickH + ObstaclePadPx
-	// Stands flank the island 1 walkable cell beyond the body's padded footprint,
-	// and must stay in-room too, so the x clamps price the stand extent.
-	standDX := halfW + island.Pad + 1
+	// The stands must stay in-room, so the x clamps price the stand extent: the
+	// widest east or west seat.
+	seats := seatsOf(KitchenIsland)
+	standDX := 0
+	for _, s := range seats {
+		if s.Facing == art.East || s.Facing == art.West {
+			standDX = max(standDX, abs(s.DX))
+		}
+	}
 	minX := pr.X + clr + standDX
 	maxX := max(pr.Right()-(clr+standDX), 0)
 	// The bartenders' approach lane, the walkable row above the body's padded
@@ -368,17 +374,13 @@ func placeKitchenIsland(pr Bounds, counter Size) (*Point, []Waypoint) {
 		return nil, nil
 	}
 	at := Point{clamp(pr.X+pr.W/2, minX, maxX), clamp(pr.Y+Pct(pr.H, 40), minY, maxY)}
-	// Bartender slots sit ON the island's center row at its quarter points, where
-	// the sprites can't overlap each other. A BLOCKED pos is fine for a seat:
-	// approachPoint finds the lane BEHIND the island, and the island's south-row
-	// sort row occludes the standers' legs.
-	barDX := vis.W / 4
+	// The stands sit ON the island's center row, where the sprites can't overlap
+	// each other. A BLOCKED pos is fine for a seat: approachPoint finds the lane
+	// BEHIND the island, and the island's south-row sort row occludes the
+	// standers' legs.
 	var stands []Waypoint
-	for _, s := range []struct {
-		dx     int
-		facing art.Facing
-	}{{-standDX, art.East}, {standDX, art.West}, {-barDX, art.South}, {barDX, art.South}} {
-		stands = append(stands, Waypoint{Pos: Point{max(at.X+s.dx, 0), at.Y}, Kind: IslandWaypoint, Facing: s.facing})
+	for _, s := range seats {
+		stands = append(stands, Waypoint{Pos: Point{max(at.X+s.DX, 0), at.Y + s.DY}, Kind: IslandWaypoint, Facing: s.Facing})
 	}
 	return &at, stands
 }
