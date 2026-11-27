@@ -70,6 +70,20 @@ func Dial(ctx context.Context, path string) (*Client, error) {
 	return &Client{conn: conn, r: bufio.NewReader(conn)}, nil
 }
 
+// DialHost is Dial, then open-host-connection: the client then speaks to the
+// daemon of host. A failure closes the client; a refusal comes back as *Error.
+func DialHost(ctx context.Context, path, host string) (*Client, error) {
+	c, err := Dial(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.Call(ctx, "open-host-connection", map[string]any{"host": host}, nil); err != nil {
+		_ = c.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
 // Close closes the connection.
 func (c *Client) Close() error {
 	if err := c.conn.Close(); err != nil {
