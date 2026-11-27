@@ -97,3 +97,18 @@ func NewBadge(at layout.Point, s *agent.Slot, names Namesakes, th *theme.Theme) 
 		Plate:  th.UI.TooltipBg,
 	}
 }
+
+// bubbleLift is how far a bubble hangs above its speaker's badge point: two cell
+// rows (display/text.rs:119-121).
+const bubbleLift = 2 * layout.CellRows
+
+// NewBubble is line as a speech bubble over b: centered over its point, bubbleLift
+// above it (to the top at most), in the tooltip's ink on its plate.
+func NewBubble(b *Badge, line string, th *theme.Theme) Run {
+	return Run{
+		At:    layout.Point{X: b.At.X, Y: max(b.At.Y-bubbleLift, 0)},
+		Align: Over,
+		Spans: []Span{{Text: line, Ink: th.UI.TooltipText}},
+		Plate: &th.UI.TooltipBg,
+	}
+}

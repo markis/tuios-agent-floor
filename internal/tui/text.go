@@ -17,13 +17,16 @@ type piece struct {
 
 // paintText sets l over the half-blocks of the scene, the cols x rows cells at the
 // screen's top-left that pixels shows: the badges, the later over the earlier, then
-// the signs over them. Each line lands in the cells text.LineAt gives it and is cut
+// the bubbles, then the signs over them. Each line lands in the cells text.LineAt gives it and is cut
 // at the scene's edge, so no text reaches the footer row or a cell the picture does
 // not cover.
 func paintText(s tcell.Screen, l *text.Layer, pixels *pix.Buffer, cols, rows int) {
 	w := textWriter{s: s, pixels: pixels, cols: min(cols, pixels.W()), rows: min(rows, pixels.H()/2)}
 	for i := range l.Badges {
 		w.line(badgeLine(&l.Badges[i]), l.Badges[i].At, text.Over, l.Within)
+	}
+	for i := range l.Bubbles {
+		w.line(runLine(&l.Bubbles[i]), l.Bubbles[i].At, l.Bubbles[i].Align, l.Within)
 	}
 	for i := range l.Signs {
 		w.line(runLine(&l.Signs[i]), l.Signs[i].At, l.Signs[i].Align, l.Within)
