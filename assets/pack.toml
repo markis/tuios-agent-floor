@@ -1033,10 +1033,26 @@ footprint = [16, 3]
 pad = 2
 ground = ["center", "center"]
 traits = ["plant_repel", "flip_back"]
+seat = "meeting_sofa_seat"
 seats = [
   { dx = -6, dy = 0, facing = "south" },
   { dx = 0, dy = 0, facing = "south" },
   { dx = 6, dy = 0, facing = "south" },
+]
+
+# The lounge's couch: the meeting sofa, its sitters looking at the window.
+[furniture.lounge_couch]
+sprite = "meeting_sofa"
+visual = [20, 7]
+footprint = [16, 3]
+pad = 2
+ground = ["center", "center"]
+traits = ["plant_repel", "flip_back"]
+seat = "couch_seat"
+seats = [
+  { dx = -6, dy = 0, facing = "north" },
+  { dx = 0, dy = 0, facing = "north" },
+  { dx = 6, dy = 0, facing = "north" },
 ]
 
 [furniture.meeting_table]
@@ -1065,6 +1081,7 @@ visual = [20, 7]
 footprint = [20, 5]
 pad = 2
 traits = ["plant_repel"]
+seat = "island_stand"
 seats = [
   { dx = -13, facing = "east" },
   { dx = 13, facing = "west" },

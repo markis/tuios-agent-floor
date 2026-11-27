@@ -3,6 +3,7 @@ package layout
 import (
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -32,7 +33,7 @@ func TestNoCatalogEntryIsAStray(t *testing.T) {
 	}
 	for _, name := range []string{
 		areaRugEntry, doormatEntry, runnerEntry, waterCoolerEntry, trashBinEntry,
-		coatRackEntry, noticeBoardEntry, whiteboardWallEntry,
+		coatRackEntry, noticeBoardEntry, whiteboardWallEntry, loungeCouchEntry,
 	} {
 		known[name] = true
 	}
@@ -526,5 +527,45 @@ func TestTheSeatsAreTheCatalogs(t *testing.T) {
 
 	if got, cat := seatsOf(KitchenIsland), art.BundledFurniture()["kitchen_island"].Seats; !slices.Equal(got, cat) {
 		t.Errorf("seatsOf(KitchenIsland) = %v, the catalog has %v", got, cat)
+	}
+}
+
+func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
+	c := art.BundledFurniture()
+	lounge, sofa := c[loungeCouchEntry], c["meeting_sofa"]
+	if lounge == nil || sofa == nil {
+		t.Fatalf("lounge couch %v, meeting sofa %v", lounge, sofa)
+	}
+	// Everything but its name and seats is the sofa's.
+	l, m := *lounge, *sofa
+	l.Name, l.Seat, l.Seats, m.Name, m.Seat, m.Seats = "", "", nil, "", "", nil
+	if !reflect.DeepEqual(l, m) {
+		t.Errorf("the lounge couch is %+v, the sofa %+v", l, m)
+	}
+	if lounge.Seat != "couch_seat" || sofa.Seat != "meeting_sofa_seat" || c["kitchen_island"].Seat != "island_stand" {
+		t.Errorf("seat entries: lounge %q, sofa %q, island %q", lounge.Seat, sofa.Seat, c["kitchen_island"].Seat)
+	}
+	if got := seatEntryOf(loungeCouchEntry); got != c["couch_seat"] {
+		t.Errorf("seatEntryOf(lounge couch) = %v", got)
+	}
+	want := []art.Seat{{DX: -6, Facing: art.North}, {Facing: art.North}, {DX: 6, Facing: art.North}}
+	if !slices.Equal(lounge.Seats, want) {
+		t.Errorf("lounge seats %v, want %v", lounge.Seats, want)
+	}
+	for i, seat := range lounge.Seats {
+		if seat.DX != seatDX[i] {
+			t.Errorf("lounge seat %d at dx %d, the sofas' seatDX %d", i, seat.DX, seatDX[i])
+		}
+	}
+}
+
+func TestTheLoungesFixtureIsTheLoungeCouch(t *testing.T) {
+	for floor := range 5 {
+		s := mustCompute(t, Full(226, 150), nil, FloorSeed(floor))
+		for _, f := range s.Fixtures() {
+			if f.Kind == FixtureLoungeCouch && f.Furniture != loungeCouchEntry {
+				t.Errorf("floor %d: the lounge couch is %q", floor, f.Furniture)
+			}
+		}
 	}
 }

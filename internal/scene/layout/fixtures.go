@@ -333,7 +333,9 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 			Kind: FixtureLoungeRug, At: Point{rug.X, rug.Y}, Pivot: PivotTopLeft, Visual: rug,
 			SortRow: max(l.CouchCenter.Y-loungeRugZLead, 0), Furniture: areaRugEntry,
 		})
+		// Def(MeetingSofaBody) sizes it: the lounge couch's numbers are the sofa's.
 		couch := centredRow(FixtureLoungeCouch, l.CouchCenter, MeetingSofaBody).drawing(art.MeetingSofa)
+		couch.Furniture = loungeCouchEntry
 		// Facing the windows, its back to us.
 		couch.Flipped = flipsBack(MeetingSofaBody)
 		add(couch)

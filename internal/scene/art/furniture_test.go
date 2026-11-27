@@ -47,6 +47,11 @@ traits = ["loop"]`)
 
 func TestAnEntryReadsEveryKey(t *testing.T) {
 	c, err := catalogOf(t, `
+[furniture.stool]
+visual = [0, 0]
+occupies = true
+dwell_ms = [100, 50]
+
 [furniture.chair]
 painter = "chair"
 visual = [8, 9]
@@ -59,6 +64,7 @@ dwell_ms = [100, 50]
 approach = "NE"
 pose = "sit"
 chat = "group"
+seat = "stool"
 seats = [{dx = -6, dy = 2, facing = "north"}]`)
 	if err != nil {
 		t.Fatal(err)
@@ -67,9 +73,9 @@ seats = [{dx = -6, dy = 2, facing = "north"}]`)
 		Name: "chair", Painter: "chair", Visual: image.Pt(8, 9), Pad: 0,
 		GroundX: "start", GroundY: "center", Pivot: "top_left", Occupies: true, Exclusive: true,
 		DwellMS: [2]int{100, 50}, Approach: "NE", Pose: "sit", Chat: "group",
-		Seats: []Seat{{DX: -6, DY: 2, Facing: North}},
+		Seats: []Seat{{DX: -6, DY: 2, Facing: North}}, Seat: "stool",
 	}
-	if !reflect.DeepEqual(c["chair"], want) {
+	if len(c) != 2 || !reflect.DeepEqual(c["chair"], want) {
 		t.Errorf("got %+v, want %+v", c["chair"], want)
 	}
 }
@@ -130,6 +136,21 @@ func TestWhatIsWrongWithAnEntryNamesIt(t *testing.T) {
 		{"bad pivot", "visual = [6, 7]\n" + `pivot = "corner"`, []string{"pivot"}},
 		{"negative dwell", "visual = [6, 7]\ndwell_ms = [-1, 0]", []string{"dwell_ms"}},
 		{"negative pad", "visual = [6, 7]\npad = -1", []string{"pad"}},
+		{"seats without seat", "visual = [6, 7]\n" + `seats = [{dx = 0, dy = 0, facing = "north"}]`, []string{"seat"}},
+		{"seat without seats", "visual = [6, 7]\n" + `seat = "thing"`, []string{"seats"}},
+		{"seat names no entry", "visual = [6, 7]\n" + `seat = "nope"` + "\n" + `seats = [{dx = 0, dy = 0, facing = "north"}]`, []string{"nope"}},
+		{
+			"seat names an entry with no dwell",
+			"visual = [6, 7]\n" + `seat = "idle"` + "\n" + `seats = [{dx = 0, dy = 0, facing = "north"}]` + "\n[furniture.idle]\nvisual = [1, 1]",
+			[]string{"dwell_ms", "idle"},
+		},
+		{
+			"seat names an entry that has seats",
+			"visual = [6, 7]\n" + `seat = "twin"` + "\n" + `seats = [{dx = 0, dy = 0, facing = "north"}]` + "\n" +
+				"[furniture.twin]\nvisual = [1, 1]\noccupies = true\ndwell_ms = [1, 1]\n" +
+				`seat = "twin"` + "\n" + `seats = [{dx = 0, dy = 0, facing = "north"}]`,
+			[]string{"seats", "twin"},
+		},
 		{"bad facing", "visual = [6, 7]\n" + `seats = [{dx = 0, dy = 0, facing = "up"}]`, []string{"facing"}},
 	}
 	for _, tc := range tests {
@@ -174,5 +195,28 @@ func TestThePackCarriesItsCatalog(t *testing.T) {
 		if b[n] == nil {
 			t.Errorf("BundledFurniture lacks %q", n)
 		}
+	}
+}
+
+func TestABodyNamesItsSeatEntry(t *testing.T) {
+	c, err := catalogOf(t, `
+[furniture.sofa]
+visual = [20, 7]
+seat = "sofa_seat"
+seats = [{dx = -6, dy = 0, facing = "south"}, {dx = 6, dy = 0, facing = "south"}]
+
+[furniture.sofa_seat]
+visual = [0, 0]
+occupies = true
+dwell_ms = [20000, 20000]
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c["sofa"].Seat; got != "sofa_seat" {
+		t.Errorf("Seat = %q, want sofa_seat", got)
+	}
+	if got := c["sofa_seat"].Seat; got != "" {
+		t.Errorf("an entry with no seats has Seat %q", got)
 	}
 }

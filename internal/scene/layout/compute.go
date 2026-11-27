@@ -671,9 +671,9 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 		waypoints = append(waypoints, Waypoint{Pos: pos, Kind: kind, Facing: facing})
 	}
 	if lounge != nil {
-		for _, dx := range seatDX {
+		for _, seat := range art.BundledFurniture()[loungeCouchEntry].Seats {
 			// SEATED facing: the sitter looks NORTH at the window.
-			stop(Point{max(lounge.CouchCenter.X+dx, 0), lounge.CouchCenter.Y}, CouchWaypoint, art.North)
+			stop(Point{max(lounge.CouchCenter.X+seat.DX, 0), lounge.CouchCenter.Y}, CouchWaypoint, seat.Facing)
 		}
 	}
 	if plan.pantry != nil {
