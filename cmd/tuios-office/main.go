@@ -263,8 +263,8 @@ func traces(save func() error) error {
 // show opens the terminal, and shows the office there with the agents of a source, which starts
 // with the desks of the terminal's size, at the socket and session that getenv names. However the
 // run ends, by a key, a signal or a failure of the source's, the terminal is restored first; then
-// the source is ended, and waited for, a second at most. A failure of the source's as it ends is
-// the run's.
+// the source and the CPU's sampler are ended, and waited for one after the other, each doneWait at
+// most: two seconds in all. A failure of the source's as it ends is the run's.
 func show(o options, getenv func(string) string, crash tui.Crash, of *office) error {
 	ctx, stop := of.term.NotifyEnd(os.Exit)
 	defer stop()
