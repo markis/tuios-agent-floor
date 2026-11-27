@@ -331,3 +331,61 @@ func TestPaintFrameIsPureAndByteIdentical(t *testing.T) {
 		t.Error("painting changed what it painted from")
 	}
 }
+
+// walkerCtx is a context of one walking agent on a plain floor: its placement
+// and the floor.
+func walkerCtx(t *testing.T, flipped bool) (*Context, *figure.Placement, *pix.Buffer) {
+	t.Helper()
+	ctx := emptyOffice(t, office(t, 168, 116), normal(), atHour(10), sky.Clear)
+	slot := sitter("walker", 0, agent.IdleActivity(), atHour(9))
+	ctx.Agents = agent.UniformScene(16)
+	ctx.Agents.Agents[slot.ID] = slot
+	ctx.Looks = figure.NewCache(ctx.Pack)
+	p := &figure.Placement{ID: slot.ID, Piece: art.Walking, Frame: 2, Flip: flipped, TopLeft: layout.Point{X: 20, Y: 20}}
+	return ctx, p, pix.NewBuffer(60, 60, carpetTan)
+}
+
+func TestAMirroredFigureIsDrawnMirrored(t *testing.T) {
+	ctx, p, got := walkerCtx(t, true)
+	if !paintFigure(ctx, got, p) {
+		t.Fatal("not painted")
+	}
+	want := pix.NewBuffer(60, 60, carpetTan)
+	f := ctx.Looks.Frame(ctx.Agents.Agents[p.ID], figure.Pose{Piece: art.Walking, Frame: 2, Flip: true})
+	art.Blit(f, 20, 20, want)
+	expectEqual(t, "a mirrored figure", got, want)
+	_, plain, flat := walkerCtx(t, false)
+	paintFigure(ctx, flat, plain)
+	if reflect.DeepEqual(flat.Pix(), got.Pix()) {
+		t.Error("mirroring changed nothing")
+	}
+}
+
+func TestTheDustIsAFaintCellUnderTheFeet(t *testing.T) {
+	ctx, p, buf := walkerCtx(t, false)
+	ink := ctx.Theme.Effects.WalkingDust
+	p.Effects = []figure.Effect{{Kind: figure.WalkingDust, At: p.TopLeft, Phase: 0, Ink: ink}}
+	paintFigure(ctx, buf, p)
+	// the cell under the east foot is the floor's, a faint ink over it
+	x, y := p.TopLeft.X+6, p.TopLeft.Y+12
+	if got, want := buf.At(x, y), pix.Blend(carpetTan, ink, 0.45); got != want {
+		t.Errorf("dust is %v, want %v", got, want)
+	}
+	// and beneath: a sprite pixel there would cover it
+	p.Effects[0].At = layout.Point{X: p.TopLeft.X, Y: p.TopLeft.Y - 4}
+	covered := pix.NewBuffer(60, 60, carpetTan)
+	paintFigure(ctx, covered, p)
+	f := ctx.Looks.Frame(ctx.Agents.Agents[p.ID], figure.Pose{Piece: art.Walking, Frame: 2})
+	if px, _ := f.Get(6, 8); px.Opaque && covered.At(x, y-4) != px.C {
+		t.Errorf("dust over the figure: %v, the figure is %v", covered.At(x, y-4), px.C)
+	}
+}
+
+func TestAFigureDrawableHasNoPaintOfItsOwn(t *testing.T) {
+	ctx := busyOffice(t, office(t, 168, 116), normal(), atHour(10))
+	for i, d := range queueFigures(ctx) {
+		if d.placed == nil || d.paint != nil {
+			t.Errorf("figure %d: placed %v, paint set %v", i, d.placed, d.paint != nil)
+		}
+	}
+}

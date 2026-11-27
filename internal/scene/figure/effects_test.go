@@ -114,11 +114,11 @@ func TestACapSitsOnTheBaseHeadsBrowInEveryFrame(t *testing.T) {
 				t.Fatalf("%s frame %d marks no head", p.Name(), i)
 			}
 			child.ParentID = nil
-			if e, worn := capOn(pack, child, p, i, effectAt); worn {
+			if e, worn := capOn(pack, child, p, i, effectAt, false); worn {
 				t.Errorf("%s frame %d: a lead wears %+v", p.Name(), i, e)
 			}
 			child.ParentID = &lead
-			e, worn := capOn(pack, child, p, i, effectAt)
+			e, worn := capOn(pack, child, p, i, effectAt, false)
 			want := Effect{
 				Kind: SubagentCap, At: layout.Point{X: effectAt.X + head.X, Y: effectAt.Y + head.Y},
 				Ink: CapInk(lead), Line: line.C, View: view,
@@ -132,7 +132,7 @@ func TestACapSitsOnTheBaseHeadsBrowInEveryFrame(t *testing.T) {
 		t.Errorf("the line is %s", hexOf(line.C))
 	}
 	for _, p := range []art.Piece{art.Desk, art.CatSit} {
-		if e, worn := capOn(pack, child, p, 0, effectAt); worn {
+		if e, worn := capOn(pack, child, p, 0, effectAt, false); worn {
 			t.Errorf("%s marks no head and wears %+v", p.Name(), e)
 		}
 	}

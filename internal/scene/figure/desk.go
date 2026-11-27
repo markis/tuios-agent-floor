@@ -81,11 +81,21 @@ func Desks(in *Input) []DeskProps {
 		p.Tier = tokenTier(s.TokensUsed)
 		p.Sheet = sheetFall(s, in.Motion, in.Now)
 		p.Papers = papers(in.Pack, d, p.Tier, p.Sheet)
-		if d.Facing == art.North {
+		if d.Facing == art.North && lit(in, s) {
 			p.Screen = WorkGlow(s, &in.Theme.ToolGlow)
 		}
 	}
 	return out
+}
+
+// lit is whether the screen of s's desk glows: s is seated, or nothing says
+// otherwise (sim/mod.rs:379-391).
+func lit(in *Input, s *agent.Slot) bool {
+	if in.Poses == nil {
+		return true
+	}
+	pose, ok := in.Poses[s.ID]
+	return ok && !pose.Walking
 }
 
 // scanlineColumn is the column of the glass that the scanline of a desk at column

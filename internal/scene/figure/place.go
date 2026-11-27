@@ -10,6 +10,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/walk"
 )
 
 // Input is everything the figures of one floor and their desks are drawn from,
@@ -25,17 +26,24 @@ type Input struct {
 	// Motion is the tier Beat is of. A falling sheet goes by it and by Now: it keeps
 	// real time, where it takes any.
 	Motion clock.Motion
+	// Poses say where each agent is: seated at its desk or walking on a segment.
+	// Nil, everyone is at their desk and leavers are not drawn; set, an agent it
+	// lacks is not drawn.
+	Poses map[agent.ID]walk.Pose
 }
 
-// Placement is where and how an agent is drawn this frame, never mirrored: no
-// seat at a desk is.
+// Placement is where and how an agent is drawn this frame: mirrored only where it
+// walks west, no seat at a desk being.
 type Placement struct {
 	ID agent.ID
-	// SortRow is the row of its feet at its seat, which neither its breath nor the
-	// canvas's edge moves: a pixel's rise must not flip it past what stands by it.
+	// SortRow is the row of its feet: at its seat, which neither its breath nor the
+	// canvas's edge moves, or for a walker where it stands, a pixel's rise not to
+	// flip it past what stands by it.
 	SortRow int
 	Piece   art.Piece
 	Frame   int
+	// Flip is the art mirrored: a walker heading west.
+	Flip bool
 	// TopLeft is the pixel its frame's first is drawn at.
 	TopLeft layout.Point
 	// LabelAnchor is where its name badge hangs: the top center of its frame as it
@@ -43,7 +51,8 @@ type Placement struct {
 	LabelAnchor layout.Point
 	// Glow is the hue of the work its screen lights its face with; nil for none.
 	Glow *pix.RGB
-	// Effects ride on it, in paint order, all over its sprite.
+	// Effects ride on it, in paint order, all over its sprite but for those that are
+	// Beneath it.
 	Effects []Effect
 	// Desk is the index of the desk it sits at.
 	Desk int
@@ -57,27 +66,51 @@ var sleepers = [...]art.Piece{art.SeatedSleeping, art.SeatedSleepingAlt}
 // alive.
 const breathMS = 4500
 
-// Place is every figure of in, in id order. Nothing walks: an agent is at its desk
-// from its first frame and gone from the first it leaves on, and one whose desk
-// the layout lacks is drawn nowhere.
+// Place is every figure of in, in id order. Without Poses nothing walks: an agent
+// is at its desk from its first frame and gone from the first it leaves on. With
+// them an agent is drawn as its pose says, and not at all if it has none. One
+// whose desk the layout lacks is drawn nowhere.
 func Place(in *Input) []Placement {
 	slots := in.Agents.Sorted()
 	out := make([]Placement, 0, len(slots))
 	for _, s := range slots {
-		if desk, ok := deskOf(in.Scene, s); ok {
-			out = append(out, seat(in, s, desk))
+		if in.Poses == nil {
+			if desk, ok := deskOf(in.Scene, s); ok {
+				out = append(out, seat(in, s, desk))
+			}
+			continue
+		}
+		pose, ok := in.Poses[s.ID]
+		if !ok {
+			continue
+		}
+		if !pose.Walking {
+			if desk, ok := deskOf(in.Scene, s); ok {
+				out = append(out, seat(in, s, desk))
+			}
+		} else if desk, ok := deskIndex(in.Scene, s); ok {
+			out = append(out, walker(in, s, desk, pose.Segment))
 		}
 	}
 	return out
 }
 
-// deskOf is the index of the desk of scene that s sits at; false for one who is
-// leaving, who is unseated, or whose desk scene lacks.
-func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
-	if s.ExitingAt != nil || s.Desk == nil || s.Desk.Index < 0 || s.Desk.Index >= len(scene.HomeDesks) {
+// deskIndex is the index of the desk of scene that s holds, leaving or not; false
+// for one who is unseated or whose desk scene lacks.
+func deskIndex(scene *layout.Scene, s *agent.Slot) (int, bool) {
+	if s.Desk == nil || s.Desk.Index < 0 || s.Desk.Index >= len(scene.HomeDesks) {
 		return 0, false
 	}
 	return s.Desk.Index, true
+}
+
+// deskOf is the index of the desk of scene that s sits at; false for one who is
+// leaving, who is unseated, or whose desk scene lacks.
+func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
+	if s.ExitingAt != nil {
+		return 0, false
+	}
+	return deskIndex(scene, s)
 }
 
 // seat is s at the desk of that index.
@@ -151,7 +184,7 @@ func breath(id agent.ID, beat clock.Beat) int {
 // the cap would hide where they meet over a wide head.
 func effectsOn(in *Input, s *agent.Slot, p *Placement) []Effect {
 	var out []Effect
-	if e, ok := capOn(in.Pack, s, p.Piece, p.Frame, p.TopLeft); ok {
+	if e, ok := capOn(in.Pack, s, p.Piece, p.Frame, p.TopLeft, false); ok {
 		out = append(out, e)
 	}
 	switch s.State.Kind {
