@@ -533,13 +533,15 @@ func TestAPetNameIsStrippedThenTrimmed(t *testing.T) {
 	}
 }
 
-// spent is what loading text allocates, with what it loaded.
+// spent is what loading text allocates and how long it takes, with what it loaded.
 type spent struct {
 	cfg      config.Config
 	warnings []string
+	took     time.Duration
 	alloc    uint64
 }
 
+// The bytes figure assumes the package's tests do not run in parallel: TotalAlloc is process-wide.
 func cost(t *testing.T, text string) spent {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "config.toml")
@@ -548,9 +550,11 @@ func cost(t *testing.T, text string) spent {
 	}
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
+	start := time.Now()
 	c, w := config.Load(path)
+	took := time.Since(start)
 	runtime.ReadMemStats(&after)
-	return spent{c, w, after.TotalAlloc - before.TotalAlloc}
+	return spent{c, w, took, after.TotalAlloc - before.TotalAlloc}
 }
 
 func keys(format string, size int) string {
@@ -561,8 +565,8 @@ func keys(format string, size int) string {
 	return b.String()
 }
 
-// Each of these is refused or loaded as the rule says, within 16 MiB, and 1 MiB for a refusal. A row has the size
-// its name says.
+// Each of these is refused or loaded as the rule says, within 16 MiB, and 1 MiB for a
+// refusal, and within 5 s. A row has the size its name says.
 func TestWhatTheDecoderCannotBearIsRefusedAtOnceAndCostsLittle(t *testing.T) {
 	const loads = ""
 	chain := func(n int) string { return "a = " + strings.Repeat("{a = ", n) + "1" + strings.Repeat("}", n) }
@@ -588,9 +592,10 @@ func TestWhatTheDecoderCannotBearIsRefusedAtOnceAndCostsLittle(t *testing.T) {
 		{"16 keys of 1000 bytes", keys(strings.Repeat("k", 1000)+"%02d = 1\n", 16*1000), loads},
 	} {
 		got := cost(t, "theme = \"dracula\"\n"+tc.text)
-		c, w, alloc := got.cfg, got.warnings, got.alloc
-		if alloc > 16<<20 {
-			t.Errorf("%s: %d bytes", tc.name, alloc)
+		c, w, took, alloc := got.cfg, got.warnings, got.took, got.alloc
+		// A coarse ceiling, about 100 times the old 50 ms: it catches a blow-up that allocates little.
+		if took > 5*time.Second || alloc > 16<<20 {
+			t.Errorf("%s: %v and %d bytes", tc.name, took, alloc)
 		}
 		switch tc.want {
 		case loads:
