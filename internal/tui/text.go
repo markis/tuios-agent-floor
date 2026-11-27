@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"strings"
+
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/text"
@@ -17,9 +19,9 @@ type piece struct {
 
 // paintText sets l over the half-blocks of the scene, the cols x rows cells at the
 // screen's top-left that pixels shows: the badges, the later over the earlier, then
-// the bubbles, then the signs over them. Each line lands in the cells text.LineAt gives it and is cut
-// at the scene's edge, so no text reaches the footer row or a cell the picture does
-// not cover.
+// the bubbles, then the signs over them, then the card over all of them, filled. Each
+// line lands in the cells text.LineAt gives it and is cut at the scene's edge, so no
+// text reaches the footer row or a cell the picture does not cover.
 func paintText(s tcell.Screen, l *text.Layer, pixels *pix.Buffer, cols, rows int) {
 	w := textWriter{s: s, pixels: pixels, cols: min(cols, pixels.W()), rows: min(rows, pixels.H()/2)}
 	for i := range l.Badges {
@@ -30,6 +32,9 @@ func paintText(s tcell.Screen, l *text.Layer, pixels *pix.Buffer, cols, rows int
 	}
 	for i := range l.Signs {
 		w.line(runLine(&l.Signs[i]), l.Signs[i].At, l.Signs[i].Align, l.Within)
+	}
+	if l.Card != nil {
+		w.card(l.Card, l.Within)
 	}
 }
 
@@ -69,6 +74,22 @@ type textWriter struct {
 	s          tcell.Screen
 	pixels     *pix.Buffer
 	cols, rows int
+}
+
+// card writes c a line at a time: its W cells blank on its background, then its spans over them,
+// each cut at the scene's edge like any line.
+func (w *textWriter) card(c *text.Card, within layout.Bounds) {
+	bg := tcell.StyleDefault.Background(rgbColor(c.Bg))
+	blank := []piece{{strings.Repeat(" ", c.W), bg}}
+	for i, spans := range c.Lines {
+		at := layout.Point{X: c.At.X, Y: (c.At.Y + i) * layout.CellRows}
+		line := make([]piece, len(spans))
+		for j, sp := range spans {
+			line[j] = piece{sp.Text, bg.Foreground(rgbColor(sp.Ink)).Bold(sp.Bold)}
+		}
+		w.line(blank, at, text.Left, within)
+		w.line(line, at, text.Left, within)
+	}
 }
 
 // line writes line where text.LineAt puts it.
