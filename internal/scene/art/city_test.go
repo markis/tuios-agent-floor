@@ -194,9 +194,9 @@ func TestABadCityIsRefused(t *testing.T) {
 	}
 }
 
-// A pack with neither [city] nor [buildings] has no city, so every plane
-// stands plain blocks; one with buildings needs its materials.
-func TestAPackWithoutACityStandsNoBuilding(t *testing.T) {
+// A pack needs its [city]: without one no material has a key.
+func TestAPackWithoutACityIsRefused(t *testing.T) {
+	const want = "[city] names no key for facade"
 	m, files := filledManifest("")
 	pack, err := loadPack(m, lookupIn(files))
 	if err != nil {
@@ -205,8 +205,18 @@ func TestAPackWithoutACityStandsNoBuilding(t *testing.T) {
 	if len(pack.Buildings()) != 0 {
 		t.Errorf("%d buildings", len(pack.Buildings()))
 	}
-	m, files = filledManifest("[buildings.box]\nsprite = \"filler.sprite\"\nplanes = [\"mid\"]\n")
-	if _, err := loadPack(m, lookupIn(files)); err == nil || err.Error() != "[city] names no key for facade" {
-		t.Errorf("got %v", err)
+	if got := pack.CityKey(Glass); got != '{' {
+		t.Errorf("CityKey(Glass) = %q", got)
+	}
+	cut := func(extra string) error {
+		m, files := filledManifest(extra)
+		_, err := loadPack(strings.Replace(m, fillerCityTable, "", 1), lookupIn(files))
+		return err
+	}
+	if err := cut(""); err == nil || err.Error() != want {
+		t.Errorf("no city: got %v", err)
+	}
+	if err := cut("[buildings.box]\nsprite = \"filler.sprite\"\nplanes = [\"mid\"]\n"); err == nil || err.Error() != want {
+		t.Errorf("buildings without a city: got %v", err)
 	}
 }

@@ -100,21 +100,15 @@ func (b *Building) Size() (int, int) {
 	return f.W(), f.H()
 }
 
-// Buildings is the pack's buildings, in name order; none for a pack with no
-// city.
+// Buildings is the pack's buildings, in name order.
 func (k *Pack) Buildings() []*Building { return k.buildings }
 
-// CityKey is the palette key m is drawn in, from [city]; 0 for a pack with no
-// city.
+// CityKey is the palette key m is drawn in, from [city].
 func (k *Pack) CityKey(m Material) rune { return k.cityKeys[m] }
 
-// buildCity reads [city] and [buildings]. A pack with neither has no city, and
-// every plane stands plain blocks. A density variant (`name@Nx`) is skipped: its
-// art is not embedded.
+// buildCity reads [city] and [buildings]; a pack needs its [city]. A density
+// variant (`name@Nx`) is skipped: its art is not embedded.
 func (k *Pack) buildCity(city map[string]string, buildings map[string]buildingToml, read func(string) (string, error)) error {
-	if len(city) == 0 && len(buildings) == 0 {
-		return nil
-	}
 	keys, err := cityKeys(city, k.palette)
 	if err != nil {
 		return err

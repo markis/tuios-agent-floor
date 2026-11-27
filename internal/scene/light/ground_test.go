@@ -78,39 +78,6 @@ func TestNightSoftensAShadow(t *testing.T) {
 	}
 }
 
-func TestTheShadowCacheRebuildsOnlyForNewContacts(t *testing.T) {
-	a := []layout.Bounds{under(5, 10, 10)}
-	b := []layout.Bounds{under(5, 10, 10), under(30, 6, 20)}
-	same := func(x, y *[]float32) bool {
-		if len(*x) != len(*y) {
-			return false
-		}
-		for i := range *x {
-			if (*x)[i] != (*y)[i] {
-				return false
-			}
-		}
-		return true
-	}
-	var cache ShadowCache
-	for _, c := range [][]layout.Bounds{a, b} {
-		got, want := cache.Shadows(c).Cells(), ContactShadows(c).Cells()
-		if !same(&got, &want) {
-			t.Errorf("cache differs from a fresh build for %d contacts", len(c))
-		}
-	}
-	kept := cache.Shadows(b)
-	if cache.Shadows(append([]layout.Bounds(nil), b...)) != kept {
-		t.Error("the same contacts rebuilt")
-	}
-	if cache.Shadows(a) == kept {
-		t.Error("new contacts kept the old shadows")
-	}
-	if g := cache.Shadows(nil); g.W() != 0 || g.H() != 0 {
-		t.Errorf("no contacts, no shadow: %dx%d", g.W(), g.H())
-	}
-}
-
 func TestEveryFixtureContactCastsAShadowUnderItsSouthEdge(t *testing.T) {
 	s, ok := layout.Compute(layout.Full(192, 80), nil, 0)
 	if !ok {

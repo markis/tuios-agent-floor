@@ -40,9 +40,6 @@ func NewAStar() *AStar {
 	return &AStar{paths: make(map[routeKey][]layout.Point)}
 }
 
-// len is the number of cached routes (pathfind/mod.rs:61-65).
-func (r *AStar) len() int { return len(r.paths) }
-
 // Route is cached by (from, to, aim). Only a new layout changes a pair's route,
 // so a pair the layout cannot route caches its straight line like any route
 // (pathfind/mod.rs:75-88).

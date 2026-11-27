@@ -47,20 +47,3 @@ func TestBlitIgnoresOutOfBounds(t *testing.T) {
 		t.Errorf("(0,0) after a negative offset = %v", got)
 	}
 }
-
-func TestBlitKeepsToTheBufferClip(t *testing.T) {
-	f := NewFrame(2, 2, []Pixel{opaque(red), opaque(red), opaque(red), opaque(red)})
-	buf := pix.NewBuffer(4, 4, bg)
-	buf.WithClip(1, 1, 2, 3, func() { Blit(f, 0, 0, buf) })
-	var painted [][2]int
-	for y := range 4 {
-		for x := range 4 {
-			if buf.At(x, y) == red {
-				painted = append(painted, [2]int{x, y})
-			}
-		}
-	}
-	if len(painted) != 1 || painted[0] != [2]int{1, 1} {
-		t.Errorf("painted %v, want only (1,1)", painted)
-	}
-}

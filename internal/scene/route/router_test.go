@@ -31,8 +31,8 @@ func TestThePathCacheIsBoundedAndStillRoutesAfterTheClear(t *testing.T) {
 	for i := range PathCacheCap + 100 {
 		to := pt{X: 8 + i%90*4, Y: 8 + i/90*4}
 		r.Route(m, from, to, to)
-		if r.len() > PathCacheCap {
-			t.Fatalf("%d entries after %d routes", r.len(), i+1)
+		if cached(r) > PathCacheCap {
+			t.Fatalf("%d entries after %d routes", cached(r), i+1)
 		}
 	}
 	to := pt{X: 90, Y: 50}
@@ -46,13 +46,13 @@ func TestNewLayoutClearsTheCacheAndKeepsTheZone(t *testing.T) {
 	r := NewAStar()
 	from, to := pt{X: 2, Y: 2}, pt{X: 50, Y: 50}
 	r.Route(m, from, to, to)
-	if r.len() != 1 {
-		t.Fatalf("cache holds %d", r.len())
+	if cached(r) != 1 {
+		t.Fatalf("cache holds %d", cached(r))
 	}
 	zone := layout.Bounds{X: 4, Y: 4, W: 20, H: 20}
 	r.NewLayout(zone)
-	if r.len() != 0 {
-		t.Errorf("NewLayout left %d routes", r.len())
+	if cached(r) != 0 {
+		t.Errorf("NewLayout left %d routes", cached(r))
 	}
 	if r.preferred == nil || *r.preferred != zone {
 		t.Errorf("zone = %v", r.preferred)
@@ -69,8 +69,8 @@ func TestRouteFallsBackToTheStraightLineAndCachesIt(t *testing.T) {
 			t.Errorf("fallback = %v", got)
 		}
 	}
-	if r.len() != 1 {
-		t.Errorf("cache holds %d", r.len())
+	if cached(r) != 1 {
+		t.Errorf("cache holds %d", cached(r))
 	}
 }
 
@@ -125,3 +125,6 @@ func TestSnapSkipsOutOfBoundsCornerNeighbours(t *testing.T) {
 		t.Error("snap from the corner found no interior cell")
 	}
 }
+
+// cached is the number of routes r holds.
+func cached(r *AStar) int { return len(r.paths) }

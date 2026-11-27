@@ -2,6 +2,7 @@ package art
 
 import (
 	"image"
+	"slices"
 	"strings"
 	"testing"
 
@@ -194,11 +195,34 @@ func TestAnAnimationNeedsItsFramesAndPiece(t *testing.T) {
 // packFiles are frame files' texts by name.
 type packFiles map[string]string
 
+// fillerPalette and fillerCityTable are pixtuoid's filler city: seven opaque
+// keys, one for each material (notes §6.3). fillerCity is both.
+const (
+	fillerPalette = `"^"="#000002"
+"` + "`" + `"="#000003"
+"|"="#000004"
+"{"="#000005"
+"}"="#000006"
+"<"="#000007"
+">"="#000008"
+`
+	fillerCityTable = `[city]
+facade = "^"
+shade = "` + "`" + `"
+roof = "|"
+glass = "{"
+mullion = "}"
+detail = "<"
+sign = ">"
+`
+	fillerCity = fillerPalette + fillerCityTable
+)
+
 // filledManifest is a manifest of every piece in one-frame filler art, each walk
-// with a stride, with extra after it, and the files it names.
+// with a stride, the filler city before them, with extra after it, and the files it names.
 func filledManifest(extra string) (string, packFiles) {
 	var b strings.Builder
-	b.WriteString("[palette]\n\"~\"=\"#000001\"\n\"9\"=\"#ffe6a0\"\n\"ц\"=\"#f0f0f0\"\n")
+	b.WriteString("[palette]\n\"~\"=\"#000001\"\n\"9\"=\"#ffe6a0\"\n\"ц\"=\"#f0f0f0\"\n" + fillerCity)
 	files := packFiles{
 		"filler.sprite": "@frame 0\n~",
 		"desk.sprite":   "@frame 0\n~ 9\n~ ~\n@mark cup 0 0\n@mark tower 1 1\n",
@@ -218,7 +242,7 @@ func filledManifest(extra string) (string, packFiles) {
 			b.WriteString(`"` + file + `"`)
 		}
 		b.WriteString("]\nframe_ms=100\n")
-		if p.walkStride() {
+		if slices.Contains(walkPieces[:], p) {
 			b.WriteString("stride=1\n")
 		}
 	}
@@ -323,13 +347,6 @@ func TestADensityVariantIsSkipped(t *testing.T) {
 
 func TestOverridesTakeTheThemeColours(t *testing.T) {
 	th := theme.All[0]
-	f := FixtureOverrides(th)
-	if len(f) != 16 || f['Д'] != (Pixel{C: th.Furniture.TankWater, Opaque: true}) {
-		t.Errorf("fixtures %v", f)
-	}
-	if f['χ'].C != CoolerWater {
-		t.Error("cooler water is themeless")
-	}
 	a := ApplianceOverrides(&th.Appliance)
 	if len(a) != 13 || a['Ч'].C != th.Appliance.VendingDrinks[0] {
 		t.Errorf("appliances %v", a)
@@ -346,7 +363,7 @@ func TestEveryOverrideKeyIsAnOpaqueKeyOfTheBundledPalette(t *testing.T) {
 		t.Fatal(err)
 	}
 	th := theme.All[0]
-	for _, m := range []map[rune]Pixel{FixtureOverrides(th), ApplianceOverrides(&th.Appliance), DeskPropOverrides(th)} {
+	for _, m := range []map[rune]Pixel{ApplianceOverrides(&th.Appliance), DeskPropOverrides(th)} {
 		for k := range m {
 			if px, ok := pack.Palette().Get(k); !ok || !px.Opaque {
 				t.Errorf("key %q is not an opaque palette key", k)

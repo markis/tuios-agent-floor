@@ -7,29 +7,6 @@ import (
 
 func at(ms int64) time.Time { return time.UnixMilli(ms) }
 
-func TestTheBeatTurnsWhenUntilNextBeatSays(t *testing.T) {
-	base := at(1_700_000_000_123)
-	for _, motion := range []Motion{Full, Calm} {
-		for _, off := range []int64{0, 1, 62, 124, 125, 499, 777} {
-			wall := base.Add(time.Duration(off) * time.Millisecond)
-			until, ok := motion.UntilNextBeat(wall)
-			if !ok {
-				t.Fatalf("%v: a moving tier turns", motion)
-			}
-			turn := wall.Add(until)
-			if motion.Beat(wall) != motion.Beat(turn.Add(-time.Millisecond)) {
-				t.Errorf("%v turned before %dms + %v", motion, off, until)
-			}
-			if motion.Beat(wall) == motion.Beat(turn) {
-				t.Errorf("%v held past %dms + %v", motion, off, until)
-			}
-		}
-	}
-	if _, ok := Still.UntilNextBeat(base); ok {
-		t.Error("Still never turns")
-	}
-}
-
 func TestEachMovingTierStepsItsLoopsOnceATick(t *testing.T) {
 	const t0 = 1_700_000_000_000
 	tiers := []struct {

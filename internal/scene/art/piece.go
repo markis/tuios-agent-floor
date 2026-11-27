@@ -160,16 +160,6 @@ func pieceNamed(name string) (Piece, bool) {
 // frames advance by distance, so each needs a stride.
 var walkPieces = [...]Piece{Walking, WalkingBack, WalkingCoffee, CatWalk, DogWalk, LobsterWalk}
 
-// walkStride reports whether p is a walk, and so needs a stride.
-func (p Piece) walkStride() bool {
-	for _, w := range walkPieces {
-		if w == p {
-			return true
-		}
-	}
-	return false
-}
-
 // minFrames is the fewest frames p is drawn in: an animation that never moves
 // is not one.
 func (p Piece) minFrames() int {

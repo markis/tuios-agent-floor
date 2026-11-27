@@ -37,31 +37,6 @@ func DeskPropOverrides(t *theme.Theme) map[rune]Pixel {
 	}
 }
 
-// FixtureOverrides are the pack keys the fixtures are drawn in, each with the
-// theme color it takes.
-func FixtureOverrides(t *theme.Theme) map[rune]Pixel {
-	f, o := &t.Furniture, &t.Office
-	c := t.Appliance.Coats
-	return map[rune]Pixel{
-		'Д':          themed(f.TankWater),
-		'З':          themed(f.TankWaterLine),
-		'И':          themed(f.TankFish),
-		'Л':          themed(f.TankFishAlt),
-		'Ь':          themed(f.TankPlant),
-		'ж':          themed(o.RoomWallTrimDark),
-		'б':          themed(o.BuildingLight),
-		'ы':          themed(f.Magazine),
-		'э':          themed(f.MagazineTrim),
-		'ч':          themed(c[0]),
-		'ш':          themed(c[1]),
-		'щ':          themed(c[2]),
-		'ф':          themed(o.ClockRim),
-		ClockFaceKey: themed(o.ClockFace),
-		'з':          themed(o.ClockHand),
-		'χ':          themed(CoolerWater),
-	}
-}
-
 // ApplianceOverrides are the pack keys a corridor appliance's art is drawn in,
 // each with the appliance color it takes: the art owns
 // the form, the theme the palette. The pack's ramps of these keys are the
