@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 )
 
@@ -14,7 +15,7 @@ var base = time.Unix(1_700_000_000, 0)
 func aid(s string) agent.ID { return agent.FromParts("claude-code", s) }
 
 func vis(wp int, path string, room int) Visitor {
-	return Visitor{Waypoint: wp, ID: aid(path), Room: max(room, 0), HasRoom: room >= 0}
+	return Visitor{Waypoint: wp, ID: aid(path), Group: max(room, 0), HasGroup: room >= 0}
 }
 
 func at(ms int64) time.Time { return base.Add(time.Duration(ms) * time.Millisecond) }
@@ -190,39 +191,33 @@ func TestUpdateExpiresOldChats(t *testing.T) {
 
 // chitchat.rs:538 multi_slot_venues_collapse_to_first_of_their_own_kind.
 func TestGroupVenuesCollapseToTheFirstOfTheirOwnKind(t *testing.T) {
-	wp := func(kind layout.WaypointKind, x int) layout.Waypoint {
-		return layout.Waypoint{Pos: layout.Point{X: x, Y: 10}, Kind: kind}
+	catalog := art.BundledFurniture()
+	wp := func(piece string, x int) layout.Waypoint {
+		return layout.Waypoint{Pos: layout.Point{X: x, Y: 10}, Piece: catalog[piece]}
 	}
 	wps := []layout.Waypoint{
-		wp(layout.PantryWaypoint, 0), wp(layout.CouchWaypoint, 10), wp(layout.CouchWaypoint, 16), wp(layout.CouchWaypoint, 22),
-		wp(layout.IslandWaypoint, 40), wp(layout.IslandWaypoint, 50), wp(layout.SnackShelfWaypoint, 60),
+		wp("pantry_counter", 0), wp("couch_seat", 10), wp("couch_seat", 16), wp("couch_seat", 22),
+		wp("island_stand", 40), wp("island_stand", 50), wp("snack_shelf", 60), wp("meeting_sofa_seat", 70),
 	}
-	for _, tc := range []struct {
-		kind     layout.WaypointKind
-		wp, want int
-	}{
-		{layout.CouchWaypoint, 1, 1},
-		{layout.CouchWaypoint, 3, 1},
-		{layout.IslandWaypoint, 5, 4},
-		{layout.IslandWaypoint, 4, 4},
-		{layout.PantryWaypoint, 0, 0},
-		{layout.SnackShelfWaypoint, 6, 6},
-		{layout.MeetingSofaWaypoint, 3, 3},
+	for _, tc := range []struct{ wp, want int }{
+		{1, 1}, {3, 1}, {5, 4}, {4, 4}, {0, 0}, {6, 6}, {7, 7},
 	} {
-		if got := VenueWaypoint(tc.kind, tc.wp, wps); got != tc.want {
-			t.Errorf("VenueWaypoint(%v, %d) = %d, want %d", tc.kind, tc.wp, got, tc.want)
+		if got := VenueWaypoint(tc.wp, wps); got != tc.want {
+			t.Errorf("VenueWaypoint(%d) = %d, want %d", tc.wp, got, tc.want)
 		}
 	}
-	if got := VenueWaypoint(layout.CouchWaypoint, 5, nil); got != 5 {
+	if got := VenueWaypoint(5, nil); got != 5 {
 		t.Errorf("with no waypoints: %d, want 5", got)
 	}
 }
 
 // chitchat.rs:568 supports_chitchat_kinds.
 func TestSupportsChitchatKinds(t *testing.T) {
+	catalog := art.BundledFurniture()
 	for _, k := range layout.WaypointKinds {
+		w := layout.Waypoint{Kind: k, Piece: catalog[layout.CatalogName(k.Kind())]}
 		want := k != layout.PhoneBoothWaypoint && k != layout.StandingDeskWaypoint
-		if Supports(k) != want {
+		if Supports(&w) != want {
 			t.Errorf("Supports(%v) = %v", k, !want)
 		}
 	}
@@ -230,9 +225,10 @@ func TestSupportsChitchatKinds(t *testing.T) {
 
 // chitchat.rs:582 exactly_two_waypoint_kinds_are_group_venues.
 func TestExactlyTwoKindsAreGroupVenues(t *testing.T) {
+	catalog := art.BundledFurniture()
 	n := 0
 	for _, k := range layout.WaypointKinds {
-		if classOf(k) == group {
+		if catalog[layout.CatalogName(k.Kind())].Chat == chatGroup {
 			n++
 		}
 	}

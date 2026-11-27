@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 )
 
@@ -29,8 +30,15 @@ func TestEveryWaypointCarriesItsPiece(t *testing.T) {
 			if want := CatalogName(w.Kind.Kind()); w.Piece.Name != want {
 				t.Errorf("waypoint %d: piece %q, want %q", i, w.Piece.Name, want)
 			}
-			if w.HasGroup != w.HasRoom || w.Group != w.RoomID {
-				t.Errorf("waypoint %d: group %d/%v, room %d/%v", i, w.Group, w.HasGroup, w.RoomID, w.HasRoom)
+			meeting := w.Piece.Name == "meeting_sofa_seat" || w.Piece.Name == "meeting_chair"
+			if w.HasGroup != meeting {
+				t.Errorf("waypoint %d (%s): HasGroup %v", i, w.Piece.Name, w.HasGroup)
+			}
+			if meeting {
+				room := slices.IndexFunc(s.MeetingRooms, func(r MeetingRoom) bool { return r.Bounds.Contains(w.Pos) })
+				if w.Group != room {
+					t.Errorf("waypoint %d (%s): group %d, its room is %d", i, w.Piece.Name, w.Group, room)
+				}
 			}
 			if w.Piece.DwellMS == [2]int{} {
 				t.Errorf("waypoint %d: piece %q has no dwell", i, w.Piece.Name)

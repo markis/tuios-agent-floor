@@ -306,11 +306,11 @@ func TestVisitorsAndBusyOfVisits(t *testing.T) {
 		{ID: 4, Waypoint: booth},
 		{ID: 5, Waypoint: printer},
 	}
-	if !s.Waypoints[chair].HasRoom {
+	if !s.Waypoints[chair].HasGroup {
 		t.Fatal("premise: the meeting chair is in a room")
 	}
 	want := []chitchat.Visitor{
-		{Waypoint: chair, ID: 1, Room: s.Waypoints[chair].RoomID, HasRoom: true},
+		{Waypoint: chair, ID: 1, Group: s.Waypoints[chair].Group, HasGroup: true},
 		{Waypoint: couches[0], ID: 2},
 		{Waypoint: couches[0], ID: 3},
 		{Waypoint: printer, ID: 5},
@@ -348,8 +348,8 @@ func chatters(t0 time.Time) *agent.Scene {
 
 // venueOf is v's venue on floor 0 (chitchat.rs:248-292).
 func venueOf(v chitchat.Visitor) chitchat.Venue {
-	if v.HasRoom {
-		return chitchat.Venue{Room: true, ID: v.Room}
+	if v.HasGroup {
+		return chitchat.Venue{Room: true, ID: v.Group}
 	}
 	return chitchat.Venue{ID: v.Waypoint}
 }

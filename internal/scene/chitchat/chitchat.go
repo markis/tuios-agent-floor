@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
 )
@@ -50,9 +51,10 @@ type Visitor struct {
 	// Waypoint is the visitor's waypoint index.
 	Waypoint int
 	ID       agent.ID
-	// Room is the meeting room of a meeting slot, where HasRoom.
-	Room    int
-	HasRoom bool
+	// Group is the chat group of the visitor's waypoint, where HasGroup: the
+	// meeting room of a meeting slot.
+	Group    int
+	HasGroup bool
 }
 
 // Bubble is a quip and who says it (chitchat.rs:206-213); a painter hangs it over
@@ -121,42 +123,29 @@ func (c *Chat) Bubble(now time.Time) (Bubble, bool) {
 	}, true
 }
 
-// venueClass is how a waypoint kind takes part in chitchat (chitchat.rs:187-223).
-type venueClass uint8
-
+// The catalog's chat words that matter here; "solo" is any other.
 const (
-	// notSocial is no spot for a chat: the phone booth and standing desk.
-	notSocial venueClass = iota
-	// solo keys a chat to the visitor's own waypoint.
-	solo
-	// group makes every slot of the kind one venue, keyed to the first of its kind.
-	group
+	chatNone  art.Chat = "none"
+	chatGroup art.Chat = "group"
 )
 
-func classOf(kind layout.WaypointKind) venueClass {
-	switch kind {
-	case layout.CouchWaypoint, layout.IslandWaypoint:
-		return group
-	case layout.PantryWaypoint, layout.VendingMachineWaypoint, layout.PrinterWaypoint,
-		layout.MeetingSofaWaypoint, layout.MeetingChairWaypoint, layout.SnackShelfWaypoint:
-		return solo
-	case layout.PhoneBoothWaypoint, layout.StandingDeskWaypoint:
+// Supports reports whether agents resting at w can chat: its piece's chat word
+// is not "none" (chitchat.rs:187-223).
+func Supports(w *layout.Waypoint) bool { return w.Piece.Chat != chatNone }
+
+// VenueWaypoint is the waypoint a chat at waypoints[wp] is keyed to: the first
+// waypoint of the same piece for a group piece, else wp itself. One piece's
+// visitors never join another's chat (chitchat.rs:187-223).
+func VenueWaypoint(wp int, waypoints []layout.Waypoint) int {
+	if wp < 0 || wp >= len(waypoints) {
+		return wp
 	}
-	return notSocial
-}
-
-// Supports reports whether agents at a waypoint of kind can chat.
-func Supports(kind layout.WaypointKind) bool { return classOf(kind) != notSocial }
-
-// VenueWaypoint is the waypoint index a visitor at wp, of kind, is grouped under:
-// the first waypoint of its kind for a group venue, else wp itself. It finds the
-// anchor in waypoints, so one kind's visitors never join another's chat
-// (chitchat.rs:187-223).
-func VenueWaypoint(kind layout.WaypointKind, wp int, waypoints []layout.Waypoint) int {
-	if classOf(kind) == group {
-		if i := slices.IndexFunc(waypoints, func(w layout.Waypoint) bool { return w.Kind == kind }); i >= 0 {
-			return i
-		}
+	piece := waypoints[wp].Piece
+	if piece.Chat != chatGroup {
+		return wp
+	}
+	if i := slices.IndexFunc(waypoints, func(w layout.Waypoint) bool { return w.Piece.Name == piece.Name }); i >= 0 {
+		return i
 	}
 	return wp
 }
@@ -173,8 +162,8 @@ func Update(chats map[Venue]*Chat, floor int, visitors []Visitor, now time.Time)
 	at := make(map[Venue][]agent.ID)
 	for _, v := range visitors {
 		venue := Venue{Floor: floor, ID: v.Waypoint}
-		if v.HasRoom {
-			venue = Venue{Floor: floor, Room: true, ID: v.Room}
+		if v.HasGroup {
+			venue = Venue{Floor: floor, Room: true, ID: v.Group}
 		}
 		at[venue] = append(at[venue], v.ID)
 	}

@@ -54,10 +54,6 @@ type Waypoint struct {
 	// Facing is the direction the occupant faces here: South for the
 	// facing-neutral single-point waypoints, toward the table for meeting slots.
 	Facing art.Facing
-	// RoomID is the meeting room this slot belongs to, where HasRoom. Slots
-	// sharing one form one group-chitchat venue.
-	RoomID  int
-	HasRoom bool
 	// Piece is the catalog entry an agent rests at here: its dwell, pose, chat
 	// and traits. It points into the shared bundled catalog; never mutate it.
 	Piece *art.Furniture

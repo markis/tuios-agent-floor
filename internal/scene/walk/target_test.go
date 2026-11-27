@@ -315,14 +315,14 @@ func TestAClaimedSeatSendsTheAgentToTheNextSeat(t *testing.T) {
 			continue
 		}
 		next := (tg.waypoint + 1) % len(s.Waypoints)
-		if !s.Waypoints[next].HasRoom || s.Waypoints[next].RoomID != s.Waypoints[tg.waypoint].RoomID {
+		if !s.Waypoints[next].HasGroup || s.Waypoints[next].Group != s.Waypoints[tg.waypoint].Group {
 			continue
 		}
 		var claims spotClaims
 		claims.claim(tg.waypoint)
 		got := resolveWanderTarget(id, 0, s, s.HomeDesks[0], claims)
 		if !got.named || got.waypoint == tg.waypoint || !meeting(got.kind) ||
-			s.Waypoints[got.waypoint].RoomID != s.Waypoints[tg.waypoint].RoomID {
+			s.Waypoints[got.waypoint].Group != s.Waypoints[tg.waypoint].Group {
 			t.Fatalf("claimed %d, got %+v", tg.waypoint, got)
 		}
 		return

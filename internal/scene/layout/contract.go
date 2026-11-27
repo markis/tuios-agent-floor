@@ -2,14 +2,13 @@ package layout
 
 import "tuios-office/internal/scene/art"
 
-// equipWaypoints gives every waypoint its catalog piece and its group. It runs
+// equipWaypoints gives every waypoint its catalog piece. It runs
 // once, after every constructor has appended, so none can be missed.
 func equipWaypoints(waypoints []Waypoint) {
 	cat := art.BundledFurniture()
 	for i := range waypoints {
 		w := &waypoints[i]
 		w.Piece = cat[CatalogName(w.Kind.Kind())]
-		w.Group, w.HasGroup = w.RoomID, w.HasRoom
 	}
 }
 
