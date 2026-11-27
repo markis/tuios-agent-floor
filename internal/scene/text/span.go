@@ -126,7 +126,8 @@ type Badge struct {
 
 // Layer is the text a frame shows over its picture, in paint order: the badges,
 // the later over the earlier, then the bubbles over the badges, then the signs,
-// the wall board's lines and the floor indicator, over every bubble.
+// the wall board's lines and the floor indicator, over every bubble; the card
+// of the agent picked or hovered last, over everything.
 type Layer struct {
 	Badges  []Badge
 	Bubbles []Run
@@ -134,19 +135,25 @@ type Layer struct {
 	// Within is the area each line keeps to, the layout's TextArea; the zero
 	// Layer's holds no cell.
 	Within layout.Bounds
+	// Card is the card of the agent shown, nil for none.
+	Card *Card
 }
 
 // Equal reports whether l and o show the same text in the same places.
 func (l *Layer) Equal(o *Layer) bool {
 	return l.Within == o.Within && slices.Equal(l.Badges, o.Badges) &&
-		slices.EqualFunc(l.Bubbles, o.Bubbles, runsEqual) && slices.EqualFunc(l.Signs, o.Signs, runsEqual)
+		slices.EqualFunc(l.Bubbles, o.Bubbles, runsEqual) && slices.EqualFunc(l.Signs, o.Signs, runsEqual) &&
+		l.Card.Equal(o.Card)
 }
 
 func runsEqual(a, b Run) bool { return a.Equal(&b) }
 
 // Clone is a copy of l that shares nothing with it.
 func (l *Layer) Clone() Layer {
-	return Layer{Badges: slices.Clone(l.Badges), Bubbles: cloneRuns(l.Bubbles), Signs: cloneRuns(l.Signs), Within: l.Within}
+	return Layer{
+		Badges: slices.Clone(l.Badges), Bubbles: cloneRuns(l.Bubbles), Signs: cloneRuns(l.Signs),
+		Within: l.Within, Card: l.Card.Clone(),
+	}
 }
 
 // cloneRuns is a deep copy of runs; nil stays nil.
