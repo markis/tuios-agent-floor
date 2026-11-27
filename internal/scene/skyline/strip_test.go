@@ -193,3 +193,11 @@ func TestAStripReadsNothingOffItsEdges(t *testing.T) {
 		t.Error("a nil strip shows a city")
 	}
 }
+
+// Draw is pack's city across a run runW wide behind a glass glassH tall, seen
+// from altitude, in the colors of tones under th (skyline.rs:452, at 1x). Tests
+// of this package and of skyline_test draw by it; production draws by Cache.
+func Draw(pack *art.Pack, runW, glassH int, altitude float32, tones *sky.Tones, th *theme.Theme) *Strip {
+	l := lookOf(tones, th)
+	return draw(pack, Stands(pack, runW, glassH, altitude), runW, glassH, &l)
+}

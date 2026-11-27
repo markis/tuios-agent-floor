@@ -58,13 +58,6 @@ func lookOf(tones *sky.Tones, th *theme.Theme) look {
 	return l
 }
 
-// Draw is pack's city across a run runW wide behind a glass glassH tall, seen
-// from altitude, in the colors of tones under th (skyline.rs:452, at 1x).
-func Draw(pack *art.Pack, runW, glassH int, altitude float32, tones *sky.Tones, th *theme.Theme) *Strip {
-	l := lookOf(tones, th)
-	return draw(pack, Stands(pack, runW, glassH, altitude), runW, glassH, &l)
-}
-
 // recolorKey is a building as one plane draws it.
 type recolorKey struct {
 	b *art.Building

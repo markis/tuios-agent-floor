@@ -219,7 +219,8 @@ sign = ">"
 )
 
 // filledManifest is a manifest of every piece in one-frame filler art, each walk
-// with a stride, the filler city before them, with extra after it, and the files it names.
+// with a stride, and the files it names. The filler city comes before the
+// animations, extra after them.
 func filledManifest(extra string) (string, packFiles) {
 	var b strings.Builder
 	b.WriteString("[palette]\n\"~\"=\"#000001\"\n\"9\"=\"#ffe6a0\"\n\"ц\"=\"#f0f0f0\"\n" + fillerCity)
