@@ -476,15 +476,19 @@ func TestShrinkLeavesFooterBlank(t *testing.T) {
 	}
 }
 
-// zeroScreen reports a 0x0 size once collapsed is set.
+// zeroScreen reports a 0x0 size once collapsed is set, and closes sawZero the
+// first time it does, so a test can wait for the app to see the collapse.
 type zeroScreen struct {
 	tcell.Screen
 	collapsed chan struct{}
+	sawZero   chan struct{}
+	once      sync.Once
 }
 
 func (z *zeroScreen) Size() (int, int) { //nolint:gocritic // tcell.Screen's signature
 	select {
 	case <-z.collapsed:
+		z.once.Do(func() { close(z.sawZero) })
 		return 0, 0
 	default:
 		return z.Screen.Size()
@@ -492,10 +496,17 @@ func (z *zeroScreen) Size() (int, int) { //nolint:gocritic // tcell.Screen's sig
 }
 
 func TestZeroSizeScreenIsNotPainted(t *testing.T) {
-	z := &zeroScreen{collapsed: make(chan struct{})}
+	z := &zeroScreen{collapsed: make(chan struct{}), sawZero: make(chan struct{})}
 	h := startApp(t, 40, 20, func(s tcell.Screen) tcell.Screen { z.Screen = s; return z })
 	eventually(t, "first paint", func() bool { return len(h.paint.snapshot()) > 0 })
 	close(z.collapsed)
+	// The Run loop paints one frame at a time: once it has read 0x0, any paint
+	// that read the old size has returned, so n is a stable baseline.
+	select {
+	case <-z.sawZero:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the app to see the zero size")
+	}
 	n := len(h.paint.snapshot())
 	h.s.EventQ() <- tcell.NewEventResize(0, 0)
 	time.Sleep(5 * FrameInterval)
