@@ -58,6 +58,13 @@ type Waypoint struct {
 	// sharing one form one group-chitchat venue.
 	RoomID  int
 	HasRoom bool
+	// Piece is the catalog entry an agent rests at here: its dwell, pose, chat
+	// and traits. It points into the shared bundled catalog; never mutate it.
+	Piece *art.Furniture
+	// Group is the gathering area this stop belongs to, where HasGroup. Stops
+	// sharing one form one group-chitchat venue.
+	Group    int
+	HasGroup bool
 }
 
 // Lounge is the lounge vignette, placed as one unit: the couch, floor lamp and
