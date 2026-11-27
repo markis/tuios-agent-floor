@@ -124,6 +124,7 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 	o.dropGone()
 	if id, ok := o.lit(); ok {
 		f.Text = o.highlighted(id)
+		f.Text.Card = o.card(id, agents, &drawn, cols, rows, now)
 	}
 	if o.live.Seats != nil {
 		if caps, fresh := o.sweep.Capacities(in.Viewport, o.live.MostDesks); fresh {
@@ -171,6 +172,24 @@ func (o *Office) highlighted(id agent.ID) text.Layer {
 		}
 	}
 	return l
+}
+
+// card is id's card beside its figure in the frame drawn, kept to the scene's cells; nil
+// when agents has no slot for id or drawn no figure of it. The layer the hit test reads
+// never holds it, so a press on a cell it covers goes to the figure under it.
+func (o *Office) card(id agent.ID, agents *agent.Scene, drawn *scene.Frame, cols, rows int, now time.Time) *text.Card {
+	if agents == nil {
+		return nil
+	}
+	slot := agents.Agents[id]
+	i := slices.IndexFunc(drawn.Placements, func(p figure.Placement) bool { return p.ID == id })
+	if slot == nil || i < 0 {
+		return nil
+	}
+	p := drawn.Placements[i]
+	area := text.CardArea(drawn.Text.Within, min(cols, drawn.Pixels.W()), min(rows, drawn.Pixels.H()/2))
+	c := text.LayCard(text.CardRows(slot, agents, o.th, now), text.FigureAnchor(o.e.FigureBounds(p), p.LabelAnchor), area, o.th)
+	return &c
 }
 
 // Point is the pointer over the cell (col, row) of the last frame: the figure or badge there is
