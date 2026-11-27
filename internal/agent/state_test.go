@@ -196,7 +196,7 @@ func fullSlot(id ID) *Slot {
 	parent := ID(99)
 	s := makeSlot(id, 3)
 	s.Label = CwdDerived("cc·repo")
-	s.State = RunningActivity(&ToolUse{ToolUseID: str("tu"), Detail: str("Read · a"), Kind: ToolRead})
+	s.State = RunningActivity(&ToolUse{ToolUseID: str("tu"), Detail: str("Read · a"), Target: str("x.go"), Kind: ToolRead})
 	s.ArrivedAt = &t
 	exit := t.Add(time.Second)
 	s.ExitingAt = &exit
@@ -208,6 +208,20 @@ func fullSlot(id ID) *Slot {
 	s.Effort = &EffortObservation{Value: "high", SeenAt: t}
 	s.TokensUsed = 7
 	s.LastUsage = &UsageObservation{Delta: 8, SeenAt: t}
+	pct := 61
+	end := t.Add(2 * time.Second)
+	sub := func(n string) Subagent {
+		return Subagent{
+			ID: "id" + n, Type: "type" + n, Description: "desc" + n, State: SubagentFailed,
+			Now: "now" + n, Last: "last" + n, Result: "result" + n, Tools: 1,
+			StartedAt: t, EndedAt: &end,
+		}
+	}
+	s.Prompt, s.Cost = str("prompt"), str("$1.20")
+	s.Context = &ContextUse{Tokens: 1, Window: 2, Percent: &pct, Near: true}
+	s.Subagents = []Subagent{sub("1")}
+	own := sub("2")
+	s.Sub = &own
 	return s
 }
 

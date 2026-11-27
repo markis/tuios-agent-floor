@@ -91,7 +91,9 @@ const (
 type ToolUse struct {
 	ToolUseID *string
 	Detail    *string
-	Kind      ToolKind
+	// Target is what the tool works on, a display line; nil for none.
+	Target *string
+	Kind   ToolKind
 }
 
 // Activity is what an agent slot is doing right now. Item is set only for
@@ -134,13 +136,14 @@ func (a Activity) clone() Activity {
 
 // Clone returns a copy sharing no memory with t.
 func (t ToolUse) Clone() ToolUse {
-	t.ToolUseID, t.Detail = ClonePtr(t.ToolUseID), ClonePtr(t.Detail)
+	t.ToolUseID, t.Detail, t.Target = ClonePtr(t.ToolUseID), ClonePtr(t.Detail), ClonePtr(t.Target)
 	return t
 }
 
 // Equal compares by value, following pointers.
 func (t ToolUse) Equal(o ToolUse) bool {
-	return t.Kind == o.Kind && EqPtr(t.ToolUseID, o.ToolUseID) && EqPtr(t.Detail, o.Detail)
+	return t.Kind == o.Kind && EqPtr(t.ToolUseID, o.ToolUseID) && EqPtr(t.Detail, o.Detail) &&
+		EqPtr(t.Target, o.Target)
 }
 
 // LabelProvenance records how a label came to be, so whether a later label
@@ -254,6 +257,15 @@ type Slot struct {
 	// TokensUsed is the session-cumulative fresh tokens.
 	TokensUsed uint64
 	LastUsage  *UsageObservation
+	// Prompt is a pane's last prompt's first line.
+	Prompt *string
+	// Cost is a pane's cost as its feed spells it.
+	Cost    *string
+	Context *ContextUse
+	// Subagents is a pane's list, in tuios's order; nil for none.
+	Subagents []Subagent
+	// Sub is a subagent slot's own row; nil for a pane.
+	Sub *Subagent
 }
 
 // ClaimsADesk reports whether the slot holds a desk or, staying, takes the next
@@ -270,6 +282,16 @@ func (s *Slot) Clone() *Slot {
 	c.Model = ClonePtr(s.Model)
 	c.Effort = ClonePtr(s.Effort)
 	c.LastUsage = ClonePtr(s.LastUsage)
+	c.Prompt, c.Cost = ClonePtr(s.Prompt), ClonePtr(s.Cost)
+	if s.Context != nil {
+		ctx := s.Context.Clone()
+		c.Context = &ctx
+	}
+	c.Subagents = cloneSubagents(s.Subagents)
+	if s.Sub != nil {
+		sub := s.Sub.Clone()
+		c.Sub = &sub
+	}
 	return &c
 }
 
@@ -282,7 +304,8 @@ func (s *Slot) Equal(o *Slot) bool {
 		s.State.Equal(o.State) && EqPtr(s.Desk, o.Desk) &&
 		s.ToolCallCount == o.ToolCallCount && s.RunningMS == o.RunningMS &&
 		EqPtr(s.Model, o.Model) && eqEffort(s.Effort, o.Effort) &&
-		s.TokensUsed == o.TokensUsed && eqUsage(s.LastUsage, o.LastUsage)
+		s.TokensUsed == o.TokensUsed && eqUsage(s.LastUsage, o.LastUsage) &&
+		s.sameFacts(o)
 }
 
 // sameIdentity compares what says which session a slot is and where it runs.
