@@ -11,7 +11,21 @@ import (
 
 // seatDX is the horizontal seat offsets for a 3-across sofa, relative to the
 // middle-seat anchor, shared by the lounge couch and the meeting sofas.
-var seatDX = [3]int{-6, 0, 6}
+// Built from the catalog's meeting_sofa seats; a function call, so it is safe
+// during package initialisation.
+var seatDX = sofaSeatDX()
+
+func sofaSeatDX() [3]int {
+	var dx [3]int
+	seats := seatsOf(MeetingSofaBody)
+	if len(seats) != len(dx) {
+		panic("layout: the meeting sofa needs 3 seats")
+	}
+	for i, s := range seats {
+		dx[i] = s.DX
+	}
+	return dx
+}
 
 // fishTankElevatorClearance is the gap kept between the fish tank's east edge
 // and the elevator door column, so the spawn threshold never routes around

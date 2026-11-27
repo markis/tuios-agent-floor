@@ -73,3 +73,8 @@ func hasSide(approach string, side byte) bool {
 	}
 	return false
 }
+
+// seatsOf is the seats the catalog gives kind's entry.
+func seatsOf(kind FurnitureKind) []art.Seat {
+	return art.BundledFurniture()[CatalogName(kind)].Seats
+}
