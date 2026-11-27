@@ -304,9 +304,9 @@ func TestRolesMapOntoTheirFurnitureAndPieces(t *testing.T) {
 	for _, c := range []struct {
 		got, want FurnitureKind
 	}{
-		{CouchWaypoint.Kind(), Couch},
-		{IslandWaypoint.Kind(), IslandStand},
-		{SnackShelfWaypoint.Kind(), SnackShelf},
+		{couchWaypoint.Kind(), Couch},
+		{islandWaypoint.Kind(), IslandStand},
+		{snackShelfWaypoint.Kind(), SnackShelf},
 		{WallBookshelf.Kind(), Bookshelf},
 		{WallWhiteboard.Kind(), Whiteboard},
 		{PlantKindFlower.Kind(), PlantFlower},
@@ -317,16 +317,16 @@ func TestRolesMapOntoTheirFurnitureAndPieces(t *testing.T) {
 			t.Errorf("got %d, want %d", c.got, c.want)
 		}
 	}
-	if len(WaypointKinds) != 10 || len(PodDecors) != 5 {
-		t.Errorf("%d waypoint kinds, %d pod decors", len(WaypointKinds), len(PodDecors))
+	if len(waypointKinds) != 10 || len(PodDecors) != 5 {
+		t.Errorf("%d waypoint kinds, %d pod decors", len(waypointKinds), len(PodDecors))
 	}
 	if PodTv.Piece() != art.TvStand || PlantKindFicus.Piece() != art.Plant || WallExitSign.Piece() != art.ExitSign {
 		t.Error("piece mapping")
 	}
-	if wp, ok := PodPhoneBooth.Waypoint(); !ok || wp != PhoneBoothWaypoint {
+	if wp, ok := PodPhoneBooth.waypoint(); !ok || wp != phoneBoothWaypoint {
 		t.Error("phone booth is a waypoint")
 	}
-	if _, ok := PodTv.Waypoint(); ok {
+	if _, ok := PodTv.waypoint(); ok {
 		t.Error("tv is pure decor")
 	}
 	if !WallBookshelf.StandsOnFloor() || WallBulletinBoard.StandsOnFloor() {
@@ -380,18 +380,18 @@ func TestSeatedFootCell(t *testing.T) {
 	inner := Bounds{X: 0, Y: 0, W: 200, H: 100}
 	pos := Point{X: 50, Y: 60}
 	for _, k := range []FurnitureKind{Couch, MeetingSofa, MeetingChair} {
-		got, ok := SeatedFootCell(k, pos, inner)
+		got, ok := seatedFootCell(k, pos, inner)
 		if !ok || got != (Point{50, 65}) {
 			t.Errorf("kind %d: %v %v", k, got, ok)
 		}
 	}
-	if got, ok := SeatedFootCell(IslandStand, pos, inner); !ok || got != pos {
+	if got, ok := seatedFootCell(IslandStand, pos, inner); !ok || got != pos {
 		t.Errorf("island stand: %v %v", got, ok)
 	}
-	if got, ok := SeatedFootCell(Desk, pos, inner); !ok || got != DeskWalkAnchorFacing(pos, art.South, inner) {
+	if got, ok := seatedFootCell(Desk, pos, inner); !ok || got != DeskWalkAnchorFacing(pos, art.South, inner) {
 		t.Errorf("desk: %v %v", got, ok)
 	}
-	if _, ok := SeatedFootCell(PhoneBooth, pos, inner); ok {
+	if _, ok := seatedFootCell(PhoneBooth, pos, inner); ok {
 		t.Error("an obstacle has no seated foot cell")
 	}
 	if got := SeatedSortRow(pos); got != 62 {

@@ -151,11 +151,11 @@ func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //no
 	case layout.FixtureNoticeBoard:
 		paintNoticeBoard(buf, f.Visual, th)
 	case layout.FixtureSideTable:
-		paintSideTable(buf, f.At, th)
+		paintSideTable(buf, f.At, layout.Def(layout.LoungeSideTable).Visual, th)
 	case layout.FixtureFishTank:
-		paintFishTank(buf, f.At, beat, th)
+		paintFishTank(buf, f.At, layout.Def(layout.FishTank).Visual, beat, th)
 	case layout.FixtureKitchenIsland:
-		paintKitchenIsland(buf, f.At, th)
+		paintKitchenIsland(buf, f.At, layout.Def(layout.KitchenIsland).Visual, th)
 	case layout.FixtureWaterCooler:
 		paintWaterCooler(buf, f.Visual, beat, th)
 	case layout.FixtureTrashBin:

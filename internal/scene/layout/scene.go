@@ -49,8 +49,10 @@ type PodDecorItem struct {
 // appliance or a meeting-room slot.
 type Waypoint struct {
 	// Pos is where the occupant stands or sits.
-	Pos  Point
-	Kind WaypointKind
+	Pos Point
+	// kind is the stop's role in today's office, which Stand, Approach and
+	// SeatFoot read its geometry by; nothing outside the layout sees it.
+	kind waypointKind
 	// Facing is the direction the occupant faces here: South for the
 	// facing-neutral single-point waypoints, toward the table for meeting slots.
 	Facing art.Facing
@@ -166,7 +168,7 @@ type Scene struct {
 	Lane Bounds
 	// Walkable is the per-pixel walkability mask, the surface routing runs over.
 	Walkable *Mask
-	// Reachable is the component an agent can route to, which ApproachPoint
+	// Reachable is the component an agent can route to, which approachAt
 	// reads to prefer a reachable side over a merely walkable, walled-off one.
 	Reachable *ReachSet
 }
@@ -187,33 +189,33 @@ func (s *Scene) WindowBays() []WindowBay {
 // DoorRect is the box the elevator door's art covers.
 func (s *Scene) DoorRect() Bounds { return DoorRect(s.Door) }
 
-// MeetingRoomBounds is the bounds of meeting room id; false past the last.
-func (s *Scene) MeetingRoomBounds(id int) (Bounds, bool) {
+// meetingRoomBounds is the bounds of meeting room id; false past the last.
+func (s *Scene) meetingRoomBounds(id int) (Bounds, bool) {
 	if id < 0 || id >= len(s.MeetingRooms) {
 		return Bounds{}, false
 	}
 	return s.MeetingRooms[id].Bounds, true
 }
 
-// PantryCounterSize is the pantry counter's size, or the compact counter's on a
+// pantryCounterSize is the pantry counter's size, or the compact counter's on a
 // floor with no pantry, where it is never consulted.
-func (s *Scene) PantryCounterSize() Size {
+func (s *Scene) pantryCounterSize() Size {
 	if s.Pantry == nil {
 		return compactCounter
 	}
 	return s.Pantry.CounterSize
 }
 
-// StandPoint is where an agent's sprite renders when it visits furniture kind
-// at pos (the walk goal for an obstacle, the seat cell for a seat), on the side
+// standAt is where an agent's sprite renders when it visits furniture kind at
+// pos (the walk goal for an obstacle, the seat cell for a seat), on the side
 // nearest origin facing facing.
-func (s *Scene) StandPoint(kind WaypointKind, pos, origin Point, facing art.Facing) Point {
-	return standPoint(kind, pos, s.PantryCounterSize(), s.Walkable, origin, facing, s.Reachable)
+func (s *Scene) standAt(kind waypointKind, pos, origin Point, facing art.Facing) Point {
+	return standPoint(kind, pos, s.pantryCounterSize(), s.Walkable, origin, facing, s.Reachable)
 }
 
-// ApproachPoint is the route's goal cell when an agent at origin visits
-// furniture kind at pos facing facing. Callers MUST honor its pos "no valid
-// approach" sentinel: skip the furniture this cycle rather than route to it.
-func (s *Scene) ApproachPoint(kind FurnitureKind, pos, origin Point, facing art.Facing) Point {
-	return approachPoint(kind, pos, facing, s.PantryCounterSize(), s.Walkable, origin, s.Reachable)
+// approachAt is the route's goal cell when an agent at origin visits furniture
+// kind at pos facing facing. Callers MUST honor its pos "no valid approach"
+// sentinel: skip the furniture this cycle rather than route to it.
+func (s *Scene) approachAt(kind FurnitureKind, pos, origin Point, facing art.Facing) Point {
+	return approachPoint(kind, pos, facing, s.pantryCounterSize(), s.Walkable, origin, s.Reachable)
 }

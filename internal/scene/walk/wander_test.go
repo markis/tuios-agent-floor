@@ -341,7 +341,7 @@ func TestThePantryDestIsTheHomeDesksApproachPoint(t *testing.T) {
 	r.advance(t0)
 	_, fr := r.untilLeaves(t0, phaseSeated, 120_000)
 	wp := s.Waypoints[pi]
-	want := s.ApproachPoint(layout.Pantry, wp.Pos, s.HomeDesks[0].At, wp.Facing)
+	want := s.Approach(&wp, s.HomeDesks[0].At)
 	if !fr.target.named || fr.target.piece.Name != "pantry_counter" || fr.target.seat != nil || fr.target.dest != want {
 		t.Fatalf("%+v, want dest %v", fr.target, want)
 	}

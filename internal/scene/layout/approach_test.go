@@ -8,8 +8,8 @@ import (
 )
 
 // isSeat reports whether an agent stands ON a waypoint of kind.
-func isSeat(kind WaypointKind) bool {
-	return slices.Contains([]WaypointKind{CouchWaypoint, MeetingSofaWaypoint, MeetingChairWaypoint, IslandWaypoint}, kind)
+func isSeat(kind waypointKind) bool {
+	return slices.Contains([]waypointKind{couchWaypoint, meetingSofaWaypoint, meetingChairWaypoint, islandWaypoint}, kind)
 }
 
 // sideOf is the unit direction from pos to p along the axis they differ most
@@ -61,7 +61,7 @@ func TestPantryStandIsWalkableAndOffCenter(t *testing.T) {
 	pos := Point{50, 50}
 	m := maskWithObstacle(pos, 32, 10)
 	reach := ReachFromMask(m, Point{5, 5})
-	s := standPoint(PantryWaypoint, pos, Size{32, 10}, m, Point{50, 8}, art.South, reach)
+	s := standPoint(pantryWaypoint, pos, Size{32, 10}, m, Point{50, 8}, art.South, reach)
 	if !m.Walkable(s.X, s.Y) || s == pos {
 		t.Errorf("stand cell %v must be walkable and off the blocked center", s)
 	}
@@ -75,7 +75,7 @@ func TestPantryStandFollowsOriginSide(t *testing.T) {
 	m := maskWithObstacle(pos, 32, 10)
 	reach := ReachFromMask(m, Point{5, 5})
 	stand := func(origin Point) Point {
-		return standPoint(PantryWaypoint, pos, Size{32, 10}, m, origin, art.South, reach)
+		return standPoint(pantryWaypoint, pos, Size{32, 10}, m, origin, art.South, reach)
 	}
 	if s := stand(Point{50, 95}); s.Y <= pos.Y {
 		t.Errorf("south origin, south stand, got %v", s)
@@ -89,7 +89,7 @@ func TestSeatKindsPassThroughPos(t *testing.T) {
 	pos := Point{50, 50}
 	m := maskWithObstacle(pos, 20, 7)
 	reach := ReachFromMask(m, Point{10, 10})
-	for _, kind := range []WaypointKind{CouchWaypoint, MeetingSofaWaypoint, MeetingChairWaypoint} {
+	for _, kind := range []waypointKind{couchWaypoint, meetingSofaWaypoint, meetingChairWaypoint} {
 		if got := standPoint(kind, pos, Size{}, m, Point{10, 10}, art.South, reach); got != pos {
 			t.Errorf("kind %d: pos is already the seat cell, got %v", kind, got)
 		}
@@ -108,13 +108,13 @@ func TestRealLayoutStandPointsAreWalkable(t *testing.T) {
 				origin = l.HomeDesks[0].At
 			}
 			for _, wp := range l.Waypoints {
-				s := l.StandPoint(wp.Kind, wp.Pos, origin, wp.Facing)
-				if isSeat(wp.Kind) {
+				s := l.standAt(wp.kind, wp.Pos, origin, wp.Facing)
+				if isSeat(wp.kind) {
 					if s != wp.Pos {
-						t.Errorf("seed %d: kind %d should pass through", seed, wp.Kind)
+						t.Errorf("seed %d: kind %d should pass through", seed, wp.kind)
 					}
 				} else if !l.Walkable.Walkable(s.X, s.Y) || s == wp.Pos {
-					t.Errorf("%v seed %d: kind %d stand %v not a walkable off-center cell (center %v)", size, seed, wp.Kind, s, wp.Pos)
+					t.Errorf("%v seed %d: kind %d stand %v not a walkable off-center cell (center %v)", size, seed, wp.kind, s, wp.Pos)
 				}
 			}
 		}
@@ -132,29 +132,29 @@ func TestRealLayoutObstacleStandIsAReachableAllowedOffVisualCell(t *testing.T) {
 			}
 			for _, desk := range l.HomeDesks {
 				for _, wp := range l.Waypoints {
-					if isSeat(wp.Kind) {
+					if isSeat(wp.kind) {
 						continue
 					}
-					s := l.StandPoint(wp.Kind, wp.Pos, desk.At, wp.Facing)
+					s := l.standAt(wp.kind, wp.Pos, desk.At, wp.Facing)
 					if s == wp.Pos {
 						continue // "no valid approach" sentinel
 					}
 					if !l.Walkable.Walkable(s.X, s.Y) {
-						t.Errorf("%v seed %d: kind %d stand %v not walkable", size, seed, wp.Kind, s)
+						t.Errorf("%v seed %d: kind %d stand %v not walkable", size, seed, wp.kind, s)
 					}
 					if !l.Reachable.Reaches(s) {
-						t.Errorf("%v seed %d: kind %d stand %v not coarse-reachable", size, seed, wp.Kind, s)
+						t.Errorf("%v seed %d: kind %d stand %v not coarse-reachable", size, seed, wp.kind, s)
 					}
-					def := Def(wp.Kind.Kind())
+					def := Def(wp.kind.Kind())
 					if d := sideOf(wp.Pos, s); !def.Approach.Allows(wp.Facing, d.dx, d.dy) {
-						t.Errorf("%v seed %d: kind %d stand %v on a FORBIDDEN side %v", size, seed, wp.Kind, s, d)
+						t.Errorf("%v seed %d: kind %d stand %v on a FORBIDDEN side %v", size, seed, wp.kind, s, d)
 					}
 					// Read the visual from an INDEPENDENT authority, not
 					// approachClearanceExtent, which places the cell: a regression there
 					// would shift both together.
 					visual := def.Visual
-					if wp.Kind == PantryWaypoint {
-						visual = l.PantryCounterSize()
+					if wp.kind == pantryWaypoint {
+						visual = l.pantryCounterSize()
 					}
 					half, off := visual.H/2, abs(s.Y-wp.Pos.Y)
 					if s.X != wp.Pos.X {
@@ -162,7 +162,7 @@ func TestRealLayoutObstacleStandIsAReachableAllowedOffVisualCell(t *testing.T) {
 					}
 					if off < half+def.StandClearance() {
 						t.Errorf("%v seed %d: kind %d stand %v sits INSIDE its visual (off %d < half %d + clearance %d)",
-							size, seed, wp.Kind, s, off, half, def.StandClearance())
+							size, seed, wp.kind, s, off, half, def.StandClearance())
 					}
 				}
 			}
@@ -178,7 +178,7 @@ func TestStandPointBreaksOnNegativeCoordsNearTheOriginCorner(t *testing.T) {
 	m := maskWithObstacle(pos, counter.W, counter.H)
 	// Seeded from the far-open corner, so the reach filter is a no-op.
 	reach := ReachFromMask(m, Point{90, 90})
-	s := standPoint(PantryWaypoint, pos, counter, m, Point{0, 0}, art.South, reach)
+	s := standPoint(pantryWaypoint, pos, counter, m, Point{0, 0}, art.South, reach)
 	if !m.Walkable(s.X, s.Y) {
 		t.Errorf("stand cell %v must be walkable", s)
 	}
@@ -195,7 +195,7 @@ func TestPicksOnlyOpenSideWhenWalled(t *testing.T) {
 	b.MarkBlocked(0, 0, 100, 54, 0)
 	m := b.Freeze()
 	reach := ReachFromMask(m, Point{50, 80})
-	s := standPoint(VendingMachineWaypoint, pos, Size{}, m, Point{50, 5}, art.South, reach)
+	s := standPoint(vendingMachineWaypoint, pos, Size{}, m, Point{50, 5}, art.South, reach)
 	if !m.Walkable(s.X, s.Y) || s.Y <= pos.Y {
 		t.Errorf("only south is open, got %v", s)
 	}
@@ -232,17 +232,17 @@ func TestSeatApproachIsNeverBehindTheBackrestOnRealLayouts(t *testing.T) {
 			}
 			for _, desk := range l.HomeDesks {
 				for _, wp := range l.Waypoints {
-					def := Def(wp.Kind.Kind())
+					def := Def(wp.kind.Kind())
 					if !def.OccupiesPos {
 						continue
 					}
-					a := l.ApproachPoint(wp.Kind.Kind(), wp.Pos, desk.At, wp.Facing)
+					a := l.approachAt(wp.kind.Kind(), wp.Pos, desk.At, wp.Facing)
 					if a == wp.Pos {
 						continue // skip sentinel
 					}
 					if d := sideOf(wp.Pos, a); !def.Approach.Allows(wp.Facing, d.dx, d.dy) {
 						t.Errorf("%v seed %d: kind %d at %v (facing %d) approach %v is on a FORBIDDEN side %v, a back-approach was chosen",
-							size, seed, wp.Kind, wp.Pos, wp.Facing, a, d)
+							size, seed, wp.kind, wp.Pos, wp.Facing, a, d)
 					}
 				}
 			}
@@ -266,8 +266,8 @@ func TestApproachPointSeatNeverApproachesFromTheBackEvenWhenWalledIn(t *testing.
 }
 
 func TestDefFootprintMatchesObstacleFootprint(t *testing.T) {
-	for _, kind := range WaypointKinds {
-		if kind == PantryWaypoint {
+	for _, kind := range waypointKinds {
+		if kind == pantryWaypoint {
 			continue
 		}
 		def := Def(kind.Kind())
@@ -275,15 +275,15 @@ func TestDefFootprintMatchesObstacleFootprint(t *testing.T) {
 			t.Errorf("kind %d: the table's footprint %v must equal the obstacle's %v", kind, def.Footprint, fp)
 		}
 	}
-	if fp, ok := obstacleFootprint(PantryWaypoint, Size{32, 10}); !ok || fp != (Size{32, 10}) {
+	if fp, ok := obstacleFootprint(pantryWaypoint, Size{32, 10}); !ok || fp != (Size{32, 10}) {
 		t.Errorf("the pantry's is its counter's size: %v %v", fp, ok)
 	}
 }
 
 func TestApproachableObstacleResolvesClearanceExtent(t *testing.T) {
-	for _, kind := range WaypointKinds {
+	for _, kind := range waypointKinds {
 		def := Def(kind.Kind())
-		if (def.HasFootprint || kind == PantryWaypoint) && !def.OccupiesPos {
+		if (def.HasFootprint || kind == pantryWaypoint) && !def.OccupiesPos {
 			if _, ok := approachClearanceExtent(kind.Kind(), Size{32, 10}); !ok {
 				t.Errorf("kind %d: an approachable obstacle must resolve a clearance extent", kind)
 			}
@@ -293,7 +293,7 @@ func TestApproachableObstacleResolvesClearanceExtent(t *testing.T) {
 
 // A zero range would silently collapse the dwell jitter.
 func TestDwellRangeIsNonzero(t *testing.T) {
-	for _, kind := range WaypointKinds {
+	for _, kind := range waypointKinds {
 		if Def(kind.Kind()).Dwell.RangeMS <= 0 {
 			t.Errorf("kind %d: dwell range must be positive", kind)
 		}
@@ -303,8 +303,8 @@ func TestDwellRangeIsNonzero(t *testing.T) {
 func TestPodAndWaypointTwinsResolveToOneFurnitureRow(t *testing.T) {
 	for _, c := range []struct {
 		pod PodDecor
-		wp  WaypointKind
-	}{{PodPhoneBooth, PhoneBoothWaypoint}, {PodStandingDesk, StandingDeskWaypoint}} {
+		wp  waypointKind
+	}{{PodPhoneBooth, phoneBoothWaypoint}, {PodStandingDesk, standingDeskWaypoint}} {
 		if c.pod.Kind() != c.wp.Kind() {
 			t.Errorf("pod %d and waypoint %d must share one furniture row", c.pod, c.wp)
 		}
@@ -337,14 +337,14 @@ func TestTheSeatScanStepsThroughADeadEdgeButNeverHopsASecondObstacle(t *testing.
 }
 
 func TestWaypointKindAllIsUniqueAndComplete(t *testing.T) {
-	seen := map[WaypointKind]bool{}
-	for _, k := range WaypointKinds {
+	seen := map[waypointKind]bool{}
+	for _, k := range waypointKinds {
 		if seen[k] {
 			t.Errorf("kind %d listed twice", k)
 		}
 		seen[k] = true
 	}
-	if len(WaypointKinds) != 10 || !seen[SnackShelfWaypoint] {
-		t.Errorf("a waypoint kind was added or removed: %d listed", len(WaypointKinds))
+	if len(waypointKinds) != 10 || !seen[snackShelfWaypoint] {
+		t.Errorf("a waypoint kind was added or removed: %d listed", len(waypointKinds))
 	}
 }

@@ -51,10 +51,10 @@ func TestFurnitureCornerClipDoesNotPanic(t *testing.T) {
 	th := normal()
 	buf := pix.NewBuffer(40, 40, black)
 	paintAreaRug(buf, layout.Bounds{X: 35, Y: 36, W: 10, H: 8}, th)
-	paintSideTable(buf, layout.Point{X: 1, Y: 1}, th)
-	paintKitchenIsland(buf, layout.Point{X: 1, Y: 1}, th)
+	paintSideTable(buf, layout.Point{X: 1, Y: 1}, layout.Def(layout.LoungeSideTable).Visual, th)
+	paintKitchenIsland(buf, layout.Point{X: 1, Y: 1}, layout.Def(layout.KitchenIsland).Visual, th)
 	paintCoatRack(buf, layout.Point{X: 0, Y: 35}, th)
-	paintFishTank(buf, layout.Point{X: 39, Y: 39}, clock.BeatAtMS(0), th)
+	paintFishTank(buf, layout.Point{X: 39, Y: 39}, layout.Def(layout.FishTank).Visual, clock.BeatAtMS(0), th)
 	paintMeetingChair(buf, chairBoxAt(layout.Point{X: 39, Y: 39}), true, th)
 	if buf.At(39, 39) == black || buf.At(0, 0) == black {
 		t.Error("the in-bounds part of a clipped piece paints nothing")
@@ -76,7 +76,7 @@ func TestARugIsBordered(t *testing.T) {
 
 func TestASideTableHoldsItsMagazine(t *testing.T) {
 	f, buf := normal().Furniture, pix.NewBuffer(30, 20, blank)
-	paintSideTable(buf, layout.Point{X: 10, Y: 10}, normal())
+	paintSideTable(buf, layout.Point{X: 10, Y: 10}, layout.Def(layout.LoungeSideTable).Visual, normal())
 	for y, row := range []string{"TTTTTTT", "TTMMMTT", "TTmmmTT", "ttttttt"} {
 		for x, ch := range row {
 			want := map[rune]pix.RGB{'T': f.WoodTop, 't': f.WoodTrim, 'M': f.Magazine, 'm': f.MagazineTrim}[ch]
@@ -90,7 +90,7 @@ func TestASideTableHoldsItsMagazine(t *testing.T) {
 func TestAKitchenIslandOverhangsItsCabinet(t *testing.T) {
 	th := normal()
 	f, buf := th.Furniture, pix.NewBuffer(40, 20, blank)
-	paintKitchenIsland(buf, layout.Point{X: 15, Y: 10}, th)
+	paintKitchenIsland(buf, layout.Point{X: 15, Y: 10}, layout.Def(layout.KitchenIsland).Visual, th)
 	d := th.Appliance.VendingDrinks
 	for y, row := range []string{
 		".TT01TTTTTTTTTT2TTT.",
@@ -114,8 +114,8 @@ func TestFishTankPaintsWaterFishAndCabinetFromTheFurnitureRow(t *testing.T) {
 	th := normal()
 	buf := pix.NewBuffer(60, 40, carpetTan)
 	pos := layout.Point{X: 30, Y: 20}
-	paintFishTank(buf, pos, clock.Full.Beat(atMS(1_234_567)), th)
 	vis := layout.Def(layout.FishTank).Visual
+	paintFishTank(buf, pos, vis, clock.Full.Beat(atMS(1_234_567)), th)
 	x0, y0 := pos.X-vis.W/2, pos.Y-vis.H/2
 	f := th.Furniture
 	for _, c := range []struct {
@@ -166,7 +166,7 @@ func TestTheFishPatrolTheirLanes(t *testing.T) {
 	starts, rises := map[int]bool{}, map[int]bool{}
 	for step := range uint64(400) {
 		buf := pix.NewBuffer(vis.W, vis.H, blank)
-		paintFishTank(buf, layout.Point{X: vis.W / 2, Y: vis.H / 2}, clock.BeatAtMS(step*clock.FullTickMS), th)
+		paintFishTank(buf, layout.Point{X: vis.W / 2, Y: vis.H / 2}, vis, clock.BeatAtMS(step*clock.FullTickMS), th)
 		n := 0
 		for dx := 1; dx < vis.W-1; dx++ {
 			if buf.At(dx, 3) == f.TankFish {
@@ -205,7 +205,7 @@ func expectAltFishPatrol(t *testing.T, th *theme.Theme) {
 	f, vis := th.Furniture, layout.Def(layout.FishTank).Visual
 	for step, want := range map[uint64]int{0: 8, 2: 10, 3: 9} {
 		buf := pix.NewBuffer(vis.W, vis.H, blank)
-		paintFishTank(buf, layout.Point{X: vis.W / 2, Y: vis.H / 2}, clock.BeatAtMS(step*4*clock.FullTickMS), th)
+		paintFishTank(buf, layout.Point{X: vis.W / 2, Y: vis.H / 2}, vis, clock.BeatAtMS(step*4*clock.FullTickMS), th)
 		if buf.At(want, 5) != f.TankFishAlt || buf.At(want-1, 5) == f.TankFishAlt {
 			t.Errorf("step %d: the alt fish does not start at column %d", step, want)
 		}

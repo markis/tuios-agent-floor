@@ -75,7 +75,7 @@ func TestRoutesAroundTheMeetingRoomWall(t *testing.T) {
 	var pantry pt
 	found := false
 	for _, w := range l.Waypoints {
-		if w.Kind == layout.PantryWaypoint {
+		if w.Piece.Name == "pantry_counter" {
 			pantry, found = w.Pos, true
 			break
 		}
@@ -129,7 +129,7 @@ func TestEveryWanderWaypointIsRoutableOnTheCoarseGrid(t *testing.T) {
 			}
 			for _, wp := range l.Waypoints {
 				if _, ok := FindPath(l.Walkable, nil, l.DoorThreshold, wp.Pos, wp.Pos); !ok {
-					t.Errorf("seed %d %dx%d: %v at %v is unreachable", seed, c.w, c.h, wp.Kind, wp.Pos)
+					t.Errorf("seed %d %dx%d: %s at %v is unreachable", seed, c.w, c.h, wp.Piece.Name, wp.Pos)
 				}
 			}
 		}
@@ -146,12 +146,12 @@ func TestEveryApproachPointIsRoutableFromItsHomeDesk(t *testing.T) {
 			}
 			for _, desk := range l.HomeDesks {
 				for _, wp := range l.Waypoints {
-					a := l.ApproachPoint(wp.Kind.Kind(), wp.Pos, desk.At, wp.Facing)
+					a := l.Approach(&wp, desk.At)
 					if a == wp.Pos {
 						continue
 					}
 					if _, ok := FindPath(l.Walkable, nil, desk.At, a, a); !ok {
-						t.Errorf("%dx%d seed %d: %v approach %v unroutable from desk %v", c.w, c.h, seed, wp.Kind, a, desk.At)
+						t.Errorf("%dx%d seed %d: %s approach %v unroutable from desk %v", c.w, c.h, seed, wp.Piece.Name, a, desk.At)
 					}
 				}
 			}

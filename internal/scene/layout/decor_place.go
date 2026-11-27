@@ -392,7 +392,7 @@ func settlePlant(p PlantItem, deskArt []Rect, waypoints []Waypoint, singletons [
 	}
 	// Beside the blocking obstacle, past its clearance.
 	if w, ok := firstBlockingWaypoint(p.Kind, p.Pos, waypoints); ok {
-		pv, wv := Def(p.Kind.Kind()).Visual, Def(w.Kind.Kind()).Visual
+		pv, wv := Def(p.Kind.Kind()).Visual, Def(w.kind.Kind()).Visual
 		// From the grown box's EDGES: width-sum arithmetic truncates on odd widths and
 		// landed 1px inside the box.
 		left := max(w.Pos.X-(wv.W/2+plantObstacleClearancePx), 0)
@@ -418,7 +418,7 @@ func settlePlant(p PlantItem, deskArt []Rect, waypoints []Waypoint, singletons [
 func firstBlockingWaypoint(kind PlantKind, pos Point, waypoints []Waypoint) (Waypoint, bool) {
 	plant := asRect(centered(pos, Def(kind.Kind()).Visual))
 	for _, w := range waypoints {
-		def := Def(w.Kind.Kind())
+		def := Def(w.kind.Kind())
 		if def.HasFootprint && OverlapsWithinClearance(plant, asRect(centered(w.Pos, def.Visual)), plantObstacleClearancePx) {
 			return w, true
 		}

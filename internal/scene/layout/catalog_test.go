@@ -516,10 +516,10 @@ func TestTheSeatsAreTheCatalogs(t *testing.T) {
 		t.Fatal("the island was refused")
 	}
 	want := []Waypoint{
-		{Pos: Point{island.X - 13, island.Y}, Kind: IslandWaypoint, Facing: art.East},
-		{Pos: Point{island.X + 13, island.Y}, Kind: IslandWaypoint, Facing: art.West},
-		{Pos: Point{island.X - 5, island.Y}, Kind: IslandWaypoint, Facing: art.South},
-		{Pos: Point{island.X + 5, island.Y}, Kind: IslandWaypoint, Facing: art.South},
+		{Pos: Point{island.X - 13, island.Y}, kind: islandWaypoint, Facing: art.East},
+		{Pos: Point{island.X + 13, island.Y}, kind: islandWaypoint, Facing: art.West},
+		{Pos: Point{island.X - 5, island.Y}, kind: islandWaypoint, Facing: art.South},
+		{Pos: Point{island.X + 5, island.Y}, kind: islandWaypoint, Facing: art.South},
 	}
 	if !slices.Equal(stands, want) {
 		t.Errorf("stands = %v, want %v", stands, want)

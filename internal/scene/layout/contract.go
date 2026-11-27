@@ -8,7 +8,7 @@ func equipWaypoints(waypoints []Waypoint) {
 	cat := art.BundledFurniture()
 	for i := range waypoints {
 		w := &waypoints[i]
-		w.Piece = cat[CatalogName(w.Kind.Kind())]
+		w.Piece = cat[CatalogName(w.kind.Kind())]
 	}
 }
 
@@ -32,7 +32,7 @@ func wanderZones(s *Scene) []WanderZone {
 	if s.Pantry != nil {
 		pantry = s.Pantry.Bounds
 	}
-	if b, ok := s.MeetingRoomBounds(0); ok {
+	if b, ok := s.meetingRoomBounds(0); ok {
 		meeting = b
 	}
 	return []WanderZone{
@@ -56,24 +56,24 @@ func lamps(s *Scene) []Point {
 
 // Stand is where an agent's sprite renders when it visits w, coming from origin.
 func (s *Scene) Stand(w *Waypoint, origin Point) Point {
-	return s.StandPoint(w.Kind, w.Pos, origin, w.Facing)
+	return s.standAt(w.kind, w.Pos, origin, w.Facing)
 }
 
 // Approach is the route's goal cell when an agent at origin visits w. It
 // returns w.Pos where there is no valid approach.
 func (s *Scene) Approach(w *Waypoint, origin Point) Point {
-	return s.ApproachPoint(w.Kind.Kind(), w.Pos, origin, w.Facing)
+	return s.approachAt(w.kind.Kind(), w.Pos, origin, w.Facing)
 }
 
 // SeatFoot is the cell where a walk onto w ends; false where an agent stands
 // beside it.
 func (s *Scene) SeatFoot(w *Waypoint) (Point, bool) {
-	return SeatedFootCell(w.Kind.Kind(), w.Pos, s.Inner)
+	return seatedFootCell(w.kind.Kind(), w.Pos, s.Inner)
 }
 
 // DeskApproach is the route's goal cell for desk's own seat; the seat's cell
 // where there is none.
 func (s *Scene) DeskApproach(desk HomeDesk) Point {
 	chair := DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
-	return s.ApproachPoint(Desk, chair, chair, desk.Facing)
+	return s.approachAt(Desk, chair, chair, desk.Facing)
 }

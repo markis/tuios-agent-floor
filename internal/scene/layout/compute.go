@@ -673,32 +673,32 @@ func printerSpot(plan *floorPlan, vending *Point, desks []Point) (Point, bool) {
 // slots; the meeting rooms' sofa and chair slots are the only ones with a room.
 func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, desks []Point) []Waypoint {
 	var waypoints []Waypoint
-	stop := func(pos Point, kind WaypointKind, facing art.Facing) {
-		waypoints = append(waypoints, Waypoint{Pos: pos, Kind: kind, Facing: facing})
+	stop := func(pos Point, kind waypointKind, facing art.Facing) {
+		waypoints = append(waypoints, Waypoint{Pos: pos, kind: kind, Facing: facing})
 	}
 	if lounge != nil {
 		for _, seat := range art.BundledFurniture()[loungeCouchEntry].Seats {
 			// SEATED facing: the sitter looks NORTH at the window.
-			stop(Point{max(lounge.CouchCenter.X+seat.DX, 0), lounge.CouchCenter.Y}, CouchWaypoint, seat.Facing)
+			stop(Point{max(lounge.CouchCenter.X+seat.DX, 0), lounge.CouchCenter.Y}, couchWaypoint, seat.Facing)
 		}
 	}
 	if plan.pantry != nil {
 		if pos, ok := pantryCounterCenter(*plan.pantry, plan.pantryCounterSize); ok {
-			stop(pos, PantryWaypoint, art.South)
+			stop(pos, pantryWaypoint, art.South)
 		}
 	}
 	for _, d := range podDecor {
-		if kind, ok := d.Kind.Waypoint(); ok {
+		if kind, ok := d.Kind.waypoint(); ok {
 			stop(d.Pos, kind, art.South)
 		}
 	}
 	var vending *Point
 	if pos, ok := vendingSpot(plan.cubicleAisle, plan.podGrid.band.X, plan.podGrid.strideX, desks, plan.inner); ok {
 		vending = &pos
-		stop(pos, VendingMachineWaypoint, art.South)
+		stop(pos, vendingMachineWaypoint, art.South)
 	}
 	if pos, ok := printerSpot(plan, vending, desks); ok {
-		stop(pos, PrinterWaypoint, art.South)
+		stop(pos, printerWaypoint, art.South)
 	}
 
 	// Group is the room's TRUE index: a trio-less room keeps its slot, so it never
@@ -708,8 +708,8 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 			continue
 		}
 		table := room.Trio.Table
-		seat := func(x, y int, kind WaypointKind, facing art.Facing) {
-			waypoints = append(waypoints, Waypoint{Pos: Point{max(x, 0), y}, Kind: kind, Facing: facing, Group: id, HasGroup: true})
+		seat := func(x, y int, kind waypointKind, facing art.Facing) {
+			waypoints = append(waypoints, Waypoint{Pos: Point{max(x, 0), y}, kind: kind, Facing: facing, Group: id, HasGroup: true})
 		}
 		for _, sofa := range room.Trio.Sofas {
 			facing := art.North
@@ -717,13 +717,13 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 				facing = art.South
 			}
 			for _, dx := range seatDX {
-				seat(sofa.X+dx, sofa.Y, MeetingSofaWaypoint, facing)
+				seat(sofa.X+dx, sofa.Y, meetingSofaWaypoint, facing)
 			}
 		}
 		// The offsets must MIRROR: the table blocks a span symmetric about its center,
 		// and an asymmetric pair puts one chair closer to the wood.
-		seat(table.X-meetingChairTableDX, table.Y, MeetingChairWaypoint, art.East)
-		seat(table.X+meetingChairTableDX, table.Y, MeetingChairWaypoint, art.West)
+		seat(table.X-meetingChairTableDX, table.Y, meetingChairWaypoint, art.East)
+		seat(table.X+meetingChairTableDX, table.Y, meetingChairWaypoint, art.West)
 	}
 	return waypoints
 }
