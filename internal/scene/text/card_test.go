@@ -65,7 +65,7 @@ func paneSlot() *agent.Slot {
 		ID:     agent.FromParts("tuios", "w1"),
 		Source: "claude-code",
 		Cwd:    "/home/u/src/api",
-		Label:  agent.CwdDerived("cc·api"),
+		Label:  agent.CwdDerived("cc\u00b7api"),
 		State: agent.RunningActivity(&agent.ToolUse{
 			Detail: new("Bash"), Target: new("go test ./..."), Kind: agent.ToolBash,
 		}),
@@ -95,9 +95,9 @@ func TestAPanesCardSaysWhatItIsOn(t *testing.T) {
 	s := paneSlot()
 	rows := rowsFor(s)
 	want := []string{
-		"[cc] cc·api|" + SuffixOf(s.ID).Tail(), "-", "● working · Bash", "  go test ./...",
-		"› fix the flaky test", "▤ /home/u/src/api", "★ opus",
-		"◷ 4m working · ctx 612k/1M · $1.20",
+		"[cc] cc\u00b7api|" + SuffixOf(s.ID).Tail(), "-", "\u25cf working \u00b7 Bash", "  go test ./...",
+		"\u203a fix the flaky test", "\u25a4 /home/u/src/api", "\u2605 opus",
+		"\u25f7 4m working \u00b7 ctx 612k/1M \u00b7 $1.20",
 	}
 	if got := rowsText(rows); !slices.Equal(got, want) {
 		t.Fatalf("rows\n got %q\nwant %q", got, want)
@@ -130,14 +130,14 @@ func TestTheStateRowNamesEachState(t *testing.T) {
 	s := paneSlot()
 	s.State = agent.IdleActivity()
 	rows := rowsFor(s)
-	if got := rowsText(rows)[2]; got != "○ idle" || hasPart(rows, PartDetail) {
+	if got := rowsText(rows)[2]; got != "\u25cb idle" || hasPart(rows, PartDetail) {
 		t.Errorf("idle rows %q", rowsText(rows))
 	}
 
 	s.State = agent.RequiresActionActivity(new("approval: Allow Bash?"))
 	rows = rowsFor(s)
 	state, detail := rowOf(t, rows, PartState), rowOf(t, rows, PartDetail)
-	if rowsText([]CardRow{state})[0] != "◐ needs you" || state.Left[0].Ink != th.UI.LabelRequiresAction ||
+	if rowsText([]CardRow{state})[0] != "\u25d0 needs you" || state.Left[0].Ink != th.UI.LabelRequiresAction ||
 		rowsText([]CardRow{detail})[0] != "  ?approval: Allow Bash?" {
 		t.Errorf("requires action rows %q", rowsText(rows))
 	}
@@ -150,18 +150,18 @@ func TestTheStateRowNamesEachState(t *testing.T) {
 	s.ExitingAt = new(cardNow.Add(-2 * time.Second))
 	rows = rowsFor(s)
 	state = rowOf(t, rows, PartState)
-	if rowsText([]CardRow{state})[0] != "◌ leaving" || state.Left[0].Ink != th.UI.LabelExiting ||
+	if rowsText([]CardRow{state})[0] != "\u25cc leaving" || state.Left[0].Ink != th.UI.LabelExiting ||
 		hasPart(rows, PartDetail) {
 		t.Errorf("leaving rows %q", rowsText(rows))
 	}
-	if got := rowsText([]CardRow{rowOf(t, rows, PartStats)})[0]; got != "◷ <1m leaving · ctx 612k/1M · $1.20" {
+	if got := rowsText([]CardRow{rowOf(t, rows, PartStats)})[0]; got != "\u25f7 <1m leaving \u00b7 ctx 612k/1M \u00b7 $1.20" {
 		t.Errorf("leaving stats %q", got)
 	}
 
 	s = paneSlot()
 	s.State = agent.RunningActivity(nil)
 	rows = rowsFor(s)
-	if got := rowsText(rows)[2]; got != "● working" || hasPart(rows, PartDetail) {
+	if got := rowsText(rows)[2]; got != "\u25cf working" || hasPart(rows, PartDetail) {
 		t.Errorf("itemless rows %q", rowsText(rows))
 	}
 }
@@ -174,15 +174,15 @@ func TestTheDetailIsCutAtItsBudget(t *testing.T) {
 	}
 	s := paneSlot()
 	s.State = agent.RunningActivity(&agent.ToolUse{Detail: new("Bash"), Target: new(payload)})
-	if got, want := detailOf(s), "  "+payload[:33]+"…"; got != want {
+	if got, want := detailOf(s), "  "+payload[:33]+"\u2026"; got != want {
 		t.Errorf("target %q, want %q", got, want)
 	}
 	s.State = agent.RequiresActionActivity(new(payload))
-	if got, want := detailOf(s), "  ?"+payload[:33]+"…"; got != want {
+	if got, want := detailOf(s), "  ?"+payload[:33]+"\u2026"; got != want {
 		t.Errorf("reason %q, want %q", got, want)
 	}
 	s.State = agent.RunningActivity(&agent.ToolUse{Detail: new("Bash"), Target: new(strings.Repeat(han, 20))})
-	if got, want := detailOf(s), "  "+strings.Repeat(han, 16)+"…"; got != want {
+	if got, want := detailOf(s), "  "+strings.Repeat(han, 16)+"\u2026"; got != want {
 		t.Errorf("wide target %q, want %q", got, want)
 	}
 }
@@ -192,7 +192,7 @@ func subagentSlot(lead *agent.Slot) *agent.Slot {
 		ID:       agent.FromParts("tuios-subagent", "w1\x00ab34"),
 		Source:   "claude-code",
 		Cwd:      "/home/u/src/api",
-		Label:    agent.PrefixFallback("cc·general-purpose"),
+		Label:    agent.PrefixFallback("cc\u00b7general-purpose"),
 		ParentID: &lead.ID,
 		State: agent.RunningActivity(&agent.ToolUse{
 			Detail: new("Bash"), Target: new("go vet ./..."), Kind: agent.ToolBash,
@@ -223,8 +223,8 @@ func TestASubagentsCardNamesItsLeadAndTask(t *testing.T) {
 	rows := CardRows(sub, office, cardTheme(), cardNow)
 	plate := NamesakesOf(slices.Values([]*agent.Slot{lead, other, sub})).Nameplate(lead).String()
 	want := []string{
-		"[cc] cc·general-purpose|" + SuffixOf(sub.ID).Tail(), "-", "● working · Bash", "  go vet ./...",
-		"↳ under " + plate, "› Research tmux", "▤ /home/u/src/api", "◷ 2m working · 7 tools",
+		"[cc] cc\u00b7general-purpose|" + SuffixOf(sub.ID).Tail(), "-", "\u25cf working \u00b7 Bash", "  go vet ./...",
+		"\u21b3 under " + plate, "\u203a Research tmux", "\u25a4 /home/u/src/api", "\u25f7 2m working \u00b7 7 tools",
 	}
 	if got := rowsText(rows); !slices.Equal(got, want) {
 		t.Fatalf("rows\n got %q\nwant %q", got, want)
@@ -239,7 +239,7 @@ func TestASubagentsCardCountsItsLeadsFloor(t *testing.T) {
 	lead := paneSlot()
 	sub := subagentSlot(lead)
 	rows := CardRows(sub, officeOf(lead, namesakeOf(1), sub), cardTheme(), cardNow)
-	if got := rowsText([]CardRow{rowOf(t, rows, PartUnder)})[0]; got != "↳ under cc·api" {
+	if got := rowsText([]CardRow{rowOf(t, rows, PartUnder)})[0]; got != "\u21b3 under cc\u00b7api" {
 		t.Errorf("under row %q", got)
 	}
 }
@@ -276,7 +276,7 @@ func TestTheLeadsCardListsItsSubagents(t *testing.T) {
 		agent.Subagent{Type: "Explore", State: agent.SubagentStopped, EndedAt: ended(30 * time.Second)},
 		agent.Subagent{Type: "Plan", State: agent.SubagentDone, EndedAt: ended(55 * time.Second)},
 	)
-	want := []string{"● Explore Bash: go test", "● Plan Read: x.go", "✗ general-purpose boom", "■ Explore", "+2 more"}
+	want := []string{"\u25cf Explore Bash: go test", "\u25cf Plan Read: x.go", "\u2717 general-purpose boom", "\u25a0 Explore", "+2 more"}
 	if got := rowsText(rows); !slices.Equal(got, want) {
 		t.Fatalf("rows\n got %q\nwant %q", got, want)
 	}
@@ -289,7 +289,7 @@ func TestTheLeadsCardListsItsSubagents(t *testing.T) {
 	rows = subRows(t, agent.Subagent{
 		Type: "general-purpose", State: agent.SubagentDone, Result: "The rail is fine.", EndedAt: ended(time.Second),
 	})
-	if got := rowsText(rows); !slices.Equal(got, []string{"✓ general-purpose The rail is fine."}) ||
+	if got := rowsText(rows); !slices.Equal(got, []string{"\u2713 general-purpose The rail is fine."}) ||
 		rows[0].Left[0].Ink != th.UI.LabelOk {
 		t.Errorf("done row %q", got)
 	}
@@ -345,7 +345,7 @@ func TestTheStatsSayContextAsTheAgentsViewDoes(t *testing.T) {
 func TestTheStatsLeaveOutATimeTuiosDidNotGive(t *testing.T) {
 	idle := func(start time.Time) *agent.Slot {
 		return &agent.Slot{
-			ID: agent.FromParts("tuios", "i"), Source: "claude-code", Label: agent.CwdDerived("cc·i"),
+			ID: agent.FromParts("tuios", "i"), Source: "claude-code", Label: agent.CwdDerived("cc\u00b7i"),
 			State: agent.IdleActivity(), StateStartedAt: start, Desk: &agent.FloorDesk{},
 		}
 	}
@@ -355,8 +355,8 @@ func TestTheStatsLeaveOutATimeTuiosDidNotGive(t *testing.T) {
 		}
 	}
 	for start, want := range map[time.Time]string{
-		cardNow.Add(time.Minute):                  "◷ <1m idle",
-		cardNow.Add(-3*time.Hour - 5*time.Minute): "◷ 3h5m idle",
+		cardNow.Add(time.Minute):                  "\u25f7 <1m idle",
+		cardNow.Add(-3*time.Hour - 5*time.Minute): "\u25f7 3h5m idle",
 	} {
 		if got := rowsText([]CardRow{statsOf(t, idle(start))})[0]; got != want {
 			t.Errorf("stats %q, want %q", got, want)
@@ -366,7 +366,7 @@ func TestTheStatsLeaveOutATimeTuiosDidNotGive(t *testing.T) {
 	sub.Sub.StartedAt = time.Time{}
 	sub.Sub.Tools = 0
 	sub.StateStartedAt = cardNow.Add(-90 * time.Second)
-	if got := rowsText([]CardRow{statsOf(t, sub)})[0]; got != "◷ 1m working" {
+	if got := rowsText([]CardRow{statsOf(t, sub)})[0]; got != "\u25f7 1m working" {
 		t.Errorf("subagent stats %q", got)
 	}
 }
@@ -382,7 +382,7 @@ func TestTheFolderKeepsItsTail(t *testing.T) {
 		return rowsText([]CardRow{rowOf(t, rows, PartFolder)})[0], true
 	}
 	long := "/home/u/" + strings.Repeat("d", 40) + "/api"
-	if got, _ := folder(long, false); got != "▤ …"+long[len(long)-29:] {
+	if got, _ := folder(long, false); got != "\u25a4 \u2026"+long[len(long)-29:] {
 		t.Errorf("long folder %q", got)
 	}
 	thirty := "/" + strings.Repeat("e", 29)
@@ -395,7 +395,7 @@ func TestTheFolderKeepsItsTail(t *testing.T) {
 	if _, ok := folder("/unknown", true); ok {
 		t.Error("a folder row for an unknown cwd")
 	}
-	if got, _ := folder("/x/\x1b[31my", false); got != "▤ /x/[31my" {
+	if got, _ := folder("/x/\x1b[31my", false); got != "\u25a4 /x/[31my" {
 		t.Errorf("hostile folder %q", got)
 	}
 }
@@ -421,13 +421,17 @@ func TestNoAgentTextReachesACardRaw(t *testing.T) {
 			}
 		}
 	}
-	if got := rowsText([]CardRow{rowOf(t, rows, PartPrompt)})[0]; got != "› ab" {
+	if got := rowsText([]CardRow{rowOf(t, rows, PartPrompt)})[0]; got != "\u203a ab" {
 		t.Errorf("prompt row %q", got)
 	}
 }
 
 func TestEveryCardGlyphTakesOneCell(t *testing.T) {
-	for _, g := range []string{"↳", "▤", "★", "◷", "›", "─", "·", "…", "✓", "✗", "■", "●", "◐", "○", "◌"} {
+	glyphs := []string{
+		"\u21b3", "\u25a4", "\u2605", "\u25f7", "\u203a", "\u2500", "\u00b7", "\u2026",
+		"\u2713", "\u2717", "\u25a0", "\u25cf", "\u25d0", "\u25cb", "\u25cc",
+	}
+	for _, g := range glyphs {
 		if Cells(g) != 1 {
 			t.Errorf("%q is %d cells", g, Cells(g))
 		}
@@ -441,7 +445,7 @@ func TestAnEmptyModelOrCostIsLeftOut(t *testing.T) {
 	if hasPart(rows, PartModel) {
 		t.Error("a model row for an empty model")
 	}
-	if got := rowsText([]CardRow{rowOf(t, rows, PartStats)})[0]; got != "◷ 4m working · ctx 612k/1M" {
+	if got := rowsText([]CardRow{rowOf(t, rows, PartStats)})[0]; got != "\u25f7 4m working \u00b7 ctx 612k/1M" {
 		t.Errorf("stats %q", got)
 	}
 }

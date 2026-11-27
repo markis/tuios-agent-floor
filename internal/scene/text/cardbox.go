@@ -2,6 +2,7 @@ package text
 
 import (
 	"image"
+	"slices"
 	"strings"
 
 	"tuios-office/internal/scene/layout"
@@ -16,7 +17,7 @@ const (
 	MinCardCells   = 20 // tooltip.rs:175
 	maxCardInner   = 42
 	cardGap        = 1
-	cardRule       = "─" // tooltip.rs:177
+	cardRule       = "\u2500" // tooltip.rs:177
 )
 
 // shedOrder is the parts a card drops, first to last, while its rows do not fit.
@@ -57,19 +58,7 @@ func (c *Card) Equal(o *Card) bool {
 		return false
 	}
 	for i := range c.Lines {
-		if !sliceEqual(c.Lines[i], o.Lines[i]) {
-			return false
-		}
-	}
-	return true
-}
-
-func sliceEqual(a, b []CardSpan) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
+		if !slices.Equal(c.Lines[i], o.Lines[i]) {
 			return false
 		}
 	}
@@ -196,12 +185,17 @@ func cardLine(r CardRow, inner int, ui *theme.UIColors) []CardSpan {
 	return append(line, pad(cardPad))
 }
 
+// cardX is the card's column. The side is chosen by the widest the card can be
+// in area, so it does not flip as its width follows its content; the card is
+// then placed by its actual width, keeping the edge next to the figure (or the
+// area's right edge) in place.
 func cardX(at CardAnchor, w int, area image.Rectangle) int {
-	if right := at.Right + cardGap; right+w <= area.Max.X {
-		return right
+	sideW := min(maxCardInner+2*cardPad, max(area.Dx(), MinCardCells))
+	if at.Right+cardGap+sideW <= area.Max.X {
+		return at.Right + cardGap
 	}
-	if left := at.Left - cardGap - w; left >= area.Min.X {
-		return left
+	if at.Left-cardGap-sideW >= area.Min.X {
+		return at.Left - cardGap - w
 	}
 	return max(area.Min.X, area.Max.X-w)
 }

@@ -451,3 +451,17 @@ func TestAContextRowMayBeNullOrPartial(t *testing.T) {
 		t.Errorf("partial context: %v %+v", err, part.Context)
 	}
 }
+
+func TestMergeRefreshesALeavingSubagentsFacts(t *testing.T) {
+	s := scene()
+	a := row("a", "working", 0)
+	a.SubagentList = []SubagentRow{{ID: "s1", Type: "Explore", State: "running", Tools: 3}}
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	id := SubagentID("a", "s1")
+	a.SubagentList = []SubagentRow{{ID: "s1", Type: "Explore", State: "done", Tools: 9, Result: "all clear"}}
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	slot := s.Agents[id]
+	if slot.ExitingAt == nil || slot.Sub.Tools != 9 || slot.Sub.Result != "all clear" || slot.Sub.State != agent.SubagentDone {
+		t.Errorf("exiting %v, facts %+v", slot.ExitingAt, slot.Sub)
+	}
+}

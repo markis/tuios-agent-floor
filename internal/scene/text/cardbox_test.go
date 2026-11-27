@@ -57,7 +57,7 @@ func TestACardLaysItsRowsOutInPaddedCells(t *testing.T) {
 	want := []string{
 		strings.Repeat(" ", 20),
 		" ab" + strings.Repeat(" ", 15) + "z ",
-		" " + strings.Repeat("─", 18) + " ",
+		" " + strings.Repeat("\u2500", 18) + " ",
 		" 0123456789" + strings.Repeat(" ", 9),
 		strings.Repeat(" ", 20),
 	}
@@ -86,13 +86,13 @@ func TestACardIsNeverNarrowerThanItsMinimum(t *testing.T) {
 
 func TestACardIsAtMost44CellsWide(t *testing.T) {
 	c := LayCard([]CardRow{plainRow(PartPrompt, strings.Repeat("x", 60))}, CardAnchor{10, 18, 5}, area80, cardTheme())
-	want := " " + strings.Repeat("x", 41) + "…" + " "
+	want := " " + strings.Repeat("x", 41) + "\u2026" + " "
 	if c.W != 44 || lineText(c.Lines[1]) != want {
 		t.Errorf("W %d, line %q", c.W, lineText(c.Lines[1]))
 	}
 }
 
-// tooltip.rs:656 a_card_opens_beside_its_figure_and_flips, anchored to the figure.
+// tooltip.rs:656 a_card_flips_off_the_areas_edges, anchored to the figure.
 func TestACardOpensBesideItsFigureAndFlips(t *testing.T) {
 	th := cardTheme()
 	for _, tc := range []struct {
@@ -116,33 +116,44 @@ func TestACardOpensBesideItsFigureAndFlips(t *testing.T) {
 }
 
 func TestACardShedsRowsInOrder(t *testing.T) {
-	rows := make([]CardRow, 0, 13)
-	rows = append(rows, CardRow{Part: PartHeading}, CardRow{Part: PartRule})
-	for _, p := range []CardPart{PartState, PartDetail, PartUnder, PartTask, PartPrompt, PartFolder, PartModel, PartStats} {
-		rows = append(rows, CardRow{Part: p})
+	order := []CardPart{PartHeading, PartRule, PartState, PartDetail, PartUnder, PartTask, PartPrompt, PartFolder, PartModel, PartStats}
+	names := map[CardPart]string{
+		PartHeading: "heading", PartRule: "rule", PartState: "state", PartDetail: "detail", PartUnder: "under",
+		PartTask: "task", PartPrompt: "prompt", PartFolder: "folder", PartModel: "model", PartStats: "stats",
 	}
-	rows = append(rows, CardRow{Part: PartSubagents}, CardRow{Part: PartSubagents}, CardRow{Part: PartSubagents})
+	rows := make([]CardRow, 0, len(order)+3)
+	for _, p := range order {
+		rows = append(rows, plainRow(p, names[p]))
+	}
+	rows = append(rows, plainRow(PartSubagents, "sub1"), plainRow(PartSubagents, "sub2"), plainRow(PartSubagents, "sub3"))
+	all := []string{"heading", "rule", "state", "detail", "under", "task", "prompt", "folder", "model", "stats"}
 	for _, tc := range []struct {
-		h     int
-		parts int // how many of the first parts in top-to-bottom order stay
-		subs  int
+		h    int
+		want []string
 	}{
-		{15, 10, 3},
-		{14, 10, 0},
-		{12, 10, 0},
-		{11, 9, 0},
-		{10, 8, 0},
-		{9, 7, 0},
-		{8, 6, 0},
-		{7, 5, 0},
-		{6, 4, 0},
-		{5, 3, 0},
-		{4, 3, 0},
+		{15, append(slices.Clone(all), "sub1", "sub2", "sub3")},
+		{14, all},
+		{12, all},
+		{11, all[:9]},
+		{10, all[:8]},
+		{9, all[:7]},
+		{8, all[:6]},
+		{7, all[:5]},
+		{6, all[:4]},
+		{5, all[:3]},
+		{4, all[:3]},
 	} {
 		c := LayCard(rows, CardAnchor{10, 18, 0}, image.Rect(0, 0, 80, tc.h), cardTheme())
-		want := tc.parts + tc.subs + 2
-		if len(c.Lines) != want {
-			t.Errorf("h %d: %d lines, want %d", tc.h, len(c.Lines), want)
+		var got []string
+		for _, l := range linesText(c)[1 : len(c.Lines)-1] {
+			if strings.Contains(l, "\u2500") {
+				got = append(got, "rule")
+			} else {
+				got = append(got, strings.TrimSpace(l))
+			}
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("h %d: kept %q, want %q", tc.h, got, tc.want)
 		}
 		if tc.h == 4 && c.At.Y != 0 {
 			t.Errorf("h 4: At.Y %d", c.At.Y)
@@ -150,32 +161,63 @@ func TestACardShedsRowsInOrder(t *testing.T) {
 	}
 }
 
+// A card keeps its side of the figure as its width follows its content: the
+// edge next to the figure (or the area's edge) stays in its column.
+func TestACardKeepsItsSideAsItsWidthChanges(t *testing.T) {
+	th := cardTheme()
+	narrow := []CardRow{plainRow(PartState, strings.Repeat("x", 18))} // W 20
+	wide := []CardRow{plainRow(PartState, strings.Repeat("x", 32))}   // W 34
+	for _, tc := range []struct {
+		name string
+		area image.Rectangle
+		at   CardAnchor
+		edge func(Card) int // the column of the edge next to the figure
+	}{
+		{"right", area80, CardAnchor{10, 18, 5}, func(c Card) int { return c.At.X }},
+		{"left", area80, CardAnchor{50, 58, 5}, func(c Card) int { return c.At.X + c.W }},
+		{"pressed", image.Rect(0, 0, 40, 24), CardAnchor{10, 30, 5}, func(c Card) int { return c.At.X + c.W }},
+	} {
+		a := LayCard(narrow, tc.at, tc.area, th)
+		b := LayCard(wide, tc.at, tc.area, th)
+		if a.W != 20 || b.W != 34 {
+			t.Fatalf("%s: widths %d and %d", tc.name, a.W, b.W)
+		}
+		onRight := func(c Card) bool { return c.At.X >= tc.at.Right }
+		if onRight(a) != onRight(b) {
+			t.Errorf("%s: the card changed sides: %v w%d, %v w%d", tc.name, a.At, a.W, b.At, b.W)
+		}
+		if tc.edge(a) != tc.edge(b) {
+			t.Errorf("%s: the edge moved from %d to %d", tc.name, tc.edge(a), tc.edge(b))
+		}
+	}
+}
+
 func TestANarrowAreaCutsTheText(t *testing.T) {
 	th := cardTheme()
 	c := LayCard([]CardRow{plainRow(PartPrompt, strings.Repeat("x", 40))}, CardAnchor{10, 18, 5}, image.Rect(0, 0, 30, 24), th)
-	if want := " " + strings.Repeat("x", 27) + "…" + " "; c.W != 30 || lineText(c.Lines[1]) != want {
+	if want := " " + strings.Repeat("x", 27) + "\u2026" + " "; c.W != 30 || lineText(c.Lines[1]) != want {
 		t.Errorf("W %d, line %q", c.W, lineText(c.Lines[1]))
 	}
 
-	tail := CardSpan{Text: "·a3f2", Ink: th.UI.TooltipDim}
+	tail := CardSpan{Text: "\u00b7a3f2", Ink: th.UI.TooltipDim}
 	head := CardRow{
 		Part: PartHeading,
 		Left: []CardSpan{
 			{Text: "[cc]", Ink: th.UI.TooltipText},
-			{Text: " cc·api-gateway-service-long", Ink: th.UI.TooltipTitle, Bold: true},
+			{Text: " cc\u00b7api-gateway-service-long", Ink: th.UI.TooltipTitle, Bold: true},
 		},
 		Right: &tail,
 	}
 	five := plainRow(PartState, "12345")
 	c = LayCard([]CardRow{head, five}, CardAnchor{10, 18, 5}, area80, th)
-	if got := lineText(c.Lines[1]); got != " [cc] cc·api-gateway-service-long  ·a3f2 " {
+	if got := lineText(c.Lines[1]); got != " [cc] cc\u00b7api-gateway-service-long  \u00b7a3f2 " {
 		t.Errorf("wide heading %q", got)
 	}
 	c = LayCard([]CardRow{head, five}, CardAnchor{10, 18, 5}, image.Rect(0, 0, 20, 24), th)
-	if got := lineText(c.Lines[1]); got != " [cc] cc·ap…  ·a3f2 " {
+	if got := lineText(c.Lines[1]); got != " [cc] cc\u00b7ap\u2026  \u00b7a3f2 " {
 		t.Errorf("cut heading %q", got)
 	}
-	if cut := c.Lines[1][2]; !cut.Bold || cut.Text != " cc·ap" {
+	if cut := c.Lines[1][2]; !cut.Bold || cut.Text != " cc\u00b7ap" {
 		t.Errorf("the cut kept the title's bold: %+v", c.Lines[1])
 	}
 	checkWidths(t, c)
@@ -192,8 +234,8 @@ func TestANarrowAreaCutsTheText(t *testing.T) {
 func TestAWideClusterIsNeverSplitByACut(t *testing.T) {
 	th := cardTheme()
 	for _, tc := range []struct{ text, want string }{
-		{"a" + strings.Repeat(han, 25), " a" + strings.Repeat(han, 20) + "…" + " "},
-		{strings.Repeat(han, 25), " " + strings.Repeat(han, 20) + "…" + "  "},
+		{"a" + strings.Repeat(han, 25), " a" + strings.Repeat(han, 20) + "\u2026" + " "},
+		{strings.Repeat(han, 25), " " + strings.Repeat(han, 20) + "\u2026" + "  "},
 	} {
 		c := LayCard([]CardRow{plainRow(PartPrompt, tc.text)}, CardAnchor{10, 18, 5}, area80, th)
 		if got := lineText(c.Lines[1]); got != tc.want {
@@ -205,15 +247,11 @@ func TestAWideClusterIsNeverSplitByACut(t *testing.T) {
 
 func TestALongPromptIsCutToTheCard(t *testing.T) {
 	s := paneSlot()
-	prompt := strings.Repeat("ab", 20) + strings.Repeat(han, 10) + strings.Repeat("cd", 10)
-	if n := len([]rune(prompt)); n != 70 {
-		t.Fatalf("test prompt has %d runes", n)
-	}
-	prompt += strings.Repeat("e", 10)
+	// The row is "\u203a " plus the prompt in 42 cells, cut at 41: 39 cells of the
+	// prompt stay, and the first Han cluster starts at cell 38 of it, so the cut
+	// lands inside it and drops it.
+	prompt := strings.Repeat("ab", 19) + strings.Repeat(han, 10) + strings.Repeat("cd", 10) + strings.Repeat("e", 10)
 	s.Prompt = &prompt
-	if n := len([]rune(prompt)); n != 80 {
-		t.Fatalf("test prompt has %d runes", n)
-	}
 	th := cardTheme()
 	c := LayCard(CardRows(s, officeOf(s), th, cardNow), CardAnchor{10, 18, 0}, image.Rect(0, 0, 80, 40), th)
 	if c.W != 44 {
@@ -221,16 +259,13 @@ func TestALongPromptIsCutToTheCard(t *testing.T) {
 	}
 	checkWidths(t, c)
 	var line string
-	for _, l := range c.Lines {
-		if txt := lineText(l); strings.Contains(txt, "ab") {
-			line = txt
+	for _, l := range linesText(c) {
+		if strings.HasPrefix(l, " \u203a") {
+			line = l
 		}
 	}
-	if !strings.HasSuffix(line, "… ") && !strings.HasSuffix(line, "…  ") {
-		t.Errorf("the prompt line does not end in an ellipsis and its padding: %q", line)
-	}
-	if strings.ContainsRune(line, '�') || strings.Count(line, han) > 10 {
-		t.Errorf("a cluster was split or repeated: %q", line)
+	if want := " \u203a " + strings.Repeat("ab", 19) + "\u2026  "; line != want {
+		t.Errorf("the prompt line is %q, want %q", line, want)
 	}
 }
 

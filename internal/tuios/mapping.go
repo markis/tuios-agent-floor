@@ -231,6 +231,8 @@ func mergeSubagent(s *agent.Scene, id, parent agent.ID, row *AgentRow, sub *Suba
 	switch sub.State {
 	case "done", "failed", "stopped":
 		if slot != nil {
+			facts := subagentOf(sub)
+			slot.Sub = &facts
 			leave(slot, now)
 		}
 		return
@@ -239,7 +241,7 @@ func mergeSubagent(s *agent.Scene, id, parent agent.ID, row *AgentRow, sub *Suba
 	if sub.State == "running" {
 		act = agent.RunningActivity(ToolOf(sub.Now))
 	}
-	typ := agent.DisplaySafe(sub.Type)
+	typ := agent.DisplayLine(sub.Type)
 	label := agent.LabelPrefix(row.HarnessID)
 	if typ != "" {
 		label = agent.JoinLabel(label, typ)
