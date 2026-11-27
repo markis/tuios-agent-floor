@@ -58,32 +58,32 @@ func sameDirs(a, b []dir) bool { return fmt.Sprint(a) == fmt.Sprint(b) }
 
 func TestAllAllowsEverySideForAnyFacing(t *testing.T) {
 	for _, f := range allFacings {
-		if got := allowed(ApproachAll, f); !sameDirs(got, []dir{dirN, dirS, dirE, dirW}) {
+		if got := allowed(Def(Pantry).Approach, f); !sameDirs(got, []dir{dirN, dirS, dirE, dirW}) {
 			t.Errorf("facing %d: %v", f, got)
 		}
 	}
-	if ApproachAll.Allows(art.South, 1, 1) || ApproachAll.Allows(art.South, 0, 0) {
+	if all := Def(Pantry).Approach; all.Allows(art.South, 1, 1) || all.Allows(art.South, 0, 0) {
 		t.Error("a non-unit direction is never allowed")
 	}
 }
 
 func TestSeatFacingSouthAllowsFrontAndSidesNotBack(t *testing.T) {
-	if got := allowed(seatApproach, art.South); !sameDirs(got, []dir{dirS, dirE, dirW}) {
+	if got := allowed(Def(Couch).Approach, art.South); !sameDirs(got, []dir{dirS, dirE, dirW}) {
 		t.Errorf("got %v", got)
 	}
 }
 
 func TestSeatFacingNorthRotatesToExcludeTheSouthBack(t *testing.T) {
-	if got := allowed(seatApproach, art.North); !sameDirs(got, []dir{dirN, dirE, dirW}) {
+	if got := allowed(Def(Couch).Approach, art.North); !sameDirs(got, []dir{dirN, dirE, dirW}) {
 		t.Errorf("got %v", got)
 	}
 }
 
 func TestDeskExcludesItsSouthFront(t *testing.T) {
-	if got := allowed(DeskApproach, art.South); !sameDirs(got, []dir{dirN, dirE, dirW}) {
+	if got := allowed(Def(Desk).Approach, art.South); !sameDirs(got, []dir{dirN, dirE, dirW}) {
 		t.Errorf("got %v", got)
 	}
-	noEast := DeskApproach
+	noEast := Def(Desk).Approach
 	noEast.E = false
 	if got := allowed(noEast, art.South); !sameDirs(got, []dir{dirN, dirW}) {
 		t.Errorf("got %v", got)
@@ -118,8 +118,8 @@ func TestRotationOfEachFacing(t *testing.T) {
 }
 
 func TestTheDeskRowUsesTheDeskApproachPolicy(t *testing.T) {
-	if Def(Desk).Approach != DeskApproach {
-		t.Error("desk uses the editable DeskApproach policy")
+	if Def(Desk).Approach != (ApproachSides{N: true, E: true, W: true}) {
+		t.Error("desk is approached from the north and sides, never across its front")
 	}
 }
 
@@ -205,11 +205,11 @@ func expectPlantPot(t *testing.T, f FurnitureKind, d FurnitureDef) {
 	t.Helper()
 	shared := f == PlantFicus || f == PlantTall
 	narrow := f == PlantFlower || f == PlantSucculent
-	if shared && (!d.HasFootprint || d.Footprint != PlantFootprint) {
+	if shared && (!d.HasFootprint || d.Footprint != Def(PlantFicus).Footprint) {
 		t.Errorf("kind %d: plant ground footprint", f)
 	}
-	if narrow && (!d.HasFootprint || d.Footprint.W >= PlantFootprint.W) {
-		t.Errorf("kind %d: de-shared plant must be narrower than PlantFootprint", f)
+	if narrow && (!d.HasFootprint || d.Footprint.W >= Def(PlantFicus).Footprint.W) {
+		t.Errorf("kind %d: de-shared plant must be narrower than the ficus's", f)
 	}
 	if shared || narrow {
 		if !d.HasFootprint {
@@ -286,15 +286,15 @@ func TestFurnitureTableValues(t *testing.T) {
 
 func TestApproachSidesOfTheSeatRows(t *testing.T) {
 	for _, k := range []FurnitureKind{Couch, MeetingSofa, MeetingChair} {
-		if Def(k).Approach != seatApproach {
+		if Def(k).Approach != (ApproachSides{S: true, E: true, W: true}) {
 			t.Errorf("kind %d", k)
 		}
 	}
-	if Def(IslandStand).Approach != barApproach {
+	if Def(IslandStand).Approach != (ApproachSides{N: true, E: true, W: true}) {
 		t.Error("island stand takes the bar approach")
 	}
 	for _, k := range []FurnitureKind{Pantry, PhoneBooth, SnackShelf, Whiteboard} {
-		if Def(k).Approach != ApproachAll {
+		if Def(k).Approach != (ApproachSides{true, true, true, true}) {
 			t.Errorf("kind %d", k)
 		}
 	}
