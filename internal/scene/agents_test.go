@@ -227,7 +227,7 @@ func TestBothPaintersPaintOneFramePerBeat(t *testing.T) {
 			agents := ambientOffice(t0, m.motion == clock.Still)
 			frame := func(at time.Time) []pix.RGB {
 				in := live(0, at, agents)
-				in.Weather, in.Timing = sky.Forced(c.weather), m.motion.Timing(at)
+				in.weather, in.Timing = c.weather, m.motion.Timing(at)
 				f, ok := testEngine(t).Render(in)
 				if !ok {
 					t.Fatal("too small")

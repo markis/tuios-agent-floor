@@ -13,7 +13,6 @@ import (
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/text"
 
 	"github.com/gdamore/tcell/v3"
@@ -198,7 +197,7 @@ var t0 = time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC)
 // office, with the App's keys.
 func footed(t *testing.T, office *agent.Scene) Painter {
 	t.Helper()
-	paint := testPainter(t, normal, clock.Still, sky.Forced(sky.Clear))
+	paint := testPainter(t, normal, clock.Still)
 	return func(cols, rows int, now time.Time) Frame {
 		f := paint(cols, rows, now)
 		f.Footer = scene.FooterOf(&scene.Input{Theme: normal, Agents: office}, cols, "", FooterKeys, FooterShortKeys, FooterAlertKeys)

@@ -14,20 +14,19 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/sky"
 )
 
 // The office of live agents: the floor keys, the floor that shows, the desks each floor has
 // at the screen's size, and what an hour of frames leaves behind.
 
-// liveOffice is an office of live, still and in clear weather.
+// liveOffice is an office of live, still and under a clear sky.
 func liveOffice(t *testing.T, live Live) *Office {
 	t.Helper()
 	p, err := bundled()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewOffice(scene.NewEngine(p), normal, clock.Still, sky.Forced(sky.Clear), live)
+	return NewOffice(scene.NewEngine(p), normal, clock.Still, live)
 }
 
 // showing is a Live of whatever *at holds as each frame is painted.

@@ -83,7 +83,6 @@ func TestUnknownChoicesListTheChoices(t *testing.T) {
 	}{
 		{[]string{"--theme", "neon"}, []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}},
 		{[]string{"--motion", "fast"}, []string{"auto", "full", "calm", "still"}},
-		{[]string{"--weather", "hail"}, []string{"clear", "rain", "snow"}},
 	} {
 		_, err := parseOptions(tc.args, ownEnv(t), io.Discard)
 		if err == nil {
@@ -97,9 +96,9 @@ func TestUnknownChoicesListTheChoices(t *testing.T) {
 	}
 }
 
-func TestEveryThemeAndWeatherParses(t *testing.T) {
+func TestEveryThemeParses(t *testing.T) {
 	for th := range strings.SplitSeq(themeNames(), ", ") {
-		if o := options0(t, ownEnv(t), "--theme", th, "--weather", "Rain"); o.theme.Name != th {
+		if o := options0(t, ownEnv(t), "--theme", th); o.theme.Name != th {
 			t.Errorf("%s: %s", th, o.theme.Name)
 		}
 	}
@@ -284,7 +283,7 @@ func TestWithNoStateDirectoryNothingIsWritten(t *testing.T) {
 // A flag that was pixoffice's is no flag here: the source is found by the environment alone.
 func TestFlagsAreGone(t *testing.T) {
 	ownLogs(t)
-	for _, args := range [][]string{{"--socket", "x"}, {"--claude-dir", "x"}, {"-socket=x"}} {
+	for _, args := range [][]string{{"--socket", "x"}, {"--claude-dir", "x"}, {"-socket=x"}, {"--weather", "rain"}} {
 		var shown strings.Builder
 		of := &office{term: &crashingTerminal{err: errNotEnded}, pack: art.LoadBundled, start: quietly}
 		if code := command(args, ownEnv(t, "TERM", "xterm-256color"), &shown, of); code != 2 {
@@ -297,17 +296,17 @@ func TestFlagsAreGone(t *testing.T) {
 }
 
 // What is shown tells the flags that there are, and none of the old ones.
-func TestTheUsageNamesTheFourFlags(t *testing.T) {
+func TestTheUsageNamesTheThreeFlags(t *testing.T) {
 	var out strings.Builder
 	if _, err := parseOptions([]string{"-h"}, ownEnv(t), &out); !errors.Is(err, flag.ErrHelp) {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"-theme", "-motion", "-weather", "-max-desks"} {
+	for _, want := range []string{"-theme", "-motion", "-max-desks"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the usage lacks %s:\n%s", want, out.String())
 		}
 	}
-	for _, not := range []string{"socket", "claude", "hook"} {
+	for _, not := range []string{"socket", "claude", "hook", "weather"} {
 		if strings.Contains(out.String(), not) {
 			t.Errorf("the usage still says %q:\n%s", not, out.String())
 		}

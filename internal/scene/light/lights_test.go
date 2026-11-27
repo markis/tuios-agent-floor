@@ -27,7 +27,7 @@ func testPack(t *testing.T) *art.Pack {
 // momentAt is the moment at local hour under a clear sky.
 func momentAt(hour int) *sky.Moment {
 	t := clock.Full.Timing(time.Date(2026, 1, 2, hour, 0, 0, 0, time.UTC))
-	m := sky.Resolve(sky.At(t, sky.Forced(sky.Clear)), theme.ByName("normal"), 0, t)
+	m := sky.Resolve(sky.At(t, sky.Clear), theme.ByName("normal"), 0, t)
 	return &m
 }
 

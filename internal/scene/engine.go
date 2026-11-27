@@ -39,7 +39,10 @@ type Input struct {
 	Viewport layout.Viewport
 	Theme    *theme.Theme
 	Timing   clock.Timing
-	Weather  sky.Policy
+	// weather is the room's light under a weather pixtuoid's reference snapshots
+	// were drawn in. Only this package's tests set it; the zero value is
+	// sky.Clear, the weather every office is under.
+	weather sky.Weather
 	// Floor is the floor's index, 0 the ground floor. Its building is as many
 	// floors tall as Agents say (placeOf), which the sky's altitude, the wall board
 	// and the floor indicator all count from.
@@ -368,7 +371,7 @@ func litScreens(desks []figure.DeskProps) []light.Screen {
 // momentOf is the sky of in, seen from its floor.
 func momentOf(in *Input) sky.Moment {
 	place := placeOf(in)
-	return sky.Resolve(sky.At(in.Timing, in.Weather), in.Theme, altitude(place.Index, place.Floors), in.Timing)
+	return sky.Resolve(sky.At(in.Timing, in.weather), in.Theme, altitude(place.Index, place.Floors), in.Timing)
 }
 
 // altitude is 0 on the ground floor and 1 on the top one.

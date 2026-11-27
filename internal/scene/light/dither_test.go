@@ -3,12 +3,8 @@ package light
 import (
 	"math"
 	"testing"
-	"time"
 
-	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/theme"
 )
 
 func TestARampStepsThroughItsTonesAndNothingBetween(t *testing.T) {
@@ -156,67 +152,4 @@ func TestSteppedColoursAreRampedOnceAndRemembered(t *testing.T) {
 	if s.Of(c) != c.Ramp(-2) || len(s.seen) != 1 {
 		t.Errorf("not remembered: %d entries", len(s.seen))
 	}
-}
-
-// A weather coming in dithers its veil and its ground tint in by the cloud's
-// share: whole presets at either end, the incoming weather's on that share of the
-// pixels between, never a blend of the two. The share's own derivation from a
-// weather mix is the sky package's (a pure weather's Tones give the ends there,
-// the share here is stepped by hand).
-func TestAChangeDithersTheVeilAndTintInByTheCloudsShare(t *testing.T) {
-	const samples = 50
-	now := clock.Full.Timing(time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC))
-	pure := func(w sky.Weather) sky.Tones {
-		return sky.ResolveTones(sky.At(now, sky.Forced(w)), theme.ByName("normal"))
-	}
-	cloudless, fog := pure(sky.Clear), pure(sky.Fog)
-	fogVeil, clearVeil := fog.GlassVeil.From, cloudless.GlassVeil.From
-	if !fogVeil.Veiled || clearVeil.Veiled {
-		t.Fatalf("fog veils %v, clear does not %v", fogVeil.Veiled, clearVeil.Veiled)
-	}
-	if v, ok := DitheredOf(cloudless.GlassVeil).AsSolid(); !ok || v != clearVeil {
-		t.Errorf("a pure clear sky is solid: %+v %v", v, ok)
-	}
-	clearTint, fogTint := cloudless.GroundTint.From, fog.GroundTint.From
-	const tile = Period * Period
-	pixels := float32(tile)
-	prev := 0
-	for k := 0; k <= samples; k++ {
-		share := float32(k) / samples
-		veil := DitheredOf(sky.Fade[sky.Veil]{From: clearVeil, To: fogVeil, Share: share})
-		tint := DitheredOf(sky.Fade[pix.RGB]{From: clearTint, To: fogTint, Share: share})
-		veiled := tilePixels(func(x, y int) bool { return veil.At(x, y) == fogVeil })
-		clearPx := tilePixels(func(x, y int) bool { return veil.At(x, y) == clearVeil })
-		tinted := tilePixels(func(x, y int) bool { return tint.At(x, y) == fogTint })
-		untinted := tilePixels(func(x, y int) bool { return tint.At(x, y) == clearTint })
-		if veiled+clearPx != tile || tinted+untinted != tile {
-			t.Fatalf("sample %d: not whole presets", k)
-		}
-		if veiled != tinted {
-			t.Errorf("sample %d: one cloud share, %d veiled and %d tinted", k, veiled, tinted)
-		}
-		if d := float32(veiled)/pixels - share; d > 1/pixels || d < -1/pixels {
-			t.Errorf("sample %d: %d of %v at %v", k, veiled, pixels, share)
-		}
-		if veiled < prev {
-			t.Errorf("sample %d fell", k)
-		}
-		prev = veiled
-	}
-	if prev != tile {
-		t.Errorf("the fog lands at %d, not whole", prev)
-	}
-}
-
-// tilePixels is how many of a dither tile's pixels f holds at.
-func tilePixels(f func(x, y int) bool) int {
-	n := 0
-	for y := range Period {
-		for x := range Period {
-			if f(x, y) {
-				n++
-			}
-		}
-	}
-	return n
 }

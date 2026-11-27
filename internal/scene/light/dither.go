@@ -4,7 +4,6 @@ import (
 	"math"
 
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
 )
 
 // Ordered dither: how a gradient is drawn on a pixel grid, the one threshold
@@ -59,9 +58,6 @@ type Dithered[T any] struct {
 func NewDithered[T any](from, to T, share float32) Dithered[T] {
 	return Dithered[T]{from: from, to: to, level: level(share)}
 }
-
-// DitheredOf is the dither a sky Fade draws: its To on its Share of the pixels.
-func DitheredOf[T any](f sky.Fade[T]) Dithered[T] { return NewDithered(f.From, f.To, f.Share) }
 
 // TakesTo is whether the pixel at (x, y) takes To.
 func (d Dithered[T]) TakesTo(x, y int) bool { return below(x, y, d.level) }

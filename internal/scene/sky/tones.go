@@ -1,33 +1,15 @@
 package sky
 
 import (
-	"math"
-
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
 )
 
-// Fade is a value carried from From to To by a dither: To takes Share of the
-// pixels (0..1, the weather's cloud share), From the rest. The dither that draws
-// it belongs to the painter; here is only what it is built from.
-type Fade[T any] struct {
-	From, To T
-	Share    float32
-}
-
 // Wash is a tint blended over a picture at Strength.
 type Wash struct {
 	Tint     pix.RGB
 	Strength float32
-}
-
-// Veil is a weather's veil over the window glass: Color at Alpha, or no veil
-// where the city shows crisp (Veiled false).
-type Veil struct {
-	Color  pix.RGB
-	Alpha  float32
-	Veiled bool
 }
 
 // Tones is one frame's sky, resolved against the theme: ResolveTones once per
@@ -49,9 +31,7 @@ type Tones struct {
 	// then the warm day one, applied in order like the ground's two washes.
 	ObjectWash [2]Wash
 	// GroundTint is the weather's cast on the ground.
-	GroundTint Fade[pix.RGB]
-	// GlassVeil is the weather's veil over the window glass, lit for this frame.
-	GlassVeil Fade[Veil]
+	GroundTint pix.RGB
 	// GoldenHour is how strongly the golden hour blazes in the sky around the
 	// city, 0..1.
 	GoldenHour float32
@@ -73,7 +53,7 @@ type Moment struct {
 }
 
 // Resolve is s, looked at under th from altitude on t. The sky is given, not
-// derived from t, so a forced weather or flash carries.
+// derived from t, so a weather given to At carries.
 func Resolve(s Sky, th *theme.Theme, altitude float32, t clock.Timing) Moment {
 	return Moment{Sky: s, Tones: ResolveTones(s, th), Altitude: altitude, Timing: t}
 }
@@ -91,9 +71,6 @@ const (
 	// starMin is the strength below which the star field is too faint to read, so
 	// none shows; above it the stars ramp in from nothing.
 	starMin float32 = 0.15
-	// nightVeilMin is the least of a veil's own color veilLum brings up: the
-	// city-light scatter that keeps fog reading as fog after dark.
-	nightVeilMin float32 = 0.35
 	// horizonAt is how far down the glass, as a share of it, the sky reaches its
 	// horizon color from its zenith's.
 	horizonAt float32 = 0.7
@@ -133,8 +110,6 @@ func ResolveTones(s Sky, th *theme.Theme) Tones {
 		{sunTint, float32(float32(sunlight*daylightGroundLift) * objectWashShare)},
 	}
 
-	weather := s.Weather()
-	veil := veilLum(body)
 	stars := nightStarStrength(s, darkness)
 
 	return Tones{
@@ -145,8 +120,7 @@ func ResolveTones(s Sky, th *theme.Theme) Tones {
 		SpillSlant:   spillSlant,
 		GroundWash:   groundWash,
 		ObjectWash:   objectWash,
-		GroundTint:   groundTintFade(weather),
-		GlassVeil:    veilFade(weather, veil),
+		GroundTint:   weatherGroundTint(s.Weather()),
 		GoldenHour:   GoldenHour(s),
 		StarStrength: max(0, (stars-starMin)/(1.0-starMin)),
 	}
@@ -155,35 +129,6 @@ func ResolveTones(s Sky, th *theme.Theme) Tones {
 // GroundTintShare is how far the weather's cast pulls the ground toward
 // Tones.GroundTint's color.
 const GroundTintShare float32 = 0.15
-
-// groundTintFade is the weather's ground tint under weather: the incoming
-// weather's on the clouds' share of the pixels.
-func groundTintFade(weather WeatherMix) Fade[pix.RGB] {
-	ends := weather.Ends()
-	return Fade[pix.RGB]{
-		From:  weatherGroundTint(ends[0]),
-		To:    weatherGroundTint(ends[1]),
-		Share: weather.Incoming(Cloud),
-	}
-}
-
-func veilFade(weather WeatherMix, veil float32) Fade[Veil] {
-	lit := func(w Weather) Veil {
-		color, alpha, ok := glassVeil(w)
-		if !ok {
-			return Veil{}
-		}
-		return Veil{Color: litColor(color, veil), Alpha: alpha, Veiled: true}
-	}
-	ends := weather.Ends()
-	return Fade[Veil]{From: lit(ends[0]), To: lit(ends[1]), Share: weather.Incoming(Cloud)}
-}
-
-// litColor is color at lum of its own brightness, its hue kept.
-func litColor(c pix.RGB, lum float32) pix.RGB {
-	scale := func(c uint8) uint8 { return uint8(math.Round(float64(float32(c) * lum))) }
-	return pix.RGB{R: scale(c.R), G: scale(c.G), B: scale(c.B)}
-}
 
 // weatherGroundTint is the cast the weather lends the ground.
 func weatherGroundTint(w Weather) pix.RGB {
@@ -207,33 +152,6 @@ func weatherGroundTint(w Weather) pix.RGB {
 	case Smog:
 	}
 	return pix.RGB{R: 215, G: 200, B: 165}
-}
-
-// glassVeil is the veil a weather lays over the window glass, as a color and
-// alpha before veilLum lights it, or false where the city shows crisp.
-func glassVeil(w Weather) (pix.RGB, float32, bool) {
-	switch w {
-	case Fog:
-		return pix.RGB{R: 201, G: 204, B: 211}, 0.6625, true
-	case Storm:
-		return pix.RGB{R: 120, G: 126, B: 142}, 0.38, true
-	case Rain:
-		return pix.RGB{R: 168, G: 178, B: 198}, 0.20, true
-	case Smog:
-		return pix.RGB{R: 170, G: 153, B: 110}, 0.454, true
-	case Overcast:
-		return pix.RGB{R: 131, G: 135, B: 141}, 0.296, true
-	case Clear, Snow, Windy:
-	}
-	return pix.RGB{}, 0, false
-}
-
-// veilLum is how much of a weather VEIL's own color the frame's sky brings up
-// (0..1). The day term is the sky body's OWN luminance, deliberately NOT the
-// transmission or the darkness: those already carry the weather (the veil color
-// does too), and folding them in would darken a stormy noon twice.
-func veilLum(b Body) float32 {
-	return nightVeilMin + float32((1.0-nightVeilMin)*max(0, min(1, b.Lum)))
 }
 
 // GoldenHour is how strongly the golden hour blazes in the sky around the city,

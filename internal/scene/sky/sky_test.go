@@ -5,20 +5,31 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/pix"
 )
 
-// paintFrameMS is one 30 fps frame truncated to whole ms.
-const paintFrameMS = 33
-
-func flashLevelAt(beat clock.Beat, p Policy) float32 { return strikePhaseAt(beat, p).Level() }
+func TestASkyIsTheWeatherItIsGiven(t *testing.T) {
+	rain, fair := At(clockFull(atHour(22)), Rain), At(clockFull(atHour(22)), Clear)
+	if rain.Weather() != Rain {
+		t.Errorf("weather %v, want rain", rain.Weather())
+	}
+	if rain.Transmission() != TransmissionOf(Rain) {
+		t.Errorf("transmission %v, want rain's %v", rain.Transmission(), TransmissionOf(Rain))
+	}
+	if r, c := rain.Light().Exterior, fair.Light().Exterior; r >= c {
+		t.Errorf("rain's night exterior %v is not below clear's %v", r, c)
+	}
+	if got, want := ResolveTones(rain, normal()).GroundTint, (pix.RGB{R: 190, G: 200, B: 220}); got != want {
+		t.Errorf("rain's ground tint %v, want %v", got, want)
+	}
+}
 
 func TestBodyIsSunByDayMoonByNightNeverBoth(t *testing.T) {
 	for slot := range 48 {
 		h, m := slot/2, slot%2*30
 		hour := float32(h) + float32(m)/60
 		daytime := hour >= 5 && hour < 20
-		switch e := clockSky(atHourMin(h, m)).Body(); e.Kind {
+		switch e := clearSky(atHourMin(h, m)).Body(); e.Kind {
 		case Sun:
 			if !daytime {
 				t.Errorf("sun only during the daylight ramp, got %d:%02d", h, m)
@@ -32,9 +43,9 @@ func TestBodyIsSunByDayMoonByNightNeverBoth(t *testing.T) {
 }
 
 func TestSunAltitudePeaksNearMiddayAndBottomsAtTheHorizon(t *testing.T) {
-	noon := clockSky(atHourMin(12, 30)).Body().Altitude
-	dawn := clockSky(atHourMin(6, 30)).Body().Altitude
-	dusk := clockSky(atHourMin(18, 0)).Body().Altitude
+	noon := clearSky(atHourMin(12, 30)).Body().Altitude
+	dawn := clearSky(atHourMin(6, 30)).Body().Altitude
+	dusk := clearSky(atHourMin(18, 0)).Body().Altitude
 	if noon <= 0.8 {
 		t.Errorf("midday sun rides high: %v", noon)
 	}
@@ -44,18 +55,18 @@ func TestSunAltitudePeaksNearMiddayAndBottomsAtTheHorizon(t *testing.T) {
 }
 
 func TestWarmthIsHighLowOnTheHorizonAndNeutralAtApex(t *testing.T) {
-	if clockSky(atHourMin(6, 30)).Body().Warmth <= 0.6 {
+	if clearSky(atHourMin(6, 30)).Body().Warmth <= 0.6 {
 		t.Error("low sun is not warm/red")
 	}
-	if clockSky(atHourMin(12, 30)).Body().Warmth >= 0.3 {
+	if clearSky(atHourMin(12, 30)).Body().Warmth >= 0.3 {
 		t.Error("apex sun is not neutral")
 	}
 }
 
 func TestAzimuthAdvancesFromDawnToDusk(t *testing.T) {
-	a := clockSky(atHourMin(7, 0)).Body().Azimuth
-	b := clockSky(atHourMin(12, 0)).Body().Azimuth
-	c := clockSky(atHourMin(18, 0)).Body().Azimuth
+	a := clearSky(atHourMin(7, 0)).Body().Azimuth
+	b := clearSky(atHourMin(12, 0)).Body().Azimuth
+	c := clearSky(atHourMin(18, 0)).Body().Azimuth
 	if !(a < b && b < c) {
 		t.Errorf("azimuth grows through the day: %v < %v < %v", a, b, c)
 	}
@@ -67,7 +78,7 @@ func TestMoonLuminanceTracksPhase(t *testing.T) {
 	for day := 1; day <= 30; day++ {
 		s := onDay(day, 2)
 		frac := moonPhaseAt(s)
-		lum := clockSky(s).Body().Lum
+		lum := clearSky(s).Body().Lum
 		if frac < lo {
 			lo, loLum = frac, lum
 		}
@@ -77,161 +88,6 @@ func TestMoonLuminanceTracksPhase(t *testing.T) {
 	}
 	if hiLum <= loLum {
 		t.Errorf("fuller moon lights brighter (%v vs %v)", hiLum, loLum)
-	}
-}
-
-func TestLightningEnvelopeIsATwoPulseThenDark(t *testing.T) {
-	env := func(since uint64) float32 {
-		phase, ok := lightning.Phase(since, 0)
-		if !ok {
-			return 0
-		}
-		return strike[phase].Level()
-	}
-	mid := func(phase uint64) uint64 { return phase*strikePhaseMS + strikePhaseMS/2 }
-	if env(0) != 1.0 {
-		t.Error("no primary strike")
-	}
-	if env(mid(1)) >= env(mid(0)) {
-		t.Error("no dim between flickers")
-	}
-	if env(mid(2)) <= env(mid(1)) {
-		t.Error("the after-flash does not rebrighten")
-	}
-	if env(strikeMS) != 0 {
-		t.Error("the flash is not over")
-	}
-	if env(5000) != 0 {
-		t.Error("not dark between strikes")
-	}
-}
-
-// A strike stays inside the photosensitive-safe envelope: at most four phases,
-// each at least PhotosensitivePhaseMinMS, and at most
-// PhotosensitiveFlashesPerSecond flashes in any second.
-func TestAStrikeKeepsThePhotosensitiveFlashBounds(t *testing.T) {
-	env := func(since uint64) float32 {
-		phase, ok := lightning.Phase(since, 0)
-		if !ok {
-			return 0
-		}
-		return strike[phase].Level()
-	}
-	type run struct {
-		level float32
-		len   uint64
-	}
-	var phases []run
-	samples := []clock.Sample{{MS: 0, Level: 0}}
-	for ms := uint64(0); ms <= strikeMS; ms++ {
-		l := env(ms)
-		if n := len(phases); n > 0 && phases[n-1].level == l {
-			phases[n-1].len++
-		} else {
-			phases = append(phases, run{l, 1})
-		}
-		samples = append(samples, clock.Sample{MS: ms, Level: l})
-	}
-	lit := phases[:len(phases)-1]
-	if len(lit) > 4 {
-		t.Errorf("%v", lit)
-	}
-	for _, p := range lit {
-		if p.len < clock.PhotosensitivePhaseMinMS {
-			t.Errorf("%v", lit)
-		}
-	}
-	if got := clock.MostFlashesInASecond(samples); got > clock.PhotosensitiveFlashesPerSecond {
-		t.Errorf("%d flashes: %v", got, phases)
-	}
-}
-
-// A full storm on every tier, sampled at a live painter's rate across many
-// strikes: never more than three flashes in any second of wall time.
-func TestAStormFlashesAtMostThreeTimesASecondOnEveryTier(t *testing.T) {
-	const buckets = 40
-	storm := Forced(Storm)
-	for _, m := range clock.Motions {
-		pace, _ := m.Pace()
-		span := buckets * lightningPeriodMS * max(pace, 1)
-		var samples []clock.Sample
-		for ms := uint64(0); ms < span; ms += paintFrameMS {
-			samples = append(samples, clock.Sample{MS: ms, Level: flashLevelAt(m.Beat(atMS(ms)), storm)})
-		}
-		most := clock.MostFlashesInASecond(samples)
-		if most > clock.PhotosensitiveFlashesPerSecond {
-			t.Errorf("%v: %d", m, most)
-		}
-		if m != clock.Still && most == 0 {
-			t.Errorf("%v never struck", m)
-		}
-	}
-}
-
-// Every strike ends before its bucket's last strikeGapMS, so a scrub into that
-// gap never shows a flash.
-func TestEveryStrikeLeavesItsBucketsLastGapDark(t *testing.T) {
-	for bucket := range uint64(200_000) {
-		quiet := (bucket+1)*lightningPeriodMS - strikeGapMS
-		if strikeStart(bucket)+strikeMS > quiet {
-			t.Fatalf("bucket %d", bucket)
-		}
-	}
-}
-
-// Two strikes never fall within a second of each other, so their flashes never
-// add up past three a second.
-func TestStrikesAreAtLeastASecondApart(t *testing.T) {
-	for bucket := range uint64(100_000) {
-		end := strikeStart(bucket) + strikeMS
-		next := strikeStart(bucket + 1)
-		if next-end < 1000 {
-			t.Fatalf("bucket %d", bucket)
-		}
-	}
-}
-
-func TestLightningStrikesAreJitteredNotMetronomic(t *testing.T) {
-	distinct := map[uint64]bool{}
-	for b := range uint64(24) {
-		distinct[strikeStart(b)-b*lightningPeriodMS] = true
-	}
-	if len(distinct) <= 12 {
-		t.Errorf("strike offsets should vary across buckets, got %d distinct", len(distinct))
-	}
-}
-
-// At rest no strike flashes, for the photosensitive.
-func TestNoStrikeFlashesAtRest(t *testing.T) {
-	for bucket := range uint64(24) {
-		s := At(clock.Still.Timing(atMS(strikeStart(bucket))), Forced(Storm))
-		if s.Flash() != 0 {
-			t.Errorf("bucket %d", bucket)
-		}
-	}
-}
-
-// The one pin on the clock-to-flash path through At, and on the flash being the
-// storm's alone.
-func TestAStrikeFlashesAtItsBucketOffsetAndEndsWithTheFlash(t *testing.T) {
-	for bucket := range uint64(24) {
-		off := strikeStart(bucket) - bucket*lightningPeriodMS
-		at := func(ms uint64) time.Time { return atMS(bucket*lightningPeriodMS + ms) }
-		storm := func(ms uint64) float32 { return atWith(at(ms), Storm).Flash() }
-		if storm(off) != Primary.Level() {
-			t.Errorf("bucket %d: no primary strike at its offset", bucket)
-		}
-		if storm(off+strikeMS) != 0 {
-			t.Errorf("bucket %d: the flash outlasts the strike", bucket)
-		}
-		if off > 0 && storm(off-1) != 0 {
-			t.Errorf("bucket %d: a flash before the strike", bucket)
-		}
-		for _, w := range AllWeathers {
-			if w != Storm && atWith(at(off), w).Flash() != 0 {
-				t.Errorf("%v never strikes", w)
-			}
-		}
 	}
 }
 
@@ -349,12 +205,12 @@ func TestTheNewMoonEpochIsTheInstantItsDocNames(t *testing.T) {
 // Quarter columns of NASA GSFC's table.
 func TestTheMoonWaxesToFullAndWanesAfter(t *testing.T) {
 	for _, e := range [][4]int{{1, 26, 4, 47}, {7, 21, 11, 6}} {
-		if !clockSky(utc2026(e)).MoonWaxing() {
+		if !clearSky(utc2026(e)).MoonWaxing() {
 			t.Errorf("first quarter 2026-%v does not wax", e)
 		}
 	}
 	for _, e := range [][4]int{{1, 10, 15, 48}, {8, 6, 2, 21}} {
-		if clockSky(utc2026(e)).MoonWaxing() {
+		if clearSky(utc2026(e)).MoonWaxing() {
 			t.Errorf("last quarter 2026-%v does not wane", e)
 		}
 	}
@@ -362,10 +218,10 @@ func TestTheMoonWaxesToFullAndWanesAfter(t *testing.T) {
 	miss := time.Duration(maxMissDays * 86_400 * float64(time.Second))
 	for _, e := range fullMoons2026 {
 		full := utc2026(e)
-		if !clockSky(full.Add(-miss)).MoonWaxing() {
+		if !clearSky(full.Add(-miss)).MoonWaxing() {
 			t.Errorf("does not wax a miss before full 2026-%v", e)
 		}
-		if clockSky(full.Add(miss)).MoonWaxing() {
+		if clearSky(full.Add(miss)).MoonWaxing() {
 			t.Errorf("does not wane a miss after full 2026-%v", e)
 		}
 	}
@@ -434,118 +290,12 @@ func TestTheMoonsLightRidesTheSkysNightfall(t *testing.T) {
 	}
 }
 
-// A fraction of a storm fires that share of the strikes, and a stronger storm
-// keeps every strike a weaker one fired.
-func TestAChangingStormFiresItsShareOfTheStrikes(t *testing.T) {
-	const buckets, shares = 10_000, 20
-	share := func(k int) float32 { return float32(k) / shares }
-	for _, k := range []int{0, shares / 4, shares / 2, 3 * shares / 4, shares} {
-		fired := 0
-		for b := range uint64(buckets) {
-			if strikes(b, share(k)) {
-				fired++
-			}
-		}
-		if rate := float32(fired) / buckets; abs32(rate-share(k)) >= 0.03 {
-			t.Errorf("share %v: fired %v", share(k), rate)
-		}
-	}
-	for b := range uint64(buckets) {
-		for k := range shares {
-			if strikes(b, share(k)) && !strikes(b, share(k+1)) {
-				t.Fatalf("a stronger storm drops bucket %d's strike", b)
-			}
-		}
-	}
-}
-
-// wallAt is the wall-clock instant a loop clock of pace reads loopMS at.
-func wallAt(pace, loopMS uint64) time.Time { return atMS(loopMS * pace) }
-
-// On no moving tier does a strike run across a slot's start, so a storm's
-// strike never lights the next slot's weather.
-func TestNoStrikeRunsIntoTheNextSlot(t *testing.T) {
-	slot := func(at time.Time) uint64 { return clock.EpochMS(at) / WeatherCycleMS }
-	for _, m := range clock.Motions {
-		pace, ok := m.Pace()
-		if !ok {
-			continue
-		}
-		for bucket := range uint64(200_000) {
-			start := strikeStart(bucket)
-			last := wallAt(pace, start+strikeMS).Add(-time.Millisecond)
-			if slot(wallAt(pace, start)) != slot(last) {
-				t.Fatalf("%v bucket %d's strike runs into the next slot", m, bucket)
-			}
-		}
-	}
-}
-
-// A slot's start is a bucket's start on every moving tier's loop clock: the
-// compile-time check the reference makes.
-func TestSlotsStartOnEveryTiersLightningBuckets(t *testing.T) {
-	for _, m := range clock.Motions {
-		pace, ok := m.Pace()
-		if !ok {
-			continue
-		}
-		if WeatherCycleMS%(clock.FullTickMS*pace) != 0 || (WeatherCycleMS/pace)%lightningPeriodMS != 0 {
-			t.Errorf("%v: a slot does not start on a lightning bucket", m)
-		}
-	}
-}
-
-// On every moving tier a strike fires by the storm's share at its start, read
-// on the wall clock its loop time plays at, and then runs whole. On Calm a
-// bucket spans several of a transition's steps, so a step can fall mid-strike.
-func TestEveryStrikeFiresByItsStartAndRunsWholeOnEveryTier(t *testing.T) {
-	var phaseStarts []uint64
-	for ms := uint64(0); ms < strikeMS; ms += strikePhaseMS {
-		phaseStarts = append(phaseStarts, ms)
-	}
-	whole := make([]float32, len(phaseStarts))
-	for i, ms := range phaseStarts {
-		phase, _ := lightning.Phase(ms, 0)
-		whole[i] = strike[phase].Level()
-	}
-	cutByALaterRead := 0
-	for _, m := range clock.Motions {
-		pace, ok := m.Pace()
-		if !ok {
-			continue
-		}
-		storm := func(loopMS uint64) float32 {
-			return clockWeather(clock.EpochMS(wallAt(pace, loopMS))).Share(Lightning, Storm)
-		}
-		for bucket := range uint64(200_000) {
-			start := strikeStart(bucket)
-			fires := strikes(bucket, storm(start))
-			for i, ms := range phaseStarts {
-				got := flashLevelAt(m.Beat(wallAt(pace, start+ms)), ByClock())
-				want := float32(0)
-				if fires {
-					want = whole[i]
-				}
-				if got != want {
-					t.Fatalf("%v bucket %d phase %d: %v vs %v", m, bucket, i, got, want)
-				}
-			}
-			if fires != strikes(bucket, storm(start+strikeMS-1)) {
-				cutByALaterRead++
-			}
-		}
-	}
-	if cutByALaterRead == 0 {
-		t.Error("no strike's eligibility changes mid-strike, so none tells a start read from a later one")
-	}
-}
-
 // The local hour is the time's own location's, the instant the moon's and the
 // weather's.
 func TestTheLocalHourIsTheTimesLocationAndTheEpochIsTheInstant(t *testing.T) {
 	instant := time.Date(2026, 6, 1, 2, 0, 0, 0, time.UTC)
 	other := instant.In(time.FixedZone("", -7*3600))
-	a, b := clockSky(instant), clockSky(other)
+	a, b := clearSky(instant), clearSky(other)
 	if a.Weather() != b.Weather() || a.MoonPhase() != b.MoonPhase() || a.MoonWaxing() != b.MoonWaxing() {
 		t.Error("the instant's sky differs by zone")
 	}

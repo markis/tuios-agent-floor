@@ -23,17 +23,15 @@ func atHourMin(h, m int) time.Time {
 
 func atHour(h int) time.Time { return atHourMin(h, 0) }
 
-func atMS(ms uint64) time.Time { return time.UnixMilli(int64(ms)) }
-
 func utc(y int, mo time.Month, d, h, mi int) time.Time {
 	return time.Date(y, mo, d, h, mi, 0, 0, time.UTC)
 }
 
 // atWith is the sky at now under weather, whatever the clock picks.
-func atWith(now time.Time, w Weather) Sky { return At(clock.Full.Timing(now), Forced(w)) }
+func atWith(now time.Time, w Weather) Sky { return At(clock.Full.Timing(now), w) }
 
-// clockSky is the sky at now under the clock's weather.
-func clockSky(now time.Time) Sky { return At(clock.Full.Timing(now), ByClock()) }
+// clearSky is the sky at now under a clear sky.
+func clearSky(now time.Time) Sky { return atWith(now, Clear) }
 
 func normal() *theme.Theme { return theme.ByName("normal") }
 

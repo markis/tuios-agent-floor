@@ -66,6 +66,34 @@ var references = []reference{
 	{"agents-cyber", 22, 2711, sky.Snow, "cyberpunk", 6, 0.1651},
 }
 
+// The office is under a clear sky whatever the clock says: an Input with no
+// weather draws what one set to Clear does, and not what a rainy one does.
+func TestTheOfficeIsUnderAClearSky(t *testing.T) {
+	now := time.Date(2026, 1, 2, 22, 0, 0, 0, time.UTC)
+	pixels := func(set func(*Input)) []pix.RGB {
+		in := &Input{
+			Viewport: layout.Full(168, 116),
+			Theme:    theme.ByName("normal"),
+			Timing:   clock.Full.Timing(now),
+			Settled:  true,
+			Scale:    1,
+		}
+		set(in)
+		f, ok := testEngine(t).Render(in)
+		if !ok {
+			t.Fatal("too small")
+		}
+		return f.Pixels.Pix()
+	}
+	unset := pixels(func(*Input) {})
+	if !slices.Equal(unset, pixels(func(in *Input) { in.weather = sky.Clear })) {
+		t.Error("an Input with no weather differs from one under a clear sky")
+	}
+	if slices.Equal(unset, pixels(func(in *Input) { in.weather = sky.Rain })) {
+		t.Error("an Input with no weather draws what rain does")
+	}
+}
+
 // sampleDesks is the snapshot tool's default --max-desks.
 const sampleDesks = 12
 
@@ -75,7 +103,7 @@ func (r reference) input(w, h int) *Input {
 		Viewport: layout.Full(w, h),
 		Theme:    theme.ByName(r.theme),
 		Timing:   clock.Full.Timing(now),
-		Weather:  sky.Forced(r.weather),
+		weather:  r.weather,
 		Settled:  true,
 		Scale:    1,
 	}
@@ -145,7 +173,6 @@ func referenceMask(t *testing.T, e *Engine, in *Input) []image.Rectangle {
 func paintedOverGlass(ctx *paint.Context, glass pix.RGB) *pix.Buffer {
 	c := *ctx
 	c.Moment.Tones.GlassZenith = glass
-	c.Moment.Tones.GlassVeil = sky.Fade[sky.Veil]{}
 	buf := pix.NewBuffer(c.Scene.BufW, c.Scene.BufH, pix.RGB{})
 	paint.Frame(&c, buf)
 	return buf

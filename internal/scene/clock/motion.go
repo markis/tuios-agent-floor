@@ -18,7 +18,7 @@ const (
 	// one Full tick, so a loop plays Full's very sequence, slower, and none
 	// aliases on the slower repaint.
 	Calm
-	// Still moves no loop and flashes no lightning: each holds its first frame.
+	// Still moves no loop: each holds its first frame.
 	Still
 )
 
@@ -151,14 +151,6 @@ func (m Motion) Timing(now time.Time) Timing {
 	return Timing{Now: now, Beat: m.Beat(now)}
 }
 
-// FlashSchedule is when a flash that comes in buckets runs: one run of Phases
-// phases a bucket of PeriodMS, each phase PhaseMS, starting at an offset drawn
-// per bucket that leaves the run and GapMS of dark after it inside the bucket,
-// on a phase boundary so each phase holds whole beats.
-type FlashSchedule struct {
-	PeriodMS, PhaseMS, Phases, GapMS uint64
-}
-
 // PhotosensitivePhaseMinMS is the least any phase of a flash, or the dark
 // between, lasts in loop time.
 const PhotosensitivePhaseMinMS = 100
@@ -166,45 +158,6 @@ const PhotosensitivePhaseMinMS = 100
 // PhotosensitiveFlashesPerSecond is the most flashes WCAG 2.3.1 allows in any
 // one second.
 const PhotosensitiveFlashesPerSecond = 3
-
-// Floored is s held to the photosensitive floor: each phase and the gap at
-// least PhotosensitivePhaseMinMS, and room in each bucket for its run and gap.
-// It panics otherwise, so a schedule kept in a package variable fails on start.
-func (s FlashSchedule) Floored() FlashSchedule {
-	if s.PhaseMS < PhotosensitivePhaseMinMS || s.GapMS < PhotosensitivePhaseMinMS ||
-		s.RunMS()+s.GapMS > s.PeriodMS {
-		panic("clock: flash schedule below the photosensitive floor")
-	}
-	return s
-}
-
-// RunMS is how long a run's phases last together.
-func (s FlashSchedule) RunMS() uint64 { return s.Phases * s.PhaseMS }
-
-// Bucket is the bucket loop time ms falls in.
-func (s FlashSchedule) Bucket(ms uint64) uint64 { return ms / s.PeriodMS }
-
-// Starts is how many phase boundaries a run may start a bucket at, leaving the
-// run and the gap inside it.
-func (s FlashSchedule) Starts() uint64 {
-	return (s.PeriodMS-s.RunMS()-s.GapMS)/s.PhaseMS + 1
-}
-
-// Start is when bucket's run starts, in loop ms: one of its Starts, picked by
-// draw, each alike.
-func (s FlashSchedule) Start(bucket, draw uint64) uint64 {
-	return bucket*s.PeriodMS + draw%s.Starts()*s.PhaseMS
-}
-
-// Phase is which of the run's phases loop time ms is in, its run starting at
-// start; false before or after it.
-func (s FlashSchedule) Phase(ms, start uint64) (int, bool) {
-	if ms < start {
-		return 0, false
-	}
-	i := (ms - start) / s.PhaseMS
-	return int(i), i < s.Phases //nolint:gosec // a loop time in phases, far below an int's end
-}
 
 // Sample is a level, a share of full, at a wall ms.
 type Sample struct {

@@ -70,7 +70,7 @@ func offices(tb testing.TB) []*layout.Scene {
 // momentAt is the moment at now under weather w.
 func momentAt(th *theme.Theme, now time.Time, w sky.Weather) sky.Moment {
 	timing := clock.Full.Timing(now)
-	return sky.Resolve(sky.At(timing, sky.Forced(w)), th, 0, timing)
+	return sky.Resolve(sky.At(timing, w), th, 0, timing)
 }
 
 // emptyOffice is s as Frame paints it at now under weather w: the settled light
