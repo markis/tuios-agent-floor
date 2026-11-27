@@ -316,3 +316,22 @@ func TestABadgeAtEachEdgeKeepsToTheTextArea(t *testing.T) {
 		}
 	}
 }
+
+// display/text.rs:385-404 bubble_hangs_over_its_badge.
+func TestABubbleHangsOverItsBadge(t *testing.T) {
+	b := Badge{Agent: 1, At: layout.Point{X: 40, Y: 30}}
+	r := NewBubble(&b, "LGTM!", normal)
+	if r.At != (layout.Point{X: 40, Y: 26}) || r.Align != Over {
+		t.Errorf("at %v align %v", r.At, r.Align)
+	}
+	if len(r.Spans) != 1 || r.Spans[0] != (Span{Text: "LGTM!", Ink: normal.UI.TooltipText}) {
+		t.Errorf("spans %+v", r.Spans)
+	}
+	if r.Plate == nil || *r.Plate != normal.UI.TooltipBg {
+		t.Errorf("plate %v", r.Plate)
+	}
+	b.At.Y = 2
+	if y := NewBubble(&b, "LGTM!", normal).At.Y; y != 0 {
+		t.Errorf("a bubble near the top is at row %d", y)
+	}
+}

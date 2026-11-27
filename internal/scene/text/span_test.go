@@ -79,3 +79,28 @@ func TestALayersCloneSharesNothing(t *testing.T) {
 		t.Error("an empty layer's clone holds badges")
 	}
 }
+
+func TestALayerComparesAndClonesItsBubbles(t *testing.T) {
+	bubble := func() Run {
+		return Run{At: layout.Point{X: 5, Y: 5}, Align: Over, Spans: []Span{{Text: "hi", Ink: pix.RGB{R: 1}}}, Plate: new(pix.RGB{B: 1})}
+	}
+	a, b := layer(), layer()
+	a.Bubbles = []Run{bubble()}
+	if a.Equal(&b) || b.Equal(&a) {
+		t.Fatal("a layer with a bubble equals one without")
+	}
+	b.Bubbles = []Run{bubble()}
+	if !a.Equal(&b) {
+		t.Fatal("equal bubbles differ")
+	}
+	b.Bubbles[0].Spans[0].Text = "ho"
+	if a.Equal(&b) {
+		t.Fatal("a changed bubble is not seen")
+	}
+	held := a.Clone()
+	a.Bubbles[0].Spans[0].Text = "zz"
+	*a.Bubbles[0].Plate = pix.RGB{R: 200}
+	if held.Bubbles[0].Spans[0].Text != "hi" || *held.Bubbles[0].Plate != (pix.RGB{B: 1}) {
+		t.Errorf("the clone shares memory: %+v", held.Bubbles[0])
+	}
+}

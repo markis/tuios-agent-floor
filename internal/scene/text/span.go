@@ -125,11 +125,12 @@ type Badge struct {
 }
 
 // Layer is the text a frame shows over its picture, in paint order: the badges,
-// the later over the earlier, then the signs, the wall board's lines and the floor
-// indicator, over every badge.
+// the later over the earlier, then the bubbles over the badges, then the signs,
+// the wall board's lines and the floor indicator, over every bubble.
 type Layer struct {
-	Badges []Badge
-	Signs  []Run
+	Badges  []Badge
+	Bubbles []Run
+	Signs   []Run
 	// Within is the area each line keeps to, the layout's TextArea; the zero
 	// Layer's holds no cell.
 	Within layout.Bounds
@@ -138,23 +139,30 @@ type Layer struct {
 // Equal reports whether l and o show the same text in the same places.
 func (l *Layer) Equal(o *Layer) bool {
 	return l.Within == o.Within && slices.Equal(l.Badges, o.Badges) &&
-		slices.EqualFunc(l.Signs, o.Signs, func(a, b Run) bool { return a.Equal(&b) })
+		slices.EqualFunc(l.Bubbles, o.Bubbles, runsEqual) && slices.EqualFunc(l.Signs, o.Signs, runsEqual)
 }
+
+func runsEqual(a, b Run) bool { return a.Equal(&b) }
 
 // Clone is a copy of l that shares nothing with it.
 func (l *Layer) Clone() Layer {
-	c := Layer{Badges: slices.Clone(l.Badges), Within: l.Within}
-	if l.Signs != nil {
-		c.Signs = make([]Run, len(l.Signs))
-		for i := range l.Signs {
-			r := l.Signs[i]
-			r.Spans = slices.Clone(r.Spans)
-			if r.Plate != nil {
-				p := *r.Plate
-				r.Plate = &p
-			}
-			c.Signs[i] = r
+	return Layer{Badges: slices.Clone(l.Badges), Bubbles: cloneRuns(l.Bubbles), Signs: cloneRuns(l.Signs), Within: l.Within}
+}
+
+// cloneRuns is a deep copy of runs; nil stays nil.
+func cloneRuns(runs []Run) []Run {
+	if runs == nil {
+		return nil
+	}
+	c := make([]Run, len(runs))
+	for i := range runs {
+		r := runs[i]
+		r.Spans = slices.Clone(r.Spans)
+		if r.Plate != nil {
+			p := *r.Plate
+			r.Plate = &p
 		}
+		c[i] = r
 	}
 	return c
 }

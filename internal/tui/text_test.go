@@ -532,3 +532,34 @@ func TestARunWiderThanTheScreenIsCutAtItsEdge(t *testing.T) {
 		t.Errorf("cells written out to column %d, row %d, want 999 and 399", huge.maxX, huge.maxY)
 	}
 }
+
+// display/text.rs:254-263 text_paint_order: the badges, then the bubbles, then the
+// signs. A bubble on a badge's own cells shows its text there, a sign on the
+// bubble's shows the sign's.
+func TestBubblesAreWrittenBetweenBadgesAndSigns(t *testing.T) {
+	at := layout.Point{X: 20, Y: 10}
+	bubble := plated(run(at, text.Over, text.Span{Text: "hello", Ink: normal.UI.TooltipText}), normal.UI.TooltipBg)
+	sign := run(at, text.Over, text.Span{Text: "SS", Ink: normal.UI.TooltipDim})
+	l := text.Layer{
+		Badges:  []text.Badge{badge(at, "wider-name")},
+		Bubbles: []text.Run{bubble},
+		Within:  openArea,
+	}
+	col, row, n := text.LineAt(at, text.Over, 7, openArea)
+	s, _ := overPicture(t, 40, 8, &l)
+	if got := strings.Join(cells(s, row, col, n), ""); got != " hello " {
+		t.Errorf("the bubble over the badge shows %q", got)
+	}
+	if got := strings.Join(cells(s, row, col+n, 2), ""); got != "me" {
+		t.Errorf("the badge past the bubble shows %q, want its name's tail", got)
+	}
+	l.Signs = []text.Run{sign}
+	s, _ = overPicture(t, 40, 8, &l)
+	scol, _, sn := text.LineAt(at, text.Over, 2, openArea)
+	if got := strings.Join(cells(s, row, scol, sn), ""); got != "SS" {
+		t.Errorf("the sign over the bubble shows %q", got)
+	}
+	if got := strings.Join(cells(s, row, col, n), ""); !strings.HasPrefix(got, " h") || !strings.HasSuffix(got, "lo ") {
+		t.Errorf("the bubble beside the sign shows %q", got)
+	}
+}
