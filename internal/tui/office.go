@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/busy"
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/figure"
@@ -26,6 +27,8 @@ type Live struct {
 	// Seats is told how many desks each floor has, after the first frame of an
 	// office at a size the last it was told of was not.
 	Seats func(caps *[agent.MaxFloors]int)
+	// CPU is the newest history of the machine's load, nil for none.
+	CPU func() []busy.Slice
 	// Go goes to an agent's pane, as the person asked by clicking its figure or picking it;
 	// nil for nowhere.
 	Go func(id agent.ID)
@@ -101,6 +104,9 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		Floor:    o.nav.Current(),
 		Agents:   agents,
 		Scale:    1,
+	}
+	if o.live.CPU != nil {
+		in.CPU = o.live.CPU()
 	}
 	f := Frame{
 		Footer: scene.FooterOf(in, cols, warning, FooterKeys, FooterShortKeys, FooterAlertKeys),

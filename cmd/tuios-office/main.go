@@ -19,7 +19,9 @@ import (
 	"github.com/gdamore/tcell/v3"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/busy"
 	"tuios-office/internal/config"
+	"tuios-office/internal/cpu"
 	"tuios-office/internal/logfile"
 	"tuios-office/internal/panics"
 	"tuios-office/internal/scene"
@@ -47,7 +49,8 @@ var (
 )
 
 func main() {
-	os.Exit(command(os.Args[1:], os.Getenv, os.Stderr, &office{term: &tui.Terminal{}, pack: art.LoadBundled, start: startSource}))
+	of := &office{term: &tui.Terminal{}, pack: art.LoadBundled, start: startSource, sample: startCPU}
+	os.Exit(command(os.Args[1:], os.Getenv, os.Stderr, of))
 }
 
 // command is the program. It returns what to exit with. Whoever reads what it says may have left:
@@ -163,6 +166,18 @@ type live interface {
 // startSource is tuios.Start.
 func startSource(ctx context.Context, cfg *tuios.Config) live { return tuios.Start(ctx, cfg) }
 
+// startCPU samples the machine's CPU into a history until ctx ends, and returns the history's
+// slices and a channel that closes once the sampler has returned.
+//
+//nolint:gocritic // the two results are told apart by their types, and nonamedreturns forbids naming them
+func startCPU(ctx context.Context) (func() []busy.Slice, <-chan struct{}) {
+	rec := &busy.Recorder{}
+	s := &cpu.Sampler{Read: cpu.Times, Now: time.Now, Into: rec, Log: func(err error) {
+		slog.Warn("the CPU cannot be read; the windows show no clouds", "error", err)
+	}}
+	return rec.Slices, cpu.Start(ctx, s, cpu.Every)
+}
+
 // office is what a run shows the office with: a test stands in for any of it.
 type office struct {
 	term terminal
@@ -172,6 +187,9 @@ type office struct {
 	start func(ctx context.Context, cfg *tuios.Config) live
 	// now is the clock the office is painted by; nil for time.Now. The source's is time.Now.
 	now func() time.Time
+	// sample starts the CPU's sampler until ctx ends, and returns the history it keeps and a channel
+	// that closes once it has ended; nil for none.
+	sample func(ctx context.Context) (func() []busy.Slice, <-chan struct{})
 }
 
 // run shows the office until it is told to end. A panic, in whichever goroutine of ours, ends
@@ -265,13 +283,21 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 	running, quit := context.WithCancel(context.Background())
 	defer quit()
 	var f live
+	var slices func() []busy.Slice
+	var sampled <-chan struct{}
 	err = tui.Guard(s, crash, func() error {
 		// The source is started below, before the first frame.
 		office := tui.NewOffice(scene.NewEngine(pack), o.theme, o.motion, tui.Live{
-			Scene:     func() *agent.Scene { return f.Scene() },
-			Warning:   func() string { return f.Warning() },
-			Seats:     func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },
-			Go:        func(id agent.ID) { f.Go(id) },
+			Scene:   func() *agent.Scene { return f.Scene() },
+			Warning: func() string { return f.Warning() },
+			Seats:   func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },
+			Go:      func(id agent.ID) { f.Go(id) },
+			CPU: func() []busy.Slice {
+				if slices == nil {
+					return nil
+				}
+				return slices()
+			},
 			MostDesks: o.maxDesks,
 		})
 		cfg := tuios.Config{
@@ -282,6 +308,9 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 			Now:  time.Now,
 		}
 		f = of.start(running, &cfg)
+		if of.sample != nil {
+			slices, sampled = of.sample(running)
+		}
 		now := of.now
 		if now == nil {
 			now = time.Now
@@ -298,6 +327,9 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 		return err
 	}
 	awaited(f.Done(), doneWait)
+	if sampled != nil {
+		awaited(sampled, doneWait)
+	}
 	if err != nil {
 		return err
 	}
