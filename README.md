@@ -15,6 +15,10 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 - `--weather`: `clear`, `rain`, `storm`, `snow`, `fog`, `overcast`, `windy` or `smog` (default: by the clock).
 - `--max-desks`: the most desks on a floor, at least 1 (default: the config's, else what fits).
 
+An agent walks in from the elevator when it takes a desk (its pane starts, the office opens, or it moves down to a free desk on a lower floor) and walks out to the elevator when its pane closes. Under `--motion still` agents appear at and leave their desks at once and the elevator stays shut.
+
+Switching floors drops a floor's walks; when you look at it again they are worked out afresh from the clock, so a walker is wherever the time puts it.
+
 The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`.
 
 ## In tuios
@@ -40,7 +44,7 @@ Keys in the office:
 - Tab and Shift+Tab: pick the next or previous agent.
 - Enter: go to the picked agent's pane.
 - Esc: drop the pick.
-- A click on a figure: go to that agent's pane.
+- A click on a figure: go to that agent's pane (one walking out has none left).
 - `j` / `k`: move between floors.
 - `p`: pause.
 - `q`: quit.
