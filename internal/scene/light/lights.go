@@ -58,8 +58,8 @@ type DeskLights struct {
 
 // Lights is every light in the room this frame.
 type Lights struct {
-	// FloorLamp is nil without a lounge.
-	FloorLamp *Emitter
+	// FloorLamps is one emitter per Scene.Lamps, in order; empty without a lamp.
+	FloorLamps []Emitter
 	// Desks is index-parallel to Scene.HomeDesks.
 	Desks []DeskLights
 	// MonitorHalos hang over the lit screens, in the order they are told in.
@@ -103,12 +103,12 @@ func Of(s *layout.Scene, m *sky.Moment, p *art.Pack, in Inputs) Lights {
 		MonitorHalos: monitorHalos(s, in.Screens),
 		NeonLevels:   in.Neon,
 	}
-	if base, ok := s.FloorLampBase(); ok {
-		l.FloorLamp = &Emitter{
+	for _, base := range s.Lamps {
+		l.FloorLamps = append(l.FloorLamps, Emitter{
 			Kind:     FloorLamp,
 			Light:    Halo{Center: base, Radius: FloorLampRadius, Share: 1},
 			Strength: float32(darkness*floorLampGain) * indoor,
-		}
+		})
 	}
 	for i, d := range s.HomeDesks {
 		l.Desks[i] = deskLights(d.At, d.Facing, bulbs.at(d.Facing), darkness, indoor)

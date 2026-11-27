@@ -533,6 +533,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		s.Pantry = &PantryRoom{Bounds: *plan.pantry, CounterSize: plan.pantryCounterSize, KitchenIsland: kitchenIsland}
 	}
 	s.WanderZones = wanderZones(s)
+	s.Lamps = lamps(s)
 	return s, true
 }
 

@@ -657,16 +657,6 @@ func (s *Scene) islandBarMat() (Bounds, bool) {
 	return centered(Point{isl.X, isl.Y + barMatYOff}, Size{26, 4}), true
 }
 
-// FloorLampBase is the floor lamp's base: the row its sprite stands on, where its
-// halo pools; false without a lounge.
-func (s *Scene) FloorLampBase() (Point, bool) {
-	if s.Lounge == nil {
-		return Point{}, false
-	}
-	lamp := s.Lounge.FloorLamp
-	return Point{lamp.X, SortRowAt(PivotCenter, lamp, Def(FloorLamp).Visual.H)}, true
-}
-
 // CoffeeMachine is the coffee machine's box on the pantry counter; false without
 // one.
 func (s *Scene) CoffeeMachine() (Bounds, bool) {

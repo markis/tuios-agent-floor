@@ -339,26 +339,6 @@ func TestOnlyANorthFacingDeskStandsAChair(t *testing.T) {
 	}
 }
 
-func TestTheFloorLampBaseIsItsSpriteSouthRow(t *testing.T) {
-	s := mustCompute(t, Full(192, 158), nil, 0)
-	if s.Lounge == nil {
-		t.Fatal("a lounge")
-	}
-	lamp := s.Lounge.FloorLamp
-	h := Def(FloorLamp).Visual.H
-	base, ok := s.FloorLampBase()
-	if !ok {
-		t.Fatal("a lounge")
-	}
-	if want := (Point{lamp.X, lamp.Y - h/2 + h - 1}); base != want {
-		t.Errorf("base %v, want %v", base, want)
-	}
-	s.Lounge = nil
-	if _, ok := s.FloorLampBase(); ok {
-		t.Error("no lounge, no lamp base")
-	}
-}
-
 func TestTheCoffeeMachineFollowsTheCounterSize(t *testing.T) {
 	s := mustCompute(t, Full(160, 200), new(4), 0)
 	if s.Pantry == nil {

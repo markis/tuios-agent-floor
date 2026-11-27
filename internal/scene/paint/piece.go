@@ -27,7 +27,7 @@ var painters = map[string]painter{
 	// The backrest is on the side away from the table: a chair facing east
 	// stands west of it.
 	"meeting_chair": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
-		paintMeetingChair(buf, f.At, f.Facing == art.East, ctx.Theme)
+		paintMeetingChair(buf, f.Visual, f.Facing == art.East, ctx.Theme)
 	},
 	"water_cooler": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 		paintWaterCooler(buf, f.Visual, ctx.Timing.Beat, ctx.Theme)

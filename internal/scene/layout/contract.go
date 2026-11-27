@@ -44,6 +44,16 @@ func wanderZones(s *Scene) []WanderZone {
 	}
 }
 
+// lamps is where each lamp on s throws its light from: the row its sprite stands
+// on. Only the lounge's floor lamp is placed today.
+func lamps(s *Scene) []Point {
+	if s.Lounge == nil {
+		return nil
+	}
+	lamp := s.Lounge.FloorLamp
+	return []Point{{lamp.X, SortRowAt(PivotCenter, lamp, Def(FloorLamp).Visual.H)}}
+}
+
 // Stand is where an agent's sprite renders when it visits w, coming from origin.
 func (s *Scene) Stand(w *Waypoint, origin Point) Point {
 	return s.StandPoint(w.Kind, w.Pos, origin, w.Facing)

@@ -197,10 +197,10 @@ var (
 )
 
 // paintMeetingChair paints a head-of-table meeting chair. Its backrest is on the
-// outer side, so it carries the sitter's orientation even when empty.
-func paintMeetingChair(buf *pix.Buffer, at layout.Point, backWest bool, th *theme.Theme) {
-	size := layout.Def(layout.MeetingChair).Visual
-	tl := layout.AnchoredTopLeft(layout.PivotCenter, at, size.W, size.H)
+// outer side, so it carries the sitter's orientation even when empty. box is the
+// chair's own box.
+func paintMeetingChair(buf *pix.Buffer, box layout.Bounds, backWest bool, th *theme.Theme) {
+	size, tl := box, layout.Point{X: box.X, Y: box.Y}
 	trim := th.Furniture.ChairTrim
 	part := func(dx, dy, w, h int, c pix.RGB) {
 		fill(buf, layout.Bounds{X: tl.X + dx, Y: tl.Y + dy, W: w, H: h}, c)

@@ -469,10 +469,11 @@ func TestEveryLightPaintsOnlyInsideItsBounds(t *testing.T) {
 	// 07:00 lights the lamps AND leans the sun through the windows.
 	m := momentAt(normal(), atHour(7), sky.Clear)
 	l := light.Of(s, &m, pack, light.Inputs{IndoorScale: 1, Neon: light.NeonFlash})
-	if len(l.Spills) == 0 || l.FloorLamp == nil {
+	if len(l.Spills) == 0 || len(l.FloorLamps) != 1 {
 		t.Fatal("no spill or no floor lamp to check")
 	}
-	emitters := append([]light.Emitter{*l.FloorLamp, l.Neon}, l.Spills...)
+	emitters := append(append([]light.Emitter{}, l.FloorLamps...), l.Neon)
+	emitters = append(emitters, l.Spills...)
 	for _, d := range l.Desks {
 		emitters = append(emitters, d.Lamp)
 	}
