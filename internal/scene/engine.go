@@ -193,6 +193,7 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, bool) {
 			Scene: s, Pack: e.pack, Theme: in.Theme, Agents: agents, Now: in.Timing.Now, Beat: in.Timing.Beat, Motion: motion,
 			Poses: step.Poses,
 		}
+		ctx.Door = step.Door
 		ctx.Figures, ctx.Desks = figure.Place(placing), figure.Desks(placing)
 	}
 	ctx.Lights = light.Of(s, &moment, e.pack, light.Inputs{

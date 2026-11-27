@@ -21,6 +21,8 @@ type Pose struct {
 // layout lacks, walked out) is absent.
 type Frame struct {
 	Poses map[agent.ID]Pose
+	// Door is the elevator door's frame: 0 shut, 1 half, 2 open.
+	Door int
 }
 
 // leg is one frozen walk: when it started, its timing profile and where it
@@ -46,6 +48,9 @@ type Floor struct {
 	laid    *layout.Scene
 	history map[agent.ID]layout.Point
 	walks   map[agent.ID]*state
+	// doorMaxMS is the longest walk in flight at the last step: the window an
+	// arrival holds the door for (floor/mod.rs:144-176 door_anim_max_ms).
+	doorMaxMS uint64
 }
 
 // NewFloor is a floor routing with r.
@@ -67,6 +72,7 @@ func (f *Floor) Step(s *layout.Scene, agents *agent.Scene, now time.Time, m cloc
 		f.laid = s
 		clear(f.history)
 		clear(f.walks)
+		f.doorMaxMS = 0
 	}
 	for id := range f.walks {
 		if _, ok := agents.Agents[id]; !ok {
@@ -85,5 +91,9 @@ func (f *Floor) Step(s *layout.Scene, agents *agent.Scene, now time.Time, m cloc
 			frame.Poses[sl.ID] = pose
 		}
 	}
+	// The door reads the clamp as the last step left it, then the clamp is
+	// recomputed (floor/mod.rs:747, 364-372).
+	frame.Door = f.doorFrame(agents, now)
+	f.recomputeDoorMax(now)
 	return frame
 }

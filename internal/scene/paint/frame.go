@@ -34,6 +34,8 @@ type Context struct {
 	Figures []figure.Placement
 	Desks   []figure.DeskProps
 	Looks   *figure.Cache
+	// Door is the elevator door's frame: 0 shut, 1 half, 2 open.
+	Door int
 }
 
 // Frame paints ctx into buf, a buffer the size of the scene's canvas: all of it,

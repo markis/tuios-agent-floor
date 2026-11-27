@@ -469,3 +469,29 @@ func TestAFixturePaintsOnTheBeat(t *testing.T) {
 		t.Error("the fish hold still")
 	}
 }
+
+// sim/anchors.rs:183-199: the elevator shows the frame its walkers have it at.
+func TestTheDoorShowsTheFrameItIsGiven(t *testing.T) {
+	s := offices(t)[0]
+	var door *layout.Fixture
+	for _, f := range s.Fixtures() {
+		if f.Kind == layout.FixtureDoor {
+			door = &f
+			break
+		}
+	}
+	if door == nil {
+		t.Fatal("no door")
+	}
+	for frame := range 3 {
+		ctx := emptyOffice(t, s, normal(), atHour(0), sky.Clear)
+		ctx.Door = frame
+		got := pix.NewBuffer(s.BufW, s.BufH, blank)
+		paintFixture(ctx, got, door)
+		want := pix.NewBuffer(s.BufW, s.BufH, blank)
+		art.Blit(ctx.Pack.Piece(art.Door).FrameAt(frame), door.TopLeft().X, door.TopLeft().Y, want)
+		if !slices.Equal(got.Pix(), want.Pix()) {
+			t.Errorf("door frame %d: pixels differ from the art", frame)
+		}
+	}
+}
