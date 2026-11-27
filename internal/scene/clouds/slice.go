@@ -2,6 +2,7 @@ package clouds
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"time"
 
@@ -209,34 +210,38 @@ func axisNow(t clock.Timing) time.Time {
 	return t.Now.Truncate(tick)
 }
 
-// axisX is the column of a moment age old along axis: its east end now, its
-// west end busy.Window ago.
-func axisX(axis layout.Span, age time.Duration) float32 {
-	share := float32(float64(age) / float64(busy.Window))
-	return float32(axis.Start) + float32(axis.Len())*(1-share)
+// columnOf is the column of moment along axis at now: its east end now, its
+// west end busy.Window before. Each instant is rounded on a grid fixed in time,
+// not to its column at this frame's now, so the whole sky shifts as one: two
+// moments keep the columns between them as long as they are drawn, and a bank
+// never wobbles as it drifts.
+func columnOf(axis layout.Span, moment, now time.Time) int {
+	n := axis.Len()
+	return axis.End + gridded(n, moment) - gridded(n, now)
 }
 
-// aged is a slice the frame draws, and its moment's age on the axis.
-type aged struct {
-	slice busy.Slice
-	age   time.Duration
+// gridded is t on the grid of an axis n columns long: its columns from the Unix
+// epoch, rounded, at n columns to busy.Window.
+func gridded(n int, t time.Time) int {
+	secs := float64(t.Unix()) + float64(t.Nanosecond())/1e9
+	return int(math.Round(float64(n) * secs / busy.Window.Seconds()))
 }
 
 // drawnOf is the slices of cpu the frame at t draws, oldest first: each closed
 // by t.Now, and from its moment to the axis's now no less than 0 and no more
 // than busy.Window and a slice (decision 4). A slice newer than the frame's
 // instant, under a pause or a clock stepped back, is not drawn.
-func drawnOf(cpu []busy.Slice, t clock.Timing) []aged {
+func drawnOf(cpu []busy.Slice, t clock.Timing) []busy.Slice {
 	now := axisNow(t)
-	out := make([]aged, 0, len(cpu))
+	out := make([]busy.Slice, 0, len(cpu))
 	for _, s := range cpu {
 		if s.End().After(t.Now) {
 			continue
 		}
 		if age := now.Sub(s.Moment()); age >= 0 && age <= busy.Window+busy.SliceSpan {
-			out = append(out, aged{slice: s, age: age})
+			out = append(out, s)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b aged) int { return a.slice.Start.Compare(b.slice.Start) })
+	slices.SortStableFunc(out, func(a, b busy.Slice) int { return a.Start.Compare(b.Start) })
 	return out
 }

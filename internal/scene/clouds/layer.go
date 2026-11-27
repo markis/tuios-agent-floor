@@ -1,7 +1,6 @@
 package clouds
 
 import (
-	"math"
 	"slices"
 	"time"
 
@@ -54,6 +53,8 @@ type entry struct {
 
 // Layer is a frame's clouds, laid along the axis: an outside.Layer.
 type Layer struct {
+	// axisStart is the axis's west end, the first column the clouds lay: west
+	// of it the sign hangs before the glass (outside.Wall.Axis).
 	axisStart int
 	// tones are the frame's light's, by band, and night its share of night.
 	tones [3]pix.RGB
@@ -68,8 +69,8 @@ type placed struct {
 	// start is its slice's.
 	start time.Time
 	depth depth
-	// col is the column its slice's x rounds to; its raster's columns count
-	// from it.
+	// col is the column its slice's moment stands at (columnOf); its raster's
+	// columns count from it.
 	col    int
 	raster *raster
 }
@@ -92,7 +93,7 @@ func (c *Cache) Layer(in *Input) *Layer {
 	key := keyOf(in.Moment.Sky)
 	light := key.lighting()
 	c.refresh(drawn, &framing{axis: axis, glassH: glassH, key: key, light: &light})
-	return c.layerOf(drawn, axis, key, &light)
+	return c.layerOf(drawn, axis, axisNow(in.Moment.Timing), key, &light)
 }
 
 // framing is what a frame draws its slices on and under.
@@ -106,15 +107,14 @@ type framing struct {
 // refresh draws, newest first, each of drawn that c lacks or holds for another
 // wall, and redraws up to redrawBudget that c holds under another light; it then
 // drops every entry drawn does not name.
-func (c *Cache) refresh(drawn []aged, f *framing) {
+func (c *Cache) refresh(drawn []busy.Slice, f *framing) {
 	if c.entries == nil {
 		c.entries = map[int64]*entry{}
 	}
 	g := geometryOf(f.axis, f.glassH)
 	seen := make(map[int64]bool, len(drawn))
 	budget := redrawBudget
-	for _, a := range slices.Backward(drawn) {
-		s := a.slice
+	for _, s := range slices.Backward(drawn) {
 		id := s.Start.UnixNano()
 		shape := shapeKey{start: id, busy: s.Busy, axisLen: f.axis.Len(), glassH: f.glassH}
 		e := c.entries[id]
@@ -140,19 +140,19 @@ func (c *Cache) refresh(drawn []aged, f *framing) {
 }
 
 // layerOf is drawn's masses as c holds them, each at its slice's column along
-// axis, under the light of key.
-func (c *Cache) layerOf(drawn []aged, axis layout.Span, key lightKey, light *lighting) *Layer {
+// axis at now, under the light of key.
+func (c *Cache) layerOf(drawn []busy.Slice, axis layout.Span, now time.Time, key lightKey, light *lighting) *Layer {
 	l := &Layer{axisStart: axis.Start, tones: light.tones, night: key.nightShare()}
 	for _, d := range depths {
-		for _, a := range drawn {
-			e := c.entries[a.slice.Start.UnixNano()]
+		for _, s := range drawn {
+			e := c.entries[s.Start.UnixNano()]
 			if e == nil {
 				continue
 			}
-			col := int(math.Round(float64(axisX(axis, a.age))))
+			col := columnOf(axis, s.Moment(), now)
 			for k := range e.masses {
 				if e.masses[k].depth == d {
-					l.masses = append(l.masses, placed{start: a.slice.Start, depth: d, col: col, raster: e.rasters[k]})
+					l.masses = append(l.masses, placed{start: s.Start, depth: d, col: col, raster: e.rasters[k]})
 				}
 			}
 		}
@@ -184,7 +184,7 @@ func (l *Layer) Paint(v *outside.View, front func(x, gy int) bool) {
 		return
 	}
 	glass := v.Glass()
-	if glass.W <= 0 || glass.H <= 0 {
+	if glass.W <= 0 || glass.H <= 0 || glass.Right() <= l.axisStart {
 		return
 	}
 	if front == nil {
@@ -208,19 +208,28 @@ func (l *Layer) Paint(v *outside.View, front func(x, gy int) bool) {
 }
 
 // grid is the nearest mass's band at each cell of glass, row by row, and which
-// mass: the far laid first, so the nearer covers.
+// mass: the far laid first, so the nearer covers. No cell west of the axis has
+// one: a mass at the axis's west end reaches past it, where the sign hangs, and
+// the clouds keep to their axis.
 func (l *Layer) grid(glass layout.Bounds) []cover {
 	px := make([]cover, glass.W*glass.H)
 	for i := range px {
 		px[i] = cover{band: none}
 	}
+	from := max(glass.X, l.axisStart)
 	for m := range l.masses {
 		p := &l.masses[m]
 		west := p.col + p.raster.x0
-		if west >= glass.Right() || west+p.raster.w <= glass.X {
+		if west >= glass.Right() || west+p.raster.w <= from {
 			continue
 		}
 		p.raster.lay(m, glass.X-p.col, px, glass.W)
+	}
+	cut := min(from, glass.Right()) - glass.X
+	for y := range glass.H {
+		for i := range cut {
+			px[y*glass.W+i] = cover{band: none}
+		}
 	}
 	return px
 }

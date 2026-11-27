@@ -2,6 +2,7 @@ package clouds
 
 import (
 	"maps"
+	"math"
 	"reflect"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/skyline"
 )
 
 // Review Focus 2: under a pause the frame's instant holds while the history
@@ -55,7 +57,7 @@ func TestACloudKeepsItsShapeAsItDrifts(t *testing.T) {
 			t.Errorf("slice %s: %d masses, then %d", s.Start.Format(time.TimeOnly), len(a), len(b))
 			continue
 		}
-		west := col(xOf(axis, then, s.Start)) - col(xOf(axis, later, s.Start))
+		west := colOf(axis, then, s.Start) - colOf(axis, later, s.Start)
 		for i := range a {
 			if !reflect.DeepEqual(a[i].raster, b[i].raster) {
 				t.Errorf("slice %s mass %d: its raster changed as it drifted", s.Start.Format(time.TimeOnly), i)
@@ -84,11 +86,11 @@ func TestTheCloudsStepASliceEveryFifteenSecondsUnderStill(t *testing.T) {
 		t.Fatal("under still, the frames at 12:00:01 and 12:00:14 lay their clouds differently")
 	}
 	stepped := bySlice(frame(&c, wall, at(clock.Still, 12, 0, 15), cpu))
+	slot := float64(axis.Len()) / busy.Kept
 	for start, was := range bySlice(first) {
-		age := axisNow(at(clock.Still, 12, 0, 1)).Sub(time.Unix(start, 0).Add(busy.SliceSpan / 2))
-		west := col(axisX(axis, age)) - col(axisX(axis, age+busy.SliceSpan))
-		if west != 2 && west != 3 {
-			t.Errorf("slice of %d: a step of %d columns, want 2 or 3", start, west)
+		west := colOf(axis, at(clock.Still, 12, 0, 1), time.Unix(start, 0)) - colOf(axis, at(clock.Still, 12, 0, 15), time.Unix(start, 0))
+		if lo, hi := int(math.Floor(slot)), int(math.Ceil(slot)); west < lo || west > hi {
+			t.Errorf("slice of %d: a step of %d columns, want %d to %d, a slice's %.2f", start, west, lo, hi, slot)
 		}
 		now := stepped[start]
 		if len(now) != len(was) {
@@ -104,28 +106,129 @@ func TestTheCloudsStepASliceEveryFifteenSecondsUnderStill(t *testing.T) {
 }
 
 // Review Focus 4: a stretch of the history with no slices leaves its stretch of
-// the axis without masses of its own.
+// the axis without masses of its own: no mass the layer lays stands at a column
+// the gap's slices' moments would.
 func TestAGapLeavesItsSkyClear(t *testing.T) {
 	wall := wallAt(t, 140, 84)
 	axis := wall.Axis()
 	now := at(clock.Full, 12, 30, 0)
 	from, to := now.Now.Add(-5*time.Minute), now.Now.Add(-3*time.Minute)
-	var cpu []busy.Slice
+	var cpu, gone []busy.Slice
 	for _, s := range history(now.Now, 1) {
 		if !s.Start.Before(from) && s.Start.Before(to) {
+			gone = append(gone, s)
 			continue
 		}
 		cpu = append(cpu, s)
 	}
 	var c Cache
-	drawn := bySlice(frame(&c, wall, now, cpu))
-	if len(drawn) != len(cpu) || len(cpu) != busy.Kept-8 {
-		t.Fatalf("%d slices drawn of %d, want %d", len(drawn), len(cpu), busy.Kept-8)
+	l := frame(&c, wall, now, cpu)
+	if drawn := bySlice(l); len(drawn) != len(cpu) || len(gone) != 8 {
+		t.Fatalf("%d slices drawn of %d, %d gone; want %d drawn, 8 gone", len(drawn), len(cpu), len(gone), busy.Kept-8)
 	}
-	west, east := axisX(axis, 5*time.Minute), axisX(axis, 3*time.Minute)
-	for start := range drawn {
-		if x := xOf(axis, now, time.Unix(start, 0)); x >= west && x <= east {
-			t.Errorf("a mass laid at x %v, on the gap's stretch %v..%v", x, west, east)
+	west, east := colOf(axis, now, gone[0].Start), colOf(axis, now, gone[len(gone)-1].Start)
+	var westOf, eastOf int
+	for i := range l.masses {
+		p := &l.masses[i]
+		switch {
+		case p.col >= west && p.col <= east:
+			t.Errorf("the slice of %s is laid at column %d, on the gap's stretch %d..%d", p.start.Format(time.TimeOnly), p.col, west, east)
+		case p.col < west:
+			westOf++
+		default:
+			eastOf++
+		}
+	}
+	if westOf == 0 || eastOf == 0 {
+		t.Errorf("%d masses laid west of the gap and %d east, want some on each side", westOf, eastOf)
+	}
+	if middle := (west + east) / 2; unclouded(l, wall, middle-1, middle+1) == 0 {
+		t.Errorf("every clear-sky cell of columns %d..%d, the gap's middle, shows a cloud", middle-1, middle+1)
+	}
+}
+
+// unclouded is how many clear-sky cells of columns west..east l leaves without a
+// cloud.
+func unclouded(l *Layer, wall outside.Wall, west, east int) int {
+	plain := pix.RGB{R: 1, G: 2, B: 3}
+	clouded := changed(painted(l, wall, plain, never), plain)
+	n := 0
+	for x := west; x <= east; x++ {
+		for y := range skyline.ClearRows(wall.GlassH()) {
+			if _, ok := clouded[cell{x, y}]; !ok {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// The clouds keep to their axis: no cell west of it, where the sign hangs, shows
+// one, though the oldest slices' masses reach past its west end.
+func TestTheCloudsKeepToTheirAxis(t *testing.T) {
+	for _, size := range [][2]int{{80, 60}, {140, 84}, {168, 116}} {
+		wall := wallAt(t, size[0], size[1])
+		axis := wall.Axis()
+		now := at(clock.Full, 12, 0, 0)
+		var c Cache
+		l := frame(&c, wall, now, history(now.Now, 1))
+		reach := 0
+		for i := range l.masses {
+			p := &l.masses[i]
+			reach = min(reach, p.col+p.raster.x0-axis.Start)
+		}
+		if reach >= 0 {
+			t.Fatalf("%dx%d premise: no mass reaches west of the axis's start %d", size[0], size[1], axis.Start)
+		}
+		plain := pix.RGB{R: 1, G: 2, B: 3}
+		clouded := changed(painted(l, wall, plain, never), plain)
+		if len(clouded) == 0 {
+			t.Fatalf("%dx%d: a full history paints no cell", size[0], size[1])
+		}
+		for p := range clouded {
+			if p.x < axis.Start {
+				t.Errorf("%dx%d: (%d,%d) shows a cloud, west of the axis's start %d", size[0], size[1], p.x, p.y, axis.Start)
+				break
+			}
+		}
+	}
+}
+
+// The sky shifts as one: over consecutive Full frames the columns between any
+// two slices drawn never change, so a bank keeps its shape as it drifts.
+func TestNeighboursKeepTheirSpacing(t *testing.T) {
+	for _, size := range [][2]int{{80, 60}, {140, 84}, {168, 116}} {
+		wall := wallAt(t, size[0], size[1])
+		start := instant(12, 0, 0)
+		cpu := history(start, 1)
+		var c Cache
+		var was map[int64]int
+		drift := 0
+		for f := range 480 { // a minute of Full frames
+			cols := map[int64]int{}
+			for s, ps := range bySlice(frame(&c, wall, clock.Full.Timing(start.Add(time.Duration(f)*clock.FullTick)), cpu)) {
+				cols[s] = ps[0].col
+			}
+			shift := 0
+			for a, ca := range cols {
+				wa, okA := was[a]
+				if !okA {
+					continue
+				}
+				shift = ca - wa
+				for b, cb := range cols {
+					if wb, okB := was[b]; okB && ca-cb != wa-wb {
+						t.Fatalf("%dx%d frame %d: slices %d and %d are %d columns apart, %d the frame before",
+							size[0], size[1], f, a, b, ca-cb, wa-wb)
+					}
+				}
+			}
+			drift += shift
+			was = cols
+		}
+		// A minute is a tenth of the axis.
+		if want := float64(wall.Axis().Len()) / 10; math.Abs(float64(-drift)-want) > 1 {
+			t.Errorf("%dx%d: the sky drifted %d columns in a minute, want %.1f west", size[0], size[1], drift, want)
 		}
 	}
 }
