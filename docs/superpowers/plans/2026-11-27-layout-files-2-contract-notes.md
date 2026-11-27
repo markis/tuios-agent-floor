@@ -275,3 +275,18 @@ Left exported because another package reads it:
   `layout.Def` and the kind constants in production code.
 - `Scene.DoorRect()` has no reader outside `layout`. It describes the engine's
   north wall, which the spec keeps (call 2), not today's office, so it stays.
+
+## Left as it is, by the final review
+
+The whole-branch review looked at each of these and judged it safe to leave. Stage 3 touches most of them at first use.
+
+- `layout/catalog.go`: `seatEntryOf` has no production caller yet and dereferences nil on an unknown name. `equipWaypoints` (`layout/contract.go`) leaves `Piece` nil silently if a name is missing; a file loader must check names at load.
+- `chitchat.Supports` and `figure`'s `seat.pose()` dereference `Piece` with no guard. A non-nil `Piece` is a `Scene` invariant: enforce it where the `Scene` is built, not in each reader.
+- `figure/away.go`: `waypointSeat` sets a seat's position to the waypoint's and `dweller` then overwrites it with `Stand`; a new caller must remember to.
+- `paint/frame.go`: one `FloorLampHalo` theme lights every lamp.
+- `chitchat/chitchat_test.go`: `waypointPieces` is a hand-written list of ten catalog names; it goes stale once a file can place any piece.
+- `internal/scene/contract_test.go`: the ban test tells a package from a variable by its name alone, so a parameter that shadows an imported package's name would hide a read, and it does not see the keys of a `layout.Scene{...}` literal. No code does either today. It does not ban `layout.DeskFurnitureDef()`, which `walk/target.go` reads.
+- `art/furniture_test.go`: the "seats without seat" row matches the weak substring "seat"; nothing pins that the first bad seat link is reported in name order.
+- `walk/target_test.go`: the amble oracle's ids 1..40 give 25 distinct zone rolls (every zone is hit; the meeting zone twice). `TestADwellIsItsPiecesWindow` checks `dwellMS` against the fields it reads.
+- `paint` tests size hand-built meeting chairs from `Def(MeetingChair)`; only the pixel-parity test ties `Compute`'s box to the catalog.
+- `Venue.Room` in `chitchat` now holds a group; the name is left.
