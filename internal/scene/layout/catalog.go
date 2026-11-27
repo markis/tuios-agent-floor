@@ -1,0 +1,75 @@
+package layout
+
+import "tuios-office/internal/scene/art"
+
+// catalogNames is the catalog entry of each kind.
+var catalogNames = [FurnitureKindCount]string{
+	Couch:           "couch_seat",
+	Pantry:          "pantry_counter",
+	PhoneBooth:      "phone_booth",
+	StandingDesk:    "standing_desk",
+	VendingMachine:  "vending_machine",
+	Printer:         "printer",
+	MeetingSofa:     "meeting_sofa_seat",
+	MeetingChair:    "meeting_chair",
+	PlantFicus:      "plant",
+	PlantTall:       "plant_tall",
+	PlantFlower:     "plant_flower",
+	PlantSucculent:  "plant_succulent",
+	Whiteboard:      "whiteboard",
+	Tv:              "tv_stand",
+	Bookshelf:       "bookshelf",
+	BulletinBoard:   "bulletin_board",
+	ExitSign:        "exit_sign",
+	MeetingScreen:   "meeting_screen",
+	MeetingSofaBody: "meeting_sofa",
+	MeetingTable:    "meeting_table",
+	FloorLamp:       "floor_lamp",
+	LoungeSideTable: "side_table",
+	KitchenIsland:   "kitchen_island",
+	IslandStand:     "island_stand",
+	SnackShelf:      "snack_shelf",
+	Desk:            "desk",
+	FishTank:        "fish_tank",
+	DeskChair:       "desk_chair",
+	FilingCabinet:   "filing_cabinet",
+}
+
+// CatalogName is the catalog entry of kind.
+func CatalogName(kind FurnitureKind) string { return catalogNames[kind] }
+
+// grounds maps a catalog ground word to its alignment.
+var grounds = map[string]GroundAlign{
+	"start":  GroundStart,
+	"center": GroundCenter,
+	"end":    GroundEnd,
+}
+
+// defOf is the FurnitureDef entry f describes.
+func defOf(f *art.Furniture) FurnitureDef {
+	return FurnitureDef{
+		Pad:          f.Pad,
+		Footprint:    Size{f.Footprint.X, f.Footprint.Y},
+		Visual:       Size{f.Visual.X, f.Visual.Y},
+		HasFootprint: f.HasFootprint,
+		OccupiesPos:  f.Occupies,
+		Exclusive:    f.Exclusive,
+		Dwell:        DwellWindow{BaseMS: f.DwellMS[0], RangeMS: f.DwellMS[1]},
+		Approach: ApproachSides{
+			N: hasSide(f.Approach, 'N'), S: hasSide(f.Approach, 'S'),
+			E: hasSide(f.Approach, 'E'), W: hasSide(f.Approach, 'W'),
+		},
+		GroundX: grounds[f.GroundX],
+		GroundY: grounds[f.GroundY],
+	}
+}
+
+// hasSide reports whether the approach string names side.
+func hasSide(approach string, side byte) bool {
+	for i := range len(approach) {
+		if approach[i] == side {
+			return true
+		}
+	}
+	return false
+}

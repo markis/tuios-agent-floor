@@ -880,3 +880,183 @@ planes = ["mid"]
 
 [buildings."walkup@4x"]
 sprite = "building_walkup@4x.sprite"
+
+# The furniture catalog: every piece the office stands on, one table each.
+# Read by internal/scene/art/furniture.go; layout.Def is held to it by a test.
+
+[furniture.couch_seat]
+visual = [8, 7]
+footprint = [8, 7]
+ground = ["center", "center"]
+occupies = true
+exclusive = true
+dwell_ms = [20000, 20000]
+approach = "SEW"
+
+[furniture.pantry_counter]
+visual = [0, 0]
+ground = ["center", "center"]
+dwell_ms = [10000, 8000]
+
+[furniture.phone_booth]
+sprite = "phone_booth"
+visual = [7, 15]
+footprint = [7, 3]
+exclusive = true
+dwell_ms = [8000, 22000]
+
+[furniture.standing_desk]
+sprite = "standing_desk"
+visual = [8, 8]
+footprint = [8, 3]
+exclusive = true
+dwell_ms = [8000, 22000]
+
+[furniture.vending_machine]
+sprite = "vending_machine"
+visual = [7, 13]
+footprint = [7, 3]
+dwell_ms = [4000, 4000]
+
+[furniture.printer]
+sprite = "printer"
+visual = [7, 8]
+footprint = [7, 3]
+dwell_ms = [4000, 4000]
+
+[furniture.meeting_sofa_seat]
+visual = [0, 0]
+ground = ["center", "center"]
+occupies = true
+exclusive = true
+dwell_ms = [20000, 20000]
+approach = "SEW"
+
+[furniture.meeting_chair]
+visual = [7, 7]
+ground = ["center", "center"]
+occupies = true
+exclusive = true
+dwell_ms = [20000, 20000]
+approach = "SEW"
+
+[furniture.plant]
+sprite = "plant"
+visual = [6, 7]
+footprint = [6, 3]
+
+[furniture.plant_tall]
+sprite = "plant_tall"
+visual = [6, 10]
+footprint = [6, 3]
+
+[furniture.plant_flower]
+sprite = "plant_flower"
+visual = [6, 6]
+footprint = [2, 2]
+
+[furniture.plant_succulent]
+sprite = "plant_succulent"
+visual = [5, 4]
+footprint = [3, 2]
+
+[furniture.whiteboard]
+sprite = "whiteboard"
+visual = [14, 11]
+footprint = [10, 3]
+
+[furniture.tv_stand]
+sprite = "tv_stand"
+visual = [10, 10]
+footprint = [6, 2]
+
+[furniture.bookshelf]
+sprite = "bookshelf"
+visual = [8, 12]
+footprint = [8, 3]
+
+[furniture.bulletin_board]
+sprite = "bulletin_board"
+visual = [10, 6]
+
+[furniture.exit_sign]
+sprite = "exit_sign"
+visual = [5, 3]
+
+[furniture.meeting_screen]
+sprite = "meeting_screen"
+visual = [14, 12]
+footprint = [14, 3]
+
+[furniture.meeting_sofa]
+sprite = "meeting_sofa"
+visual = [20, 7]
+footprint = [16, 3]
+pad = 2
+ground = ["center", "center"]
+traits = ["plant_repel"]
+
+[furniture.meeting_table]
+sprite = "meeting_table"
+visual = [11, 5]
+footprint = [11, 5]
+pad = 2
+traits = ["plant_repel"]
+
+[furniture.floor_lamp]
+sprite = "floor_lamp"
+visual = [4, 12]
+footprint = [2, 9]
+ground = ["center", "center"]
+traits = ["plant_repel"]
+
+[furniture.side_table]
+sprite = "side_table"
+visual = [7, 4]
+footprint = [7, 4]
+traits = ["plant_repel"]
+
+[furniture.kitchen_island]
+sprite = "kitchen_island"
+visual = [20, 7]
+footprint = [20, 5]
+pad = 2
+traits = ["plant_repel"]
+
+[furniture.island_stand]
+visual = [0, 0]
+ground = ["center", "center"]
+occupies = true
+exclusive = true
+dwell_ms = [9000, 9000]
+approach = "NEW"
+
+[furniture.snack_shelf]
+sprite = "snack_shelf"
+visual = [7, 10]
+footprint = [7, 2]
+dwell_ms = [5000, 5000]
+
+[furniture.desk]
+sprite = "desk"
+visual = [14, 8]
+footprint = [14, 2]
+pad = 2
+occupies = true
+exclusive = true
+dwell_ms = [15000, 15000]
+approach = "NEW"
+
+[furniture.fish_tank]
+sprite = "fish_tank"
+visual = [14, 11]
+footprint = [14, 3]
+traits = ["plant_repel"]
+
+[furniture.desk_chair]
+sprite = "desk_chair"
+visual = [8, 5]
+
+[furniture.filing_cabinet]
+sprite = "filing_cabinet"
+visual = [4, 6]
