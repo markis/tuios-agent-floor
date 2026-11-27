@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"sync"
+
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/rng"
 )
@@ -291,152 +293,47 @@ const (
 	FurnitureKindCount
 )
 
+// catalogTable is what the catalog says of each kind.
+type catalogTable struct {
+	defs   [FurnitureKindCount]FurnitureDef
+	repels [FurnitureKindCount]bool
+}
+
+// table is the furniture catalog by kind, built once from the pack. A
+// sync.OnceValue so the package-level initialisers that call Def can run it
+// in any order.
+var table = sync.OnceValue(func() catalogTable {
+	var t catalogTable
+	cat := art.BundledFurniture()
+	for kind := range FurnitureKindCount {
+		f, ok := cat[CatalogName(kind)]
+		if !ok {
+			panic("layout: the catalog has no entry for " + CatalogName(kind))
+		}
+		t.defs[kind] = defOf(f)
+		t.repels[kind] = f.Has(art.TraitPlantRepel)
+	}
+	return t
+})
+
 // RepelsPlants reports whether a scatter plant must keep clearance from this
 // kind when it appears as a NON-waypoint singleton: the plant-obstacle census's
-// per-kind authority. Every kind is listed, so a new one must declare a stance.
+// per-kind authority, the catalog's plant_repel trait.
 func RepelsPlants(kind FurnitureKind) bool {
-	switch kind {
-	// Solid non-waypoint singleton BODIES a scatter plant routes around.
-	case FishTank, MeetingSofaBody, MeetingTable, KitchenIsland, FloorLamp, LoungeSideTable:
-		return true
-	// Never a non-waypoint singleton in the plant census.
-	case Couch, Pantry, PhoneBooth, StandingDesk, VendingMachine, Printer, MeetingSofa,
-		MeetingChair, PlantFicus, PlantTall, PlantFlower, PlantSucculent, Whiteboard, Tv,
-		Bookshelf, BulletinBoard, ExitSign, MeetingScreen, IslandStand, SnackShelf, Desk,
-		DeskChair, FilingCabinet:
-		return false
-	case FurnitureKindCount:
+	if kind < 0 || kind >= FurnitureKindCount {
+		panic("layout: unknown furniture kind")
 	}
-	panic("layout: unknown furniture kind")
+	return table().repels[kind]
 }
 
-// decorRow is the base of every row that is not a wander destination: no
-// dwell, and the approach set is unused (decor never runs stand-point).
-// GroundEnd suits the overhang rows.
-var decorRow = FurnitureDef{
-	Pad:      tightPadPx,
-	Approach: ApproachAll,
-	GroundX:  GroundCenter,
-	GroundY:  GroundEnd,
-}
-
-// overhang is a decor row with a ground footprint and a taller visual.
-func overhang(fp, visual Size) FurnitureDef {
-	d := decorRow
-	d.Footprint, d.HasFootprint, d.Visual = fp, true, visual
-	return d
-}
-
-// hung is a decor row with no ground at all.
-func hung(visual Size) FurnitureDef {
-	d := decorRow
-	d.Visual = visual
-	return d
-}
-
-// destination is a wander-destination row, grounded center-to-end as given.
-func destination(fp *Size, visual Size, occupies, exclusive bool, dwell DwellWindow, approach ApproachSides, gy GroundAlign) FurnitureDef {
-	d := FurnitureDef{
-		Pad:         tightPadPx,
-		Visual:      visual,
-		OccupiesPos: occupies,
-		Exclusive:   exclusive,
-		Dwell:       dwell,
-		Approach:    approach,
-		GroundX:     GroundCenter,
-		GroundY:     gy,
+// Def is THE furniture table, one row per kind, read from the pack's
+// [furniture.*] catalog: the single source of truth for ground shape, sprite
+// size, occupancy, dwell and approach. Never re-type those numbers elsewhere.
+func Def(kind FurnitureKind) FurnitureDef {
+	if kind < 0 || kind >= FurnitureKindCount {
+		panic("layout: unknown furniture kind")
 	}
-	if fp != nil {
-		d.Footprint, d.HasFootprint = *fp, true
-	}
-	return d
-}
-
-// Def is THE furniture table, one row per kind: the single source of truth for
-// ground shape, sprite size, occupancy, dwell and approach. Every geometric
-// dependent derives from a row; never re-type these numbers elsewhere
-// (furniture_def).
-func Def(kind FurnitureKind) FurnitureDef { //nolint:gocyclo // a case per kind, as the reference's furniture_def
-	sz := func(w, h int) *Size { return &Size{w, h} }
-	switch kind {
-	case Couch:
-		// One seat's box: the lounge couch's three seats overlap across the
-		// MeetingSofaBody sprite it blits.
-		return destination(sz(8, 7), Size{8, 7}, true, true, DwellWindow{20_000, 20_000}, seatApproach, GroundCenter)
-	case Pantry:
-		// Runtime-sized: the pantry room's counter size.
-		return destination(nil, Size{}, false, false, DwellWindow{10_000, 8_000}, ApproachAll, GroundCenter)
-	case PhoneBooth:
-		return destination(sz(7, 3), Size{7, 15}, false, true, DwellWindow{8_000, 22_000}, ApproachAll, GroundEnd)
-	case StandingDesk:
-		return destination(sz(8, 3), Size{8, 8}, false, true, DwellWindow{8_000, 22_000}, ApproachAll, GroundEnd)
-	case VendingMachine:
-		return destination(sz(7, 3), Size{7, 13}, false, false, DwellWindow{4_000, 4_000}, ApproachAll, GroundEnd)
-	case Printer:
-		return destination(sz(7, 3), Size{7, 8}, false, false, DwellWindow{4_000, 4_000}, ApproachAll, GroundEnd)
-	case MeetingSofa:
-		return destination(nil, Size{}, true, true, DwellWindow{20_000, 20_000}, seatApproach, GroundCenter)
-	case MeetingChair:
-		return destination(nil, Size{7, 7}, true, true, DwellWindow{20_000, 20_000}, seatApproach, GroundCenter)
-	case PlantFicus:
-		return overhang(PlantFootprint, Size{6, 7})
-	case PlantTall:
-		return overhang(PlantFootprint, Size{6, 10})
-	case PlantFlower:
-		return overhang(Size{2, 2}, Size{6, 6})
-	case PlantSucculent:
-		return overhang(Size{3, 2}, Size{5, 4})
-	case Whiteboard:
-		return overhang(Size{10, 3}, Size{14, 11})
-	case Tv:
-		return overhang(Size{6, 2}, Size{10, 10})
-	case Bookshelf:
-		return overhang(Size{8, 3}, Size{8, 12})
-	case BulletinBoard:
-		return hung(Size{10, 6})
-	case ExitSign:
-		return hung(Size{5, 3})
-	case DeskChair:
-		return hung(Size{8, 5})
-	case FilingCabinet:
-		return hung(Size{4, 6})
-	case MeetingScreen:
-		return overhang(Size{14, 3}, Size{14, 12})
-	case MeetingSofaBody:
-		visual := Size{20, 7}
-		// Narrower than the sprite ON PURPOSE: a full-width footprint plus pad
-		// disconnects the narrowest meeting room.
-		d := overhang(Size{visual.W - 2*ObstaclePadPx, visual.H - 2*ObstaclePadPx}, visual)
-		d.Pad, d.GroundY = ObstaclePadPx, GroundCenter
-		return d
-	case MeetingTable:
-		d := overhang(Size{11, 5}, Size{11, 5})
-		d.Pad = ObstaclePadPx
-		return d
-	case KitchenIsland:
-		d := overhang(Size{20, 5}, Size{20, 7})
-		d.Pad = ObstaclePadPx
-		return d
-	case IslandStand:
-		return destination(nil, Size{}, true, true, DwellWindow{9_000, 9_000}, barApproach, GroundCenter)
-	case SnackShelf:
-		return destination(sz(7, 2), Size{7, 10}, false, false, DwellWindow{5_000, 5_000}, ApproachAll, GroundEnd)
-	case FloorLamp:
-		d := overhang(Size{2, 9}, Size{4, 12})
-		d.GroundY = GroundCenter
-		return d
-	case LoungeSideTable:
-		return overhang(Size{7, 4}, Size{7, 4})
-	case FishTank:
-		return overhang(Size{14, 3}, Size{14, 11})
-	case Desk:
-		d := destination(sz(DeskW+4, DeskFootH), Size{DeskW + 4, DeskH + 2}, true, true,
-			DwellWindow{15_000, 15_000}, DeskApproach, GroundEnd)
-		d.Pad = ObstaclePadPx
-		return d
-	case FurnitureKindCount:
-	}
-	panic("layout: unknown furniture kind")
+	return table().defs[kind]
 }
 
 // DeskFurnitureDef is the home desk descriptor, sugar over the Desk row, kept
