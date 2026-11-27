@@ -9,6 +9,7 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/text"
 )
 
@@ -223,6 +224,48 @@ func TestAFigureWalkingOutIsHoveredAndPicked(t *testing.T) {
 	if !slices.Equal(went, []agent.ID{leaver.ID}) {
 		t.Errorf("Tab then Enter goes to %v, want the leaver %v", went, leaver.ID)
 	}
+}
+
+// dwells is whether piece is a figure resting away from its desk, or seated where
+// an idle agent at its desk is not.
+func dwells(piece art.Piece) bool {
+	return slices.Contains([]art.Piece{art.BackCouch, art.SideSeated, art.Standing, art.HoldingCoffee, art.Seated}, piece)
+}
+
+// A figure resting away from its desk is a figure like any: a press on it goes to its
+// agent's pane, and it has its badge.
+func TestAClickOnADwellerGoesToItsPane(t *testing.T) {
+	slots := make([]*agent.Slot, 0, 8)
+	for i := range 8 {
+		slots = append(slots, idleAt(string(rune('a'+i)), 0, i))
+	}
+	office := officeOf(slots...)
+	var went []agent.ID
+	o := liveOffice(t, goer(&office, &went))
+	o.m = clock.Full // under Still no trip sets off
+	for at := t0; !at.After(t0.Add(150 * time.Second)); at = at.Add(250 * time.Millisecond) {
+		if f := o.Paint(testCols, testRows, at); !f.OK {
+			t.Fatal("no office")
+		}
+		if n := len(o.hit.Placements); n != 8 {
+			t.Fatalf("%d figures, want 8", n)
+		}
+		i := slices.IndexFunc(o.hit.Placements, func(p figure.Placement) bool { return dwells(p.Piece) })
+		if i < 0 {
+			continue
+		}
+		id := o.hit.Placements[i].ID
+		c := cellOver(t, o, id)
+		o.Point(c.X, c.Y, true)
+		if !slices.Equal(went, []agent.ID{id}) {
+			t.Errorf("a press on the dweller goes to %v, want %v", went, id)
+		}
+		if badgeOf(&o.hit.Text, id) == nil {
+			t.Errorf("the dweller %v has no badge", id)
+		}
+		return
+	}
+	t.Fatal("premise: nobody rested away from their desk in 150 s")
 }
 
 func TestTheHighlightedBadgeIsInverted(t *testing.T) {

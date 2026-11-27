@@ -5,9 +5,11 @@ package scene
 import (
 	"image"
 	"maps"
+	"slices"
 
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/chitchat"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/floor"
@@ -47,7 +49,8 @@ type Input struct {
 	Agents *agent.Scene
 	// Settled is for a still image, which has no time to fade in: the frame is of a
 	// floor that has long been as it is, and leaves the live ones as they were. Its
-	// walks are its own, from a fresh floor, as if the office opened at its instant.
+	// walks are its own, from a fresh floor, as if the office opened at its instant:
+	// every idle agent sits. It shows no cup and no bubble, and records none.
 	Settled bool
 	Scale   int             // 1 in stage 1; the zoom camera uses more
 	Crop    image.Rectangle // in scaled pixels; the zero Rectangle means everything
@@ -62,8 +65,8 @@ type Frame struct {
 	// hangs where, the last on top.
 	Placements []figure.Placement
 	// Text is what the terminal writes over the unscaled picture: a badge over
-	// each figure drawn, in Placements' order, then the wall board's lines and
-	// the floor indicator.
+	// each figure drawn, in Placements' order, a bubble over the badge of each
+	// agent speaking, then the wall board's lines and the floor indicator.
 	Text text.Layer
 }
 
@@ -75,8 +78,10 @@ type Frame struct {
 // clocks fed to one engine add up. Walks go by wall time instead: a floor shown again
 // derives its walks afresh from its frame's instant, whatever frames came before. An
 // arrival still inside its first 4 s (the entry window) walks on from where the clock
-// puts it, a later one is at its desk, and an exit restarts from the chair. A still has a clock of
-// its own.
+// puts it, a later one is at its desk, an exit restarts from the chair, and a wanderer
+// sits at its desk; a new layout starts the walks of its floor afresh too. A still has a
+// clock of its own. The cups on the desks and the conversations are the whole office's,
+// whichever floor is shown.
 type Engine struct {
 	pack    *art.Pack
 	layouts []cachedLayout // most recently used last
@@ -87,7 +92,8 @@ type Engine struct {
 	// drawn. Only the floor shown steps and keeps its walks: one left forgets them, as
 	// it sees no one come or go, and is walked afresh by wall time when shown again,
 	// so an arrival still inside its entry window is as far on as the clock says, a later
-	// one is at its desk, and an exit starts again from the chair.
+	// one is at its desk, an exit starts again from the chair, and a wanderer sits at its
+	// desk.
 	walks [agent.MaxFloors]*walk.Floor
 	// shown is the floor of the last live frame of the building's floors: the one
 	// whose walks are kept.
@@ -95,6 +101,12 @@ type Engine struct {
 	// looks are the agents' frames in their own colors, kept while they are in the
 	// office.
 	looks *figure.Cache
+	// coffee is the office's cups, kept across floors while their agents are in the
+	// office (floor/mod.rs:307-313): each live frame stamps those who carry one.
+	coffee *figure.Coffee
+	// chats are the office's conversations, each keyed by its venue, the venue's
+	// floor in the key (floor/mod.rs:534-536). One whose floor is left expires.
+	chats map[chitchat.Venue]*chitchat.Chat
 }
 
 type layoutKey struct {
@@ -108,7 +120,9 @@ type cachedLayout struct {
 }
 
 // NewEngine is an engine that draws with pack.
-func NewEngine(pack *art.Pack) *Engine { return &Engine{pack: pack, looks: figure.NewCache(pack)} }
+func NewEngine(pack *art.Pack) *Engine {
+	return &Engine{pack: pack, looks: figure.NewCache(pack), coffee: figure.NewCoffee(), chats: map[chitchat.Venue]*chitchat.Chat{}}
+}
 
 // FigureBounds is the pixels of p's figure: its frame's size from its top-left pixel, in the
 // unscaled picture a Frame's Placements are of.
@@ -122,20 +136,22 @@ func (e *Engine) FigureBounds(p figure.Placement) image.Rectangle {
 // Render paints the office of in.Floor, lit for who is in it; false where the
 // viewport is too small for an office.
 func (e *Engine) Render(in *Input) (Frame, bool) {
-	ctx, ok := e.contextOf(in)
+	ctx, bubbles, ok := e.contextOf(in)
 	if !ok {
 		return Frame{}, false
 	}
 	s := ctx.Scene
 	buf := pix.NewBuffer(s.BufW, s.BufH, pix.RGB{})
 	drawn := paint.Frame(ctx, buf)
-	return Frame{Pixels: scaled(buf, in.Scale, in.Crop), Layout: s, Placements: drawn, Text: textOf(in, ctx, drawn)}, true
+	return Frame{Pixels: scaled(buf, in.Scale, in.Crop), Layout: s, Placements: drawn, Text: textOf(in, ctx, drawn, bubbles)}, true
 }
 
 // textOf is the text over ctx's frame, which drew drawn: their badges, each named
-// among the agents of its floor, those drawn nowhere and those leaving included,
-// then the signs, which speak for that floor.
-func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement) text.Layer {
+// among the agents of its floor, those drawn nowhere and those leaving included;
+// then bubbles, in their order, each over its speaker's badge, none for a speaker
+// with no badge (pixel_painter/mod.rs:299-306); then the signs, which speak for that
+// floor.
+func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement, bubbles []chitchat.Bubble) text.Layer {
 	l := text.Layer{Within: ctx.Scene.TextArea()}
 	if ctx.Agents != nil {
 		names := text.NamesakesOf(maps.Values(ctx.Agents.Agents))
@@ -143,6 +159,11 @@ func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement) text.Layer 
 			if s := ctx.Agents.Agents[drawn[i].ID]; s != nil {
 				l.Badges = append(l.Badges, text.NewBadge(drawn[i].LabelAnchor, s, names, in.Theme))
 			}
+		}
+	}
+	for _, b := range bubbles {
+		if i := slices.IndexFunc(l.Badges, func(badge text.Badge) bool { return badge.Agent == b.Speaker }); i >= 0 {
+			l.Bubbles = append(l.Bubbles, text.NewBubble(&l.Badges[i], b.Text, in.Theme))
 		}
 	}
 	place := placeOf(in)
@@ -177,27 +198,27 @@ func placeOf(in *Input) text.Place {
 	return text.Place{Index: in.Floor, Floors: max(floors, in.Floor+1)}
 }
 
-// contextOf is what in's frame shows; false where the viewport is too small for
-// an office.
-func (e *Engine) contextOf(in *Input) (*paint.Context, bool) {
+// contextOf is what in's frame shows, and the bubbles of the conversations held on
+// its floor; false where the viewport is too small for an office. A live frame
+// first forgets the cups of those who have left the office, draws the desks with
+// the office's cups, and after the frame stamps those who carry one; a still has
+// no cups and keeps the office's as they were, and holds no conversation.
+func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) {
 	agents := e.floorOf(in)
 	s, ok := e.layoutFor(in.Viewport, in.Floor)
 	if !ok {
-		return nil, false
+		return nil, nil, false
 	}
 	e.show(in)
+	if !in.Settled {
+		e.coffee.Evict(in.Agents)
+	}
 	moment := momentOf(in)
 	indoor, neon := e.roomLight(in, agents)
 	ctx := &paint.Context{Scene: s, Pack: e.pack, Theme: in.Theme, Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks}
+	var bubbles []chitchat.Bubble
 	if agents != nil {
-		motion := in.Timing.Beat.Motion()
-		step := e.walksOf(in).Step(s, agents, in.Timing.Now, motion)
-		placing := &figure.Input{
-			Scene: s, Pack: e.pack, Theme: in.Theme, Agents: agents, Now: in.Timing.Now, Beat: in.Timing.Beat, Motion: motion,
-			Poses: step.Poses,
-		}
-		ctx.Door = step.Door
-		ctx.Figures, ctx.Desks = figure.Place(placing), figure.Desks(placing)
+		bubbles = e.figuresOf(in, ctx, agents)
 	}
 	ctx.Lights = light.Of(s, &moment, e.pack, light.Inputs{
 		IndoorScale: indoor,
@@ -205,7 +226,74 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, bool) {
 		Beat:        in.Timing.Beat,
 		Screens:     litScreens(ctx.Desks),
 	})
-	return ctx, true
+	return ctx, bubbles, true
+}
+
+// figuresOf fills in ctx's figures, desks, busy stations and door for agents, the
+// agents of in's floor, and returns the bubbles of the conversations at its venues
+// (sim/mod.rs:393-420, floor/mod.rs:362-371).
+func (e *Engine) figuresOf(in *Input, ctx *paint.Context, agents *agent.Scene) []chitchat.Bubble {
+	s, now := ctx.Scene, in.Timing.Now
+	motion := in.Timing.Beat.Motion()
+	step := e.walksOf(in).Step(s, agents, now, motion)
+	placing := &figure.Input{
+		Scene: s, Pack: e.pack, Theme: in.Theme, Agents: agents, Now: now, Beat: in.Timing.Beat, Motion: motion,
+		Poses: step.Poses,
+	}
+	chats := e.chats
+	if in.Settled {
+		chats = map[chitchat.Venue]*chitchat.Chat{}
+	} else {
+		placing.Coffee = e.coffee
+	}
+	ctx.Door = step.Door
+	ctx.Figures, ctx.Desks = figure.Place(placing), figure.Desks(placing)
+	visits := figure.Visits(placing)
+	ctx.Busy = busyOf(s, visits)
+	bubbles := chitchat.Update(chats, in.Floor, visitorsOf(s, visits), now)
+	if !in.Settled {
+		// After the desks: a cup is on the desk from the frame after it is carried.
+		e.coffee.Record(figure.Carriers(placing), now)
+	}
+	return bubbles
+}
+
+// busyOf is, by s's waypoint index, whether one of visits rests there; nil for no
+// visits (pixel_painter/mod.rs:494-498).
+func busyOf(s *layout.Scene, visits []figure.Visit) []bool {
+	if len(visits) == 0 {
+		return nil
+	}
+	busy := make([]bool, len(s.Waypoints))
+	for _, v := range visits {
+		if v.Waypoint >= 0 && v.Waypoint < len(busy) {
+			busy[v.Waypoint] = true
+		}
+	}
+	return busy
+}
+
+// visitorsOf is visits as the conversations see them: those resting where one can
+// chat, each under its venue's waypoint, a meeting slot's with its room
+// (sim/mod.rs:1016-1023).
+func visitorsOf(s *layout.Scene, visits []figure.Visit) []chitchat.Visitor {
+	var out []chitchat.Visitor
+	for _, v := range visits {
+		if v.Waypoint < 0 || v.Waypoint >= len(s.Waypoints) {
+			continue
+		}
+		w := s.Waypoints[v.Waypoint]
+		if !chitchat.Supports(w.Kind) {
+			continue
+		}
+		out = append(out, chitchat.Visitor{
+			Waypoint: chitchat.VenueWaypoint(w.Kind, v.Waypoint, s.Waypoints),
+			ID:       v.ID,
+			Room:     w.RoomID,
+			HasRoom:  w.HasRoom,
+		})
+	}
+	return out
 }
 
 // floorOf is the agents of in's floor; nil for nobody. The looks of all who are

@@ -392,7 +392,7 @@ func TestTheElevatorOpensForAnArrival(t *testing.T) {
 		want  int
 	}{{150 * time.Millisecond, 2}, {10 * time.Second, 0}} {
 		in := live(0, nightfall.Add(c.after), peopled(a))
-		ctx, ok := e.contextOf(in)
+		ctx, _, ok := e.contextOf(in)
 		if !ok {
 			t.Fatal("too small")
 		}

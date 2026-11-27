@@ -70,7 +70,7 @@ type shown struct {
 // shownBy steps e to in and tells its light.
 func shownBy(t *testing.T, e *Engine, in *Input) shown {
 	t.Helper()
-	ctx, ok := e.contextOf(in)
+	ctx, _, ok := e.contextOf(in)
 	if !ok || ctx.Lights.FloorLamp == nil {
 		t.Fatal("no office with a lamp")
 	}
@@ -215,7 +215,7 @@ func TestAMonitorHaloHangsOverEachLitScreenOnly(t *testing.T) {
 	for _, th := range theme.All {
 		for _, in := range []*Input{live(0, nightfall, agents), still(live(0, nightfall, agents))} {
 			in.Theme = th
-			ctx, _ := e.contextOf(in)
+			ctx, _, _ := e.contextOf(in)
 			at := f.Layout.HomeDesks[north[0]].At
 			want := []light.Emitter{{
 				Kind: light.MonitorHalo, Light: light.Patch{Center: layout.Point{X: at.X + 6, Y: at.Y - 1}}, Strength: 0.8,
@@ -228,7 +228,7 @@ func TestAMonitorHaloHangsOverEachLitScreenOnly(t *testing.T) {
 	}
 	// Another at work is another halo, in its own hue.
 	agents.Agents[agent.FromParts("claude-code", "idle")].State = agent.RunningActivity(nil)
-	ctx, _ := e.contextOf(live(0, nightfall, agents))
+	ctx, _, _ := e.contextOf(live(0, nightfall, agents))
 	th := inputAt(168, 116).Theme
 	if h := ctx.Lights.MonitorHalos; len(h) != 2 || h[0].Hue != th.ToolGlow.Edit || h[1].Hue != th.ToolGlow.Default {
 		t.Errorf("two at work: %+v", h)
@@ -240,13 +240,13 @@ func TestTheSignsHaloBreathesOnTheBeat(t *testing.T) {
 	work := peopled(seated("a", 0, editing()))
 	strengths := make([]float32, 8)
 	for i := range strengths {
-		ctx, _ := testEngine(t).contextOf(live(0, nightfall.Add(time.Duration(i)*750*time.Millisecond), work))
+		ctx, _, _ := testEngine(t).contextOf(live(0, nightfall.Add(time.Duration(i)*750*time.Millisecond), work))
 		strengths[i] = ctx.Lights.Neon.Strength
 	}
 	if slices.Min(strengths) <= 0 || slices.Max(strengths)-slices.Min(strengths) < 0.05 {
 		t.Errorf("over a breath the halo is of %v", strengths)
 	}
-	ctx, _ := testEngine(t).contextOf(live(0, nightfall, peopled(seated("a", 0, agent.RequiresActionActivity(nil)))))
+	ctx, _, _ := testEngine(t).contextOf(live(0, nightfall, peopled(seated("a", 0, agent.RequiresActionActivity(nil)))))
 	if ctx.Lights.Neon.Strength <= strengths[0] {
 		t.Errorf("an alert sign's halo is of %v, a running one's %v", ctx.Lights.Neon.Strength, strengths[0])
 	}
