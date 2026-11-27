@@ -55,11 +55,12 @@ func newMachines() machines {
 }
 
 // readHosts starts a read of the other machines, or has one more run after the
-// one that runs. A scoped source reads none.
+// one that runs. A scoped source reads none, and forgets those it read before.
 func (l *loop) readHosts(ctx context.Context) {
 	h := &l.hosts
 	switch {
 	case l.scoped:
+		l.dropHosts()
 		return
 	case h.reading:
 		h.again = true
@@ -70,6 +71,19 @@ func (l *loop) readHosts(ctx context.Context) {
 	h.reading = true
 	h.poll.Stop()
 	go l.src.listHosts(ctx, l.cfg.Path, h.reads)
+}
+
+// dropHosts forgets the other machines' rows, whose agents then walk out, and
+// stops polling them.
+func (l *loop) dropHosts() {
+	h := &l.hosts
+	h.polling = false
+	h.poll.Stop()
+	if l.lists.Hosts == nil && h.kept == nil {
+		return
+	}
+	l.lists.Hosts, h.kept = nil, nil
+	l.mergeAndSeat()
 }
 
 // listHosts reads the other machines and hands the outcome to out: a goroutine
@@ -108,11 +122,12 @@ func listHostAgents(ctx context.Context, path string) ([]HostEntry, error) {
 }
 
 // tookHosts takes a read's outcome: the rows it shows, or, when it failed, the
-// last ones still. It then starts the read that is due, if one is.
+// last ones still. It then starts the read that is due, if one is. A read that
+// lands once the source is scoped is dropped.
 func (l *loop) tookHosts(ctx context.Context, r *hostsRead) {
 	h := &l.hosts
 	h.reading = false
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || l.scoped {
 		return
 	}
 	if r.err != nil {
@@ -181,10 +196,11 @@ func (h *machines) rowsOf(e *HostEntry) ([]AgentRow, bool) {
 }
 
 // pollsAny reports whether a machine up is followed by polling, which no
-// host-changed event tells of.
+// host-changed event tells of. An entry with no host, or this machine's, is
+// skipped, as rowsOf skips it.
 func pollsAny(entries []HostEntry) bool {
 	for i := range entries {
-		if e := &entries[i]; e.Host != hostLocal && e.Status == statusUp && e.Events == "polling" {
+		if e := &entries[i]; e.Host != "" && e.Host != hostLocal && e.Status == statusUp && e.Events == "polling" {
 			return true
 		}
 	}

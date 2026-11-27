@@ -216,6 +216,19 @@ func TestAPolledMachineIsReadAgain(t *testing.T) {
 			t.Errorf("%d reads of a live machine in 300ms, want 1", n)
 		}
 	})
+	t.Run("nameless", func(t *testing.T) {
+		o := newOffice(t, agentRow("work", "w1", "idle"))
+		o.machines(
+			remote("", "up", "polling", agentRow("api", "f1", "working")),
+			remote("buildbox", "up", "live", agentRow("api", "f2", "idle")),
+		)
+		src := o.start(t)
+		waitUntil(t, "f2 joins the office", func() bool { return staying(src, "buildbox", "f2") })
+		time.Sleep(300 * time.Millisecond)
+		if n := o.count("list-host-agents"); n != 1 {
+			t.Errorf("%d reads in 300ms where only an entry with no host polls, want 1", n)
+		}
+	})
 }
 
 func TestAScopedSourceListsNoMachines(t *testing.T) {
@@ -231,6 +244,82 @@ func TestAScopedSourceListsNoMachines(t *testing.T) {
 	o.settle(t)
 	if n := o.count("list-host-agents"); n != 0 {
 		t.Errorf("a scoped source listed the machines %d times", n)
+	}
+}
+
+// walkingOut reports whether the machine's window has a slot that is exiting.
+func walkingOut(src *tuios.Source, host, window string) bool {
+	sl := hostSlot(src, host, window)
+	return sl != nil && sl.ExitingAt != nil
+}
+
+// A source that finds itself scoped while it runs, on a reconnect or on a read
+// of the lists, forgets the machines it read before: their agents walk out.
+func TestASourceScopedMidRunDropsTheMachines(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		then func(o *office)
+	}{
+		{"on a reconnect", func(o *office) { o.Drop() }},
+		{"on a read", func(o *office) { o.state("w1", "idle") }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o := newOffice(t, agentRow("work", "w1", "idle"))
+			o.machines(remote("buildbox", "up", "live", agentRow("api", "f1", "working")))
+			src := startSource(t, o.Path(), "work", o.clock)
+			waitUntil(t, "f1 joins the office", func() bool { return staying(src, "buildbox", "f1") })
+			refuseAllSessions(o)
+			tc.then(o)
+			waitUntil(t, "the source is scoped", func() bool { return src.Warning() == warnScoped })
+			waitUntil(t, "f1 walks out", func() bool { return walkingOut(src, "buildbox", "f1") })
+		})
+	}
+}
+
+// A listing of the machines that lands once the source is scoped is dropped.
+func TestAListingThatLandsOnceScopedIsDropped(t *testing.T) {
+	o := newOffice(t, agentRow("work", "w1", "idle"))
+	f1 := agentRow("api", "f1", "working")
+	o.machines(remote("buildbox", "up", "live", f1))
+	src := startSource(t, o.Path(), "work", o.clock)
+	waitUntil(t, "f1 joins the office", func() bool { return staying(src, "buildbox", "f1") })
+
+	gate := make(chan struct{})
+	var open sync.Once
+	openGate := func() { open.Do(func() { close(gate) }) }
+	t.Cleanup(openGate)
+	answer := o.listing(remote("buildbox", "up", "live", f1), remote("vmbox", "up", "live", agentRow("ops", "m1", "idle")))
+	o.Handle("list-host-agents", func(params json.RawMessage) (any, *tuios.Error) {
+		<-gate
+		return answer(params)
+	})
+	o.hostChanged("buildbox", "up")
+	waitUntil(t, "the machines are listed again", func() bool { return o.count("list-host-agents") == 2 })
+	refuseAllSessions(o)
+	o.state("w1", "idle")
+	waitUntil(t, "f1 walks out", func() bool { return walkingOut(src, "buildbox", "f1") })
+
+	openGate()
+	time.Sleep(300 * time.Millisecond)
+	if sl := hostSlot(src, "vmbox", "m1"); sl != nil {
+		t.Errorf("the listing that landed once scoped shows m1: %+v", sl)
+	}
+	if staying(src, "buildbox", "f1") {
+		t.Error("the listing that landed once scoped brought f1 back")
+	}
+}
+
+// A host-changed event reads the machines alone: nothing of this machine's
+// changed.
+func TestAHostChangeReadsOnlyTheMachines(t *testing.T) {
+	o, _ := linked(t)
+	o.settle(t)
+	lists, hosts := o.count("list-agents"), o.count("list-host-agents")
+	o.hostChanged("buildbox", "up")
+	waitUntil(t, "the machines are read", func() bool { return o.count("list-host-agents") == hosts+1 })
+	time.Sleep(3 * refreshEvery)
+	if n := o.count("list-agents") - lists; n != 0 {
+		t.Errorf("a host-changed read this machine's lists %d times, want none", n)
 	}
 }
 
