@@ -71,3 +71,9 @@ The whole-branch review looked at each of these and judged it safe to leave. Sta
 - `layout` reads the catalog from `art.BundledFurniture()`, a global parsed at package init, while the painter reads the pack `main` loaded. The pack is parsed twice (about 10 ms each), and a bad embedded pack panics before `main`'s error path. Settle it when `layout` gets one entry point in stage 3.
 - `paint/fixtures.go`: `steamSpout` uses hand-tuned offsets keyed on the large pantry art, not the sprite's `steam` mark the design describes. Moving it risks pixels.
 - `pantry_counter` has `visual = [0, 0]` and its two sizes live in Go (`layout/rooms.go`). Stage 3's alternatives will probably want two entries.
+
+## Decided: the lounge couch is its own body
+
+Owner, 2026-11-27, on the open schema question above: "go with the separate body".
+
+So each body has one seat type. A new `lounge_couch` entry shares the `meeting_sofa` sprite and carries the lounge's three seats; `meeting_sofa` keeps the meeting room's. Each body's seats then take their dwell, approach, pose and chat from one seat entry, and no seat needs a seat-type key. Stage 2's plan builds this.
