@@ -145,11 +145,6 @@ func Pct(v, n int) int { return (v * n / 100) & maxCoord }
 // route AROUND rather than scrape along.
 const ObstaclePadPx = 2
 
-// tightPadPx is the SMALLER mask pad of a piece that needs no routing buffer:
-// a seat or appliance, which paints over a visitor behind it; wall decor; a
-// plant in a tight aisle.
-const tightPadPx = 1
-
 // WallBandToTopMargin is how many px the north wall+window band's visual
 // bottom sits ABOVE the top margin; the rows in between render as carpet
 // apron, not wall, so the mask blocks only down to the band bottom.
