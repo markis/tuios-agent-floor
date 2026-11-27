@@ -37,16 +37,14 @@ func wallOf(s *layout.Scene) wall {
 // carpet is the carpet's three tones one frame lays.
 type carpet struct{ lit, base, dark pix.RGB }
 
-// carpetOf is the theme's carpet, cast by the weather.
-func carpetOf(tones *sky.Tones, th *theme.Theme) light.Dithered[carpet] {
-	s := &th.Surface
-	return light.MapDithered(light.DitheredOf(tones.GroundTint), func(tint pix.RGB) carpet {
-		return carpet{
-			lit:  s.CarpetLight.Mix(tint, sky.GroundTintShare),
-			base: s.CarpetBase.Mix(tint, sky.GroundTintShare),
-			dark: s.CarpetDark.Mix(tint, sky.GroundTintShare),
-		}
-	})
+// carpetOf is the theme's carpet, cast by the weather's ground tint.
+func carpetOf(tones *sky.Tones, th *theme.Theme) carpet {
+	s, tint := &th.Surface, tones.GroundTint
+	return carpet{
+		lit:  s.CarpetLight.Mix(tint, sky.GroundTintShare),
+		base: s.CarpetBase.Mix(tint, sky.GroundTintShare),
+		dark: s.CarpetDark.Mix(tint, sky.GroundTintShare),
+	}
 }
 
 // specklePeriod is the carpet speckle's cycle: the hash modulo it picks the
@@ -75,7 +73,7 @@ func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Th
 	carpet := carpetOf(tones, th)
 	for y := bandH; y < buf.H(); y++ {
 		for x := range buf.W() {
-			buf.Put(x, y, carpet.At(x, y).at(x, y))
+			buf.Put(x, y, carpet.at(x, y))
 		}
 	}
 	rows := layout.WindowRows(w.bandH)
@@ -86,10 +84,8 @@ func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Th
 }
 
 // paintWindows paints the wall's windows: their frames, and on the glass the
-// sky's zenith color under the weather's veil. The rest of what is seen through
-// them is not drawn yet.
+// sky's zenith color. The rest of what is seen through them is not drawn yet.
 func paintWindows(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme) {
-	veil := light.DitheredOf(tones.GlassVeil)
 	rows := layout.WindowRows(w.bandH)
 	for _, bay := range w.bays {
 		size := layout.Size{W: bay.W, H: rows.Len()}
@@ -100,11 +96,7 @@ func paintWindows(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme) {
 					buf.Put(x, y, th.Surface.WindowFrame)
 					continue
 				}
-				c := tones.GlassZenith
-				if v := veil.At(x, y); v.Veiled {
-					c = pix.Blend(c, v.Color, v.Alpha)
-				}
-				buf.Put(x, y, c)
+				buf.Put(x, y, tones.GlassZenith)
 			}
 		}
 	}

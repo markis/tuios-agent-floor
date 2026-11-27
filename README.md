@@ -8,11 +8,10 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 
 `tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window) when you pick a figure; it never types into a pane. In its state directory only its log and its crash file.
 
-    tuios-office [--theme NAME] [--motion MODE] [--weather NAME] [--max-desks N]
+    tuios-office [--theme NAME] [--motion MODE] [--max-desks N]
 
 - `--theme`: the color theme (default: the config's, else `normal`).
 - `--motion`: how much moves: `auto`, `full`, `calm` or `still` (default: the config's, else `auto`, which is calm over SSH or in tmux).
-- `--weather`: `clear`, `rain`, `storm`, `snow`, `fog`, `overcast`, `windy` or `smog` (default: by the clock).
 - `--max-desks`: the most desks on a floor, at least 1 (default: the config's, else what fits).
 
 An agent walks in from the elevator when it takes a desk (its pane starts, the office opens, or it moves down to a free desk on a lower floor) and walks out to the elevator when its pane closes. Under `--motion still` agents appear at and leave their desks at once and the elevator stays shut.

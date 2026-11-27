@@ -14,7 +14,6 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
 )
 
@@ -45,7 +44,7 @@ func written(t *testing.T, args ...string) *pix.Buffer {
 	return buf
 }
 
-// expected is the office the engine draws at 168x59 cells at 22:00 in rain, in
+// expected is the office the engine draws at 168x59 cells at 22:00 under a clear sky, in
 // the dracula theme, with agents.
 func expected(t *testing.T, agents int) *pix.Buffer {
 	t.Helper()
@@ -56,7 +55,7 @@ func expected(t *testing.T, agents int) *pix.Buffer {
 	now := time.Date(2026, 1, 2, 22, 0, 0, 0, time.UTC)
 	in := &scene.Input{
 		Viewport: layout.Full(168, 116), Theme: theme.ByName("dracula"), Timing: clock.Full.Timing(now),
-		Weather: sky.Forced(sky.Rain), Settled: true, Scale: 1,
+		Settled: true, Scale: 1,
 	}
 	if agents > 0 {
 		in.Agents = refimg.SampleScene(now, 12, agents)
@@ -83,7 +82,7 @@ func equal(a, b *pix.Buffer) bool {
 // --agents N draws the snapshot tool's first N sample agents, as the reference
 // images have them; none, the empty office.
 func TestSnapDrawsTheSampleCast(t *testing.T) {
-	common := []string{"--cols", "168", "--rows", "59", "--theme", "dracula", "--weather", "rain", "--at", "2026-01-02T22:00:00Z"}
+	common := []string{"--cols", "168", "--rows", "59", "--theme", "dracula", "--at", "2026-01-02T22:00:00Z"}
 	// past the tool's twelve desks a floor, the cast goes upstairs
 	for _, n := range []int{0, 6, 13} {
 		args := common
@@ -102,5 +101,13 @@ func TestSnapDrawsTheSampleCast(t *testing.T) {
 func TestSnapRefusesANegativeCast(t *testing.T) {
 	if err := run([]string{"--agents", "-1", filepath.Join(t.TempDir(), "out.png")}); err == nil {
 		t.Error("--agents -1 was taken")
+	}
+}
+
+// There is no weather to ask for: the office is always under a clear sky.
+func TestSnapHasNoWeather(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "out.png")
+	if err := run([]string{"--weather", "rain", out}); err == nil {
+		t.Error("--weather rain was taken")
 	}
 }

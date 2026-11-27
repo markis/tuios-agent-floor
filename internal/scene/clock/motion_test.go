@@ -141,33 +141,6 @@ func TestARunOfChangesOneWayIsOneChange(t *testing.T) {
 	}
 }
 
-func TestFlashScheduleStartsOnAPhaseBoundaryInsideItsBucket(t *testing.T) {
-	s := FlashSchedule{PeriodMS: 15000, PhaseMS: 125, Phases: 3, GapMS: 1000}.Floored()
-	if got := s.RunMS(); got != 375 {
-		t.Errorf("run %d", got)
-	}
-	if got, want := s.Starts(), uint64((15000-375-1000)/125+1); got != want {
-		t.Errorf("starts %d, want %d", got, want)
-	}
-	for draw := range uint64(500) {
-		start := s.Start(3, draw)
-		if start < 3*15000 || start+s.RunMS()+s.GapMS > 4*15000 || (start-3*15000)%125 != 0 {
-			t.Fatalf("draw %d starts at %d", draw, start)
-		}
-	}
-	if p, ok := s.Phase(130, 0); !ok || p != 1 {
-		t.Errorf("phase %d %v", p, ok)
-	}
-	if _, ok := s.Phase(375, 0); ok {
-		t.Error("a phase after the run")
-	}
-	if _, ok := s.Phase(5, 10); ok {
-		t.Error("a phase before the run")
-	}
-}
-
-// A beat tells the tier it is of back: Still at rest, Calm on Calm's pace, and
-// Full on Full's, a beat off any tier's tick included.
 func TestABeatKnowsItsTier(t *testing.T) {
 	nightfall := time.Date(2026, 1, 2, 23, 0, 0, 0, time.UTC)
 	for _, m := range Motions {

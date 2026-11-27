@@ -39,14 +39,8 @@ func TestTheLookMovesWithoutAStepMinuteByMinute(t *testing.T) {
 		}
 	}
 	scalarNames := [8]string{"darkness", "sunlight", "ground dim", "ground lift", "object dim", "object lift", "golden hour", "stars"}
-	channels := func(l Tones) [3]pix.RGB {
-		var veil pix.RGB
-		if l.GlassVeil.From.Veiled {
-			veil = l.GlassVeil.From.Color
-		}
-		return [3]pix.RGB{l.GlassHorizon, l.GlassZenith, veil}
-	}
-	channelNames := [3]string{"glass horizon", "glass zenith", "veil"}
+	channels := func(l Tones) [2]pix.RGB { return [2]pix.RGB{l.GlassHorizon, l.GlassZenith} }
+	channelNames := [2]string{"glass horizon", "glass zenith"}
 	chanStep := func(a, b pix.RGB) int {
 		d := func(x, y uint8) int { return max(int(x)-int(y), int(y)-int(x)) }
 		return max(d(a.R, b.R), d(a.G, b.G), d(a.B, b.B))
@@ -77,6 +71,8 @@ func TestTheLookMovesWithoutAStepMinuteByMinute(t *testing.T) {
 	}
 }
 
+func abs32(x float32) float32 { return max(x, -x) }
+
 func TestWeatherGroundTintDiffersByVariant(t *testing.T) {
 	cloudless, rain, fog := weatherGroundTint(Clear), weatherGroundTint(Rain), weatherGroundTint(Fog)
 	if cloudless == rain {
@@ -101,72 +97,6 @@ func TestFogGroundTintIsBrighterThanOvercast(t *testing.T) {
 	fog, oc := weatherGroundTint(Fog), weatherGroundTint(Overcast)
 	if lum(fog) <= lum(oc) {
 		t.Errorf("fog %v should outshine overcast %v", fog, oc)
-	}
-}
-
-func TestGlassVeilObscuresFogAndStormOnlyWhenExpected(t *testing.T) {
-	_, fog, ok := glassVeil(Fog)
-	if !ok {
-		t.Fatal("fog does not veil")
-	}
-	_, storm, ok := glassVeil(Storm)
-	if !ok {
-		t.Fatal("storm does not veil")
-	}
-	if fog <= storm {
-		t.Error("fog should obscure more than storm")
-	}
-	if _, _, ok := glassVeil(Clear); ok {
-		t.Error("clear skyline is not crisp")
-	}
-	if _, _, ok := glassVeil(Snow); ok {
-		t.Error("snow skyline is not crisp")
-	}
-}
-
-// A weather coming in fades its veil and its ground tint in by the cloud's
-// share, whole presets at either end. The dither that draws that share is the
-// painter's, and its tile count is tested there.
-func TestAChangeFadesTheVeilAndTintInByTheCloudsShare(t *testing.T) {
-	const samples = 50
-	now := atHour(12)
-	look := func(mix WeatherMix) Tones {
-		s := atWith(now, Clear)
-		s.weather = mix
-		return ResolveTones(s, normal())
-	}
-	pure := look(Pure(Clear))
-	if pure.GlassVeil.From.Veiled || pure.GlassVeil.Share != 0 {
-		t.Errorf("a clear sky veils: %+v", pure.GlassVeil)
-	}
-	if pure.GroundTint.From != weatherGroundTint(Clear) || pure.GroundTint.Share != 0 {
-		t.Errorf("a clear ground tint: %+v", pure.GroundTint)
-	}
-	fogVeil := look(Pure(Fog)).GlassVeil.From
-	if !fogVeil.Veiled {
-		t.Fatal("fog does not veil")
-	}
-	var prev float32
-	for k := 0; k <= samples; k++ {
-		mix := Toward(Clear, Fog, float32(k)/samples)
-		l := look(mix)
-		share := mix.Incoming(Cloud)
-		if l.GlassVeil.Share != share || l.GroundTint.Share != share {
-			t.Errorf("sample %d: one cloud share, %v and %v vs %v", k, l.GlassVeil.Share, l.GroundTint.Share, share)
-		}
-		if l.GlassVeil.From.Veiled || l.GlassVeil.To != fogVeil {
-			t.Errorf("sample %d: veil ends %+v", k, l.GlassVeil)
-		}
-		if l.GroundTint.From != weatherGroundTint(Clear) || l.GroundTint.To != weatherGroundTint(Fog) {
-			t.Errorf("sample %d: tint ends %+v", k, l.GroundTint)
-		}
-		if share < prev {
-			t.Errorf("sample %d: the share fell", k)
-		}
-		prev = share
-	}
-	if prev != 1 {
-		t.Errorf("the fog lands at %v, not whole", prev)
 	}
 }
 
@@ -214,28 +144,6 @@ func TestALitObjectTakesTheGroundsDaylightAtItsShare(t *testing.T) {
 		if got, want := look.ObjectWash[1].Strength, float32(look.GroundWash[1].Strength*objectWashShare); got != want {
 			t.Errorf("%02d:%02d: %v vs %v", hm[0], hm[1], got, want)
 		}
-	}
-}
-
-// The veil keeps the weather reading after dark: dimmer than by day, but never
-// below nightVeilMin of its own color.
-func TestAVeilDimsAfterDarkButKeepsItsMinimum(t *testing.T) {
-	veil := func(h int) pix.RGB {
-		v := tonesAt(atHour(h), Fog).GlassVeil.From
-		if !v.Veiled {
-			t.Fatal("fog does not veil the glass")
-		}
-		return v.Color
-	}
-	lum := func(c pix.RGB) float32 { return float32(c.R) + float32(c.G) + float32(c.B) }
-	unlit, _, _ := glassVeil(Fog)
-	noon, midnight := veil(12), veil(0)
-	if lum(midnight) >= lum(noon) {
-		t.Errorf("%v vs %v", midnight, noon)
-	}
-	// Each channel rounds by at most half a level.
-	if lum(midnight) < lum(unlit)*nightVeilMin-1.5 {
-		t.Errorf("%v fell below the night minimum of %v", midnight, unlit)
 	}
 }
 

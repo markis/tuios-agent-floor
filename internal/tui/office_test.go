@@ -13,23 +13,22 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
 )
 
 var bundled = sync.OnceValues(art.LoadBundled)
 
-func testPainter(t *testing.T, th *theme.Theme, m clock.Motion, w sky.Policy) Painter {
+func testPainter(t *testing.T, th *theme.Theme, m clock.Motion) Painter {
 	t.Helper()
 	p, err := bundled()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewOffice(scene.NewEngine(p), th, m, w, Live{}).Paint
+	return NewOffice(scene.NewEngine(p), th, m, Live{}).Paint
 }
 
 func TestPainterAsksForTwoPixelRowsPerCell(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Full, sky.ByClock())
+	paint := testPainter(t, theme.ByName("normal"), clock.Full)
 	f := paint(168, 58, time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC))
 	if !f.OK || f.Pixels.W() != 168 || f.Pixels.H() != 116 {
 		t.Fatalf("ok %v, buffer %dx%d, want 168x116", f.OK, f.Pixels.W(), f.Pixels.H())
@@ -37,7 +36,7 @@ func TestPainterAsksForTwoPixelRowsPerCell(t *testing.T) {
 }
 
 func TestPainterTooSmallNamesTheSizeItNeeds(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Full, sky.ByClock())
+	paint := testPainter(t, theme.ByName("normal"), clock.Full)
 	need := Need()
 	for _, size := range []image.Point{{60, 20}, {need.X - 1, 200}, {300, need.Y - FooterRows - 1}} {
 		f := paint(size.X, size.Y, time.Time{})
@@ -57,7 +56,7 @@ func TestAppShowsTheOfficeAtExactlyNeedAndTheNoticeBelow(t *testing.T) {
 		office     bool
 	}{{need.X, need.Y, true}, {need.X - 1, need.Y, false}, {need.X, need.Y - 1, false}} {
 		s, mt := newTestScreen(t, tc.cols, tc.rows, screenOptions()...)
-		paint := testPainter(t, theme.ByName("normal"), clock.Still, sky.ByClock())
+		paint := testPainter(t, theme.ByName("normal"), clock.Still)
 		a := NewApp(s, paint, time.Now)
 		a.paint()
 		notice := false
@@ -73,7 +72,7 @@ func TestAppShowsTheOfficeAtExactlyNeedAndTheNoticeBelow(t *testing.T) {
 }
 
 func TestPainterFollowsNow(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Full, sky.ByClock())
+	paint := testPainter(t, theme.ByName("normal"), clock.Full)
 	at := time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC)
 	a := paint(168, 58, at).Pixels
 	b := paint(168, 58, at).Pixels
@@ -89,7 +88,7 @@ func TestPainterFollowsNow(t *testing.T) {
 // The office is live: an empty one is lit as it opens and dims once nobody has been
 // in it for 5 s.
 func TestPainterDimsAnOfficeLeftEmpty(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Still, sky.Forced(sky.Clear))
+	paint := testPainter(t, theme.ByName("normal"), clock.Still)
 	at := time.Date(2026, 1, 2, 23, 0, 0, 0, time.UTC)
 	first := paint(168, 58, at).Pixels
 	held := paint(168, 58, at.Add(4999*time.Millisecond)).Pixels
@@ -107,7 +106,7 @@ func TestPainterDimsAnOfficeLeftEmpty(t *testing.T) {
 // moonless night four hours apart the sky agrees and the hands do not. So a UTC
 // anywhere on the way to either fails one of the two.
 func TestOneInstantInTwoZonesPaintsTwoOffices(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Still, sky.Forced(sky.Clear))
+	paint := testPainter(t, theme.ByName("normal"), clock.Still)
 	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("168x116 does not lay out")
@@ -167,7 +166,7 @@ func differing(a, b *pix.Buffer, dial layout.Bounds) difference {
 func TestPausedAppPaintsTheOfficeOfOneInstant(t *testing.T) {
 	s, _ := newTestScreen(t, 168, 59, screenOptions()...)
 	clk := &fakeClock{t: time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC)}
-	paint := testPainter(t, theme.ByName("normal"), clock.Full, sky.ByClock())
+	paint := testPainter(t, theme.ByName("normal"), clock.Full)
 	var bufs []*pix.Buffer
 	a := NewApp(s, func(c, r int, now time.Time) Frame {
 		f := paint(c, r, now)

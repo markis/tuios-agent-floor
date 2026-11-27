@@ -25,7 +25,6 @@ import (
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/tui"
 	"tuios-office/internal/tuios"
@@ -44,7 +43,6 @@ var (
 	errArgument = errors.New("unexpected argument")
 	errTheme    = errors.New("unknown theme")
 	errMotion   = errors.New("unknown motion")
-	errWeather  = errors.New("unknown weather")
 	errMaxDesks = errors.New("bad --max-desks")
 )
 
@@ -82,9 +80,8 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 
 // options are the command line's choices, checked.
 type options struct {
-	theme   *theme.Theme
-	motion  clock.Motion
-	weather sky.Policy
+	theme  *theme.Theme
+	motion clock.Motion
 	// maxDesks caps the desks of a floor; 0 sets none.
 	maxDesks int
 	// warnings are what is wrong with the config file, to be said where the office is run.
@@ -98,7 +95,6 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	themeName := fs.String("theme", "", "color theme: "+themeNames()+" (default: the config's, else normal)")
 	motion := fs.String("motion", "",
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
-	weather := fs.String("weather", "", "weather: "+weatherNames()+" (default: by the clock)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
 	if err := fs.Parse(args); err != nil {
 		fs.SetOutput(out)
@@ -136,14 +132,6 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 		}
 	}
 	o.motion = mode.Resolve(getenv)
-	o.weather = sky.ByClock()
-	if *weather != "" {
-		w, ok := sky.ParseWeather(*weather)
-		if !ok {
-			return options{}, fmt.Errorf("%w %q, choose one of: %s", errWeather, *weather, weatherNames())
-		}
-		o.weather = sky.Forced(w)
-	}
 	return o, nil
 }
 
@@ -151,14 +139,6 @@ func themeNames() string {
 	names := make([]string, 0, len(theme.All))
 	for _, t := range theme.All {
 		names = append(names, t.Name)
-	}
-	return strings.Join(names, ", ")
-}
-
-func weatherNames() string {
-	names := make([]string, 0, len(sky.AllWeathers))
-	for _, w := range sky.AllWeathers {
-		names = append(names, w.Name())
 	}
 	return strings.Join(names, ", ")
 }
@@ -287,7 +267,7 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 	var f live
 	err = tui.Guard(s, crash, func() error {
 		// The source is started below, before the first frame.
-		office := tui.NewOffice(scene.NewEngine(pack), o.theme, o.motion, o.weather, tui.Live{
+		office := tui.NewOffice(scene.NewEngine(pack), o.theme, o.motion, tui.Live{
 			Scene:     func() *agent.Scene { return f.Scene() },
 			Warning:   func() string { return f.Warning() },
 			Seats:     func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },

@@ -35,72 +35,6 @@ func spill(x int, slant float32) light.Emitter {
 	}
 }
 
-func solid[T any](v T) sky.Fade[T] { return sky.Fade[T]{From: v, To: v} }
-
-// Mid-change, the carpet and the glass's veil each take the incoming weather's
-// look on the pixels the dither gives it, keyed on the buffer, and the going
-// weather's on the rest.
-func TestAChangeDithersTheCarpetAndTheVeilOnTheBuffer(t *testing.T) {
-	th := normal()
-	// Partway through a change of cloud, at a share whose dither, unlike half's
-	// checkerboard, moves with any shift of its key.
-	share := sky.Toward(sky.Clear, sky.Fog, 0.4).Incoming(sky.Cloud)
-	cloudless, fog := momentAt(th, atHour(12), sky.Clear), momentAt(th, atHour(12), sky.Fog)
-	const bufW, bufH, bandH = 64, 48, 18
-	// Every pixel mid is its incoming end's where takes says, else its going
-	// end's; and each end shows somewhere.
-	check := func(what string, takes func(x, y int) bool, going, coming, mid *pix.Buffer) {
-		t.Helper()
-		var took [2]int
-		for y := range mid.H() {
-			for x := range mid.W() {
-				g, c := going.At(x, y), coming.At(x, y)
-				if g == c {
-					continue
-				}
-				want, i := g, 0
-				if takes(x, y) {
-					want, i = c, 1
-				}
-				if got := mid.At(x, y); got != want {
-					t.Fatalf("%s at (%d, %d): %v, want %v", what, x, y, got, want)
-				}
-				took[i]++
-			}
-		}
-		if took[0] == 0 || took[1] == 0 {
-			t.Errorf("%s: %v", what, took)
-		}
-	}
-
-	tint := sky.Fade[pix.RGB]{From: cloudless.Tones.GroundTint.From, To: fog.Tones.GroundTint.From, Share: share}
-	carpet := func(tint sky.Fade[pix.RGB]) *pix.Buffer {
-		m := cloudless
-		m.Tones.GroundTint = tint
-		buf := pix.NewBuffer(bufW, bufH, black)
-		paintGroundAndWalls(buf, bareWall(bufW, bandH), &m.Tones, th)
-		return buf
-	}
-	check("carpet", light.DitheredOf(tint).TakesTo, carpet(solid(tint.From)), carpet(solid(tint.To)), carpet(tint))
-
-	off := false
-	for _, b := range bareWall(bufW, bandH).bays {
-		off = off || b.GlassBox(layout.WindowRows(bandH)).X%light.Period != 0
-	}
-	if !off {
-		t.Fatal("every glass on the dither's phase: a key from its corner would pass")
-	}
-	veil := sky.Fade[sky.Veil]{From: cloudless.Tones.GlassVeil.From, To: fog.Tones.GlassVeil.From, Share: share}
-	window := func(veil sky.Fade[sky.Veil]) *pix.Buffer {
-		m := cloudless
-		m.Tones.GlassVeil = veil
-		buf := pix.NewBuffer(bufW, bufH, black)
-		paintBand(buf, bandH, &m, th)
-		return buf
-	}
-	check("veil", light.DitheredOf(veil).TakesTo, window(solid(veil.From)), window(solid(veil.To)), window(veil))
-}
-
 func TestShortBufferClampsSpillAndWindowWithoutPanic(t *testing.T) {
 	th := normal()
 	const bandH, bufW = 18, 60
@@ -110,7 +44,7 @@ func TestShortBufferClampsSpillAndWindowWithoutPanic(t *testing.T) {
 	fill := pix.RGB{R: 5, G: 5, B: 5}
 	buf := pix.NewBuffer(bufW, bufH, fill)
 	timing := clock.Full.Timing(atMS(12 * clock.HourMS))
-	m := sky.Resolve(sky.At(timing, sky.ByClock()), th, 0, timing)
+	m := sky.Resolve(sky.At(timing, sky.Clear), th, 0, timing)
 	paintBand(buf, bandH, &m, th)
 	e := spill(0, 0)
 	e.Light = light.Spill{W: layout.WindowW, Top: bandH}
@@ -154,7 +88,7 @@ func TestTheClassicLaysTheCarpetTheModelTints(t *testing.T) {
 	m := momentAt(th, atHour(12), sky.Rain)
 	buf := pix.NewBuffer(bufW, bufH, pix.RGB{R: 5, G: 5, B: 5})
 	paintBand(buf, bandH, &m, th)
-	tint := m.Tones.GroundTint.From
+	tint := m.Tones.GroundTint
 	seen := map[pix.RGB]int{}
 	for _, c := range []pix.RGB{th.Surface.CarpetLight, th.Surface.CarpetBase, th.Surface.CarpetDark} {
 		seen[c.Mix(tint, sky.GroundTintShare)] = 0

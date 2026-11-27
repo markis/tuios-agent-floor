@@ -12,7 +12,6 @@ import (
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/text"
 	"tuios-office/internal/scene/theme"
 )
@@ -42,7 +41,6 @@ type Office struct {
 	e    *scene.Engine
 	th   *theme.Theme
 	m    clock.Motion
-	w    sky.Policy
 	live Live
 	// need is the smallest terminal that holds an office, footer included.
 	need image.Point
@@ -62,10 +60,9 @@ type Office struct {
 	hovering, isPicked bool
 }
 
-// NewOffice is the office of live drawn by e, in th, moving as m says, in the weather
-// w gives.
-func NewOffice(e *scene.Engine, th *theme.Theme, m clock.Motion, w sky.Policy, live Live) *Office {
-	return &Office{e: e, th: th, m: m, w: w, live: live, need: Need(), floors: 1}
+// NewOffice is the office of live drawn by e, in th, moving as m says.
+func NewOffice(e *scene.Engine, th *theme.Theme, m clock.Motion, live Live) *Office {
+	return &Office{e: e, th: th, m: m, live: live, need: Need(), floors: 1}
 }
 
 // Need is the smallest terminal that holds an office, its footer row included: what
@@ -101,7 +98,6 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		Viewport: layout.Full(cols, rows*2),
 		Theme:    o.th,
 		Timing:   o.m.Timing(now),
-		Weather:  o.w,
 		Floor:    o.nav.Current(),
 		Agents:   agents,
 		Scale:    1,

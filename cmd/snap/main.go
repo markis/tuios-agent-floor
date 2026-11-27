@@ -2,7 +2,7 @@
 // pixel with no footer, to set beside the reference images by eye: empty, or with
 // the first agents of the cast pixtuoid's snapshot tool draws.
 //
-//	snap --cols 168 --rows 59 --theme dracula --weather rain --at 2026-01-02T17:00:00Z --agents 6 out.png
+//	snap --cols 168 --rows 59 --theme dracula --at 2026-01-02T17:00:00Z --agents 6 out.png
 package main
 
 import (
@@ -20,7 +20,6 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
 )
 
@@ -33,7 +32,6 @@ const sampleDesks = 12
 var (
 	errUsage    = errors.New("usage: snap [flags] <out.png>")
 	errTheme    = errors.New("unknown theme")
-	errWeather  = errors.New("unknown weather")
 	errTooSmall = errors.New("is too small for an office")
 	errAgents   = errors.New("--agents is below 0")
 )
@@ -50,7 +48,6 @@ func run(args []string) error {
 	cols := fs.Int("cols", 168, "terminal columns")
 	rows := fs.Int("rows", 59, "terminal rows, the footer's included")
 	themeName := fs.String("theme", "normal", "theme name")
-	weather := fs.String("weather", "clear", "weather name")
 	at := fs.String("at", "2026-01-02T10:00:00Z", "instant, RFC 3339")
 	agents := fs.Int("agents", 0, "how many of the snapshot tool's sample agents sit in it")
 	if err := fs.Parse(args); err != nil {
@@ -66,10 +63,6 @@ func run(args []string) error {
 	if th == nil {
 		return fmt.Errorf("%w %q", errTheme, *themeName)
 	}
-	w, ok := sky.ParseWeather(*weather)
-	if !ok {
-		return fmt.Errorf("%w %q", errWeather, *weather)
-	}
 	now, err := time.Parse(time.RFC3339, *at)
 	if err != nil {
 		return fmt.Errorf("reading -at: %w", err)
@@ -83,7 +76,6 @@ func run(args []string) error {
 		Viewport: layout.Full(*cols, 2*(*rows-1)),
 		Theme:    th,
 		Timing:   clock.Full.Timing(now),
-		Weather:  sky.Forced(w),
 		Settled:  true,
 		Scale:    1,
 	}

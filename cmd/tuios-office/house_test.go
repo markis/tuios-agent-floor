@@ -175,7 +175,7 @@ func (h *house) opensSo(cols, rows int, so *how, args ...string) *running {
 		return f
 	}}
 	getenv := h.getenv(so.env...)
-	args = append([]string{"--motion", "still", "--weather", "clear"}, args...)
+	args = append([]string{"--motion", "still"}, args...)
 	o := options0(h.t, getenv, args...)
 	go func() { r.ended <- run(o, getenv, io.Discard, of) }()
 	select {
