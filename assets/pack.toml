@@ -950,6 +950,7 @@ pose = "sit"
 chat = "solo"
 
 [furniture.meeting_chair]
+painter = "meeting_chair"
 visual = [7, 7]
 ground = ["center", "center"]
 occupies = true
@@ -1041,13 +1042,13 @@ ground = ["center", "center"]
 traits = ["plant_repel", "light"]
 
 [furniture.side_table]
-sprite = "side_table"
+painter = "side_table"
 visual = [7, 4]
 footprint = [7, 4]
 traits = ["plant_repel"]
 
 [furniture.kitchen_island]
-sprite = "kitchen_island"
+painter = "kitchen_island"
 visual = [20, 7]
 footprint = [20, 5]
 pad = 2
@@ -1089,7 +1090,7 @@ approach = "NEW"
 traits = ["desk", "light"]
 
 [furniture.fish_tank]
-sprite = "fish_tank"
+painter = "fish_tank"
 visual = [14, 11]
 footprint = [14, 3]
 traits = ["plant_repel"]
@@ -1101,3 +1102,37 @@ visual = [8, 5]
 [furniture.filing_cabinet]
 sprite = "filing_cabinet"
 visual = [4, 6]
+
+# The pieces the office lays by itself, each a built-in painter's. An area
+# piece is drawn over the box it is laid in.
+
+[furniture.area_rug]
+painter = "area_rug"
+visual = [0, 0]
+traits = ["area"]
+
+[furniture.doormat]
+painter = "doormat"
+visual = [0, 0]
+traits = ["area"]
+
+[furniture.runner]
+painter = "runner"
+visual = [0, 0]
+traits = ["area"]
+
+[furniture.water_cooler]
+painter = "water_cooler"
+visual = [4, 9]
+
+[furniture.trash_bin]
+painter = "trash_bin"
+visual = [4, 5]
+
+[furniture.coat_rack]
+painter = "coat_rack"
+visual = [5, 12]
+
+[furniture.notice_board]
+painter = "notice_board"
+visual = [8, 5]

@@ -43,7 +43,9 @@ func TestTheLargerSortRowPaintsOnTop(t *testing.T) {
 func TestAFixtureSouthOfAnotherCoversIt(t *testing.T) {
 	ctx := alone(t, normal(), 0, deskLights(t, layout.Point{X: 20, Y: 20}, art.South, 0))
 	desk := deskAt(layout.Point{X: 20, Y: 20}, art.South)
-	table := &layout.Fixture{Kind: layout.FixtureSideTable, At: layout.Point{X: 27, Y: 24}}
+	table := &layout.Fixture{
+		Kind: layout.FixtureSideTable, At: layout.Point{X: 27, Y: 24}, Furniture: layout.CatalogName(layout.LoungeSideTable),
+	}
 	for _, c := range []struct {
 		deskRow, tableRow int
 		wood              bool
