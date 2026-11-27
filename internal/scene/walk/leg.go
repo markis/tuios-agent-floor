@@ -59,11 +59,17 @@ func (p planner) timed(prof physics.Profile) physics.Profile {
 }
 
 // snapshotLegProfile freezes the timing profile of a leg set off now
-// (walk/mod.rs:562-583 snapshot_leg_profile, routed_profile). It measures the
-// ROUTED polyline, or the duration ends before the sprite arrives and it pops.
+// (walk/mod.rs:562-568 snapshot_leg_profile).
 func (p planner) snapshotLegProfile(m *layout.Mask, id agent.ID, leg legPlan) physics.Profile {
+	return p.timed(p.routedProfile(m, id, leg))
+}
+
+// routedProfile is leg's profile as a walk that takes time, the untimed half of
+// snapshotLegProfile (walk/mod.rs:572-583 routed_profile). It measures the
+// ROUTED polyline, or the duration ends before the sprite arrives and it pops.
+func (p planner) routedProfile(m *layout.Mask, id agent.ID, leg legPlan) physics.Profile {
 	path := routeJittered(p.router, m, id, leg.from, leg.to)
-	return p.timed(physics.WalkProfile(measuredLegLen(path, leg.settle), leg.intent, id))
+	return physics.WalkProfile(measuredLegLen(path, leg.settle), leg.intent, id)
 }
 
 // settleLen is the octile length of the settle segment approach to seat, 0
