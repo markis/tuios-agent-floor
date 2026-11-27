@@ -449,3 +449,30 @@ func TestAnEmptyModelOrCostIsLeftOut(t *testing.T) {
 		t.Errorf("stats %q", got)
 	}
 }
+
+func TestARemoteAgentsCardNamesItsMachine(t *testing.T) {
+	s := paneSlot()
+	s.Host = "buildbox"
+	rows := rowsFor(s)
+	i := slices.IndexFunc(rows, func(r CardRow) bool { return r.Part == PartMachine })
+	if i < 0 {
+		t.Fatalf("no machine row in %q", rowsText(rows))
+	}
+	th := cardTheme()
+	want := []CardSpan{{Text: "\u2302 buildbox", Ink: th.UI.TooltipDim}}
+	if !slices.Equal(rows[i].Left, want) {
+		t.Errorf("machine row = %+v, want %+v", rows[i].Left, want)
+	}
+	if rows[i+1].Part != PartFolder {
+		t.Errorf("row after the machine is part %d, want the folder", rows[i+1].Part)
+	}
+	s.Host = ""
+	if hasPart(rowsFor(s), PartMachine) {
+		t.Error("a local slot has a machine row")
+	}
+	s.Host = strings.Repeat("x", 40)
+	got := rowsText([]CardRow{rowOf(t, rowsFor(s), PartMachine)})[0]
+	if want := "⌂ " + strings.Repeat("x", 29) + "…"; got != want {
+		t.Errorf("long host row = %q, want %q", got, want)
+	}
+}

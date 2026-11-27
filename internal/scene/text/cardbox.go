@@ -22,7 +22,7 @@ const (
 
 // shedOrder is the parts a card drops, first to last, while its rows do not fit.
 var shedOrder = [...]CardPart{
-	PartSubagents, PartStats, PartModel, PartFolder, PartPrompt, PartTask, PartUnder, PartDetail,
+	PartSubagents, PartStats, PartModel, PartFolder, PartPrompt, PartTask, PartUnder, PartMachine, PartDetail,
 }
 
 // CardAnchor is a figure's columns [Left, Right) and its head's cell row.

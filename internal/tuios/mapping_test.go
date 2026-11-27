@@ -118,7 +118,7 @@ func TestMergeAddsUpdatesAndExits(t *testing.T) {
 		!sa.StateStartedAt.Equal(time.Unix(0, 5e9)) {
 		t.Fatalf("added: %+v %+v", sa, sb)
 	}
-	if panes[PaneID("a")] != (Pane{"S", "a"}) || len(panes) != 2 {
+	if panes[PaneID("a")] != (Pane{Session: "S", Window: "a"}) || len(panes) != 2 {
 		t.Errorf("panes %v", panes)
 	}
 	desk := agent.FloorDesk{Floor: 1, Index: 2}
@@ -210,7 +210,7 @@ func TestMergeMakesSubagents(t *testing.T) {
 	if s3 := s.Agents[SubagentID("a", "s3")]; s3 == nil || s3.Label.Text != "cc" {
 		t.Errorf("s3: %+v", s3)
 	}
-	if panes[SubagentID("a", "s1")] != (Pane{"S", "a"}) {
+	if panes[SubagentID("a", "s1")] != (Pane{Session: "S", Window: "a"}) {
 		t.Errorf("panes %v", panes)
 	}
 }
@@ -463,5 +463,27 @@ func TestMergeRefreshesALeavingSubagentsFacts(t *testing.T) {
 	slot := s.Agents[id]
 	if slot.ExitingAt == nil || slot.Sub.Tools != 9 || slot.Sub.Result != "all clear" || slot.Sub.State != agent.SubagentDone {
 		t.Errorf("exiting %v, facts %+v", slot.ExitingAt, slot.Sub)
+	}
+}
+
+func TestAWindowWhoseProcessIsElsewhereNamesItsMachine(t *testing.T) {
+	for _, tc := range []struct{ host, want string }{
+		{"build", "build"},
+		{"bu\x1bild", agent.DisplayLine("bu\x1bild")},
+		{"", ""},
+	} {
+		s := scene()
+		a := row("w1", "working", 0)
+		a.SubagentList = []SubagentRow{{ID: "s1", State: "running"}}
+		panes := Merge(s, &Lists{Agents: []AgentRow{a}, Windows: map[string]WindowRow{"w1": {WindowID: "w1", Host: tc.host}}}, nil, t0)
+		if got := s.Agents[PaneID("w1")].Host; got != tc.want {
+			t.Errorf("host %q: slot Host = %q, want %q", tc.host, got, tc.want)
+		}
+		if got := s.Agents[SubagentID("w1", "s1")].Host; got != tc.want {
+			t.Errorf("host %q: subagent Host = %q, want %q", tc.host, got, tc.want)
+		}
+		if panes[PaneID("w1")] != (Pane{Session: "S", Window: "w1"}) {
+			t.Errorf("host %q: pane = %+v, want a local pane", tc.host, panes[PaneID("w1")])
+		}
 	}
 }

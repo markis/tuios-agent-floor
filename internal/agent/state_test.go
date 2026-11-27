@@ -203,6 +203,7 @@ func fullSlot(id ID) *Slot {
 	s.ToolCallCount = 3
 	s.RunningMS = 4
 	s.UnknownCwd = true
+	s.Host = "build"
 	s.ParentID = &parent
 	s.Model = str("m")
 	s.Effort = &EffortObservation{Value: "high", SeenAt: t}
@@ -446,5 +447,19 @@ func TestToolDetailDisplay(t *testing.T) {
 func TestExitGraceIsTheReferences(t *testing.T) {
 	if ExitGrace != 4500*time.Millisecond {
 		t.Fatalf("ExitGrace = %v, want 4.5s", ExitGrace)
+	}
+}
+
+func TestTheMachineIsPartOfASlotsIdentity(t *testing.T) {
+	a, b := fullSlot(1), fullSlot(1)
+	if !a.Equal(b) {
+		t.Fatal("equal slots differ")
+	}
+	b.Host = "other"
+	if a.Equal(b) {
+		t.Error("slots on different machines are Equal")
+	}
+	if got := a.Clone().Host; got != "build" {
+		t.Errorf("Clone Host = %q, want build", got)
 	}
 }

@@ -7,8 +7,9 @@ import (
 	"tuios-office/internal/agent"
 )
 
-// Pane names the tuios pane a slot stands for.
-type Pane struct{ Session, Window string }
+// Pane names the tuios pane a slot stands for. Host is the machine whose daemon
+// holds the pane's session, "" for this one.
+type Pane struct{ Host, Session, Window string }
 
 // Lists is what the list verbs last returned.
 type Lists struct {
@@ -150,6 +151,7 @@ func mergePane(s *agent.Scene, id agent.ID, row *AgentRow, w WindowRow, tool *ag
 	setActivity(slot, act, started)
 	slot.Label = labelOf(row, w)
 	slot.Cwd = row.Cwd
+	slot.Host = agent.DisplayLine(w.Host)
 	slot.Prompt = lineOf(row.Meta["prompt"])
 	slot.Model = lineOf(row.Meta["model"])
 	slot.Cost = lineOf(row.Meta["cost"])
@@ -257,6 +259,15 @@ func mergeSubagent(s *agent.Scene, id, parent agent.ID, row *AgentRow, sub *Suba
 		setActivity(slot, act, now)
 	}
 	slot.Cwd = row.Cwd
+	slot.Host = hostOf(s, parent)
 	slot.Label = agent.PrefixFallback(label)
 	slot.Sub = &facts
+}
+
+// hostOf is the machine of the slot id, "" for one the scene lacks.
+func hostOf(s *agent.Scene, id agent.ID) string {
+	if p := s.Agents[id]; p != nil {
+		return p.Host
+	}
+	return ""
 }

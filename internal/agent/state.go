@@ -227,8 +227,10 @@ type Slot struct {
 	ID     ID
 	Source string // registry name, e.g. "claude-code"
 	Cwd    string // working directory
-	Label  Label
-	State  Activity
+	// Host is the machine the agent runs on, "" for this one.
+	Host  string
+	Label Label
+	State Activity
 	// StateStartedAt is when the current State was entered.
 	StateStartedAt time.Time
 	// LastEventAt is the time of the most recent event of any type, put off by what has
@@ -311,7 +313,7 @@ func (s *Slot) Equal(o *Slot) bool {
 // sameIdentity compares what says which session a slot is and where it runs.
 func (s *Slot) sameIdentity(o *Slot) bool {
 	return s.ID == o.ID && s.Source == o.Source &&
-		s.Cwd == o.Cwd && s.UnknownCwd == o.UnknownCwd && s.Label == o.Label &&
+		s.Cwd == o.Cwd && s.Host == o.Host && s.UnknownCwd == o.UnknownCwd && s.Label == o.Label &&
 		EqPtr(s.ParentID, o.ParentID)
 }
 

@@ -116,32 +116,47 @@ func TestACardOpensBesideItsFigureAndFlips(t *testing.T) {
 }
 
 func TestACardShedsRowsInOrder(t *testing.T) {
-	order := []CardPart{PartHeading, PartRule, PartState, PartDetail, PartUnder, PartTask, PartPrompt, PartFolder, PartModel, PartStats}
+	order := []CardPart{
+		PartHeading, PartRule, PartState, PartDetail, PartUnder, PartTask, PartPrompt, PartMachine,
+		PartFolder, PartModel, PartStats,
+	}
 	names := map[CardPart]string{
 		PartHeading: "heading", PartRule: "rule", PartState: "state", PartDetail: "detail", PartUnder: "under",
-		PartTask: "task", PartPrompt: "prompt", PartFolder: "folder", PartModel: "model", PartStats: "stats",
+		PartTask: "task", PartPrompt: "prompt", PartMachine: "machine", PartFolder: "folder", PartModel: "model",
+		PartStats: "stats",
 	}
 	rows := make([]CardRow, 0, len(order)+3)
 	for _, p := range order {
 		rows = append(rows, plainRow(p, names[p]))
 	}
 	rows = append(rows, plainRow(PartSubagents, "sub1"), plainRow(PartSubagents, "sub2"), plainRow(PartSubagents, "sub3"))
-	all := []string{"heading", "rule", "state", "detail", "under", "task", "prompt", "folder", "model", "stats"}
+	// without drops the named rows, in the order they sit on the card.
+	without := func(drop ...string) []string {
+		var out []string
+		for _, p := range order {
+			if !slices.Contains(drop, names[p]) {
+				out = append(out, names[p])
+			}
+		}
+		return out
+	}
+	all := without()
 	for _, tc := range []struct {
 		h    int
 		want []string
 	}{
-		{15, append(slices.Clone(all), "sub1", "sub2", "sub3")},
-		{14, all},
-		{12, all},
-		{11, all[:9]},
-		{10, all[:8]},
-		{9, all[:7]},
-		{8, all[:6]},
-		{7, all[:5]},
-		{6, all[:4]},
-		{5, all[:3]},
-		{4, all[:3]},
+		{16, append(slices.Clone(all), "sub1", "sub2", "sub3")},
+		{15, all},
+		{13, all},
+		{12, without("stats")},
+		{11, without("stats", "model")},
+		{10, without("stats", "model", "folder")},
+		{9, without("stats", "model", "folder", "prompt")},
+		{8, without("stats", "model", "folder", "prompt", "task")},
+		{7, without("stats", "model", "folder", "prompt", "task", "under")},
+		{6, without("stats", "model", "folder", "prompt", "task", "under", "machine")},
+		{5, without("stats", "model", "folder", "prompt", "task", "under", "machine", "detail")},
+		{4, without("stats", "model", "folder", "prompt", "task", "under", "machine", "detail")},
 	} {
 		c := LayCard(rows, CardAnchor{10, 18, 0}, image.Rect(0, 0, 80, tc.h), cardTheme())
 		var got []string
