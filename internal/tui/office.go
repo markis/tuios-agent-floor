@@ -61,6 +61,12 @@ type Office struct {
 	// is set. Both are dropped by the frame that does not have the agent's figure.
 	hover, picked      agent.ID
 	hovering, isPicked bool
+
+	// cpu is the history Live.CPU gave at the instant cpuAt, if cpuRead: what a frame at
+	// that instant shows again, so a pause holds the clouds.
+	cpu     []busy.Slice
+	cpuAt   time.Time
+	cpuRead bool
 }
 
 // NewOffice is the office of live drawn by e, in th, moving as m says.
@@ -77,8 +83,9 @@ func Need() image.Point {
 }
 
 // Paint is the Office's Painter. Each frame takes the newest scene and the warning
-// once, keeps the floor shown in the building that scene has, and has the engine
-// draw that floor of the whole office. The footer is there whether or not an office
+// once, and the CPU's history once its instant has moved (history), keeps the floor
+// shown in the building that scene has, and has the engine draw that floor of the
+// whole office. The footer is there whether or not an office
 // fits; a frame that is too small has the notice's ink. Once an office is drawn at
 // another size than the last that Live.Seats was told of, it is told of its desks: so
 // the frame of a new size is of the scene before it, and the next one of the agents
@@ -105,9 +112,7 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		Agents:   agents,
 		Scale:    1,
 	}
-	if o.live.CPU != nil {
-		in.CPU = o.live.CPU()
-	}
+	in.CPU = o.history(now)
 	f := Frame{
 		Footer: scene.FooterOf(in, cols, warning, FooterKeys, FooterShortKeys, FooterAlertKeys),
 		Need:   o.need, NoticeInk: o.th.UI.TooltipDim,
@@ -134,6 +139,21 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		}
 	}
 	return f
+}
+
+// history is the CPU's history for a frame at now: Live.CPU's newest once now is another
+// instant than the last it was read at, else what that read gave. A pause holds the frame's
+// instant while the sampler goes on, and each slice it closes pushes the oldest drawn out of
+// the newest; so the paused frame keeps its clouds. A clock stepped back is another instant
+// too, and reads the history afresh.
+func (o *Office) history(now time.Time) []busy.Slice {
+	if o.live.CPU == nil {
+		return nil
+	}
+	if !o.cpuRead || !now.Equal(o.cpuAt) {
+		o.cpu, o.cpuAt, o.cpuRead = o.live.CPU(), now, true
+	}
+	return o.cpu
 }
 
 // forget is what a frame with no office leaves: no figure to point at or pick, so neither a

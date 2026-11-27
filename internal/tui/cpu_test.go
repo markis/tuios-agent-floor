@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -13,8 +14,8 @@ func TestPaintAsksForTheCPUOnceAFrame(t *testing.T) {
 	calls := 0
 	o := liveOffice(t, Live{CPU: func() []busy.Slice { calls++; return nil }})
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
-	for range 3 {
-		o.Paint(140, 43, now)
+	for i := range 3 {
+		o.Paint(140, 43, now.Add(time.Duration(i)*time.Second))
 	}
 	if calls != 3 {
 		t.Errorf("the CPU was asked for %d times in three frames", calls)
@@ -71,5 +72,34 @@ func TestTheOfficeShowsTheCPUInItsWindows(t *testing.T) {
 	}
 	if !inside {
 		t.Error("the CPU draws nothing in the windows")
+	}
+}
+
+// The design's "a pause (p) freezes the clouds": while the frame's instant is held, the
+// sampler goes on, and each slice it closes pushes the oldest out of the newest forty. A
+// frame at the held instant keeps the history its first frame read.
+func TestAPauseHoldsTheClouds(t *testing.T) {
+	held := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	calls := 0
+	o := liveOffice(t, Live{CPU: func() []busy.Slice {
+		calls++
+		// Five minutes more of the sampler's for each call: the newest forty, as Recorder keeps them.
+		return fullLoadAt(held.Add(time.Duration(calls-1) * 5 * time.Minute))
+	}})
+	first := o.Paint(140, 43, held)
+	if !first.OK {
+		t.Fatal("the office does not paint")
+	}
+	for i := range 3 {
+		if f := o.Paint(140, 43, held); !slices.Equal(f.Pixels.Pix(), first.Pixels.Pix()) {
+			t.Fatalf("paint %d at the held instant shows other clouds", i+2)
+		}
+	}
+	if calls != 1 {
+		t.Errorf("the CPU was asked for %d times at one instant, want once", calls)
+	}
+	o.Paint(140, 43, held.Add(time.Second))
+	if calls != 2 {
+		t.Errorf("the CPU was asked for %d times once the instant moved, want twice", calls)
 	}
 }
