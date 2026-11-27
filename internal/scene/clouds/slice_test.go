@@ -1,0 +1,163 @@
+package clouds
+
+import (
+	"testing"
+	"time"
+
+	"tuios-office/internal/busy"
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/skyline"
+)
+
+func TestTheLoadIsLinearAboveTheFloor(t *testing.T) {
+	for _, c := range []struct{ busy, want float32 }{{0.03, 0}, {1, 1}} {
+		if u, ok := load(c.busy); !ok || u != c.want {
+			t.Errorf("load(%v) = %v, %v, want %v, true", c.busy, u, ok, c.want)
+		}
+	}
+	// Halfway up: float32 rounds (0.515 - 0.03) / 0.97 to 0.49999997, an ulp
+	// short of 0.5.
+	if u, ok := load(0.515); !ok || u < 0.5-1e-6 || u > 0.5+1e-6 {
+		t.Errorf("load(0.515) = %v, %v, want 0.5, true", u, ok)
+	}
+	if u, ok := load(0.0299); ok {
+		t.Errorf("load(0.0299) = %v, true, want no cloud", u)
+	}
+}
+
+func TestAnIdleSliceHasNoCloud(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	g := geometryOf(wall.Axis(), wall.GlassH())
+	noon := at(clock.Full, 12, 0, 0)
+	for _, share := range []float32{0, 0.02, 0.0299} {
+		if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: share}, g); len(m) != 0 {
+			t.Errorf("share %v: %d masses, want none", share, len(m))
+		}
+		var c Cache
+		if l := frame(&c, wall, noon, history(noon.Now, share)); l != nil {
+			t.Errorf("share %v: a history of idle slices draws %d masses, want no layer", share, len(l.masses))
+		}
+	}
+}
+
+// starts is eight slice starts from noon.
+func starts() []time.Time {
+	out := make([]time.Time, 8)
+	for k := range out {
+		out[k] = instant(12, 0, 0).Add(time.Duration(k) * busy.SliceSpan)
+	}
+	return out
+}
+
+// The design's "a busier slice gives no fewer cloud pixels".
+func TestABusierSliceHasNoFewerCloudCells(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	for _, start := range starts() {
+		prev := 0
+		for i, share := range []float32{0.05, 0.25, 0.5, 0.75, 1} {
+			n := len(cellsOf(wall, busy.Slice{Start: start, Busy: share}))
+			if i == 0 && n == 0 {
+				t.Errorf("%s at %v: no cloud cells", start.Format(time.TimeOnly), share)
+			}
+			if n < prev {
+				t.Errorf("%s at %v: %d cloud cells, fewer than the lighter load's %d", start.Format(time.TimeOnly), share, n, prev)
+			}
+			prev = n
+		}
+	}
+}
+
+// The design's "full load stays above the city", from the pane at Need() up.
+func TestAFullSliceStaysAboveTheCity(t *testing.T) {
+	for _, size := range []layout.Size{{W: 55, H: 46}, {W: 140, H: 84}, {W: 168, H: 116}, {W: 226, H: 148}} {
+		wall := wallAt(t, size.W, size.H)
+		rows := skyline.ClearRows(wall.GlassH())
+		for k := range 20 {
+			s := busy.Slice{Start: instant(12, 0, 0).Add(time.Duration(k) * busy.SliceSpan), Busy: 1}
+			cells := cellsOf(wall, s)
+			if len(cells) == 0 {
+				t.Errorf("%dx%d slice %d: no cloud cells at a full load", size.W, size.H, k)
+			}
+			for c := range cells {
+				if c.y >= rows {
+					t.Errorf("%dx%d slice %d: a cell in row %d, at or below the city's %d", size.W, size.H, k, c.y, rows)
+				}
+			}
+		}
+	}
+}
+
+// lowest is the lowest row of cells, -1 for none.
+func lowest(cells map[cell]bool) int {
+	low := -1
+	for c := range cells {
+		low = max(low, c.y)
+	}
+	return low
+}
+
+func TestALightSliceIsOneWispHighUp(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	g := geometryOf(wall.Axis(), wall.GlassH())
+	for _, start := range starts() {
+		s := busy.Slice{Start: start, Busy: 0.05}
+		if m := massesOf(s, g); len(m) != 1 || m[0].depth != far {
+			t.Errorf("%s: %d masses, want one far", start.Format(time.TimeOnly), len(m))
+		}
+		if low := lowest(cellsOf(wall, s)); low > 3 {
+			t.Errorf("%s: the wisp reaches row %d, want at most 3", start.Format(time.TimeOnly), low)
+		}
+	}
+}
+
+func TestAFullSliceCrowdsItsStretch(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	g := geometryOf(wall.Axis(), wall.GlassH())
+	for _, start := range starts() {
+		s := busy.Slice{Start: start, Busy: 1}
+		masses := massesOf(s, g)
+		if len(masses) != 3 {
+			t.Errorf("%s: %d masses, want 3", start.Format(time.TimeOnly), len(masses))
+		}
+		for i := range masses {
+			if masses[i].depth != near {
+				t.Errorf("%s: mass %d is depth %d, want near", start.Format(time.TimeOnly), i, masses[i].depth)
+			}
+		}
+		cells := cellsOf(wall, s)
+		top := false
+		for c := range cells {
+			top = top || c.y == 0
+		}
+		if !top || lowest(cells) < 3 {
+			t.Errorf("%s: row 0 covered %v, lowest row %d; want row 0 and row 3 or below", start.Format(time.TimeOnly), top, lowest(cells))
+		}
+	}
+}
+
+func TestAMomentsXIsItsAgeAlongTheAxis(t *testing.T) {
+	axis := layout.Span{Start: 4, End: 112}
+	for age, want := range map[time.Duration]float32{0: 112, 150 * time.Second: 85, 300 * time.Second: 58, 600 * time.Second: 4} {
+		if got := axisX(axis, age); got != want {
+			t.Errorf("axisX(%v, %v) = %v, want %v", axis, age, got, want)
+		}
+	}
+}
+
+func TestTheAxisKeepsTheMotionsBeat(t *testing.T) {
+	noon := instant(12, 0, 0)
+	for _, c := range []struct {
+		m        clock.Motion
+		at, want time.Duration
+	}{
+		{clock.Full, 130 * time.Millisecond, 125 * time.Millisecond},
+		{clock.Calm, 730 * time.Millisecond, 500 * time.Millisecond},
+		{clock.Still, 14900 * time.Millisecond, 0},
+		{clock.Still, 15 * time.Second, 15 * time.Second},
+	} {
+		if got := axisNow(c.m.Timing(noon.Add(c.at))); !got.Equal(noon.Add(c.want)) {
+			t.Errorf("%v at noon+%v: axisNow = %s, want noon+%v", c.m, c.at, got.Format(time.StampMilli), c.want)
+		}
+	}
+}
