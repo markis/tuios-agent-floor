@@ -71,10 +71,10 @@ type shown struct {
 func shownBy(t *testing.T, e *Engine, in *Input) shown {
 	t.Helper()
 	ctx, _, ok := e.contextOf(in)
-	if !ok || ctx.Lights.FloorLamp == nil {
+	if !ok || len(ctx.Lights.FloorLamps) != 1 {
 		t.Fatal("no office with a lamp")
 	}
-	return shown{ctx.Lights.FloorLamp.Strength / (0.55 * ctx.Moment.Tones.Darkness), ctx.Lights.NeonLevels}
+	return shown{ctx.Lights.FloorLamps[0].Strength / (0.55 * ctx.Moment.Tones.Darkness), ctx.Lights.NeonLevels}
 }
 
 // dark is the light of a floor that has been vacant for long.

@@ -60,8 +60,8 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	// An empty ground reads dark because its lamps go out, not because the ground
 	// takes a second darkening of its own.
 	paintGroundWash(buf, w.bandH, s.BufH, tones.GroundWash)
-	if lamp := ctx.Lights.FloorLamp; lamp != nil {
-		paintLight(buf, *lamp, th.Lighting.FloorLampHalo)
+	for _, lamp := range ctx.Lights.FloorLamps {
+		paintLight(buf, lamp, th.Lighting.FloorLampHalo)
 	}
 
 	fixtures := s.Fixtures()

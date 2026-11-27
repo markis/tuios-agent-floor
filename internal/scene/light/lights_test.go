@@ -109,11 +109,11 @@ func TestAnEmptyFloorsLampsAreDimmedNotOff(t *testing.T) {
 	if len(empty.Desks) != len(s.HomeDesks) || len(empty.MonitorHalos) != 0 {
 		t.Fatalf("%d desks, %d halos", len(empty.Desks), len(empty.MonitorHalos))
 	}
-	if lit.FloorLamp == nil || empty.FloorLamp == nil {
+	if len(lit.FloorLamps) != 1 || len(empty.FloorLamps) != 1 {
 		t.Fatal("the lounge has a floor lamp")
 	}
-	if empty.FloorLamp.Strength <= 0 || empty.FloorLamp.Strength >= lit.FloorLamp.Strength {
-		t.Errorf("floor lamp %v vs lit %v", empty.FloorLamp.Strength, lit.FloorLamp.Strength)
+	if empty.FloorLamps[0].Strength <= 0 || empty.FloorLamps[0].Strength >= lit.FloorLamps[0].Strength {
+		t.Errorf("floor lamp %v vs lit %v", empty.FloorLamps[0].Strength, lit.FloorLamps[0].Strength)
 	}
 	for i := range empty.Desks {
 		e, l := empty.Desks[i].Lamp.Strength, lit.Desks[i].Lamp.Strength
@@ -126,10 +126,10 @@ func TestAnEmptyFloorsLampsAreDimmedNotOff(t *testing.T) {
 func TestTheFloorLampHaloPoolsOnItsBase(t *testing.T) {
 	s := officeAt(t)
 	lights := Of(s, momentAt(0), testPack(t), Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
-	if s.Lounge == nil || lights.FloorLamp == nil {
+	if s.Lounge == nil || len(lights.FloorLamps) != 1 {
 		t.Fatal("a lounge with a lamp")
 	}
-	h := lights.FloorLamp.Light.(Halo)
+	h := lights.FloorLamps[0].Light.(Halo)
 	if h.Center.X != s.Lounge.FloorLamp.X || h.Radius != FloorLampRadius || h.Share != 1 {
 		t.Errorf("halo %+v for lamp at %+v", h, s.Lounge.FloorLamp)
 	}
@@ -231,5 +231,35 @@ func TestAMonitorHaloHangsOverEachScreenInItsHue(t *testing.T) {
 	top := &layout.Scene{HomeDesks: []layout.HomeDesk{{At: layout.Point{X: 3}}}}
 	if c := monitorHalos(top, []Screen{{Hue: edit}})[0].Light; c != (Patch{Center: layout.Point{X: 9}}) {
 		t.Errorf("over a desk on the canvas's first row: %+v", c)
+	}
+}
+
+func TestAFloorWithNoLampLightsNone(t *testing.T) {
+	s := officeAt(t)
+	s.Lamps = nil
+	l := Of(s, momentAt(0), testPack(t), Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
+	if len(l.FloorLamps) != 0 {
+		t.Errorf("%d floor lamps with no Lamps", len(l.FloorLamps))
+	}
+}
+
+func TestEachLampIsLit(t *testing.T) {
+	s := officeAt(t)
+	s.Lamps = []layout.Point{{X: 20, Y: 40}, {X: 90, Y: 55}}
+	m := momentAt(0)
+	const indoor = 0.5
+	l := Of(s, m, testPack(t), Inputs{IndoorScale: indoor, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
+	if len(l.FloorLamps) != 2 {
+		t.Fatalf("%d emitters for two lamps", len(l.FloorLamps))
+	}
+	want := float32(m.Tones.Darkness*floorLampGain) * indoor
+	for i, e := range l.FloorLamps {
+		h, ok := e.Light.(Halo)
+		if e.Kind != FloorLamp || !ok || h.Center != s.Lamps[i] || h.Radius != FloorLampRadius || h.Share != 1 {
+			t.Errorf("lamp %d: %+v", i, e)
+		}
+		if e.Strength != want {
+			t.Errorf("lamp %d strength %v, want %v", i, e.Strength, want)
+		}
 	}
 }

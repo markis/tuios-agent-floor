@@ -55,7 +55,7 @@ func TestFurnitureCornerClipDoesNotPanic(t *testing.T) {
 	paintKitchenIsland(buf, layout.Point{X: 1, Y: 1}, th)
 	paintCoatRack(buf, layout.Point{X: 0, Y: 35}, th)
 	paintFishTank(buf, layout.Point{X: 39, Y: 39}, clock.BeatAtMS(0), th)
-	paintMeetingChair(buf, layout.Point{X: 39, Y: 39}, true, th)
+	paintMeetingChair(buf, chairBoxAt(layout.Point{X: 39, Y: 39}), true, th)
 	if buf.At(39, 39) == black || buf.At(0, 0) == black {
 		t.Error("the in-bounds part of a clipped piece paints nothing")
 	}
@@ -215,8 +215,8 @@ func expectAltFishPatrol(t *testing.T, th *theme.Theme) {
 func TestMeetingChairsPaintWithBackrestsTowardTheTableEnds(t *testing.T) {
 	f, pos := normal().Furniture, layout.Point{X: 20, Y: 10}
 	west, east := pix.NewBuffer(40, 20, carpetTan), pix.NewBuffer(40, 20, carpetTan)
-	paintMeetingChair(west, pos, true, normal())
-	paintMeetingChair(east, pos, false, normal())
+	paintMeetingChair(west, chairBoxAt(pos), true, normal())
+	paintMeetingChair(east, chairBoxAt(pos), false, normal())
 	for y, row := range []string{"B......", "BLLLLL.", "BFFFFF.", "BFFFFF.", "BFFFFF.", ".B...B.", ".B...B."} {
 		for x, ch := range row {
 			want := map[rune]pix.RGB{'.': carpetTan, 'B': f.ChairTrim, 'L': meetingFabricLit, 'F': meetingFabric}[ch]
@@ -281,4 +281,11 @@ func TestWaterCoolerGlugsARisingBubble(t *testing.T) {
 	if got := rest.At(box.X, box.Y+3); got != normal().Office.BuildingLight {
 		t.Errorf("the body under the bottle is %v", got)
 	}
+}
+
+// chairBoxAt is the box of a meeting chair centered on at, as the catalog sizes it.
+func chairBoxAt(at layout.Point) layout.Bounds {
+	size := layout.Def(layout.MeetingChair).Visual
+	tl := layout.AnchoredTopLeft(layout.PivotCenter, at, size.W, size.H)
+	return layout.Bounds{X: tl.X, Y: tl.Y, W: size.W, H: size.H}
 }

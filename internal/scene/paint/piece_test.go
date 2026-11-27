@@ -143,7 +143,7 @@ func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //no
 	case layout.FixtureMeetingChair:
 		// The backrest is on the side away from the table: a chair facing east
 		// stands west of it.
-		paintMeetingChair(buf, f.At, f.Facing == art.East, th)
+		paintMeetingChair(buf, chairBoxAt(f.At), f.Facing == art.East, th)
 	case layout.FixtureCoatRack:
 		paintCoatRack(buf, f.At, th)
 	case layout.FixtureDoormat:

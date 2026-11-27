@@ -158,6 +158,9 @@ type Scene struct {
 	Corridor Bounds
 	// WanderZones are rolled in order; the last takes what the others leave.
 	WanderZones []WanderZone
+	// Lamps is where each free-standing lamp's light falls from: the base of every
+	// placed piece with the light trait that is no desk.
+	Lamps []Point
 	// Lane is the router's preferred zone, and where an amble that finds no
 	// floor ends.
 	Lane Bounds

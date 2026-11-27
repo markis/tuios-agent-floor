@@ -314,7 +314,7 @@ func TestAMeetingChairBacksAwayFromItsFacing(t *testing.T) {
 	}{{art.East, -3}, {art.West, 3}} {
 		buf := pix.NewBuffer(60, 40, blank)
 		paintFixture(alone(t, normal(), 0, &light.Lights{}), buf, &layout.Fixture{
-			Kind: layout.FixtureMeetingChair, At: at, Facing: c.facing, Furniture: layout.CatalogName(layout.MeetingChair),
+			Kind: layout.FixtureMeetingChair, At: at, Visual: chairBoxAt(at), Facing: c.facing, Furniture: layout.CatalogName(layout.MeetingChair),
 		})
 		if buf.At(at.X+c.dx, at.Y) != normal().Furniture.ChairTrim || buf.At(at.X-c.dx, at.Y) != blank {
 			t.Errorf("facing %d: its back is not %d columns off its middle", c.facing, c.dx)

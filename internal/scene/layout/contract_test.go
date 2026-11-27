@@ -98,3 +98,21 @@ func TestTheWanderZonesAreTodaysFive(t *testing.T) {
 		}
 	})
 }
+
+func TestTheLampsAreTheFloorLamps(t *testing.T) {
+	eachContractFloor(t, func(s *Scene) {
+		if s.Lounge == nil {
+			if len(s.Lamps) != 0 {
+				t.Errorf("no lounge, yet lamps %v", s.Lamps)
+			}
+			return
+		}
+		// The old FloorLampBase: the lamp's x, on its sprite's south row.
+		lamp := s.Lounge.FloorLamp
+		h := Def(FloorLamp).Visual.H
+		want := Point{lamp.X, lamp.Y - h/2 + h - 1}
+		if len(s.Lamps) != 1 || s.Lamps[0] != want {
+			t.Errorf("lamps %v, want [%v]", s.Lamps, want)
+		}
+	})
+}
