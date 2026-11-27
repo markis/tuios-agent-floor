@@ -371,13 +371,25 @@ func TestTheDustIsAFaintCellUnderTheFeet(t *testing.T) {
 	if got, want := buf.At(x, y), pix.Blend(carpetTan, ink, 0.45); got != want {
 		t.Errorf("dust is %v, want %v", got, want)
 	}
-	// and beneath: a sprite pixel there would cover it
-	p.Effects[0].At = layout.Point{X: p.TopLeft.X, Y: p.TopLeft.Y - 4}
+	// and beneath: the first sprite pixel on the dust's row of the frame drawn would
+	// cover it
+	f := ctx.Looks.Frame(ctx.Agents.Agents[p.ID], figure.Pose{Piece: art.Walking, Frame: p.Frame})
+	col, row := -1, 8
+	for dx := range f.W() {
+		if px, _ := f.Get(dx, row); px.Opaque {
+			col = dx
+			break
+		}
+	}
+	if col < 0 {
+		t.Fatalf("row %d of the frame has no opaque pixel", row)
+	}
+	p.Effects[0].At = layout.Point{X: p.TopLeft.X + col - 6, Y: p.TopLeft.Y - 4}
 	covered := pix.NewBuffer(60, 60, carpetTan)
 	paintFigure(ctx, covered, p)
-	f := ctx.Looks.Frame(ctx.Agents.Agents[p.ID], figure.Pose{Piece: art.Walking, Frame: 2})
-	if px, _ := f.Get(6, 8); px.Opaque && covered.At(x, y-4) != px.C {
-		t.Errorf("dust over the figure: %v, the figure is %v", covered.At(x, y-4), px.C)
+	px, _ := f.Get(col, row)
+	if got := covered.At(p.TopLeft.X+col, p.TopLeft.Y+row); got != px.C {
+		t.Errorf("dust over the figure: %v, the figure is %v", got, px.C)
 	}
 }
 

@@ -1,12 +1,15 @@
 package paint
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 	"time"
 
+	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/pix"
@@ -494,4 +497,173 @@ func TestTheDoorShowsTheFrameItIsGiven(t *testing.T) {
 			t.Errorf("door frame %d: pixels differ from the art", frame)
 		}
 	}
+}
+
+// withCup is ctx with its one desk's occupant holding a cup fetched ago before
+// the context's now.
+func withCup(ctx *Context, ago time.Duration) *Context {
+	c := *ctx
+	coffee := figure.NewCoffee()
+	for id := range c.Agents.Agents {
+		coffee.Record([]agent.ID{id}, c.Timing.Now.Add(-ago))
+	}
+	in := &figure.Input{
+		Scene: c.Scene, Pack: c.Pack, Theme: c.Theme, Agents: c.Agents, Now: c.Timing.Now, Beat: c.Timing.Beat,
+		Motion: clock.Full, Coffee: coffee,
+	}
+	c.Desks = figure.Desks(in)
+	return &c
+}
+
+// deskAtMS is the desk of ctx on a blank buffer at ms.
+func deskAtMS(ctx *Context, desk *layout.Fixture, ms int64) *pix.Buffer {
+	c := *ctx
+	c.Timing = clock.Full.Timing(atMS(ms))
+	buf := pix.NewBuffer(120, 80, blank)
+	paintFixture(&c, buf, desk)
+	return buf
+}
+
+// pixel_painter/drawable.rs:675 only a steaming cup steams.
+func TestOnlyASteamingCupSteams(t *testing.T) {
+	ctx, desk := deskShowing(t, deskP, art.South, 0, nil, false)
+	base := ctx.Timing.Now.UnixMilli()
+	for name, tc := range map[string]struct {
+		ago   time.Duration
+		moves bool
+	}{"cold": {2 * time.Minute, false}, "fresh": {10 * time.Second, true}} {
+		cup := withCup(ctx, tc.ago)
+		if cup.Desks[0].Cup == nil {
+			t.Fatalf("%s: no cup", name)
+		}
+		rest := deskAtMS(cup, desk, base)
+		differs := false
+		for ms := int64(150); ms <= 1650; ms += 150 {
+			if !reflect.DeepEqual(deskAtMS(cup, desk, base+ms).Pix(), rest.Pix()) {
+				differs = true
+			}
+		}
+		if differs != tc.moves {
+			t.Errorf("%s cup: differs over time %v, want %v", name, differs, tc.moves)
+		}
+	}
+}
+
+// pack/lookup.rs:207-219 appliance_frame_index.
+func TestApplianceFrame(t *testing.T) {
+	s := testPack(t).Piece(art.VendingMachine)
+	n, ms := len(s.Frames()), uint64(s.FrameMS())
+	if n < 3 || ms == 0 {
+		t.Fatalf("%d frames of %d ms", n, ms)
+	}
+	for _, at := range []uint64{0, ms, 5 * ms, 1234} {
+		if got := applianceFrame(s, false, clock.BeatAtMS(at)); got != 0 {
+			t.Errorf("idle at %d ms shows frame %d", at, got)
+		}
+	}
+	for at, want := range map[uint64]int{0: 1, ms: 2, uint64(n-1) * ms: 1} {
+		if got := applianceFrame(s, true, clock.BeatAtMS(at)); got != want {
+			t.Errorf("busy at %d ms shows frame %d, want %d", at, got, want)
+		}
+	}
+	if got := applianceFrame(testPack(t).Piece(art.Standing), true, clock.BeatAtMS(500)); got != 0 {
+		t.Errorf("a one-frame sprite busy shows frame %d", got)
+	}
+}
+
+// stationsOf is the appliance stations of an office, by kind.
+func stationsOf(t *testing.T) map[layout.Station]layout.Fixture {
+	t.Helper()
+	for _, s := range offices(t) {
+		out := map[layout.Station]layout.Fixture{}
+		fixtures := s.Fixtures()
+		for i := range fixtures {
+			if f := fixtures[i]; f.Kind == layout.FixtureStation && isAppliance(f.Station) {
+				out[f.Station] = f
+			}
+		}
+		if len(out) == 2 {
+			return out
+		}
+	}
+	t.Fatal("no office has both appliances")
+	return nil
+}
+
+// stationAt is f alone at ms, busy or not.
+func stationAt(t *testing.T, f *layout.Fixture, busy bool, ms int64) *pix.Buffer {
+	t.Helper()
+	ctx := alone(t, normal(), ms, &light.Lights{})
+	ctx.Busy = make([]bool, f.Waypoint+1)
+	ctx.Busy[f.Waypoint] = busy
+	buf := pix.NewBuffer(400, 400, blank)
+	paintFixture(ctx, buf, f)
+	return buf
+}
+
+// pixel_painter/tests.rs:4321 a busy loop is mostly away from rest.
+func TestABusyLoopIsMostlyAwayFromRest(t *testing.T) {
+	pack := testPack(t)
+	for _, p := range []art.Piece{art.VendingMachine, art.Printer} {
+		s := pack.Piece(p)
+		rest, same := s.Frames()[0], 0
+		for _, f := range s.Frames()[1:] {
+			if reflect.DeepEqual(f, rest) {
+				same++
+			}
+		}
+		if loop := len(s.Frames()) - 1; same*2 >= loop {
+			t.Errorf("%s: %d of %d loop frames equal rest", p.Name(), same, loop)
+		}
+	}
+}
+
+// pixel_painter/tests.rs:4353 a busy appliance animates.
+func TestABusyApplianceAnimates(t *testing.T) {
+	for station, f := range stationsOf(t) {
+		rest := stationAt(t, &f, false, 0)
+		busyMoves := false
+		for ms := int64(0); ms <= 5850; ms += 150 {
+			expectEqual(t, "idle", stationAt(t, &f, false, ms), rest)
+			if !reflect.DeepEqual(stationAt(t, &f, true, ms).Pix(), rest.Pix()) {
+				busyMoves = true
+			}
+		}
+		if !busyMoves {
+			t.Errorf("station %v busy never differs from idle", station)
+		}
+	}
+}
+
+// pixel_painter/tests.rs:4430 an occupied station plays its loop: Busy by the.
+// waypoint's index reaches that station alone.
+func TestAnOccupiedStationPlaysItsLoop(t *testing.T) {
+	st := stationsOf(t)
+	printer, vending := st[layout.StationPrinter], st[layout.StationVendingMachine]
+	if printer.Waypoint == vending.Waypoint {
+		t.Fatal("both appliances share a waypoint")
+	}
+	busy := make([]bool, max(printer.Waypoint, vending.Waypoint)+1)
+	busy[printer.Waypoint] = true
+	at := func(f *layout.Fixture, ms int64, busy []bool) *pix.Buffer {
+		ctx := alone(t, normal(), ms, &light.Lights{})
+		ctx.Busy = busy
+		buf := pix.NewBuffer(400, 400, blank)
+		paintFixture(ctx, buf, f)
+		return buf
+	}
+	printerMoves := false
+	for ms := int64(0); ms <= 5850; ms += 150 {
+		if !reflect.DeepEqual(at(&printer, ms, busy).Pix(), at(&printer, ms, nil).Pix()) {
+			printerMoves = true
+		}
+		expectEqual(t, "the vending machine", at(&vending, ms, busy), at(&vending, ms, nil))
+	}
+	if !printerMoves {
+		t.Error("the occupied printer never leaves its idle frame")
+	}
+}
+
+func isAppliance(s layout.Station) bool {
+	return s == layout.StationVendingMachine || s == layout.StationPrinter
 }

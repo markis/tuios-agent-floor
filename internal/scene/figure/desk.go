@@ -40,6 +40,11 @@ type DeskProps struct {
 	// Sheet is how many rows the sheet dropped by the last of those tokens has
 	// fallen; nil while none is in the air.
 	Sheet *int
+	// Cup is the occupant's coffee on the desk; nil for none, and past the canvas's
+	// west or north edge.
+	Cup *Prop
+	// Steaming is whether the cup is fresh enough to steam.
+	Steaming bool
 	// Papers are the tower and the sheet over it as they stand on the desk, in paint
 	// order.
 	Papers []Prop
@@ -81,6 +86,7 @@ func Desks(in *Input) []DeskProps {
 		p := &out[i]
 		p.Tier = tokenTier(s.TokensUsed)
 		p.Sheet = sheetFall(s, in.Motion, in.Now)
+		p.Cup, p.Steaming = cup(in, d, s)
 		p.Papers = papers(in.Pack, d, p.Tier, p.Sheet)
 		if d.Facing == art.North && lit(in, s) {
 			p.Screen = WorkGlow(s, &in.Theme.ToolGlow)
@@ -171,4 +177,22 @@ func (m deskMark) prop(p art.Piece, frame, foot int) (Prop, bool) {
 		at.X += 1 - f.W()
 	}
 	return Prop{Piece: p, Frame: frame, At: at, Mirrored: m.mirrored}, at.X >= 0 && at.Y >= 0
+}
+
+// cup is the cup the coffee of s puts on desk, steaming while it is under a
+// steamWindow old; none for one with no cup. A clock set back reads cold
+// (sim/mod.rs:787-818).
+func cup(in *Input, desk layout.HomeDesk, s *agent.Slot) (*Prop, bool) {
+	fetched, ok := in.Coffee.Fetched(s.ID)
+	if !ok {
+		return nil, false
+	}
+	mark := in.Pack.DeskMark(desk.Facing, "cup")
+	stand := deskMark{pack: in.Pack, x: desk.At.X + mark.X, mirrored: desk.Facing == art.North}
+	prop, ok := stand.prop(art.DeskCup, 0, in.Pack.DeskArtTop(desk.Facing, desk.At.Y)+mark.Y+1)
+	if !ok {
+		return nil, false
+	}
+	age := in.Now.Sub(fetched)
+	return &prop, age >= 0 && age < steamWindow
 }

@@ -34,6 +34,9 @@ type Context struct {
 	Figures []figure.Placement
 	Desks   []figure.DeskProps
 	Looks   *figure.Cache
+	// Busy is by waypoint index whether someone rests at that waypoint this frame:
+	// an appliance there plays its busy loop. Nil for none.
+	Busy []bool
 	// Door is the elevator door's frame: 0 shut, 1 half, 2 open.
 	Door int
 }

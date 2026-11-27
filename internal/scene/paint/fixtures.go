@@ -129,7 +129,14 @@ func paintDesk(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	if f.Desk < len(ctx.Desks) {
 		props = ctx.Desks[f.Desk]
 	}
-	// Under the front, which hides what stands behind the monitor.
+	// In the reference's order: the cup, its steam, then the papers; all under the
+	// front, which hides what stands behind the monitor.
+	if props.Cup != nil {
+		paintPapers(ctx, buf, []figure.Prop{*props.Cup})
+		if props.Steaming {
+			paintSteam(buf, props.Cup.At, ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam)
+		}
+	}
 	paintPapers(ctx, buf, props.Papers)
 	if front {
 		art.Blit(ctx.Pack.Piece(art.DeskFront).FrameAt(0), top.X, top.Y, buf)
@@ -159,7 +166,8 @@ func paintScreenIdle(buf *pix.Buffer, top layout.Point, tint pix.RGB, strength f
 	}
 }
 
-// paintStation paints a station nobody stands at.
+// paintStation paints a station, an appliance playing its busy loop while someone
+// rests at it.
 func paintStation(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	s := ctx.Pack.Piece(f.Piece)
 	switch f.Station {
@@ -168,13 +176,29 @@ func paintStation(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 		// The coffee machine always steams.
 		paintSteam(buf, steamSpout(f), ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam)
 	case layout.StationVendingMachine, layout.StationPrinter:
-		// Frame 0 stands still; the rest are its busy loop.
-		blitCentred(s.Recolored(0, art.ApplianceOverrides(&ctx.Theme.Appliance)), f.At, buf)
+		busy := f.Waypoint >= 0 && f.Waypoint < len(ctx.Busy) && ctx.Busy[f.Waypoint]
+		frame := applianceFrame(s, busy, ctx.Timing.Beat)
+		blitCentred(s.Recolored(frame, art.ApplianceOverrides(&ctx.Theme.Appliance)), f.At, buf)
 	case layout.StationSnackShelf:
 		blitCentred(s.FrameAt(0), f.At, buf)
 	default:
 		panic("paint: unknown station")
 	}
+}
+
+// applianceIdleFrames is how many frames an appliance's art opens with that stand
+// still: it shows them idle and loops the rest while busy (pack/lookup.rs:207).
+const applianceIdleFrames = 1
+
+// applianceFrame is the frame of s showing on beat: frame 0 when idle or with no
+// loop, else its busy loop, one frame each of the art's own frame time
+// (pack/lookup.rs:212-219 appliance_frame_index).
+func applianceFrame(s *art.Sprite, busy bool, beat clock.Beat) int {
+	loop := len(s.Frames()) - applianceIdleFrames
+	if !busy || loop <= 0 {
+		return 0
+	}
+	return applianceIdleFrames + wrap(beat.MS()/uint64(max(s.FrameMS(), 1)), loop)
 }
 
 // The steam's column from a counter's center, per size: hand-tuned to the art so
