@@ -61,6 +61,23 @@ type WindowRow struct {
 	Host string `json:"host"`
 }
 
+// HostEntry is one machine's entry of the list-host-agents result. A remote
+// row carries fewer fields than a list-agents row; the rest stay zero.
+type HostEntry struct {
+	Host string `json:"host"`
+	// Status is the machine's link: up, connecting, reconnecting, unreachable, ...
+	Status string `json:"status"`
+	// Error and Code say why the machine did not answer this time.
+	Error string `json:"error"`
+	Code  string `json:"code"`
+	// Stale says that Agents are the rows of an earlier answer.
+	Stale bool `json:"stale"`
+	// Events is how tuios follows the machine: live, polling, or "" while the
+	// link is not up.
+	Events string     `json:"events"`
+	Agents []AgentRow `json:"agents"`
+}
+
 // Entry is one entry of an agent pane's activity ring.
 type Entry struct {
 	Seq    int64  `json:"seq"`

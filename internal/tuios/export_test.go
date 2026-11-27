@@ -20,3 +20,12 @@ func Backoff(failures int) time.Duration { return backoff(failures) }
 
 // PaneOf is paneOf, for the external tests.
 func (s *Source) PaneOf(id agent.ID) (Pane, agent.Label, bool) { return s.paneOf(id) }
+
+// SetHostPollEvery has the sources started from now on read the machines every
+// d while one is followed by polling, until the function it returns puts the
+// wait back.
+func SetHostPollEvery(d time.Duration) func() {
+	old := hostPollEvery
+	hostPollEvery = d
+	return func() { hostPollEvery = old }
+}

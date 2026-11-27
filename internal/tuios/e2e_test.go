@@ -154,6 +154,8 @@ func TestTheSourceAgainstAScratchTuios(t *testing.T) {
 		s := slot()
 		return s != nil && s.Source == "claude-code" && s.State.Kind == agent.ActivityRunning
 	})
+	// The wait above needed the source's subscribe, host-changed among its types.
+	checkThisMachineAlone(ctx, t, cli)
 	if err = cli.Call(ctx, "close-window", map[string]any{"session": "e2e", "window": winID}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -161,6 +163,21 @@ func TestTheSourceAgainstAScratchTuios(t *testing.T) {
 		s := slot()
 		return s != nil && s.ExitingAt != nil
 	})
+}
+
+// checkThisMachineAlone checks that tuios, with no [hosts] table, lists this
+// machine alone, up.
+func checkThisMachineAlone(ctx context.Context, t *testing.T, cli *tuios.Client) {
+	t.Helper()
+	var listed struct {
+		Hosts []tuios.HostEntry `json:"hosts"`
+	}
+	if err := cli.Call(ctx, "list-host-agents", nil, &listed); err != nil {
+		t.Fatal(err)
+	}
+	if len(listed.Hosts) != 1 || listed.Hosts[0].Host != "local" || listed.Hosts[0].Status != "up" {
+		t.Errorf("list-host-agents = %+v, want this machine alone, up", listed.Hosts)
+	}
 }
 
 func waitFor(t *testing.T, d time.Duration, what string, ok func() bool) {

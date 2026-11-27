@@ -63,6 +63,7 @@ func newOffice(t *testing.T, rows ...tuios.AgentRow) *office {
 	o.setAgents(rows...)
 	o.Handle("list-agents", o.listAgents)
 	o.Handle("list-windows", o.listWindows)
+	o.machines() // no machine linked, as tuios without a [hosts] table
 	return o
 }
 
@@ -321,7 +322,7 @@ func checkStartRequests(t *testing.T, reqs []tuiostest.Request) {
 		Session *string  `json:"session"`
 	}
 	_ = json.Unmarshal(reqs[3].Params, &sub)
-	want := []string{"agent-state", "agent-activity", "window-closed", "window-retitled", "session-closed"}
+	want := []string{"agent-state", "agent-activity", "window-closed", "window-retitled", "session-closed", "host-changed"}
 	if !slices.Equal(sub.Types, want) || sub.Session != nil {
 		t.Errorf("subscribe %s, want exactly the types %v and no session", reqs[3].Params, want)
 	}
@@ -587,7 +588,8 @@ func TestRefusedAllSessionsFallsBack(t *testing.T) {
 		reqs := o.Requests()
 		want := []string{
 			`list-agents {"all_sessions":true}`, `list-agents {"session":"work"}`, `list-windows {"session":"work"}`,
-			`subscribe {"types":["agent-state","agent-activity","window-closed","window-retitled","session-closed"],"session":"work"}`,
+			`subscribe {"types":["agent-state","agent-activity","window-closed","window-retitled","session-closed",` +
+				`"host-changed"],"session":"work"}`,
 		}
 		for i, w := range want {
 			if i >= len(reqs) || reqs[i].Verb+" "+string(reqs[i].Params) != w {

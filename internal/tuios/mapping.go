@@ -15,10 +15,24 @@ type Pane struct{ Host, Session, Window string }
 type Lists struct {
 	Agents  []AgentRow
 	Windows map[string]WindowRow // by window_id
+	// Hosts is the rows shown for each other machine.
+	Hosts []HostAgents
+}
+
+// HostAgents is the agent rows shown for one other machine.
+type HostAgents struct {
+	Host   string
+	Agents []AgentRow
 }
 
 // PaneID is the slot id of an agent pane.
 func PaneID(window string) agent.ID { return agent.FromParts("tuios", window) }
+
+// HostPaneID is the slot id of an agent pane on another machine: the same
+// window id on two machines is two agents.
+func HostPaneID(host, window string) agent.ID {
+	return agent.FromParts("tuios-host", host+"\x00"+window)
+}
 
 // SubagentID is the slot id of one subagent of a pane.
 func SubagentID(window, sub string) agent.ID {
@@ -86,11 +100,12 @@ func ActivityOf(state, message, blockedBy string, tool *agent.ToolUse) agent.Act
 	return agent.IdleActivity()
 }
 
-// Merge brings s.Agents in line with the rows: it adds, updates and sets leaving
-// the slots of panes and subagents, and deletes those whose walk-out is over. It
-// never seats anyone. tools is each pane's tool in flight, as the activity stream
-// told it: an entry, nil included, wins over the row's meta "now". It returns the
-// pane of every slot still staying.
+// Merge brings s.Agents in line with the rows, this machine's and each other
+// machine's: it adds, updates and sets leaving the slots of panes and subagents,
+// and deletes those whose walk-out is over. It never seats anyone. tools is each
+// local pane's tool in flight, as the activity stream told it: an entry, nil
+// included, wins over the row's meta "now". It returns the pane of every slot
+// still staying.
 func Merge(s *agent.Scene, l *Lists, tools map[agent.ID]*agent.ToolUse, now time.Time) map[agent.ID]Pane {
 	for id, slot := range s.Agents {
 		if slot.ExitingAt != nil && now.Sub(*slot.ExitingAt) >= agent.ExitGrace {
@@ -118,6 +133,7 @@ func Merge(s *agent.Scene, l *Lists, tools map[agent.ID]*agent.ToolUse, now time
 			panes[sid] = pane
 		}
 	}
+	mergeHosts(s, l.Hosts, seen, panes, now)
 	for id, slot := range s.Agents {
 		if !seen[id] {
 			leave(slot, now)
@@ -129,6 +145,25 @@ func Merge(s *agent.Scene, l *Lists, tools map[agent.ID]*agent.ToolUse, now time
 		}
 	}
 	return panes
+}
+
+// mergeHosts adds or updates the slot of each other machine's agent pane, and
+// notes it in seen and panes. A remote row merges as a local one of a window
+// with no custom name: its label is derived, and it has no meta.
+func mergeHosts(s *agent.Scene, hosts []HostAgents, seen map[agent.ID]bool, panes map[agent.ID]Pane, now time.Time) {
+	for i := range hosts {
+		h := &hosts[i]
+		for j := range h.Agents {
+			row := &h.Agents[j]
+			if row.State == "none" {
+				continue
+			}
+			id := HostPaneID(h.Host, row.WindowID)
+			seen[id] = true
+			panes[id] = Pane{Host: h.Host, Session: row.Session, Window: row.WindowID}
+			mergePane(s, id, row, WindowRow{Host: h.Host}, nil, false, now)
+		}
+	}
 }
 
 // mergePane adds or updates a pane's slot. known says the activity stream told of

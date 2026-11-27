@@ -41,7 +41,7 @@ const (
 
 var (
 	// eventTypes is what the source subscribes to. A gap comes all the same.
-	eventTypes = []string{"agent-state", "agent-activity", "window-closed", "window-retitled", "session-closed"}
+	eventTypes = []string{"agent-state", "agent-activity", "window-closed", "window-retitled", "session-closed", "host-changed"}
 	// mergeFunc is the merge a source runs, taken at its start: a test's seam.
 	mergeFunc = Merge
 )
@@ -61,8 +61,9 @@ type Config struct {
 
 // Source is the office's agents, as the tuios daemon tells of them, until the
 // context it was started with ends. One goroutine owns the scene and the
-// connections; a second one reads the event stream for it. Neither waits for a
-// reader of the scene.
+// connections; a second one reads the event stream for it, and a third, while
+// it runs, lists the other machines over a connection of its own. None waits
+// for a reader of the scene.
 type Source struct {
 	snap    atomic.Pointer[snapshot]
 	warning atomic.Pointer[string]
@@ -127,7 +128,7 @@ func Start(ctx context.Context, cfg *Config) *Source {
 	events := make(chan message)
 	l := &loop{
 		src: s, cfg: c, merge: mergeFunc, scene: agent.NewScene(&c.Caps),
-		tools: map[agent.ID]*agent.ToolUse{}, streams: streams, events: events,
+		tools: map[agent.ID]*agent.ToolUse{}, streams: streams, events: events, hosts: newMachines(),
 	}
 	s.running.Store(2)
 	go s.guard(func() { l.run(ctx) })
@@ -164,7 +165,7 @@ func (s *Source) Warning() string {
 // end, and Scene stays the last it published.
 func (s *Source) Failed() <-chan error { return s.failed }
 
-// Done is closed once both goroutines of the source have ended: after its
+// Done is closed once every goroutine of the source has ended: after its
 // context's end, or a failure. Failed has its value by then, if there is one.
 func (s *Source) Done() <-chan struct{} { return s.done }
 
@@ -261,8 +262,10 @@ type loop struct {
 	streams chan *Stream
 	events  <-chan message
 	// scoped says that listing every session was refused: the lists and the
-	// events are of cfg.Session alone, from then on.
+	// events are of cfg.Session alone, from then on, and no other machine's.
 	scoped bool
+	// hosts is what the loop knows of the other machines.
+	hosts  machines
 	everUp bool
 	// refused says that the daemon's error reply stopped the last try, and
 	// refusal is the verb and code last logged of one.
@@ -286,9 +289,10 @@ func stoppedTimer() *time.Timer {
 }
 
 func (l *loop) run(ctx context.Context) {
-	l.refresh, l.retry = stoppedTimer(), stoppedTimer()
+	l.refresh, l.retry, l.hosts.poll = stoppedTimer(), stoppedTimer(), stoppedTimer()
 	defer l.refresh.Stop()
 	defer l.retry.Stop()
+	defer l.hosts.poll.Stop()
 	ticker := time.NewTicker(remergeEvery)
 	defer ticker.Stop()
 	defer l.disconnect()
@@ -298,12 +302,16 @@ func (l *loop) run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case m := <-l.events:
-			l.take(&m)
+			l.take(ctx, &m)
 		case <-l.refresh.C:
 			l.pending = false
 			l.reread(ctx)
 		case <-l.retry.C:
 			l.connect(ctx)
+		case r := <-l.hosts.reads:
+			l.tookHosts(ctx, &r)
+		case <-l.hosts.poll.C:
+			l.readHosts(ctx)
 		case <-ticker.C:
 			l.mergeAndSeat()
 		case <-l.src.recap:
@@ -318,8 +326,9 @@ func (l *loop) run(ctx context.Context) {
 func (l *loop) now() time.Time { return l.cfg.Now().Round(0) }
 
 // connect reaches tuios: it reads the lists, which settles whether they are of
-// every session or this one, subscribes to the events of the same, and
-// rebuilds the scene from the lists. What failed is tried again later.
+// every session or this one, subscribes to the events of the same, rebuilds
+// the scene from the lists, and has the other machines read. What failed is
+// tried again later.
 func (l *loop) connect(ctx context.Context) {
 	l.lastRead = time.Now()
 	c, err := dialWithin(ctx, l.cfg.Path)
@@ -356,6 +365,7 @@ func (l *loop) connect(ctx context.Context) {
 	l.apply(&lists)
 	// What changed between the lists and the subscribe no event tells of.
 	l.stale()
+	l.readHosts(ctx)
 }
 
 // session is what the lists and the events are of: "" for every session.
@@ -429,8 +439,9 @@ func (l *loop) warn() {
 }
 
 // take handles a message of the reader's. Every event marks the lists stale; a
-// tool entry also names the pane's tool in flight at once.
-func (l *loop) take(m *message) {
+// tool entry also names the pane's tool in flight at once, and a host-changed
+// event or a gap has the other machines read.
+func (l *loop) take(ctx context.Context, m *message) {
 	if m.stream != l.stream {
 		return // of a stream dropped since
 	}
@@ -441,6 +452,9 @@ func (l *loop) take(m *message) {
 	switch m.event.Type {
 	case "gap":
 		clear(l.tools)
+		l.readHosts(ctx)
+	case "host-changed":
+		l.readHosts(ctx)
 	case "agent-activity":
 		if l.track(&m.event) {
 			l.mergeAndSeat()
@@ -487,10 +501,13 @@ func (l *loop) reread(ctx context.Context) {
 	l.apply(&lists)
 }
 
-// apply takes lists as the last read, forgets the tools of panes they no longer
-// list, merges, and says how tuios is reached.
+// apply takes lists as this machine's last read, and keeps the other machines'
+// rows. It forgets the tools of panes the lists no longer name, merges, and says
+// how tuios is reached.
 func (l *loop) apply(lists *Lists) {
+	hosts := l.lists.Hosts
 	l.lists = *lists
+	l.lists.Hosts = hosts
 	listed := make(map[agent.ID]bool, len(lists.Agents))
 	for i := range lists.Agents {
 		listed[PaneID(lists.Agents[i].WindowID)] = true
