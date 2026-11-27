@@ -265,3 +265,14 @@ city.
 - **Under `--motion still`,** the clouds step once every 15 seconds instead of
   drifting.
 - **Fireworks, pets and holidays** are a later slice.
+
+## Amendment, 2026-11-27 (during the build)
+
+The final review found that the neon sign hangs over the first window and
+covers the clouds' rows, which hid the oldest part of the graph. That was
+25% of the 10 minutes at 140x84, and all of it in the smallest pane. The
+cloud axis therefore starts at the first glass column east of the sign, not
+at the westmost glass, so the whole 10 minutes lies on visible glass. A pane
+with no glass east of the sign, such as the smallest pane the office runs in,
+shows no clouds. The README says so. This is the controller's ruling, made
+for the owner to check.
