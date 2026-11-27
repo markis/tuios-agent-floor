@@ -667,3 +667,33 @@ func TestAnOccupiedStationPlaysItsLoop(t *testing.T) {
 func isAppliance(s layout.Station) bool {
 	return s == layout.StationVendingMachine || s == layout.StationPrinter
 }
+
+// The catalog's loop, busy and steam traits are the pieces paintFixture and
+// paintStation draw that way today.
+func TestTheCatalogsLoopsAndBusyLoops(t *testing.T) {
+	catalog := art.BundledFurniture()
+	looping := map[string]bool{}
+	for _, d := range layout.PodDecors {
+		looping[layout.CatalogName(d.Kind())] = true
+	}
+	for p := layout.PlantKindFicus; p <= layout.PlantKindSucculent; p++ {
+		looping[layout.CatalogName(p.Kind())] = true
+	}
+	for name := range looping {
+		if !catalog[name].Has(art.TraitLoop) {
+			t.Errorf("%s is drawn looping but lacks the loop trait", name)
+		}
+	}
+	busy := map[string]bool{
+		layout.CatalogName(layout.VendingMachine): true, layout.CatalogName(layout.Printer): true,
+	}
+	steam := map[string]bool{layout.CatalogName(layout.Pantry): true}
+	for name, e := range catalog {
+		if got := e.Has(art.TraitBusy); got != busy[name] {
+			t.Errorf("%s: busy trait %v, want %v", name, got, busy[name])
+		}
+		if got := e.Has(art.TraitSteam); got != steam[name] {
+			t.Errorf("%s: steam trait %v, want %v", name, got, steam[name])
+		}
+	}
+}

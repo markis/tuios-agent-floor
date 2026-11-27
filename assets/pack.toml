@@ -892,11 +892,16 @@ occupies = true
 exclusive = true
 dwell_ms = [20000, 20000]
 approach = "SEW"
+pose = "sit"
+chat = "group"
 
 [furniture.pantry_counter]
 visual = [0, 0]
 ground = ["center", "center"]
 dwell_ms = [10000, 8000]
+pose = "hold_coffee"
+chat = "solo"
+traits = ["coffee", "steam"]
 
 [furniture.phone_booth]
 sprite = "phone_booth"
@@ -904,6 +909,8 @@ visual = [7, 15]
 footprint = [7, 3]
 exclusive = true
 dwell_ms = [8000, 22000]
+pose = "stand"
+traits = ["loop"]
 
 [furniture.standing_desk]
 sprite = "standing_desk"
@@ -911,18 +918,26 @@ visual = [8, 8]
 footprint = [8, 3]
 exclusive = true
 dwell_ms = [8000, 22000]
+pose = "stand"
+traits = ["loop"]
 
 [furniture.vending_machine]
 sprite = "vending_machine"
 visual = [7, 13]
 footprint = [7, 3]
 dwell_ms = [4000, 4000]
+pose = "stand"
+chat = "solo"
+traits = ["busy"]
 
 [furniture.printer]
 sprite = "printer"
 visual = [7, 8]
 footprint = [7, 3]
 dwell_ms = [4000, 4000]
+pose = "stand"
+chat = "solo"
+traits = ["busy"]
 
 [furniture.meeting_sofa_seat]
 visual = [0, 0]
@@ -931,6 +946,8 @@ occupies = true
 exclusive = true
 dwell_ms = [20000, 20000]
 approach = "SEW"
+pose = "sit"
+chat = "solo"
 
 [furniture.meeting_chair]
 visual = [7, 7]
@@ -939,36 +956,44 @@ occupies = true
 exclusive = true
 dwell_ms = [20000, 20000]
 approach = "SEW"
+pose = "side"
+chat = "solo"
 
 [furniture.plant]
 sprite = "plant"
 visual = [6, 7]
 footprint = [6, 3]
+traits = ["loop"]
 
 [furniture.plant_tall]
 sprite = "plant_tall"
 visual = [6, 10]
 footprint = [6, 3]
+traits = ["loop"]
 
 [furniture.plant_flower]
 sprite = "plant_flower"
 visual = [6, 6]
 footprint = [2, 2]
+traits = ["loop"]
 
 [furniture.plant_succulent]
 sprite = "plant_succulent"
 visual = [5, 4]
 footprint = [3, 2]
+traits = ["loop"]
 
 [furniture.whiteboard]
 sprite = "whiteboard"
 visual = [14, 11]
 footprint = [10, 3]
+traits = ["loop"]
 
 [furniture.tv_stand]
 sprite = "tv_stand"
 visual = [10, 10]
 footprint = [6, 2]
+traits = ["loop"]
 
 [furniture.bookshelf]
 sprite = "bookshelf"
@@ -994,7 +1019,7 @@ visual = [20, 7]
 footprint = [16, 3]
 pad = 2
 ground = ["center", "center"]
-traits = ["plant_repel"]
+traits = ["plant_repel", "flip_back"]
 seats = [
   { dx = -6, dy = 0, facing = "south" },
   { dx = 0, dy = 0, facing = "south" },
@@ -1013,7 +1038,7 @@ sprite = "floor_lamp"
 visual = [4, 12]
 footprint = [2, 9]
 ground = ["center", "center"]
-traits = ["plant_repel"]
+traits = ["plant_repel", "light"]
 
 [furniture.side_table]
 sprite = "side_table"
@@ -1041,12 +1066,16 @@ occupies = true
 exclusive = true
 dwell_ms = [9000, 9000]
 approach = "NEW"
+pose = "stand"
+chat = "group"
 
 [furniture.snack_shelf]
 sprite = "snack_shelf"
 visual = [7, 10]
 footprint = [7, 2]
 dwell_ms = [5000, 5000]
+pose = "stand"
+chat = "solo"
 
 [furniture.desk]
 sprite = "desk"
@@ -1057,6 +1086,7 @@ occupies = true
 exclusive = true
 dwell_ms = [15000, 15000]
 approach = "NEW"
+traits = ["desk", "light"]
 
 [furniture.fish_tank]
 sprite = "fish_tank"
