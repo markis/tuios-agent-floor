@@ -104,3 +104,31 @@ func TestALayerComparesAndClonesItsBubbles(t *testing.T) {
 		t.Errorf("the clone shares memory: %+v", held.Bubbles[0])
 	}
 }
+
+func TestALayerComparesAndClonesItsCard(t *testing.T) {
+	base := layer()
+	withCard := func() Layer {
+		l := layer()
+		l.Card = &Card{W: 20, Lines: [][]CardSpan{{{Text: "a"}}, {{Text: "b", Ink: pix.RGB{R: 1}}}}}
+		return l
+	}
+	a, b := withCard(), withCard()
+	if !a.Equal(&b) {
+		t.Error("the same card is not equal")
+	}
+	if base.Equal(&a) || a.Equal(&base) {
+		t.Error("a card against none is equal")
+	}
+	b.Card.Lines[1][0].Ink = pix.RGB{R: 2}
+	if a.Equal(&b) {
+		t.Error("an ink change is not seen")
+	}
+	c := a.Clone()
+	c.Card.Lines[1][0].Text = "changed"
+	if a.Card.Lines[1][0].Text != "b" {
+		t.Error("a clone's card shares its lines")
+	}
+	if bc := base.Clone(); !bc.Equal(&base) || bc.Card != nil {
+		t.Error("a card-less layer clones to one")
+	}
+}
