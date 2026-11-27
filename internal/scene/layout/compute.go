@@ -697,7 +697,7 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 		stop(pos, PrinterWaypoint, art.South)
 	}
 
-	// RoomID is the room's TRUE index: a trio-less room keeps its slot, so it never
+	// Group is the room's TRUE index: a trio-less room keeps its slot, so it never
 	// shifts.
 	for id, room := range plan.meetingRooms {
 		if room.Trio == nil {
@@ -705,7 +705,7 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 		}
 		table := room.Trio.Table
 		seat := func(x, y int, kind WaypointKind, facing art.Facing) {
-			waypoints = append(waypoints, Waypoint{Pos: Point{max(x, 0), y}, Kind: kind, Facing: facing, RoomID: id, HasRoom: true})
+			waypoints = append(waypoints, Waypoint{Pos: Point{max(x, 0), y}, Kind: kind, Facing: facing, Group: id, HasGroup: true})
 		}
 		for _, sofa := range room.Trio.Sofas {
 			facing := art.North

@@ -298,15 +298,15 @@ func visitorsOf(s *layout.Scene, visits []figure.Visit) []chitchat.Visitor {
 		if v.Waypoint < 0 || v.Waypoint >= len(s.Waypoints) {
 			continue
 		}
-		w := s.Waypoints[v.Waypoint]
-		if !chitchat.Supports(w.Kind) {
+		w := &s.Waypoints[v.Waypoint]
+		if !chitchat.Supports(w) {
 			continue
 		}
 		out = append(out, chitchat.Visitor{
-			Waypoint: chitchat.VenueWaypoint(w.Kind, v.Waypoint, s.Waypoints),
+			Waypoint: chitchat.VenueWaypoint(v.Waypoint, s.Waypoints),
 			ID:       v.ID,
-			Room:     w.RoomID,
-			HasRoom:  w.HasRoom,
+			Group:    w.Group,
+			HasGroup: w.HasGroup,
 		})
 	}
 	return out

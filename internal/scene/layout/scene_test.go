@@ -147,18 +147,18 @@ func TestMeetingRoomsVecIndexesAreTheWaypointRoomIds(t *testing.T) {
 			t.Errorf("seed %d: no room past the last", seed)
 		}
 		for _, wp := range waypointsOf(l, MeetingSofaWaypoint, MeetingChairWaypoint) {
-			if !wp.HasRoom {
+			if !wp.HasGroup {
 				t.Fatalf("seed %d: meeting slots carry a room id", seed)
 			}
-			b, ok := l.MeetingRoomBounds(wp.RoomID)
+			b, ok := l.MeetingRoomBounds(wp.Group)
 			if !ok {
-				t.Fatalf("seed %d: room id %d has no room", seed, wp.RoomID)
+				t.Fatalf("seed %d: room id %d has no room", seed, wp.Group)
 			}
-			if l.MeetingRooms[wp.RoomID].Trio == nil {
-				t.Errorf("seed %d: room %d emits waypoints, so it must host its trio", seed, wp.RoomID)
+			if l.MeetingRooms[wp.Group].Trio == nil {
+				t.Errorf("seed %d: room %d emits waypoints, so it must host its trio", seed, wp.Group)
 			}
 			if !b.Contains(wp.Pos) {
-				t.Errorf("seed %d: waypoint %v (room %d) outside its room %v", seed, wp.Pos, wp.RoomID, b)
+				t.Errorf("seed %d: waypoint %v (room %d) outside its room %v", seed, wp.Pos, wp.Group, b)
 			}
 		}
 		if len(l.MeetingRooms) == 2 {
@@ -404,7 +404,7 @@ func expectInItsArea(t *testing.T, l *Scene, w Waypoint) {
 			t.Errorf("%+v above the top margin %d", w, l.TopMargin)
 		}
 	case MeetingSofaWaypoint, MeetingChairWaypoint:
-		if len(l.MeetingRooms) == 0 || !w.HasRoom {
+		if len(l.MeetingRooms) == 0 || !w.HasGroup {
 			t.Errorf("%+v", w)
 		}
 	}
@@ -459,7 +459,7 @@ func TestSofasSeatThreePeople(t *testing.T) {
 	}
 	xs := make([]int, 0, len(couch))
 	for _, w := range couch {
-		if w.HasRoom {
+		if w.HasGroup {
 			t.Error("couch keeps no room id (grouping is at the chitchat layer)")
 		}
 		xs = append(xs, w.Pos.X)
@@ -507,10 +507,10 @@ func TestMeetingSlotsTrackMeetingTrios(t *testing.T) {
 		}
 		inRoom1 := false
 		for _, w := range slots {
-			if !w.HasRoom || w.RoomID >= rooms {
-				t.Errorf("seed %d: room id %d (%v) out of range %d", seed, w.RoomID, w.HasRoom, rooms)
+			if !w.HasGroup || w.Group >= rooms {
+				t.Errorf("seed %d: room id %d (%v) out of range %d", seed, w.Group, w.HasGroup, rooms)
 			}
-			inRoom1 = inRoom1 || w.RoomID == 1
+			inRoom1 = inRoom1 || w.Group == 1
 		}
 		if rooms == 2 {
 			sawDual = true
@@ -552,10 +552,10 @@ func TestMeetingSlotsFaceTheTable(t *testing.T) {
 	for seed := range uint64(40) {
 		l := mustCompute(t, Full(160, 120), new(8), seed)
 		for _, w := range l.Waypoints {
-			if !w.HasRoom {
+			if !w.HasGroup {
 				continue
 			}
-			trio := l.MeetingRooms[w.RoomID].Trio
+			trio := l.MeetingRooms[w.Group].Trio
 			if trio == nil {
 				t.Fatalf("seed %d: slot's room hosts a trio", seed)
 			}

@@ -597,7 +597,7 @@ func TestNoTwoAgentsEverShareAnExclusiveSpot(t *testing.T) {
 }
 
 // sofaSeats is the indexes of the three MeetingSofa waypoints sharing the
-// first one's Pos.Y and RoomID.
+// first one's Pos.Y and Group.
 func sofaSeats(t *testing.T, l *layout.Scene) []int {
 	t.Helper()
 	var sofa []int
@@ -606,7 +606,7 @@ func sofaSeats(t *testing.T, l *layout.Scene) []int {
 			continue
 		}
 		if len(sofa) > 0 {
-			if first := l.Waypoints[sofa[0]]; w.Pos.Y != first.Pos.Y || w.RoomID != first.RoomID {
+			if first := l.Waypoints[sofa[0]]; w.Pos.Y != first.Pos.Y || w.Group != first.Group {
 				continue
 			}
 		}
