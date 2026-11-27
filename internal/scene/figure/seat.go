@@ -6,19 +6,20 @@ import (
 )
 
 // seat is where a figure sits or stands, with the view it takes there: the home
-// desk's chair or a waypoint (sim/seat.rs Seat). pos is the cell its feet settle
-// on.
+// desk's chair or a waypoint (sim/seat.rs Seat). piece is the catalog entry a
+// waypoint's occupant rests at, nil for the desk; pos is the cell its feet
+// settle on.
 type seat struct {
 	desk   bool
-	kind   layout.WaypointKind
+	piece  *art.Furniture
 	pos    layout.Point
 	facing art.Facing
 }
 
-// waypointSeat is the seat of a waypoint of kind, its occupant's feet on pos
-// (seat.rs Seat::at_waypoint).
-func waypointSeat(kind layout.WaypointKind, pos layout.Point, facing art.Facing) seat {
-	return seat{kind: kind, pos: pos, facing: facing}
+// waypointSeat is the seat of waypoint w, its occupant's feet on w.Pos (seat.rs
+// Seat::at_waypoint).
+func waypointSeat(w *layout.Waypoint) seat {
+	return seat{piece: w.Piece, pos: w.Pos, facing: w.Facing}
 }
 
 // deskSeat is the chair of home desk d (seat.rs Seat::at_desk).
@@ -26,38 +27,56 @@ func deskSeat(d layout.HomeDesk, inner layout.Bounds) seat {
 	return seat{desk: true, pos: layout.DeskWalkAnchorFacing(d.At, d.Facing, inner), facing: d.Facing}
 }
 
-// seatedFurniture is whether its occupant sits at seat height: on a couch, a
-// sofa or a meeting chair (seat.rs:100-123 seated_furniture).
+// The catalog's poses, each how an occupant shows at a waypoint (art.Pose).
+const (
+	poseSit        art.Pose = "sit"
+	poseSide       art.Pose = "side"
+	poseStand      art.Pose = "stand"
+	poseStandSide  art.Pose = "stand_side"
+	poseHoldCoffee art.Pose = "hold_coffee"
+)
+
+// pose is the pose of a waypoint seat's piece. It panics, naming the piece, on a
+// pose the office has no view for, rather than draw a figure that silently
+// stands.
+func (s seat) pose() art.Pose {
+	switch p := s.piece.Pose; p {
+	case poseSit, poseSide, poseStand, poseStandSide, poseHoldCoffee:
+		return p
+	}
+	panic("figure: " + s.piece.Name + " has a pose the office cannot seat: " + string(s.piece.Pose))
+}
+
+// seatedFurniture is whether its occupant sits at seat height: a sitter, or one
+// seated in profile (seat.rs:100-123 seated_furniture).
 func (s seat) seatedFurniture() bool {
 	if s.desk {
 		return false
 	}
-	switch s.kind { //nolint:exhaustive // only these three are seats
-	case layout.CouchWaypoint, layout.MeetingSofaWaypoint, layout.MeetingChairWaypoint:
-		return true
-	}
-	return false
+	p := s.pose()
+	return p == poseSit || p == poseSide
 }
 
-// back is whether a desk, couch or sofa seat shows its occupant from behind.
+// back is whether a desk seat or a sitter's seat shows its occupant from behind:
+// where it faces north.
 func (s seat) back() bool {
-	if !s.desk && s.kind != layout.CouchWaypoint && s.kind != layout.MeetingSofaWaypoint {
+	if !s.desk && s.pose() != poseSit {
 		return false
 	}
 	return s.facing == art.North
 }
 
-// sideFlip is whether a profile seat, a meeting chair or the island, mirrors its
-// occupant: the chair's art faces east and the stander's west, so they flip on
-// opposite facings (seat.rs:144-149).
+// sideFlip is whether a pose in profile mirrors its occupant: the seated art
+// faces east and the stander's west, so they flip on opposite facings
+// (seat.rs:144-149).
 func (s seat) sideFlip() bool {
 	if s.desk {
 		return false
 	}
-	switch s.kind { //nolint:exhaustive // only these two have a side view
-	case layout.MeetingChairWaypoint:
+	switch s.pose() {
+	case poseSide:
 		return s.facing == art.West
-	case layout.IslandWaypoint:
+	case poseStandSide:
 		return s.facing == art.East
 	}
 	return false
@@ -72,15 +91,15 @@ func (s seat) spriteFor(base art.Piece) (art.Piece, bool) {
 		}
 		return base, false
 	}
-	switch s.kind { //nolint:exhaustive // the rest stand, below
-	case layout.CouchWaypoint, layout.MeetingSofaWaypoint:
+	switch s.pose() {
+	case poseSit:
 		if s.back() {
 			return art.BackCouch, false
 		}
 		return base, false
-	case layout.MeetingChairWaypoint:
+	case poseSide:
 		return art.SideSeated, s.sideFlip()
-	case layout.PantryWaypoint:
+	case poseHoldCoffee:
 		return art.HoldingCoffee, false
 	}
 	return art.Standing, s.sideFlip()
@@ -114,9 +133,10 @@ func (s seat) renderTopLeft() layout.Point {
 // settleSeat is the seat whose settle cell is cell: the first waypoint's, else the
 // home desk's (seat.rs:253-268 settle_seat).
 func settleSeat(scene *layout.Scene, cell layout.Point) (seat, bool) {
-	for _, w := range scene.Waypoints {
-		if foot, ok := layout.SeatedFootCell(w.Kind.Kind(), w.Pos, scene.Inner); ok && foot == cell {
-			return waypointSeat(w.Kind, w.Pos, w.Facing), true
+	for i := range scene.Waypoints {
+		w := &scene.Waypoints[i]
+		if foot, ok := scene.SeatFoot(w); ok && foot == cell {
+			return waypointSeat(w), true
 		}
 	}
 	for _, d := range scene.HomeDesks {
@@ -132,12 +152,11 @@ func settleSeat(scene *layout.Scene, cell layout.Point) (seat, bool) {
 // pixel of daylight (anchors.rs:109 STEP_ASIDE_DX).
 const stepAsideDX = layout.CharacterSpriteW + 1
 
-// rankOffsetX is how far along x the rank-th arrival at a waypoint of kind steps
-// aside: none for an exclusive kind, whose slots are discrete; else the second
-// to the east and the third to the west (anchors.rs:121-131
-// waypoint_rank_offset_x).
-func rankOffsetX(kind layout.WaypointKind, rank int) int {
-	if layout.Def(kind.Kind()).Exclusive {
+// rankOffsetX is how far along x the rank-th arrival at piece steps aside: none
+// where the piece is exclusive, its slots discrete; else the second to the east
+// and the third to the west (anchors.rs:121-131 waypoint_rank_offset_x).
+func rankOffsetX(piece *art.Furniture, rank int) int {
+	if piece.Exclusive {
 		return 0
 	}
 	switch rank {
