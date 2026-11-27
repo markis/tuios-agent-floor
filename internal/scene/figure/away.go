@@ -1,0 +1,78 @@
+package figure
+
+import (
+	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/walk"
+)
+
+// Visit is an agent drawn resting at a waypoint: what the chitchat and the busy
+// appliances read.
+type Visit struct {
+	ID       agent.ID
+	Waypoint int
+}
+
+// Visits is every agent that in draws resting at a waypoint, in id order
+// (sim/mod.rs:1165-1171 wp_rank keys).
+func Visits(in *Input) []Visit {
+	var out []Visit
+	for _, s := range in.Agents.Sorted() {
+		if r, ok := restingAtWaypoint(in, s); ok {
+			out = append(out, Visit{ID: s.ID, Waypoint: r.Waypoint})
+		}
+	}
+	return out
+}
+
+// restingAtWaypoint is s, at the desk of its Desk and the waypoint of its Waypoint,
+// when it is drawn resting at a waypoint; false for any other pose, and where the
+// layout lacks the waypoint.
+func restingAtWaypoint(in *Input, s *agent.Slot) (Visit, bool) {
+	if in.Poses == nil {
+		return Visit{}, false
+	}
+	pose, has := in.Poses[s.ID]
+	if !has || pose.Walking || pose.Rest != walk.AtWaypoint || pose.Waypoint < 0 || pose.Waypoint >= len(in.Scene.Waypoints) {
+		return Visit{}, false
+	}
+	_, ok := deskOf(in.Scene, s)
+	return Visit{ID: s.ID, Waypoint: pose.Waypoint}, ok
+}
+
+// dweller is s resting at waypoint wp, the rank-th to rest there: on its seat or
+// beside the furniture, its top-left stepped aside by its rank. It breathes, has
+// no glow, and wears its cap alone (sim/mod.rs:1003-1046).
+func dweller(in *Input, s *agent.Slot, desk, waypoint, rank int) Placement {
+	w := in.Scene.Waypoints[waypoint]
+	stand := in.Scene.StandPoint(w.Kind, w.Pos, in.Scene.HomeDesks[desk].At, w.Facing)
+	st := waypointSeat(w.Kind, stand, w.Facing)
+	piece, flip := st.spriteFor(art.Seated)
+	top := st.renderTopLeft()
+	top.X = max(top.X+rankOffsetX(w.Kind, rank), 0)
+	return away(in, s, desk, piece, flip, top, st.sortRow())
+}
+
+// ambler is s standing at spot, where it ambled to (sim/mod.rs:1047-1071).
+func ambler(in *Input, s *agent.Slot, desk int, spot layout.Point) Placement {
+	top := seatTopLeft(spot)
+	return away(in, s, desk, art.Standing, false, top, top.Y+layout.WalkingYOff)
+}
+
+// away is s standing or sitting still as piece, unmoving, its frame fitted
+// inside the insets and its badge hung from the fitted frame; the breath comes
+// after the fit and never moves the badge (sim/mod.rs:1143-1163).
+func away(in *Input, s *agent.Slot, desk int, piece art.Piece, flip bool, top layout.Point, sortRow int) Placement {
+	f := in.Pack.Piece(piece).FrameAt(0)
+	fitted := keepInside(top, f.W(), f.H(), in.Scene.Inner)
+	p := Placement{
+		ID: s.ID, Desk: desk, Piece: piece, Flip: flip, SortRow: sortRow,
+		LabelAnchor: layout.Point{X: fitted.X + f.W()/2, Y: fitted.Y},
+		TopLeft:     layout.Point{X: fitted.X, Y: max(fitted.Y-breath(s.ID, in.Beat), 0)},
+	}
+	if e, ok := capOn(in.Pack, s, piece, 0, p.TopLeft, flip); ok {
+		p.Effects = []Effect{e}
+	}
+	return p
+}

@@ -34,17 +34,6 @@ func PlantedFoot(frame, frames int, flip bool) int {
 	return foot
 }
 
-// deskSeatAt is the desk whose seat, the cell its occupant is walked to and from,
-// is cell (sim/mod.rs:1094; seat.rs:253-268 settle_seat for a home desk).
-func deskSeatAt(scene *layout.Scene, cell layout.Point) (layout.HomeDesk, bool) {
-	for _, d := range scene.HomeDesks {
-		if layout.DeskWalkAnchorFacing(d.At, d.Facing, scene.Inner) == cell {
-			return d, true
-		}
-	}
-	return layout.HomeDesk{}, false
-}
-
 // view is how a walker is seen: from behind or not, and mirrored or not; and the
 // row of its feet if a seat sets it.
 type view struct {
@@ -53,20 +42,19 @@ type view struct {
 	seated     bool
 }
 
-// walkerView is how a walker on seg is seen. Settling onto a chair or rising
-// off one, it takes the view of the chair's desk (seat.rs:130-140, 207-216, 223-230);
+// walkerView is how a walker on seg is seen. Settling onto a seat or rising off
+// one, it takes the seat's view and sort row (sim/mod.rs:1094; seat.rs:210-230);
 // else it turns to the way it goes, a walk mostly north being seen from behind and
 // one westward mirrored (sim/mod.rs:1094-1101).
 func walkerView(scene *layout.Scene, seg physics.Segment) view {
 	from, to := seg.From(), seg.To()
-	desk, ok := deskSeatAt(scene, to)
-	chair := to
+	st, ok := settleSeat(scene, to)
 	if !ok {
-		desk, ok = deskSeatAt(scene, from)
-		chair = from
+		st, ok = settleSeat(scene, from)
 	}
 	if ok {
-		return view{back: desk.Facing == art.North, seatRow: chair.Y, seated: true}
+		back, flip := st.settleWalk()
+		return view{back: back, flip: flip, seatRow: st.sortRow(), seated: true}
 	}
 	dx, dy := to.X-from.X, to.Y-from.Y
 	return view{back: abs(dy) > abs(dx) && dy < 0, flip: to.X < from.X}
@@ -80,13 +68,17 @@ func abs(n int) int {
 }
 
 // walker is s walking on seg, drawn for the desk at index: on its feet, with no
-// breath and no glow, its dust under it, and no mark whatever it waits for
-// (sim/mod.rs:914-922, 1094-1160).
-func walker(in *Input, s *agent.Slot, index int, seg physics.Segment) Placement {
+// breath and no glow, its dust under it, and no mark whatever it waits for;
+// carrying coffee when coffee, except going away from us, for which there is no
+// such sprite (sim/mod.rs:914-922, 1094-1160).
+func walker(in *Input, s *agent.Slot, index int, seg physics.Segment, coffee bool) Placement {
 	v := walkerView(in.Scene, seg)
 	piece := art.Walking
-	if v.back {
+	switch {
+	case v.back:
 		piece = art.WalkingBack
+	case coffee:
+		piece = art.WalkingCoffee
 	}
 	anim := in.Pack.Piece(piece)
 	frame := WalkFrame(seg.Traveled(), anim)
