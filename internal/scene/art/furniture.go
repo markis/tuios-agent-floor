@@ -68,6 +68,7 @@ type Furniture struct {
 	Pose         Pose
 	Chat         Chat
 	Seats        []Seat
+	Seat         string // the entry an agent resting at one of Seats rests at; "" where Seats is empty
 	Traits       []Trait
 }
 
@@ -119,6 +120,11 @@ var (
 	errFurniturePivot    = errors.New("pivot is not center or top_left")
 	errFurniturePad      = errors.New("pad must be 0 or more")
 	errFurnitureFacing   = errors.New("seat facing is not north, south, east or west")
+	errFurnitureSeats    = errors.New("sets seats and needs a seat entry for them")
+	errFurnitureSeat     = errors.New("sets seat and needs seats")
+	errFurnitureSeatNone = errors.New("seat names no entry")
+	errFurnitureSeatIdle = errors.New("seat names an entry with no dwell_ms")
+	errFurnitureSeatBody = errors.New("seat names an entry that has seats")
 )
 
 // furnitureToml is one [furniture.<name>] as written.
@@ -137,6 +143,7 @@ type furnitureToml struct {
 	Pose      string     `toml:"pose"`
 	Chat      string     `toml:"chat"`
 	Seats     []seatToml `toml:"seats"`
+	Seat      string     `toml:"seat"`
 	Traits    []string   `toml:"traits"`
 }
 
@@ -182,14 +189,42 @@ func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key) (map[s
 		}
 		out[n] = f
 	}
+	for _, n := range names {
+		if err := checkSeatEntry(out[n], out); err != nil {
+			return nil, fmt.Errorf("[furniture.%s] %w", n, err)
+		}
+	}
 	return out, nil
+}
+
+// checkSeatEntry checks f's seat against the whole catalog, which a link may
+// reach forward in.
+func checkSeatEntry(f *Furniture, all map[string]*Furniture) error {
+	switch {
+	case len(f.Seats) > 0 && f.Seat == "":
+		return errFurnitureSeats
+	case len(f.Seats) == 0 && f.Seat != "":
+		return fmt.Errorf("%w, not %q", errFurnitureSeat, f.Seat)
+	case f.Seat == "":
+		return nil
+	}
+	seat, ok := all[f.Seat]
+	switch {
+	case !ok:
+		return fmt.Errorf("%w: %q", errFurnitureSeatNone, f.Seat)
+	case seat.DwellMS == ([2]int{}):
+		return fmt.Errorf("%w: %q", errFurnitureSeatIdle, f.Seat)
+	case len(seat.Seats) > 0:
+		return fmt.Errorf("%w: %q", errFurnitureSeatBody, f.Seat)
+	}
+	return nil
 }
 
 func (e *furnitureToml) build(name string) (*Furniture, error) {
 	f := &Furniture{
 		Name: name, Sprite: e.Sprite, Painter: e.Painter, Pad: defaultPad,
 		GroundX: "center", GroundY: "end", Pivot: "center", Approach: "NSEW",
-		Occupies: e.Occupies, Exclusive: e.Exclusive, Pose: Pose(e.Pose), Chat: "none",
+		Occupies: e.Occupies, Exclusive: e.Exclusive, Pose: Pose(e.Pose), Chat: "none", Seat: e.Seat,
 	}
 	for _, step := range []func(*Furniture) error{
 		e.buildArt, e.buildPlacement, e.buildBehavior, e.buildSeatsAndTraits,

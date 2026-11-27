@@ -96,6 +96,16 @@ const (
 // still.
 const whiteboardWallEntry = "whiteboard_wall"
 
+// loungeCouchEntry is the lounge's couch: the meeting sofa with seats facing
+// the window.
+const loungeCouchEntry = "lounge_couch"
+
+// seatEntryOf is the entry an agent rests at on the body called name.
+func seatEntryOf(name string) *art.Furniture {
+	cat := art.BundledFurniture()
+	return cat[cat[name].Seat]
+}
+
 // visualOf is the visual size the catalog gives the entry called name.
 func visualOf(name string) Size {
 	f, ok := art.BundledFurniture()[name]
