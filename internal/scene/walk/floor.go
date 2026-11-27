@@ -10,11 +10,29 @@ import (
 	"tuios-office/internal/scene/route"
 )
 
-// Pose is where one agent is this frame: walking on Segment, else seated at
-// its desk.
+// Rest is where a pose that is not walking rests.
+type Rest uint8
+
+const (
+	// AtDesk is seated at the agent's desk; the zero.
+	AtDesk Rest = iota
+	// AtWaypoint is at the layout's Waypoints[Pose.Waypoint].
+	AtWaypoint
+	// AtSpot is standing at Pose.Spot, an aimless amble's end.
+	AtSpot
+)
+
+// Pose is where one agent is this frame: walking on Segment, carrying a coffee
+// when Coffee; else resting at its desk, at waypoint Waypoint (an index into
+// the layout's Waypoints) or standing at Spot. The zero Pose is seated at its
+// desk.
 type Pose struct {
-	Walking bool
-	Segment physics.Segment
+	Walking  bool
+	Segment  physics.Segment
+	Coffee   bool
+	Rest     Rest
+	Waypoint int
+	Spot     layout.Point
 }
 
 // Frame is every pose of one Step. An agent with no pose (no desk, a desk the
