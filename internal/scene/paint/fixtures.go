@@ -46,9 +46,11 @@ func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //nolint:g
 	switch f.Kind {
 	case layout.FixtureDesk:
 		paintDesk(ctx, buf, f)
-	case layout.FixtureFilingCabinet, layout.FixtureDeskChair, layout.FixtureWall, layout.FixtureDoor:
-		// The elevator's first frame is its door shut.
+	case layout.FixtureFilingCabinet, layout.FixtureDeskChair, layout.FixtureWall:
 		art.Blit(first(f.Piece), f.TopLeft().X, f.TopLeft().Y, buf)
+	case layout.FixtureDoor:
+		// The elevator shows the frame its walkers have it at: 0 is shut.
+		art.Blit(ctx.Pack.Piece(f.Piece).FrameAt(ctx.Door), f.TopLeft().X, f.TopLeft().Y, buf)
 	case layout.FixtureStation:
 		paintStation(ctx, buf, f)
 	case layout.FixturePlant, layout.FixturePod:

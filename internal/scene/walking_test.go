@@ -382,3 +382,22 @@ func TestAFloorKeptShownKeepsItsWalks(t *testing.T) {
 		t.Errorf("it walks out from %v (walking %v), want from near %v", out.TopLeft, walks(&out), in.TopLeft)
 	}
 }
+
+// An arrival's walk opens the elevator, which shuts again once it is in.
+func TestTheElevatorOpensForAnArrival(t *testing.T) {
+	e := testEngine(t)
+	a := arriving("arrives", 0, nightfall)
+	for _, c := range []struct {
+		after time.Duration
+		want  int
+	}{{150 * time.Millisecond, 2}, {10 * time.Second, 0}} {
+		in := live(0, nightfall.Add(c.after), peopled(a))
+		ctx, ok := e.contextOf(in)
+		if !ok {
+			t.Fatal("too small")
+		}
+		if ctx.Door != c.want {
+			t.Errorf("at +%v: Door %d, want %d", c.after, ctx.Door, c.want)
+		}
+	}
+}
