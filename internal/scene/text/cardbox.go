@@ -149,10 +149,7 @@ func cardWidth(rows []CardRow, area image.Rectangle) int {
 		natural = max(natural, n)
 	}
 	w := max(min(natural, maxCardInner)+2*cardPad, MinCardCells)
-	if area.Dx() >= MinCardCells {
-		w = min(w, area.Dx())
-	}
-	return w
+	return min(w, max(area.Dx(), MinCardCells)) // tooltip.rs place(): w.min(area.w).max(MIN_CARD_W)
 }
 
 // cutSpans is spans whole when they fit budget cells, else their first budget-1
