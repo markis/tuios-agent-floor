@@ -1,0 +1,59 @@
+package skyline_test
+
+import (
+	"testing"
+	"time"
+
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/outside"
+	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/skyline"
+	"tuios-office/internal/scene/theme"
+)
+
+// skyline.rs:626 a_window_shows_the_strip_from_the_runs_west_end, at 1x on the
+// 140x84 wall: both panes of every window read one strip from the run's west end
+// and the glass's top.
+func TestBothPanesOfAWindowShowOneStrip(t *testing.T) {
+	pack, err := art.LoadBundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := layout.Compute(layout.Full(140, 84), nil, layout.FloorSeed(0))
+	if !ok {
+		t.Fatal("140x84 must lay out")
+	}
+	wall := outside.WallOf(s)
+	th := theme.ByName("normal")
+	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.FixedZone("test", 5*3600+45*60))
+	timing := clock.Full.Timing(now)
+	m := sky.Resolve(sky.At(timing, sky.Clear), th, 0, timing)
+	run, rows := wall.Run(), wall.Rows()
+	strip := skyline.Draw(pack, run.Len(), wall.GlassH(), 0, &m.Tones, th)
+	bare := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th})
+	views := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th, City: strip})
+	if len(views) != len(wall.Bays) || len(views) == 0 {
+		t.Fatalf("%d views for %d bays", len(views), len(wall.Bays))
+	}
+	for i := range views {
+		bay := views[i].Bay()
+		city := 0
+		views[i].Each(func(x, y, gy int, c pix.RGB) pix.RGB {
+			want, _ := bare[i].At(x-bay.X, y-rows.Start)
+			if sc, stands := strip.At(x-run.Start, gy); stands {
+				want = sc
+				city++
+			}
+			if c != want {
+				t.Errorf("bay %d (%d, %d): %v, want %v", bay.Idx, x, y, c, want)
+			}
+			return c
+		})
+		if city == 0 {
+			t.Errorf("bay %d shows no city", bay.Idx)
+		}
+	}
+}

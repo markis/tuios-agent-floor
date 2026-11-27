@@ -42,11 +42,19 @@ var (
 )
 
 // manifest is the part of pack.toml this package loads; its other tables
-// (city, characters, hairstyles, buildings, icons) are ignored.
+// (characters, hairstyles, icons) are ignored.
 type manifest struct {
-	Palette    map[string]string   `toml:"palette"`
-	Ramps      map[string]rampToml `toml:"ramps"`
-	Animations map[string]animToml `toml:"animations"`
+	Palette    map[string]string       `toml:"palette"`
+	Ramps      map[string]rampToml     `toml:"ramps"`
+	Animations map[string]animToml     `toml:"animations"`
+	City       map[string]string       `toml:"city"`
+	Buildings  map[string]buildingToml `toml:"buildings"`
+}
+
+// buildingToml is one [buildings.<name>]: its art and the planes it stands in.
+type buildingToml struct {
+	Sprite string   `toml:"sprite"`
+	Planes []string `toml:"planes"`
 }
 
 type rampToml struct {
@@ -75,11 +83,14 @@ type deskArt struct {
 }
 
 // Pack is a loaded sprite pack: every Piece's art and the palette it is drawn
-// in, with each desk's props and bulb read off its art.
+// in, with each desk's props and bulb read off its art, and the city's buildings.
 type Pack struct {
 	pieces  [PieceCount]*Sprite
 	palette *Palette
 	desks   [2]deskArt
+	// buildings are in name order; cityKeys is each Material's key.
+	buildings []*Building
+	cityKeys  [len(Materials)]rune
 	// loaded is the frame files read, in the order they were.
 	loaded []string
 }
@@ -181,6 +192,9 @@ func loadPack(src string, read func(name string) (string, error)) (*Pack, error)
 	}
 	if !drawsFace(k.pieces[WallClock]) {
 		return nil, fmt.Errorf("%s at 1x %w", WallClock.Name(), errNoFace)
+	}
+	if err := k.buildCity(m.City, m.Buildings, read); err != nil {
+		return nil, err
 	}
 	return k, nil
 }
