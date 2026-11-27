@@ -72,8 +72,10 @@ type Frame struct {
 // else: the looks it keeps only spare their making again.
 // The rooms' light goes by one clock across live frames: an instant behind the last
 // frame's counts as no time and the next one ahead in full, so the steps of two
-// clocks fed to one engine add up. Walks go by wall time instead: a walk is where
-// its frame's instant puts it, whatever frames came before. A still has a clock of
+// clocks fed to one engine add up. Walks go by wall time instead: a floor shown again
+// derives its walks afresh from its frame's instant, whatever frames came before. An
+// arrival still inside its first 4 s (the entry window) walks on from where the clock
+// puts it, a later one is at its desk, and an exit restarts from the chair. A still has a clock of
 // its own.
 type Engine struct {
 	pack    *art.Pack
@@ -84,7 +86,8 @@ type Engine struct {
 	// walks are the walks of a building's floors, by index, each made as its floor is
 	// drawn. Only the floor shown steps and keeps its walks: one left forgets them, as
 	// it sees no one come or go, and is walked afresh by wall time when shown again,
-	// so a walk under way meanwhile is as far on as the clock says.
+	// so an arrival still inside its entry window is as far on as the clock says, a later
+	// one is at its desk, and an exit starts again from the chair.
 	walks [agent.MaxFloors]*walk.Floor
 	// shown is the floor of the last live frame of the building's floors: the one
 	// whose walks are kept.

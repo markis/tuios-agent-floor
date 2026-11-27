@@ -199,5 +199,5 @@ func (s Segment) From() layout.Point { return s.from }
 // To is the segment's end.
 func (s Segment) To() layout.Point { return s.to }
 
-// The method named by the plan: how far into the whole leg the walker is, in octile units.
+// Traveled is how far into the whole leg the walker is, in octile units.
 func (s Segment) Traveled() uint32 { return s.traveled }
