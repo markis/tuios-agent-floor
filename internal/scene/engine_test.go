@@ -94,6 +94,40 @@ func TestTheOfficeIsUnderAClearSky(t *testing.T) {
 	}
 }
 
+func TestTheEngineFillsTheWindows(t *testing.T) {
+	in := &Input{
+		Viewport: layout.Full(140, 84),
+		Theme:    theme.ByName("normal"),
+		Timing:   clock.Full.Timing(time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)),
+		Settled:  true,
+		Scale:    1,
+	}
+	ctx, _, ok := testEngine(t).contextOf(in)
+	if !ok {
+		t.Fatal("too small")
+	}
+	if len(ctx.Outside) != len(ctx.Scene.WindowBays()) || len(ctx.Outside) == 0 {
+		t.Fatalf("%d views for %d windows", len(ctx.Outside), len(ctx.Scene.WindowBays()))
+	}
+	tones := &ctx.Moment.Tones
+	want := tones.GlassZenith.Mix(tones.GlassHorizon, 0)
+	v := &ctx.Outside[0]
+	top := v.Glass().Y
+	n := 0
+	v.Each(func(_, y, _ int, c pix.RGB) pix.RGB {
+		if y == top {
+			n++
+			if c != want {
+				t.Errorf("top glass row shows %v, want %v", c, want)
+			}
+		}
+		return c
+	})
+	if n == 0 {
+		t.Error("no top glass row")
+	}
+}
+
 // sampleDesks is the snapshot tool's default --max-desks.
 const sampleDesks = 12
 
@@ -169,9 +203,12 @@ func referenceMask(t *testing.T, e *Engine, in *Input) []image.Rectangle {
 	return append(mask, badgeCells(t, ctx)...)
 }
 
-// paintedOverGlass is ctx's frame with bare glass of one color.
+// paintedOverGlass is ctx's frame with bare glass of one color: the outside the
+// windows show is left out, so that every glass pixel the mask covers is one that
+// shows the glass.
 func paintedOverGlass(ctx *paint.Context, glass pix.RGB) *pix.Buffer {
 	c := *ctx
+	c.Outside = nil
 	c.Moment.Tones.GlassZenith = glass
 	buf := pix.NewBuffer(c.Scene.BufW, c.Scene.BufH, pix.RGB{})
 	paint.Frame(&c, buf)

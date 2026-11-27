@@ -6,6 +6,7 @@ import (
 
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
+	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
@@ -83,11 +84,12 @@ func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Th
 	fill(buf, layout.Bounds{Y: layout.WallTrimRow(w.bandH), W: buf.W(), H: layout.TrimH}, th.Surface.WallTrim)
 }
 
-// paintWindows paints the wall's windows: their frames, and on the glass the
-// sky's zenith color. The rest of what is seen through them is not drawn yet.
-func paintWindows(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme) {
+// paintWindows paints the wall's windows: their frames, and on the glass what
+// views show, a view to each window in order. With none, the glass is flat in the
+// sky's zenith color.
+func paintWindows(buf *pix.Buffer, w wall, views []outside.View, tones *sky.Tones, th *theme.Theme) {
 	rows := layout.WindowRows(w.bandH)
-	for _, bay := range w.bays {
+	for i, bay := range w.bays {
 		size := layout.Size{W: bay.W, H: rows.Len()}
 		for dy := range size.H {
 			for dx := range size.W {
@@ -96,10 +98,20 @@ func paintWindows(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme) {
 					buf.Put(x, y, th.Surface.WindowFrame)
 					continue
 				}
-				buf.Put(x, y, tones.GlassZenith)
+				buf.Put(x, y, glassOf(views, i, dx, dy, tones))
 			}
 		}
 	}
+}
+
+// glassOf is the color of window i's glass at (dx, dy).
+func glassOf(views []outside.View, i, dx, dy int, tones *sky.Tones) pix.RGB {
+	if i < len(views) {
+		if c, ok := views[i].At(dx, dy); ok {
+			return c
+		}
+	}
+	return tones.GlassZenith
 }
 
 // paintGroundWash lays each of wash over the ground band of rows top to

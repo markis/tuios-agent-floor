@@ -1,0 +1,160 @@
+// Package outside is what the office's windows show: the sky, and in front of it
+// the city and the clouds. It paints no pixel itself; it hands each window a
+// view of the glass, one color per cell, for the painter to lay.
+package outside
+
+import (
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/theme"
+)
+
+// Wall is the north wall as its windows cut it: the columns they tile, the band
+// bandH tall, and the windows it shows (outside.rs Wall).
+type Wall struct {
+	Span  layout.Span
+	BandH int
+	Bays  []layout.WindowBay
+}
+
+// WallOf is the wall of s.
+func WallOf(s *layout.Scene) Wall {
+	return Wall{Span: s.WallSpan(), BandH: s.WallBandH(), Bays: s.WindowBays()}
+}
+
+// Run is the columns the city's strip spans: the window run, the door's slot
+// included.
+func (w Wall) Run() layout.Span { return layout.WindowRun(w.Span) }
+
+// Axis is the columns the clouds' time axis spans: from the westmost glass's
+// west column to the eastmost glass's east end. {0, 0} with no window.
+func (w Wall) Axis() layout.Span {
+	if len(w.Bays) == 0 {
+		return layout.Span{}
+	}
+	rows := w.Rows()
+	first, last := w.Bays[0].GlassBox(rows), w.Bays[len(w.Bays)-1].GlassBox(rows)
+	return layout.Span{Start: first.X, End: last.Right()}
+}
+
+// Rows is the rows a window spans, frame included.
+func (w Wall) Rows() layout.Span { return layout.WindowRows(w.BandH) }
+
+// GlassTop is the glass's first row.
+func (w Wall) GlassTop() int { return w.Rows().Start + 1 }
+
+// GlassH is the glass's rows.
+func (w Wall) GlassH() int { return layout.GlassRows(w.Rows().Len()) }
+
+// View is what one window shows: a color for every cell of its box, the joinery's
+// cells holding none.
+type View struct {
+	bay    layout.WindowBay
+	rows   layout.Span
+	colors []pix.RGB
+}
+
+func newView(bay layout.WindowBay, rows layout.Span) View {
+	return View{bay: bay, rows: rows, colors: make([]pix.RGB, bay.W*rows.Len())}
+}
+
+func (v *View) size() layout.Size { return layout.Size{W: v.bay.W, H: v.rows.Len()} }
+
+// Bay is the window the view is of.
+func (v *View) Bay() layout.WindowBay { return v.bay }
+
+// Glass is the box of its glass.
+func (v *View) Glass() layout.Bounds { return v.bay.GlassBox(v.rows) }
+
+// At is what the cell (dx, dy), counted from the bay's top-left, shows. False on
+// the joinery and off the box.
+func (v *View) At(dx, dy int) (pix.RGB, bool) {
+	size := v.size()
+	if dx < 0 || dy < 0 || dx >= size.W || dy >= size.H || layout.WindowFrame(dx, dy, size) {
+		return pix.RGB{}, false
+	}
+	return v.colors[dy*size.W+dx], true
+}
+
+// Each visits every glass cell row by row, west to east, with its absolute column
+// and row, its glass row gy, and what it shows; the cell then shows what f
+// returns.
+func (v *View) Each(f func(x, y, gy int, c pix.RGB) pix.RGB) {
+	size := v.size()
+	for dy := range size.H {
+		for dx := range size.W {
+			if layout.WindowFrame(dx, dy, size) {
+				continue
+			}
+			i := dy*size.W + dx
+			v.colors[i] = f(v.bay.X+dx, v.rows.Start+dy, dy-1, v.colors[i])
+		}
+	}
+}
+
+// Plain is a view of w's every window, its glass all c.
+func Plain(w Wall, c pix.RGB) []View {
+	views := make([]View, len(w.Bays))
+	rows := w.Rows()
+	for i, bay := range w.Bays {
+		views[i] = newView(bay, rows)
+		views[i].Each(func(_, _, _ int, _ pix.RGB) pix.RGB { return c })
+	}
+	return views
+}
+
+// Front is what stands before the sky: the city. x is counted from the wall's
+// run start, gy is the glass row.
+type Front interface {
+	At(x, gy int) (pix.RGB, bool)
+}
+
+// Layer paints between the sky and the city: the clouds. front tells it which
+// cells the city fills, by absolute column x and glass row gy.
+type Layer interface {
+	Paint(v *View, front func(x, gy int) bool)
+}
+
+// Input is what the windows show.
+type Input struct {
+	Moment *sky.Moment
+	Wall   Wall
+	Theme  *theme.Theme
+	// City and Clouds may be nil.
+	City   Front
+	Clouds Layer
+}
+
+// Views is one view per window of in.Wall, in its order, back to front: the sky,
+// the clouds over it, the city before them both, so a cloud never paints a cell
+// the city fills.
+func Views(in *Input) []View {
+	tones := skyOf(&in.Moment.Tones)
+	run, glassH := in.Wall.Run(), in.Wall.GlassH()
+	rows := in.Wall.Rows()
+	front := func(x, gy int) bool {
+		if in.City == nil {
+			return false
+		}
+		_, ok := in.City.At(x-run.Start, gy)
+		return ok
+	}
+	views := make([]View, len(in.Wall.Bays))
+	for i, bay := range in.Wall.Bays {
+		v := &views[i]
+		*v = newView(bay, rows)
+		v.Each(func(x, y, gy int, _ pix.RGB) pix.RGB {
+			if in.City != nil {
+				if c, ok := in.City.At(x-run.Start, gy); ok {
+					return c
+				}
+			}
+			return tones.over(tones.color(x, y, gy, glassH))
+		})
+		if in.Clouds != nil {
+			in.Clouds.Paint(v, front)
+		}
+	}
+	return views
+}

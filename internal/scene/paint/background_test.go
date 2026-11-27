@@ -7,6 +7,7 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
+	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
@@ -23,7 +24,7 @@ func bareWall(w, bandH int) wall {
 func paintBand(buf *pix.Buffer, bandH int, m *sky.Moment, th *theme.Theme) {
 	w := bareWall(buf.W(), bandH)
 	paintGroundAndWalls(buf, w, &m.Tones, th)
-	paintWindows(buf, w, &m.Tones, th)
+	paintWindows(buf, w, nil, &m.Tones, th)
 }
 
 // spill is the sun's spill below a window at x, from row 0, leaning slant.
@@ -122,7 +123,7 @@ func TestWindowPanesHoldTheSkysZenithColour(t *testing.T) {
 	buf := pix.NewBuffer(s.BufW, s.BufH, black)
 	w := wallOf(s)
 	paintGroundAndWalls(buf, w, &m.Tones, th)
-	paintWindows(buf, w, &m.Tones, th)
+	paintWindows(buf, w, nil, &m.Tones, th)
 	rows := layout.WindowRows(w.bandH)
 	glass, frame := 0, 0
 	for _, bay := range w.bays {
@@ -130,6 +131,38 @@ func TestWindowPanesHoldTheSkysZenithColour(t *testing.T) {
 		for dy := range size.H {
 			for dx := range size.W {
 				want, n := m.Tones.GlassZenith, &glass
+				if layout.WindowFrame(dx, dy, size) {
+					want, n = th.Surface.WindowFrame, &frame
+				}
+				if got := buf.At(bay.X+dx, rows.Start+dy); got != want {
+					t.Fatalf("bay %d (%d,%d): %v, want %v", bay.Idx, dx, dy, got, want)
+				}
+				*n++
+			}
+		}
+	}
+	if glass == 0 || frame == 0 {
+		t.Errorf("%d glass and %d frame pixels", glass, frame)
+	}
+}
+
+func TestTheWindowsShowTheOutsideTheyAreGiven(t *testing.T) {
+	s := office(t, 168, 116)
+	th := normal()
+	m := momentAt(th, atHour(12), sky.Clear)
+	buf := pix.NewBuffer(s.BufW, s.BufH, black)
+	w := wallOf(s)
+	red := pix.RGB{R: 255}
+	views := outside.Plain(outside.WallOf(s), red)
+	paintGroundAndWalls(buf, w, &m.Tones, th)
+	paintWindows(buf, w, views, &m.Tones, th)
+	rows := layout.WindowRows(w.bandH)
+	glass, frame := 0, 0
+	for _, bay := range w.bays {
+		size := layout.Size{W: bay.W, H: rows.Len()}
+		for dy := range size.H {
+			for dx := range size.W {
+				want, n := red, &glass
 				if layout.WindowFrame(dx, dy, size) {
 					want, n = th.Surface.WindowFrame, &frame
 				}
