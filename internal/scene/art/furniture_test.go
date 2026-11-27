@@ -101,6 +101,7 @@ func TestWhatIsWrongWithAnEntryNamesIt(t *testing.T) {
 		{"no visual", `sprite = "plant"`, []string{"visual"}},
 		{"footprint over visual", "visual = [6, 7]\nfootprint = [9, 3]", []string{"footprint"}},
 		{"occupies without dwell", "visual = [6, 7]\noccupies = true", []string{"dwell_ms"}},
+		{"occupies with a zero dwell", "visual = [6, 7]\noccupies = true\ndwell_ms = [0, 0]", []string{"dwell_ms"}},
 		{"bad approach", "visual = [6, 7]\n" + `approach = "NX"`, []string{"approach"}},
 		{"approach out of order", "visual = [6, 7]\n" + `approach = "SN"`, []string{"approach"}},
 		{"bad pose", "visual = [6, 7]\n" + `pose = "lying"`, []string{"pose"}},
