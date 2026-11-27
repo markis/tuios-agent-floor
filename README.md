@@ -6,7 +6,7 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 
 ## Usage
 
-`tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window) when you pick a figure; it never types into a pane. In its state directory only its log and its crash file.
+`tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window and, for another machine, open-host-connection) when you pick a figure; it never types into a pane. In its state directory only its log and its crash file.
 
     tuios-office [--theme NAME] [--motion MODE] [--max-desks N]
 
@@ -53,6 +53,8 @@ Keys in the office:
 - `q`: quit.
 
 Pointing at a figure, or picking it with Tab or by a click, opens its card beside the figure. The card shows what the agent is doing and on what, the last prompt you gave it, its folder, its model when tuios gives it, how long it has been in its state, its context and cost when tuios knows them, and what its subagents are doing. A lead's card lists up to four subagents; a subagent's card shows its task in place of a prompt. The card follows the pointer while it is over a figure. A figure you picked, with Tab or by clicking, keeps its card when the pointer is elsewhere, until Esc, until you switch floors, or until it leaves the office. Pointing at another figure shows that figure's card meanwhile. A click still goes to the agent's pane, even when the card covers the figure.
+
+Agents on machines you linked with `tuios hosts` work in the same office and take desks like anyone. Their card names the machine (`⌂ name`) but shows no prompt, model, cost, context or subagents, which tuios does not send across a link. A click goes to the agent's pane on that machine: tuios moves your client to that machine's session, and go-to brings you back to the office. When a link drops, that machine's agents walk out, and they walk back in when it returns. A window of yours whose process runs on another machine (`tuios new-window NAME --host HOST`) names the machine too, and stays through a reconnect as tuios keeps it.
 
 The office needs the pane's `admin` grant to list every session and to move tuios's focus. A pane you open from a key binding holds `admin` under tuios's open default, so nothing needs approving.
 

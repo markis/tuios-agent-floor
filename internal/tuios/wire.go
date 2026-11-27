@@ -57,6 +57,8 @@ type SubagentRow struct {
 type WindowRow struct {
 	WindowID   string `json:"window_id"`
 	CustomName string `json:"custom_name"`
+	// Host is the machine the window's process runs on, "" for this one.
+	Host string `json:"host"`
 }
 
 // Entry is one entry of an agent pane's activity ring.

@@ -26,6 +26,7 @@ const (
 const (
 	glyphUnder     = "\u21b3"
 	glyphAsked     = "\u203a"
+	glyphMachine   = "\u2302"
 	glyphFolder    = "\u25a4"
 	glyphModel     = "\u2605"
 	glyphClock     = "\u25f7"
@@ -55,6 +56,7 @@ const (
 	PartUnder
 	PartTask
 	PartPrompt
+	PartMachine
 	PartFolder
 	PartModel
 	PartStats
@@ -77,7 +79,7 @@ func CardRows(s *agent.Slot, office *agent.Scene, th *theme.Theme, now time.Time
 	c := cardInks{ui: &th.UI, th: th}
 	rows := []CardRow{c.heading(s), {Part: PartRule}, c.state(s)}
 	for _, row := range []*CardRow{
-		c.detail(s), c.under(s, office), c.task(s), c.prompt(s), c.folder(s), c.model(s), c.stats(s, now),
+		c.detail(s), c.under(s, office), c.task(s), c.prompt(s), c.machine(s), c.folder(s), c.model(s), c.stats(s, now),
 	} {
 		if row != nil {
 			rows = append(rows, *row)
@@ -225,6 +227,14 @@ func (c cardInks) prompt(s *agent.Slot) *CardRow {
 		return nil
 	}
 	return c.plain(PartPrompt, glyphAsked+" "+safe(*s.Prompt))
+}
+
+func (c cardInks) machine(s *agent.Slot) *CardRow {
+	host := safe(s.Host)
+	if host == "" {
+		return nil
+	}
+	return c.faint(PartMachine, glyphMachine+" "+ellipsized(host, cardFolderCells))
 }
 
 func (c cardInks) folder(s *agent.Slot) *CardRow {
