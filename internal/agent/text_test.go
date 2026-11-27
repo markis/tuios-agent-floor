@@ -106,3 +106,23 @@ func TestLabelPrefixOfAnUnknownSourceIsSafeAndShort(t *testing.T) {
 		t.Errorf("long: %q", got)
 	}
 }
+
+// tooltip.rs:534 a_details_line_breaks_read_as_spaces.
+func TestDisplayLineJoinsTheLines(t *testing.T) {
+	for in, want := range map[string]string{
+		"cd crates\ncargo\ttest": "cd crates cargo test",
+		"allow\r\nthis":          "allow this",
+		"  a  ":                  "a",
+		"a \x1b b":               "a b",
+		"a\x1b[31mb":             "a[31mb",
+		"\u202e" + "evil":        "evil",
+		" \t\n":                  "",
+	} {
+		if got := DisplayLine(in); got != want {
+			t.Errorf("DisplayLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got, want := DisplayLine(strings.Repeat("x", 100)), strings.Repeat("x", 80)+"…"; got != want {
+		t.Errorf("a long line: %q", got)
+	}
+}

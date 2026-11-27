@@ -75,6 +75,22 @@ func DisplaySafe(s string) string {
 	return Ellipsize(StripUnsafe(s), MaxFieldChars)
 }
 
+// DisplayLine makes an untrusted wire string one display line: every white
+// space character reads as a space (a tab or line break separates words rather
+// than joining them), unsafe characters are stripped, each run of spaces is one
+// space with the ends trimmed, and the rest is capped at MaxFieldChars
+// characters, marking a cut with an ellipsis. This is the reference's one_line
+// before display_safe.
+func DisplayLine(s string) string {
+	spaced := strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return ' '
+		}
+		return r
+	}, s)
+	return Ellipsize(strings.Join(strings.Fields(StripUnsafe(spaced)), " "), MaxFieldChars)
+}
+
 // MaxPrefixChars caps an unregistered source shown as its own prefix.
 const MaxPrefixChars = 16
 
