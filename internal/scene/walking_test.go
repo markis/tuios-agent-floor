@@ -287,3 +287,98 @@ func TestAFloorPastTheTenthWalksAsItsStill(t *testing.T) {
 		}
 	}
 }
+
+// upstairs is an agent at desk 0 of floor 1, so that there is a floor 1 to show.
+func upstairs() *agent.Slot {
+	s := seated("upstairs", 0, editing())
+	s.Desk.Floor = 1
+	return s
+}
+
+// A floor shown again forgets what it saw before it was left: one who was walking
+// out as it was left, and has come back since under the same id, is drawn as a
+// fresh engine draws it, not walked in again by its old walk out.
+func TestAFloorShownAgainForgetsTheWalkOutOfOneWhoCameBack(t *testing.T) {
+	a := seated("a", 0, editing())
+	office := peopled(a, upstairs())
+	e := testEngine(t)
+	drawn(t, e, live(0, nightfall, office))
+	a.ExitingAt = new(nightfall.Add(100 * time.Millisecond))
+	if p, ok := placementOf(drawn(t, e, live(0, nightfall.Add(200*time.Millisecond), office)), a.ID); !ok || !walks(&p) {
+		t.Fatalf("premise: it walks out: %+v (drawn %v)", p, ok)
+	}
+	drawn(t, e, live(1, nightfall.Add(300*time.Millisecond), office))
+	// Its slot goes at the end of its window, and its pane brings it back.
+	delete(office.Agents, a.ID)
+	drawn(t, e, live(1, nightfall.Add(5*time.Second), office))
+	back := arriving("a", 0, nightfall.Add(10*time.Second))
+	office.Agents[back.ID] = back
+	later := nightfall.Add(time.Hour)
+	drawn(t, e, live(1, later.Add(-paintFrame), office))
+	got := drawn(t, e, live(0, later, office))
+	want := drawn(t, testEngine(t), live(0, later, office))
+	if p, ok := placementOf(want, a.ID); !ok || walks(&p) {
+		t.Fatalf("premise: an hour after it came back it sits: %+v (drawn %v)", p, ok)
+	}
+	if !reflect.DeepEqual(got.Placements, want.Placements) {
+		t.Errorf("shown again: %+v, want as a fresh engine draws it: %+v", got.Placements, want.Placements)
+	}
+}
+
+// One who arrived, left and came back while another floor was shown walks in from
+// its return when its floor is shown again: its first walk in does not seat it.
+func TestAFloorShownAgainWalksInOneWhoCameBack(t *testing.T) {
+	a := arriving("a", 0, nightfall)
+	office := peopled(a, upstairs())
+	e := testEngine(t)
+	if p, ok := placementOf(drawn(t, e, live(0, nightfall.Add(100*time.Millisecond), office)), a.ID); !ok || !walks(&p) {
+		t.Fatalf("premise: it walks in: %+v (drawn %v)", p, ok)
+	}
+	drawn(t, e, live(1, nightfall.Add(200*time.Millisecond), office))
+	a.ExitingAt = new(nightfall.Add(time.Second))
+	drawn(t, e, live(1, nightfall.Add(2*time.Second), office))
+	delete(office.Agents, a.ID)
+	drawn(t, e, live(1, nightfall.Add(6*time.Second), office))
+	returned := nightfall.Add(10 * time.Second)
+	back := arriving("a", 0, returned)
+	office.Agents[back.ID] = back
+	at := returned.Add(1500 * time.Millisecond)
+	drawn(t, e, live(1, at.Add(-paintFrame), office))
+	got := drawn(t, e, live(0, at, office))
+	want := drawn(t, testEngine(t), live(0, at, office))
+	if p, ok := placementOf(want, a.ID); !ok || !walks(&p) {
+		t.Fatalf("premise: 1.5 s after its return it walks in: %+v (drawn %v)", p, ok)
+	}
+	if !reflect.DeepEqual(got.Placements, want.Placements) {
+		t.Errorf("shown again: %+v, want as a fresh engine draws it: %+v", got.Placements, want.Placements)
+	}
+}
+
+// A floor kept shown keeps its walks, whatever stills and floors outside the
+// building are drawn between its frames, which show no floor: one walking in who
+// turns to leave walks out from where it is, not from its chair as a fresh floor
+// would have it.
+func TestAFloorKeptShownKeepsItsWalks(t *testing.T) {
+	a := arriving("a", 0, nightfall)
+	office := peopled(a, upstairs())
+	e := testEngine(t)
+	in, ok := placementOf(drawn(t, e, live(0, nightfall.Add(300*time.Millisecond), office)), a.ID)
+	if !ok || !walks(&in) {
+		t.Fatalf("premise: it walks in: %+v (drawn %v)", in, ok)
+	}
+	between := nightfall.Add(310 * time.Millisecond)
+	for _, other := range []*Input{still(live(1, between, office)), live(-1, between, office), live(agent.MaxFloors, between, office)} {
+		drawn(t, e, other)
+	}
+	a.ExitingAt = new(nightfall.Add(320 * time.Millisecond))
+	at := nightfall.Add(330 * time.Millisecond)
+	out, _ := placementOf(drawn(t, e, live(0, at, office)), a.ID)
+	rises, _ := placementOf(drawn(t, testEngine(t), live(0, at, office)), a.ID)
+	near := func(p, q layout.Point) bool { return max(p.X-q.X, q.X-p.X)+max(p.Y-q.Y, q.Y-p.Y) <= 4 }
+	if near(rises.TopLeft, in.TopLeft) {
+		t.Fatalf("premise: its chair at %v is far from where it walked in, %v", rises.TopLeft, in.TopLeft)
+	}
+	if !walks(&out) || !near(out.TopLeft, in.TopLeft) {
+		t.Errorf("it walks out from %v (walking %v), want from near %v", out.TopLeft, walks(&out), in.TopLeft)
+	}
+}
