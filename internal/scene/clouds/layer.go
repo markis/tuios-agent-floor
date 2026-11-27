@@ -99,11 +99,12 @@ func (c *Cache) Layer(in *Input) *Layer {
 		c.entries = nil
 		return nil
 	}
-	drawn := drawnOf(in.CPU, in.Moment.Timing)
+	now := axisOf(in.CPU, in.Moment.Timing)
+	drawn := drawnOf(in.CPU, in.Moment.Timing, now)
 	key := keyOf(in.Moment.Sky)
 	light := key.lighting()
 	c.refresh(drawn, &framing{at: in.Moment.Timing, whole: in.Whole, axis: axis, glassH: glassH, key: key, light: &light})
-	return c.layerOf(drawn, axis, axisNow(in.Moment.Timing), key, &light)
+	return c.layerOf(drawn, axis, now, key, &light)
 }
 
 // framing is what a frame draws its slices at, on and under, and whether it is a

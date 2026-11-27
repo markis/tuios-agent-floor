@@ -171,7 +171,11 @@ city.
 - **When it changes.** The city depends only on the layout (the window run and
   glass height) and the theme. It is cached per layout, so it is computed once
   per size, not per frame. A resize refits it, and it is the same city every
-  time.
+  time. A higher floor sees the nearer planes lower; its altitude counts its
+  floor against the highest an office can have (floor 10), not against the
+  floors in use, so a floor's city holds as the building grows over it or
+  shrinks back. Here the port leaves pixtuoid, which counts from its building's
+  top floor.
 - **Tests.** The city doesn't change across frames, agent changes or a pause.
   Two panes of one window show one continuous strip.
 

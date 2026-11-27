@@ -2,6 +2,7 @@ package outside
 
 import (
 	"maps"
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -165,6 +166,51 @@ func TestOnlyTheBayUnderTheDiscShowsIt(t *testing.T) {
 		if got != (i == 1) {
 			t.Errorf("bay %d shows a lit tone: %v", i, got)
 		}
+	}
+}
+
+// The sun stands where its arc puts it (celestial.rs:72): across the window run by
+// its azimuth, its radius in from either end, and up from the horizon, 0.55 down
+// the wall band, by its altitude over 0.8 of the band. The bay over its center
+// shows it lit on every glass cell within its radius of that center, and no window
+// shows it lit anywhere else.
+func TestTheSunIsDrawnWhereItsArcPutsIt(t *testing.T) {
+	th := normal()
+	wall := WallOf(sceneOf(t, 140, 84))
+	run, band := wall.Run(), float32(wall.BandH)
+	seen := 0
+	for m := 0; m < 24*60; m += 10 {
+		now := atHour(0).Add(time.Duration(m) * time.Minute)
+		mom := momentAt(th, now)
+		d, ok := discOf(&mom.Sky, wall)
+		if b := mom.Sky.Body(); !ok || b.Kind != sky.Sun {
+			continue
+		}
+		b := mom.Sky.Body()
+		left, right := float32(run.Start)+5, float32(run.End)-5
+		x, y := left+b.Azimuth*(right-left), band*0.55-b.Altitude*band*0.8
+		if math.Abs(float64(d.cx-x)) > 1e-3 || math.Abs(float64(d.cy-y)) > 1e-3 {
+			t.Fatalf("%s: the sun's center is (%v, %v), want (%v, %v)", now.Format(time.TimeOnly), d.cx, d.cy, x, y)
+		}
+		s := skyOf(&mom, th, wall)
+		for _, v := range Views(&Input{Moment: &mom, Wall: wall, Theme: th}) {
+			v.Each(func(x, y, _ int, c pix.RGB) pix.RGB {
+				dx, dy := float32(x)-d.cx, float32(y)-d.cy
+				within := float32(math.Sqrt(float64(dx*dx+dy*dy))) <= d.r && d.hostedBy(v.Bay())
+				lit := slices.ContainsFunc(s.lit[:], func(tone pix.RGB) bool { return c == s.over(tone) })
+				if lit != within {
+					t.Fatalf("%s: (%d,%d), %.1f from the sun's center in bay %d: lit %v",
+						now.Format(time.TimeOnly), x, y, math.Hypot(float64(dx), float64(dy)), v.Bay().Idx, lit)
+				}
+				if within {
+					seen++
+				}
+				return c
+			})
+		}
+	}
+	if seen == 0 {
+		t.Fatal("premise: no hour shows the sun in a window")
 	}
 }
 

@@ -106,6 +106,37 @@ func TestTheCloudsStepASliceEveryFifteenSecondsUnderStill(t *testing.T) {
 	}
 }
 
+// Under still the sky steps with the slice that closed, in one frame: the
+// sampler closes a slice on its first sample past the slice's end, up to a
+// second after the step, and until then the sky keeps the step before's
+// columns. A history that has stopped growing holds nothing back.
+func TestUnderStillTheCloudsStepWithTheSliceThatClosed(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	axis := wall.Axis()
+	open := history(instant(12, 0, 0), 1) // the slice ending at 12:00:15 is not closed yet
+	var c Cache
+	last := settled(t, &c, wall, at(clock.Still, 12, 0, 14), open) // the shape budget spread over frames, not a step
+	if waiting := frame(&c, wall, at(clock.Still, 12, 0, 15), open); last == nil || !reflect.DeepEqual(last, waiting) {
+		t.Fatal("under still, the sky stepped at 12:00:15 before the slice ending then closed")
+	}
+	closed := history(instant(12, 0, 15), 1)
+	stepped := bySlice(frame(&c, wall, clock.Still.Timing(instant(12, 0, 15).Add(600*time.Millisecond)), closed))
+	if len(stepped[instant(12, 0, 0).Unix()]) == 0 {
+		t.Error("the slice that closed at 12:00:15.6 is not drawn")
+	}
+	for start, ms := range stepped {
+		if want := colOf(axis, at(clock.Still, 12, 0, 15), time.Unix(start, 0)); ms[0].col != want {
+			t.Errorf("once it closed, the slice of %d is at column %d, want the step's %d", start, ms[0].col, want)
+		}
+	}
+	stopped := history(instant(11, 59, 45), 1)
+	for start, ms := range bySlice(frame(&c, wall, at(clock.Still, 12, 0, 15), stopped)) {
+		if want := colOf(axis, at(clock.Still, 12, 0, 15), time.Unix(start, 0)); ms[0].col != want {
+			t.Errorf("a history that stopped: the slice of %d is at column %d, want the step's %d", start, ms[0].col, want)
+		}
+	}
+}
+
 // Review Focus 4: a stretch of the history with no slices leaves its stretch of
 // the axis without masses of its own: no mass the layer lays stands at a column
 // the gap's slices' moments would.

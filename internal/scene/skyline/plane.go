@@ -32,7 +32,7 @@ type depth struct {
 	// litNightPct is the percent of its windows lit at full dark.
 	litNightPct uint32
 	// bandPct is the most of the glass, in percent, its buildings rise over the
-	// sill; altitudePct the percent of that band a view from the top floor loses.
+	// sill; altitudePct the percent of that band a view from the highest floor loses.
 	bandPct, altitudePct int
 	// gap is the least and the most columns after each of its buildings.
 	gap [2]int
