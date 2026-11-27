@@ -1,10 +1,12 @@
 package clouds
 
 import (
+	"math"
 	"slices"
 	"time"
 
 	"tuios-office/internal/busy"
+	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
@@ -20,16 +22,24 @@ type Input struct {
 	Wall outside.Wall
 	// CPU is the history's closed slices; nil for no clouds.
 	CPU []busy.Slice
+	// Whole is for a still image, which has no frame after it to fill in or grow
+	// on: every drawn slice is drawn whole and grown, whatever the budgets.
+	Whole bool
 }
 
-// redrawBudget is how many slices a frame redraws for a light step, newest
-// first (decision 7).
-const redrawBudget = 4
+// A frame's budgets of masses to draw, newest first (decision 10): shapeDraws
+// for rasters missing beyond the newest slice's, which are all drawn, and
+// lightDraws for rasters a light step left behind (clouds.rs:800 DRAWS_AHEAD).
+const (
+	shapeDraws = 12
+	lightDraws = 2
+)
 
 // Cache keeps each drawn slice's masses and rasters across frames: a slice's
-// clouds keep their shape as they drift, so a frame draws only a slice that is
-// new, one whose wall changed, and a few a light step left behind. Its zero
-// value is ready; it is not safe for concurrent use.
+// clouds keep their shape as they drift, so a frame draws only the masses of a
+// slice that is new, one that grew or whose wall changed, and one a light step
+// left behind, a few a frame. Its zero value is ready; it is not safe for
+// concurrent use.
 type Cache struct {
 	// entries are by slice start, in Unix nanoseconds.
 	entries map[int64]*entry
@@ -38,17 +48,17 @@ type Cache struct {
 // shapeKey is everything a slice's masses are shaped by.
 type shapeKey struct {
 	start           int64
-	busy            float32
+	busy, grown     float32
 	axisLen, glassH int
 }
 
-// entry is one slice's masses, their rasters by index, and what they were drawn
-// from.
+// entry is one slice's masses, what they were shaped by, and by index each one's
+// raster, nil until drawn, and the light it was drawn under.
 type entry struct {
 	shape   shapeKey
-	light   lightKey
 	masses  []mass
 	rasters []*raster
+	lights  []lightKey
 }
 
 // Layer is a frame's clouds, laid along the axis: an outside.Layer.
@@ -92,43 +102,77 @@ func (c *Cache) Layer(in *Input) *Layer {
 	drawn := drawnOf(in.CPU, in.Moment.Timing)
 	key := keyOf(in.Moment.Sky)
 	light := key.lighting()
-	c.refresh(drawn, &framing{axis: axis, glassH: glassH, key: key, light: &light})
+	c.refresh(drawn, &framing{at: in.Moment.Timing, whole: in.Whole, axis: axis, glassH: glassH, key: key, light: &light})
 	return c.layerOf(drawn, axis, axisNow(in.Moment.Timing), key, &light)
 }
 
-// framing is what a frame draws its slices on and under.
+// framing is what a frame draws its slices at, on and under, and whether it is a
+// still image's (Input.Whole).
 type framing struct {
+	at     clock.Timing
+	whole  bool
 	axis   layout.Span
 	glassH int
 	key    lightKey
 	light  *lighting
 }
 
-// refresh draws, newest first, each of drawn that c lacks or holds for another
-// wall, and redraws up to redrawBudget that c holds under another light; it then
-// drops every entry drawn does not name.
+// refresh brings c up to drawn's frame: each slice of drawn gets its masses as
+// it is shaped now, the newest slice its every raster, the others shapeDraws
+// rasters missing and lightDraws drawn under another light, newest first; a
+// still image's frame draws them all. It drops every entry drawn does not name.
 func (c *Cache) refresh(drawn []busy.Slice, f *framing) {
+	c.reshape(drawn, f)
+	shapes, lights := shapeDraws, lightDraws
+	if f.whole {
+		shapes, lights = math.MaxInt, math.MaxInt
+	}
+	budget := shapes
+	for i, s := range slices.Backward(drawn) {
+		e := c.entries[s.Start.UnixNano()]
+		switch {
+		case e == nil:
+		case i == len(drawn)-1:
+			e.drawMissing(f, len(e.masses))
+		default:
+			budget -= e.drawMissing(f, budget)
+		}
+	}
+	budget = lights
+	for _, s := range slices.Backward(drawn) {
+		if e := c.entries[s.Start.UnixNano()]; e != nil {
+			budget -= e.relight(f, budget)
+		}
+	}
+}
+
+// reshape gives each slice of drawn that c lacks, or holds with another shape, an
+// entry of its masses as shaped at f, grown whole in a still image's frame, none
+// drawn; and drops every entry drawn does not name: a slice whose shape changed
+// is laid only once drawn again.
+func (c *Cache) reshape(drawn []busy.Slice, f *framing) {
 	if c.entries == nil {
 		c.entries = map[int64]*entry{}
 	}
 	g := geometryOf(f.axis, f.glassH)
 	seen := make(map[int64]bool, len(drawn))
-	budget := redrawBudget
-	for _, s := range slices.Backward(drawn) {
+	for _, s := range drawn {
 		id := s.Start.UnixNano()
-		shape := shapeKey{start: id, busy: s.Busy, axisLen: f.axis.Len(), glassH: f.glassH}
-		e := c.entries[id]
-		switch {
-		case e == nil || e.shape != shape:
-			masses := massesOf(s, g)
+		grown := float32(1)
+		if !f.whole {
+			grown = grownOf(s, f.at)
+		}
+		shape := shapeKey{start: id, busy: s.Busy, grown: grown, axisLen: f.axis.Len(), glassH: f.glassH}
+		if e := c.entries[id]; e == nil || e.shape != shape {
+			masses := massesOf(s, g, grown)
 			if len(masses) == 0 {
 				delete(c.entries, id)
 				continue
 			}
-			c.entries[id] = &entry{shape: shape, light: f.key, masses: masses, rasters: f.light.drawAll(masses, f.glassH)}
-		case e.light != f.key && budget > 0:
-			e.rasters, e.light = f.light.drawAll(e.masses, f.glassH), f.key
-			budget--
+			c.entries[id] = &entry{
+				shape: shape, masses: masses,
+				rasters: make([]*raster, len(masses)), lights: make([]lightKey, len(masses)),
+			}
 		}
 		seen[id] = true
 	}
@@ -139,8 +183,36 @@ func (c *Cache) refresh(drawn []busy.Slice, f *framing) {
 	}
 }
 
-// layerOf is drawn's masses as c holds them, each at its slice's column along
-// axis at now, under the light of key.
+// drawMissing draws, in order, up to n of e's rasters not drawn yet, under f's
+// light, and is how many it drew.
+func (e *entry) drawMissing(f *framing, n int) int {
+	return e.drawWhere(f, n, func(k int) bool { return e.rasters[k] == nil })
+}
+
+// relight redraws, in order, up to n of e's rasters drawn under a light other
+// than f's, and is how many it drew.
+func (e *entry) relight(f *framing, n int) int {
+	return e.drawWhere(f, n, func(k int) bool { return e.rasters[k] != nil && e.lights[k] != f.key })
+}
+
+// drawWhere draws, in order, up to n of e's rasters that want names, under f's
+// light, and is how many it drew.
+func (e *entry) drawWhere(f *framing, n int, want func(k int) bool) int {
+	drew := 0
+	for k := range e.masses {
+		if drew == n {
+			break
+		}
+		if want(k) {
+			e.rasters[k], e.lights[k] = f.light.draw(&e.masses[k], f.glassH), f.key
+			drew++
+		}
+	}
+	return drew
+}
+
+// layerOf is drawn's masses whose rasters c holds, each at its slice's column
+// along axis at now, under the light of key.
 func (c *Cache) layerOf(drawn []busy.Slice, axis layout.Span, now time.Time, key lightKey, light *lighting) *Layer {
 	l := &Layer{axisStart: axis.Start, tones: light.tones, night: key.nightShare()}
 	for _, d := range depths {
@@ -150,9 +222,9 @@ func (c *Cache) layerOf(drawn []busy.Slice, axis layout.Span, now time.Time, key
 				continue
 			}
 			col := columnOf(axis, s.Moment(), now)
-			for k := range e.masses {
-				if e.masses[k].depth == d {
-					l.masses = append(l.masses, placed{start: s.Start, depth: d, col: col, raster: e.rasters[k]})
+			for k, r := range e.rasters {
+				if r != nil && e.masses[k].depth == d {
+					l.masses = append(l.masses, placed{start: s.Start, depth: d, col: col, raster: r})
 				}
 			}
 		}

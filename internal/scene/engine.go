@@ -59,7 +59,8 @@ type Input struct {
 	// Settled is for a still image, which has no time to fade in: the frame is of a
 	// floor that has long been as it is, and leaves the live ones as they were. Its
 	// walks are its own, from a fresh floor, as if the office opened at its instant:
-	// every idle agent sits. It shows no cup and no bubble, and records none.
+	// every idle agent sits. It shows no cup and no bubble, and records none. Its
+	// clouds are whole: none waits to be drawn or grows in.
 	Settled bool
 	Scale   int             // 1 in stage 1; the zoom camera uses more
 	Crop    image.Rectangle // in scaled pixels; the zero Rectangle means everything
@@ -422,7 +423,7 @@ func (e *Engine) outsideOf(in *Input, s *layout.Scene, moment *sky.Moment) *outs
 	}); strip != nil {
 		out.City = strip
 	}
-	if layer := e.clouds.Layer(&clouds.Input{Moment: moment, Wall: wall, CPU: in.CPU}); layer != nil {
+	if layer := e.clouds.Layer(&clouds.Input{Moment: moment, Wall: wall, CPU: in.CPU, Whole: in.Settled}); layer != nil {
 		out.Clouds = layer
 	}
 	return out

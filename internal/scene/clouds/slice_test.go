@@ -2,6 +2,7 @@ package clouds
 
 import (
 	"math"
+	"reflect"
 	"testing"
 	"time"
 
@@ -35,7 +36,7 @@ func TestANaNSliceHasNoCloud(t *testing.T) {
 	wall := wallAt(t, 140, 84)
 	noon := at(clock.Full, 12, 0, 0)
 	nan := float32(math.NaN())
-	if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: nan}, geometryOf(wall.Axis(), wall.GlassH())); len(m) != 0 {
+	if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: nan}, geometryOf(wall.Axis(), wall.GlassH()), 1); len(m) != 0 {
 		t.Errorf("a NaN share: %d masses, want none", len(m))
 	}
 	var c Cache
@@ -49,7 +50,7 @@ func TestAnIdleSliceHasNoCloud(t *testing.T) {
 	g := geometryOf(wall.Axis(), wall.GlassH())
 	noon := at(clock.Full, 12, 0, 0)
 	for _, share := range []float32{0, 0.02, 0.0299} {
-		if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: share}, g); len(m) != 0 {
+		if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: share}, g, 1); len(m) != 0 {
 			t.Errorf("share %v: %d masses, want none", share, len(m))
 		}
 		var c Cache
@@ -132,7 +133,7 @@ func TestALightSliceIsOneWispHighUp(t *testing.T) {
 	g := geometryOf(wall.Axis(), wall.GlassH())
 	for _, start := range starts() {
 		s := busy.Slice{Start: start, Busy: 0.05}
-		if m := massesOf(s, g); len(m) != 1 || m[0].depth != far {
+		if m := massesOf(s, g, 1); len(m) != 1 || m[0].depth != far {
 			t.Errorf("%s: %d masses, want one far", start.Format(time.TimeOnly), len(m))
 		}
 		if low := lowest(cellsOf(wall, s)); low > 3 {
@@ -146,7 +147,7 @@ func TestAFullSliceCrowdsItsStretch(t *testing.T) {
 	g := geometryOf(wall.Axis(), wall.GlassH())
 	for _, start := range starts() {
 		s := busy.Slice{Start: start, Busy: 1}
-		masses := massesOf(s, g)
+		masses := massesOf(s, g, 1)
 		if len(masses) != 3 {
 			t.Errorf("%s: %d masses, want 3", start.Format(time.TimeOnly), len(masses))
 		}
@@ -197,6 +198,50 @@ func TestTheAxisKeepsTheMotionsBeat(t *testing.T) {
 	} {
 		if got := axisNow(c.m.Timing(noon.Add(c.at))); !got.Equal(noon.Add(c.want)) {
 			t.Errorf("%v at noon+%v: axisNow = %s, want noon+%v", c.m, c.at, got.Format(time.StampMilli), c.want)
+		}
+	}
+}
+
+// A new slice grows in over growFor after it closes, in growSteps steps on the
+// axis's beat, and shows whole at once under still.
+func TestGrowthKeepsToItsSteps(t *testing.T) {
+	end := instant(12, 0, 0)
+	s := busy.Slice{Start: end.Add(-busy.SliceSpan), Busy: 1}
+	for _, c := range []struct {
+		after time.Duration
+		want  float32
+	}{
+		{0, 0},
+		{499 * time.Millisecond, 0},
+		{500 * time.Millisecond, 0.125},
+		{3999 * time.Millisecond, 0.875},
+		{4 * time.Second, 1},
+		{10 * time.Second, 1},
+	} {
+		if got := grownOf(s, clock.Full.Timing(end.Add(c.after))); got != c.want {
+			t.Errorf("on Full, %v after the slice closed: grownOf = %v, want %v", c.after, got, c.want)
+		}
+	}
+	if got := grownOf(s, clock.Still.Timing(end)); got != 1 {
+		t.Errorf("under still, as the slice closes: grownOf = %v, want 1", got)
+	}
+}
+
+// A slice that has not grown yet shows its first heap's smallest visible dome,
+// at the depth of its full load.
+func TestAGrowingSliceKeepsItsDepth(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	g := geometryOf(wall.Axis(), wall.GlassH())
+	for _, start := range starts() {
+		s := busy.Slice{Start: start, Busy: 1}
+		masses := massesOf(s, g, 0)
+		if len(masses) != 1 || masses[0].depth != near {
+			t.Errorf("%s: %d masses, want one near", start.Format(time.TimeOnly), len(masses))
+			continue
+		}
+		first := heapsOf(start, g)[0]
+		if want := first.shown(first.least, near); !reflect.DeepEqual(masses[0], want) {
+			t.Errorf("%s: the mass is not its first heap's %d least groups", start.Format(time.TimeOnly), first.least)
 		}
 	}
 }

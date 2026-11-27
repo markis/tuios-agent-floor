@@ -45,15 +45,6 @@ func (l *lighting) draw(m *mass, glassH int) *raster {
 	return &raster{x0: x0, y0: y0, w: w, h: h, bands: bands}
 }
 
-// drawAll is each of masses's rasters, by index.
-func (l *lighting) drawAll(masses []mass, glassH int) []*raster {
-	out := make([]*raster, len(masses))
-	for i := range masses {
-		out[i] = l.draw(&masses[i], glassH)
-	}
-	return out
-}
-
 // cover is what one cell of a window's glass shows of the clouds: a band of one
 // of the layer's masses, or none.
 type cover struct {
