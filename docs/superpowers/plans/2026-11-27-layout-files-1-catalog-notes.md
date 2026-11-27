@@ -57,3 +57,17 @@ A body's `seats` carry offsets and facings only. Dwell, approach, pose and chat 
 One body, `meeting_sofa`, serves two seat types: `couch_seat` (group chat, footprint 8x7) on the lounge couch, and `meeting_sofa_seat` (solo, no footprint) in a meeting room.
 
 Stage 2 needs each waypoint to carry its piece and its seat, so the options are a seat-type key on each seat, or a separate lounge-couch body sharing the sofa's sprite. The owner decides before stage 2 is planned.
+
+## Left as it is, by the final review
+
+The whole-branch review looked at each of these and judged it safe to leave. Stage 2 touches most of these files, so they are listed here to be picked up in passing.
+
+- `art/furniture.go`: an entry may list the same trait twice; no test covers an unknown key inside a `seats` table (it is reported correctly) or every wrong-length array.
+- `layout/catalog.go`: `defOf` turns an unknown ground word into the zero value (the parser rejects one first); `hasSide` is hand-rolled; `seatsOf` returns the catalog's own slice, which its callers only read.
+- `layout/catalog_test.go`: `legacyDefs` repeats the rows `TestFurnitureTableValues` holds in `decor_test.go`; one can go once the kind enums do. `TestTheSeatsAreTheCatalogs`' third assertion compares the catalog with itself.
+- `layout/decor_test.go`: the plant-pot test compares the ficus with itself; 6x3 is pinned by `legacyDefs`.
+- `paint/fixtures_test.go`: the loop check runs one way, so a stray `loop` trait is not caught; the plant set is an enum range; `applianceAt` falls back silently to kind 0.
+- `assets/pack.toml`: the `area`, `desk` and `light` traits, and the `facing` and `dy` of `meeting_sofa`'s seats, are declared and not yet read. A sprite entry's `visual` is not compared with its sprite's frame (the desk's art is 9 rows, its `visual` 8). The kitchen island's stand offset is the literal 13, no longer derived from its width and pad. No layout places a `bulletin_board`, so nothing checks its pivot.
+- `layout` reads the catalog from `art.BundledFurniture()`, a global parsed at package init, while the painter reads the pack `main` loaded. The pack is parsed twice (about 10 ms each), and a bad embedded pack panics before `main`'s error path. Settle it when `layout` gets one entry point in stage 3.
+- `paint/fixtures.go`: `steamSpout` uses hand-tuned offsets keyed on the large pantry art, not the sprite's `steam` mark the design describes. Moving it risks pixels.
+- `pantry_counter` has `visual = [0, 0]` and its two sizes live in Go (`layout/rooms.go`). Stage 3's alternatives will probably want two entries.
