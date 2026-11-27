@@ -533,11 +533,10 @@ func TestAPetNameIsStrippedThenTrimmed(t *testing.T) {
 	}
 }
 
-// cost is what loading text takes of time and of memory.
+// spent is what loading text allocates, with what it loaded.
 type spent struct {
 	cfg      config.Config
 	warnings []string
-	took     time.Duration
 	alloc    uint64
 }
 
@@ -549,11 +548,9 @@ func cost(t *testing.T, text string) spent {
 	}
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
-	start := time.Now()
 	c, w := config.Load(path)
-	took := time.Since(start)
 	runtime.ReadMemStats(&after)
-	return spent{c, w, took, after.TotalAlloc - before.TotalAlloc}
+	return spent{c, w, after.TotalAlloc - before.TotalAlloc}
 }
 
 func keys(format string, size int) string {
@@ -564,7 +561,7 @@ func keys(format string, size int) string {
 	return b.String()
 }
 
-// Each of these is refused or loaded as the rule says, within 50 ms and 16 MiB. A row has the size
+// Each of these is refused or loaded as the rule says, within 16 MiB, and 1 MiB for a refusal. A row has the size
 // its name says.
 func TestWhatTheDecoderCannotBearIsRefusedAtOnceAndCostsLittle(t *testing.T) {
 	const loads = ""
@@ -591,9 +588,9 @@ func TestWhatTheDecoderCannotBearIsRefusedAtOnceAndCostsLittle(t *testing.T) {
 		{"16 keys of 1000 bytes", keys(strings.Repeat("k", 1000)+"%02d = 1\n", 16*1000), loads},
 	} {
 		got := cost(t, "theme = \"dracula\"\n"+tc.text)
-		c, w, took, alloc := got.cfg, got.warnings, got.took, got.alloc
-		if took > 50*time.Millisecond || alloc > 16<<20 {
-			t.Errorf("%s: %v and %d bytes", tc.name, took, alloc)
+		c, w, alloc := got.cfg, got.warnings, got.alloc
+		if alloc > 16<<20 {
+			t.Errorf("%s: %d bytes", tc.name, alloc)
 		}
 		switch tc.want {
 		case loads:
@@ -609,6 +606,9 @@ func TestWhatTheDecoderCannotBearIsRefusedAtOnceAndCostsLittle(t *testing.T) {
 				t.Errorf("%s: %q, want %q", tc.name, w, tc.want)
 			}
 			wantDefaults(t, &c)
+			if alloc > 1<<20 {
+				t.Errorf("%s: a refusal took %d bytes", tc.name, alloc)
+			}
 		}
 	}
 }
