@@ -68,15 +68,16 @@ func TestADwellerIsDrawnOnItsSeat(t *testing.T) {
 	}
 	desk0 := s.HomeDesks[0]
 	for i, w := range s.Waypoints {
-		stand := s.StandPoint(w.Kind, w.Pos, desk0.At, w.Facing)
-		st := waypointSeat(w.Kind, stand, w.Facing)
+		stand := s.Stand(&w, desk0.At)
+		st := waypointSeat(&w)
+		st.pos = stand
 		p, in := leadAt(t, s, resting(i))
 		wantPiece, wantFlip := st.spriteFor(art.Seated)
 		if p.Piece != wantPiece || p.Flip != wantFlip {
-			t.Errorf("waypoint %d (%d): %v flipped %v, want %v flipped %v", i, w.Kind, p.Piece, p.Flip, wantPiece, wantFlip)
+			t.Errorf("waypoint %d (%s): %v flipped %v, want %v flipped %v", i, w.Piece.Name, p.Piece, p.Flip, wantPiece, wantFlip)
 		}
 		wantTop := layout.Point{X: max(stand.X-4, 0), Y: max(stand.Y-12, 0)}
-		if w.Kind == layout.CouchWaypoint || w.Kind == layout.MeetingSofaWaypoint || w.Kind == layout.MeetingChairWaypoint {
+		if name := w.Piece.Name; name == "couch_seat" || name == "meeting_sofa_seat" || name == "meeting_chair" {
 			wantTop.Y = max(stand.Y-7, 0)
 		}
 		if got := st.renderTopLeft(); got != wantTop {
@@ -121,23 +122,23 @@ func TestAShareableSpotStepsAside(t *testing.T) {
 	s := l192(t)
 	shared, seated := -1, -1
 	for i, w := range s.Waypoints {
-		if !layout.Def(w.Kind.Kind()).Exclusive && shared < 0 {
+		if !w.Piece.Exclusive && shared < 0 {
 			shared = i
 		}
-		if w.Kind == layout.CouchWaypoint && seated < 0 {
+		if w.Piece.Name == "couch_seat" && seated < 0 {
 			seated = i
 		}
 	}
 	if shared < 0 || seated < 0 {
 		t.Fatalf("shareable waypoint %d, couch %d", shared, seated)
 	}
-	w := s.Waypoints[shared]
-	stand := s.StandPoint(w.Kind, w.Pos, s.HomeDesks[0].At, w.Facing)
-	st := waypointSeat(w.Kind, stand, w.Facing)
+	w := &s.Waypoints[shared]
+	st := waypointSeat(w)
+	st.pos = s.Stand(w, s.HomeDesks[0].At)
 	ps := restingTogether(t, s, shared, 3)
 	for r, p := range ps {
 		top := st.renderTopLeft()
-		top.X = max(top.X+rankOffsetX(w.Kind, r), 0)
+		top.X = max(top.X+rankOffsetX(w.Piece, r), 0)
 		fr := packOf(t).Piece(p.Piece).FrameAt(0)
 		if want := keepInside(top, fr.W(), fr.H(), s.Inner).X; p.TopLeft.X != want {
 			t.Errorf("rank %d: x %d, want %d", r, p.TopLeft.X, want)
@@ -207,31 +208,31 @@ func TestAWalkerCarriesItsCoffee(t *testing.T) {
 func TestAWalkerSettlingOntoASeatTakesTheSeatsView(t *testing.T) {
 	s := l158(t)
 	slot := atDesk(3, 0, agent.IdleActivity())
-	checked := map[layout.WaypointKind]bool{}
+	checked := map[string]bool{}
 	for _, w := range s.Waypoints {
-		foot, ok := layout.SeatedFootCell(w.Kind.Kind(), w.Pos, s.Inner)
+		foot, ok := s.SeatFoot(&w)
 		if !ok {
 			continue
 		}
 		piece, flip := art.Walking, false
 		var sortRow int
-		switch {
-		case (w.Kind == layout.CouchWaypoint || w.Kind == layout.MeetingSofaWaypoint) && w.Facing == art.North:
+		switch name := w.Piece.Name; {
+		case (name == "couch_seat" || name == "meeting_sofa_seat") && w.Facing == art.North:
 			piece, sortRow = art.WalkingBack, layout.SeatedSortRow(w.Pos)
-		case w.Kind == layout.MeetingChairWaypoint && w.Facing == art.West:
+		case name == "meeting_chair" && w.Facing == art.West:
 			flip, sortRow = true, layout.SeatedSortRow(w.Pos)
-		case w.Kind == layout.IslandWaypoint && w.Facing == art.East:
+		case name == "island_stand" && w.Facing == art.East:
 			flip, sortRow = true, w.Pos.Y
 		default:
 			continue
 		}
-		checked[w.Kind] = true
+		checked[w.Piece.Name] = true
 		from := layout.Point{X: foot.X, Y: foot.Y - 10}
 		for _, seg := range []physics.Segment{legFrom(from, foot), legFrom(foot, from)} {
 			p := walkerOn(t, s, slot, seg)
 			if p.Piece != piece || p.Flip != flip || p.SortRow != sortRow {
-				t.Errorf("kind %d facing %d %v->%v: %v flipped %v sort %d, want %v flipped %v sort %d",
-					w.Kind, w.Facing, seg.From(), seg.To(), p.Piece, p.Flip, p.SortRow, piece, flip, sortRow)
+				t.Errorf("%s facing %d %v->%v: %v flipped %v sort %d, want %v flipped %v sort %d",
+					w.Piece.Name, w.Facing, seg.From(), seg.To(), p.Piece, p.Flip, p.SortRow, piece, flip, sortRow)
 			}
 		}
 	}
@@ -264,7 +265,7 @@ func TestVisitsAreWhoRestsAtAWaypoint(t *testing.T) {
 func TestAScreenLightsOnlyForItsSeatedOccupant(t *testing.T) {
 	desk := layout.Point{X: 40, Y: 30}
 	sc := oneDesk(desk, art.North, bareOffice)
-	sc.Waypoints = []layout.Waypoint{{Pos: layout.Point{X: 80, Y: 60}, Kind: layout.CouchWaypoint, Facing: art.South}}
+	sc.Waypoints = []layout.Waypoint{{Pos: layout.Point{X: 80, Y: 60}, Facing: art.South, Piece: art.BundledFurniture()["couch_seat"]}}
 	slot := atDesk(3, 0, agent.RunningActivity(&agent.ToolUse{Kind: agent.ToolEdit}))
 	in := inputOf(t, sc, rigNow, clock.Full, slot)
 	if Desks(in.withPoses(map[agent.ID]walk.Pose{slot.ID: *resting(0)}))[0].Screen != nil {

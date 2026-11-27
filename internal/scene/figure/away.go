@@ -45,12 +45,12 @@ func restingAtWaypoint(in *Input, s *agent.Slot) (Visit, bool) {
 // beside the furniture, its top-left stepped aside by its rank. It breathes, has
 // no glow, and wears its cap alone (sim/mod.rs:1003-1046).
 func dweller(in *Input, s *agent.Slot, desk, waypoint, rank int) Placement {
-	w := in.Scene.Waypoints[waypoint]
-	stand := in.Scene.StandPoint(w.Kind, w.Pos, in.Scene.HomeDesks[desk].At, w.Facing)
-	st := waypointSeat(w.Kind, stand, w.Facing)
+	w := &in.Scene.Waypoints[waypoint]
+	st := waypointSeat(w)
+	st.pos = in.Scene.Stand(w, in.Scene.HomeDesks[desk].At) // the seat, or beside the furniture
 	piece, flip := st.spriteFor(art.Seated)
 	top := st.renderTopLeft()
-	top.X = max(top.X+rankOffsetX(w.Kind, rank), 0)
+	top.X = max(top.X+rankOffsetX(w.Piece, rank), 0)
 	return away(in, s, desk, piece, flip, top, st.sortRow())
 }
 

@@ -310,25 +310,27 @@ func TestTheBreathIsPhasedByTheID(t *testing.T) {
 // pixel_painter/tests.rs:328 a_seats_view_maps_facing_to_sprite_and_flip.
 func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 	pos := layout.Point{X: 40, Y: 30}
+	catalog := art.BundledFurniture()
 	for _, c := range []struct {
-		kind   layout.WaypointKind
+		name   string
 		facing art.Facing
 		piece  art.Piece
 		flip   bool
 	}{
-		{layout.CouchWaypoint, art.North, art.BackCouch, false},
-		{layout.MeetingSofaWaypoint, art.North, art.BackCouch, false},
-		{layout.MeetingSofaWaypoint, art.South, art.Seated, false},
-		{layout.MeetingChairWaypoint, art.East, art.SideSeated, false},
-		{layout.MeetingChairWaypoint, art.West, art.SideSeated, true},
-		{layout.IslandWaypoint, art.East, art.Standing, true},
-		{layout.IslandWaypoint, art.West, art.Standing, false},
-		{layout.PantryWaypoint, art.South, art.HoldingCoffee, false},
-		{layout.PrinterWaypoint, art.South, art.Standing, false},
+		{"couch_seat", art.North, art.BackCouch, false},
+		{"meeting_sofa_seat", art.North, art.BackCouch, false},
+		{"meeting_sofa_seat", art.South, art.Seated, false},
+		{"meeting_chair", art.East, art.SideSeated, false},
+		{"meeting_chair", art.West, art.SideSeated, true},
+		{"island_stand", art.East, art.Standing, true},
+		{"island_stand", art.West, art.Standing, false},
+		{"pantry_counter", art.South, art.HoldingCoffee, false},
+		{"printer", art.South, art.Standing, false},
 	} {
-		piece, flip := waypointSeat(c.kind, pos, c.facing).spriteFor(art.Seated)
+		w := layout.Waypoint{Pos: pos, Facing: c.facing, Piece: catalog[c.name]}
+		piece, flip := waypointSeat(&w).spriteFor(art.Seated)
 		if piece != c.piece || flip != c.flip {
-			t.Errorf("kind %d facing %d: %v flipped %v, want %v flipped %v", c.kind, c.facing, piece, flip, c.piece, c.flip)
+			t.Errorf("%s facing %d: %v flipped %v, want %v flipped %v", c.name, c.facing, piece, flip, c.piece, c.flip)
 		}
 	}
 }
@@ -336,13 +338,15 @@ func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 // pixel_painter/tests.rs:1320 seated_foot_cell_settles_on_the_render_top_left.
 func TestASeatedFootCellSettlesOnTheRenderTopLeft(t *testing.T) {
 	inner := layout.Bounds{W: 4000, H: 4000}
+	catalog := art.BundledFurniture()
 	for _, pos := range []layout.Point{{X: 40, Y: 30}, {X: 100, Y: 60}, {X: 6, Y: 8}} {
-		for _, k := range []layout.WaypointKind{layout.CouchWaypoint, layout.MeetingSofaWaypoint, layout.MeetingChairWaypoint} {
-			foot, ok := layout.SeatedFootCell(k.Kind(), pos, inner)
+		for _, k := range []layout.FurnitureKind{layout.Couch, layout.MeetingSofa, layout.MeetingChair} {
+			foot, ok := layout.SeatedFootCell(k, pos, inner)
 			if !ok {
 				t.Fatalf("kind %d has no foot cell", k)
 			}
-			if got, want := walkerTopLeft(foot), waypointSeat(k, pos, art.South).renderTopLeft(); got != want {
+			w := layout.Waypoint{Pos: pos, Facing: art.South, Piece: catalog[layout.CatalogName(k)]}
+			if got, want := walkerTopLeft(foot), waypointSeat(&w).renderTopLeft(); got != want {
 				t.Errorf("kind %d at %v: walk settles at %v, seat draws at %v", k, pos, got, want)
 			}
 		}
@@ -363,30 +367,31 @@ func TestTheSettleViewMatchesTheSeatedViewForEverySeat(t *testing.T) {
 	s := l158(t)
 	north := false
 	for _, w := range s.Waypoints {
-		foot, ok := layout.SeatedFootCell(w.Kind.Kind(), w.Pos, s.Inner)
+		foot, ok := s.SeatFoot(&w)
 		if !ok {
 			continue
 		}
-		if (w.Kind == layout.CouchWaypoint || w.Kind == layout.MeetingSofaWaypoint) && w.Facing == art.North {
+		name := w.Piece.Name
+		if (name == "couch_seat" || name == "meeting_sofa_seat") && w.Facing == art.North {
 			north = true
 		}
-		want := waypointSeat(w.Kind, w.Pos, w.Facing)
+		want := waypointSeat(&w)
 		got, ok := settleSeat(s, foot)
 		if !ok || got != want {
-			t.Errorf("kind %d at %v: settle seat %v %v, want %v", w.Kind, w.Pos, got, ok, want)
+			t.Errorf("%s at %v: settle seat %v %v, want %v", name, w.Pos, got, ok, want)
 		}
-		switch w.Kind { //nolint:exhaustive // only the seats have a foot cell
-		case layout.CouchWaypoint, layout.MeetingSofaWaypoint, layout.MeetingChairWaypoint, layout.IslandWaypoint:
+		switch name {
+		case "couch_seat", "meeting_sofa_seat", "meeting_chair", "island_stand":
 		default:
-			t.Errorf("kind %d has a foot cell", w.Kind)
+			t.Errorf("%s has a foot cell", name)
 		}
 		piece, _ := want.spriteFor(art.Seated)
 		if back, _ := want.settleWalk(); back != (piece == art.BackCouch) {
-			t.Errorf("kind %d: settles from behind %v, sits as %v", w.Kind, back, piece)
+			t.Errorf("%s: settles from behind %v, sits as %v", name, back, piece)
 		}
 		if foot != w.Pos {
 			if _, ok := settleSeat(s, w.Pos); ok {
-				t.Errorf("kind %d: its own pos %v settles a walk", w.Kind, w.Pos)
+				t.Errorf("%s: its own pos %v settles a walk", name, w.Pos)
 			}
 		}
 	}
@@ -410,7 +415,7 @@ func TestAnIslandSettleSortsBehindTheCounter(t *testing.T) {
 			}
 		}
 		for _, w := range s.Waypoints {
-			if w.Kind != layout.IslandWaypoint {
+			if w.Piece.Name != "island_stand" {
 				continue
 			}
 			seen++
@@ -441,11 +446,12 @@ func TestTheSettleSeatRecognizesTheHomeDesk(t *testing.T) {
 
 // pixel_painter/tests.rs:2116 the_rank_offset_table.
 func TestTheRankOffsetTable(t *testing.T) {
-	if got := rankOffsetX(layout.CouchWaypoint, 0); got != 0 {
+	catalog := art.BundledFurniture()
+	if got := rankOffsetX(catalog["couch_seat"], 0); got != 0 {
 		t.Errorf("couch rank 0: %d", got)
 	}
 	for rank, want := range map[int]int{0: 0, 1: 9, 2: -9, 5: 0} {
-		if got := rankOffsetX(layout.PantryWaypoint, rank); got != want {
+		if got := rankOffsetX(catalog["pantry_counter"], rank); got != want {
 			t.Errorf("pantry rank %d: %d, want %d", rank, got, want)
 		}
 	}
@@ -454,18 +460,22 @@ func TestTheRankOffsetTable(t *testing.T) {
 // pixel_painter/tests.rs:2131 no_exclusive_kind_steps_aside.
 func TestNoExclusiveKindStepsAside(t *testing.T) {
 	steps := false
-	for _, k := range layout.WaypointKinds {
+	catalog := art.BundledFurniture()
+	for name, piece := range catalog {
+		if piece.Pose == "" {
+			continue // no agent rests at it
+		}
 		for rank := range 4 {
-			got := rankOffsetX(k, rank)
-			if layout.Def(k.Kind()).Exclusive && got != 0 {
-				t.Errorf("exclusive kind %d steps aside by %d at rank %d", k, got, rank)
+			got := rankOffsetX(piece, rank)
+			if piece.Exclusive && got != 0 {
+				t.Errorf("exclusive %s steps aside by %d at rank %d", name, got, rank)
 			}
 			if rank == 1 && got != 0 {
 				steps = true
 			}
 		}
 	}
-	if rankOffsetX(layout.PhoneBoothWaypoint, 1) != 0 {
+	if rankOffsetX(catalog["phone_booth"], 1) != 0 {
 		t.Error("the phone booth steps aside")
 	}
 	if !steps {
