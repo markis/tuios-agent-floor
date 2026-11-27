@@ -23,7 +23,7 @@ const (
 // burst (pose/mod.rs:473-477).
 func (f *Floor) releaseClaim(id agent.ID) {
 	if st := f.walks[id]; st != nil {
-		st.wander.target.named = false
+		st.wander.target.named, st.wander.target.seat = false, nil
 	}
 }
 
