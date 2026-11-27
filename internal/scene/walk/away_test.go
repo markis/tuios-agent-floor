@@ -659,7 +659,7 @@ func claimPair(t *testing.T, l *layout.Scene) pair {
 			return 0, false
 		}
 		tg := resolveWanderTarget(id, 0, l, l.HomeDesks[desk], nil)
-		return tg.waypoint, tg.named && layout.Def(tg.kind.Kind()).Exclusive
+		return tg.waypoint, tg.named && tg.piece.Exclusive
 	}
 	byWP := map[int][]agent.ID{}
 	for i := range 20000 {
@@ -669,7 +669,7 @@ func claimPair(t *testing.T, l *layout.Scene) pair {
 			continue
 		}
 		for _, prev := range byWP[w] {
-			if seatedDwellMS(id)+2000 < dwellMS(l.Waypoints[w].Kind, prev) {
+			if seatedDwellMS(id)+2000 < dwellMS(l.Waypoints[w].Piece, prev) {
 				return pair{prev, id, w}
 			}
 		}

@@ -91,7 +91,7 @@ func NewFloor(r route.Router) *Floor {
 // an agent no longer in agents is dropped (floor/mod.rs:270-277).
 func (f *Floor) Step(s *layout.Scene, agents *agent.Scene, now time.Time, m clock.Motion) Frame {
 	if s != f.laid {
-		f.router.NewLayout(s.Corridor)
+		f.router.NewLayout(s.Lane)
 		f.laid = s
 		clear(f.history)
 		clear(f.walks)

@@ -504,6 +504,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		}
 	}
 
+	corridor := Bounds{inner.X, plan.cubicleAisle.Y, inner.W, plan.cubicleAisle.H}
 	s := &Scene{
 		BufW:          bufW,
 		BufH:          bufH,
@@ -523,13 +524,15 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		Doorways:      doorways,
 		WallPieces:    pieces,
 		TopMargin:     plan.topMargin,
-		Corridor:      Bounds{inner.X, plan.cubicleAisle.Y, inner.W, plan.cubicleAisle.H},
+		Corridor:      corridor,
+		Lane:          corridor,
 		Walkable:      walkable,
 		Reachable:     reachable,
 	}
 	if plan.pantry != nil {
 		s.Pantry = &PantryRoom{Bounds: *plan.pantry, CounterSize: plan.pantryCounterSize, KitchenIsland: kitchenIsland}
 	}
+	s.WanderZones = wanderZones(s)
 	return s, true
 }
 

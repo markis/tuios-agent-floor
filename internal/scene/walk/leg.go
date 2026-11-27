@@ -113,9 +113,8 @@ func routeJittered(r route.Router, m *layout.Mask, id agent.ID, from, to layout.
 // arrival routes to; false when the chair itself is the "no approach" sentinel
 // (pose/mod.rs:147-157 desk_approach_cell).
 func deskApproachCell(desk layout.HomeDesk, s *layout.Scene) (layout.Point, bool) {
-	chair := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
-	cell := s.ApproachPoint(layout.Desk, chair, chair, desk.Facing)
-	return cell, cell != chair
+	cell := s.DeskApproach(desk)
+	return cell, cell != layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
 }
 
 // deskLegEndpoint is the routing endpoint of a desk-bound leg and the chair to

@@ -4,20 +4,24 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
 )
 
-// The catalog's coffee trait is the one waypoint kind a walk carries coffee from.
+// catalogPiece is the bundled catalog's entry called name.
+func catalogPiece(name string) *art.Furniture {
+	f, ok := art.BundledFurniture()[name]
+	if !ok {
+		panic("walk test: the catalog has no entry for " + name)
+	}
+	return f
+}
+
+// A named walk carries coffee from the pantry counter and from no other piece.
 func TestTheCatalogsCoffeeIsThePantrys(t *testing.T) {
-	catalog := art.BundledFurniture()
-	for _, k := range layout.WaypointKinds {
-		name := layout.CatalogName(k.Kind())
-		entry, ok := catalog[name]
-		if !ok {
-			t.Fatalf("waypoint kind %d: no catalog entry %q", k, name)
-		}
-		if got := (target{named: true, kind: k}).carriesCoffee(); got != entry.Has(art.TraitCoffee) {
-			t.Errorf("%s: carriesCoffee %v, catalog coffee trait %v", name, got, entry.Has(art.TraitCoffee))
+	for _, f := range contractFloors(t) {
+		for _, w := range f.s.Waypoints {
+			if got, want := (target{named: true, piece: w.Piece}).carriesCoffee(), w.Piece.Name == "pantry_counter"; got != want {
+				t.Errorf("%s %s: carriesCoffee %v, want %v", f.name, w.Piece.Name, got, want)
+			}
 		}
 	}
 }

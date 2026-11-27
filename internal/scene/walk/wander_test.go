@@ -265,9 +265,9 @@ func TestALongDwellNeverTripsTheStaleResume(t *testing.T) {
 	r, out := tripTour(t, "longdwell", fixedLen{200})
 	t2, _ := r.untilLeaves(out, phaseOut, 60_000)
 	w := r.wander()
-	end := w.phaseStartedAt.Add(millis(dwellMS(w.target.kind, r.sl.ID))).Add(-2 * time.Second)
-	if !w.target.named {
-		end = w.phaseStartedAt.Add(millis(wanderDwellEstMS)).Add(-2 * time.Second)
+	end := w.phaseStartedAt.Add(millis(wanderDwellEstMS)).Add(-2 * time.Second)
+	if w.target.named {
+		end = w.phaseStartedAt.Add(millis(dwellMS(w.target.piece, r.sl.ID))).Add(-2 * time.Second)
 	}
 	for now := t2.Add(paintFrame); now.Before(end); now = now.Add(paintFrame) {
 		if fr := r.advance(now); fr.phase != phaseThere {
@@ -342,24 +342,25 @@ func TestThePantryDestIsTheHomeDesksApproachPoint(t *testing.T) {
 	_, fr := r.untilLeaves(t0, phaseSeated, 120_000)
 	wp := s.Waypoints[pi]
 	want := s.ApproachPoint(layout.Pantry, wp.Pos, s.HomeDesks[0].At, wp.Facing)
-	if !fr.target.named || fr.target.kind != layout.PantryWaypoint || fr.target.seat != nil || fr.target.dest != want {
+	if !fr.target.named || fr.target.piece.Name != "pantry_counter" || fr.target.seat != nil || fr.target.dest != want {
 		t.Fatalf("%+v, want dest %v", fr.target, want)
 	}
 }
 
-// outOn puts id's wander at phase on waypoint wp of kind.
-func (f *Floor) outOn(id agent.ID, ph phase, wp int, kind layout.WaypointKind) {
-	f.walks[id] = &state{wander: wanderState{phase: ph, target: target{named: true, waypoint: wp, kind: kind}}}
+// outOn puts id's wander at phase on waypoint wp, at the catalog piece called
+// piece.
+func (f *Floor) outOn(id agent.ID, ph phase, wp int, piece string) {
+	f.walks[id] = &state{wander: wanderState{phase: ph, target: target{named: true, waypoint: wp, piece: catalogPiece(piece)}}}
 }
 
 // walk/tests.rs:908 spot_claims_holds_only_exclusive_spots_of_other_agents_out_on_a_trip.
 func TestSpotClaimsHoldOnlyOthersExclusiveSpots(t *testing.T) {
 	f := NewFloor(stub())
 	me := fromPath("/p/claims-me.jsonl")
-	f.outOn(me, phaseThere, 5, layout.CouchWaypoint)
-	f.outOn(fromPath("/p/claims-me.jsonl-sitter"), phaseThere, 3, layout.MeetingChairWaypoint)
-	f.outOn(fromPath("/p/claims-me.jsonl-caller"), phaseThere, 9, layout.PhoneBoothWaypoint)
-	f.outOn(fromPath("/p/claims-me.jsonl-stander"), phaseThere, 7, layout.PrinterWaypoint)
+	f.outOn(me, phaseThere, 5, "couch_seat")
+	f.outOn(fromPath("/p/claims-me.jsonl-sitter"), phaseThere, 3, "meeting_chair")
+	f.outOn(fromPath("/p/claims-me.jsonl-caller"), phaseThere, 9, "phone_booth")
+	f.outOn(fromPath("/p/claims-me.jsonl-stander"), phaseThere, 7, "printer")
 	c := f.spotClaims(me)
 	if !c.holds(3) || !c.holds(9) || c.holds(7) || c.holds(5) {
 		t.Fatalf("claims %v", c)
@@ -369,7 +370,7 @@ func TestSpotClaimsHoldOnlyOthersExclusiveSpots(t *testing.T) {
 // walk/tests.rs:936 spot_claims_ignores_a_seated_agents_stale_target.
 func TestSpotClaimsIgnoreASeatedAgentsStaleTarget(t *testing.T) {
 	f := NewFloor(stub())
-	f.outOn(fromPath("/p/claims-resumed.jsonl"), phaseSeated, 3, layout.MeetingChairWaypoint)
+	f.outOn(fromPath("/p/claims-resumed.jsonl"), phaseSeated, 3, "meeting_chair")
 	if c := f.spotClaims(fromPath("/p/claims-me.jsonl")); c.holds(3) {
 		t.Fatalf("claims %v", c)
 	}

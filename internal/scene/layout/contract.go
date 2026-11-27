@@ -12,6 +12,38 @@ func equipWaypoints(waypoints []Waypoint) {
 	}
 }
 
+// The wander zones' shares of the roll, and the window strip's height
+// (pose/pure.rs:202-215).
+const (
+	windowStripH       = 10
+	aimlessWindowPct   = 30
+	aimlessPantryPct   = 25
+	aimlessCorridorPct = 20
+	aimlessCubiclePct  = 15
+	aimlessMeetingPct  = 10
+)
+
+// wanderZones is where an idle agent on s ambles: the strip under the windows,
+// the pantry, the corridor, the desk pods and the first meeting room. A floor
+// with no pantry or no meeting room ambles in the strip instead.
+func wanderZones(s *Scene) []WanderZone {
+	strip := Bounds{s.CubicleBand.X, s.TopMargin + 1, s.CubicleBand.W, windowStripH}
+	pantry, meeting := strip, strip
+	if s.Pantry != nil {
+		pantry = s.Pantry.Bounds
+	}
+	if b, ok := s.MeetingRoomBounds(0); ok {
+		meeting = b
+	}
+	return []WanderZone{
+		{strip, aimlessWindowPct},
+		{pantry, aimlessPantryPct},
+		{s.Corridor, aimlessCorridorPct},
+		{s.CubicleBand, aimlessCubiclePct},
+		{meeting, aimlessMeetingPct},
+	}
+}
+
 // Stand is where an agent's sprite renders when it visits w, coming from origin.
 func (s *Scene) Stand(w *Waypoint, origin Point) Point {
 	return s.StandPoint(w.Kind, w.Pos, origin, w.Facing)

@@ -68,7 +68,7 @@ func (f *Floor) spotClaims(exclude agent.ID) spotClaims {
 		if id == exclude || st.wander.phase == phaseSeated {
 			continue
 		}
-		if t := st.wander.target; t.named && layout.Def(t.kind.Kind()).Exclusive {
+		if t := st.wander.target; t.named && t.piece.Exclusive {
 			claims.claim(t.waypoint)
 		}
 	}
@@ -137,7 +137,7 @@ func (w *wanderState) stepOut(c *wanderCtx) physics.LegProgress {
 func (w *wanderState) stepThere(c *wanderCtx) {
 	dwellDur := uint64(wanderDwellEstMS)
 	if w.target.named {
-		dwellDur = dwellMS(w.target.kind, c.id)
+		dwellDur = dwellMS(w.target.piece, c.id)
 	}
 	if !c.may || c.elapsed < dwellDur {
 		return
