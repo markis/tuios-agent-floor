@@ -170,13 +170,6 @@ func TestTheEntryWalkIsContinuous(t *testing.T) {
 	}
 }
 
-func abs(n int) int {
-	if n < 0 {
-		return -n
-	}
-	return n
-}
-
 // pose/tests.rs:1034 desk_entry_routes_around_the_desk_then_settles_onto_the_chair.
 func TestTheDeskEntryRoutesAroundTheDeskThenSettlesOntoTheChair(t *testing.T) {
 	l := l120(t)

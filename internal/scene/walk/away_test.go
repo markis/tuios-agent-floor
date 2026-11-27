@@ -304,21 +304,46 @@ func TestAnExitWhileWanderingWalksOutFromWhereItIs(t *testing.T) {
 	}
 }
 
-// pose/tests.rs:1796 wander is continuous across layouts and agents.
+// walkerDwellMaxMS caps the seated dwell of a picked walker: the desk dwell is
+// 15-30 s, so a walker leaves at 15-16.5 s and walks for the last 3.5 s or more
+// of the 20 s (600 frame) window.
+const walkerDwellMaxMS = 16_500
+
+// walkerID is the first path of format (%d) whose agent takes a trip on the
+// cycle old resumes at and leaves its desk early enough to walk in the window.
+func walkerID(t *testing.T, format string) agent.ID {
+	t.Helper()
+	for i := range 5000 {
+		id := fromPath(fmt.Sprintf(format, i))
+		if takesTrip(id, 120_000/estWanderCycleMS(id)) && seatedDwellMS(id) <= walkerDwellMaxMS {
+			return id
+		}
+	}
+	t.Fatalf("no walker for %s", format)
+	return 0
+}
+
+// pose/tests.rs:1796 wander is continuous across layouts and agents. Each
+// geometry's agents are picked to leave their desks inside the 600-frame
+// window, and a geometry that walks no frame fails.
 func TestWanderIsContinuousAcrossLayoutsAndAgents(t *testing.T) {
 	for _, g := range [][3]int{{120, 96, 0}, {120, 96, 7}, {160, 100, 3}, {96, 80, 11}, {200, 120, 5}} {
 		l, ok := layout.Compute(layout.Full(g[0], g[1]), new(16), uint64(g[2]))
 		if !ok || len(l.HomeDesks) == 0 || len(l.Waypoints) == 0 {
 			continue
 		}
+		walked := 0
 		for k := range min(4, len(l.HomeDesks)) {
-			id := fromPath(fmt.Sprintf("/geo/%dx%d-%d/%d.jsonl", g[0], g[1], g[2], k))
+			id := walkerID(t, fmt.Sprintf("/geo/%dx%d-%d/%d-%%d.jsonl", g[0], g[1], g[2], k))
 			f := NewFloor(route.NewAStar())
 			as := sceneOf(old(id, t0, k))
 			var prev layout.Point
 			worst := 0
 			for i := range 600 {
 				p := f.Step(l, as, t0.Add(time.Duration(i)*paintFrame), clock.Full).Poses[id]
+				if p.Walking {
+					walked++
+				}
 				cur := oracle(l, l.HomeDesks[k], &p)
 				if i > 0 {
 					worst = max(worst, chebyshev(cur, prev))
@@ -329,6 +354,45 @@ func TestWanderIsContinuousAcrossLayoutsAndAgents(t *testing.T) {
 				t.Fatalf("%v desk %d: max step %d", g, k, worst)
 			}
 		}
+		if walked == 0 {
+			t.Fatalf("%v: no agent walked a frame", g)
+		}
+	}
+}
+
+// pose/mod.rs:443-449 (Review Focus 1, end to end): an agent resting at a
+// waypoint that is made to leave walks out from where it is drawn, never from
+// the desk.
+func TestAnExitFromAWaypointStartsWhereItRests(t *testing.T) {
+	l := l240(t)
+	id := histAgents(t, l)[0]
+	desk := l.HomeDesks[0]
+	seated := oracle(l, desk, &Pose{})
+	f := NewFloor(route.NewAStar())
+	sl := idleAt(id, 0, t0, 120*time.Second)
+	as := sceneOf(sl)
+	var rested layout.Point
+	var now time.Time
+	for ms := int64(0); ; ms += 250 {
+		if ms > 120_000 {
+			t.Fatal("never rested at a waypoint")
+		}
+		now = at(ms)
+		if p := f.Step(l, as, now, clock.Full).Poses[id]; !p.Walking && p.Rest == AtWaypoint {
+			rested = oracle(l, desk, &p)
+			break
+		}
+	}
+	if chebyshev(rested, seated) <= maxFrameStepPx {
+		t.Fatalf("the waypoint %v is beside the desk %v", rested, seated)
+	}
+	sl.ExitingAt = &now
+	p := f.Step(l, as, now.Add(paintFrame), clock.Full).Poses[id]
+	if !p.Walking {
+		t.Fatalf("the first exit frame %+v does not walk", p)
+	}
+	if d := chebyshev(oracle(l, desk, &p), rested); d > maxFrameStepPx {
+		t.Fatalf("the first exit frame is %d px from where it rested", d)
 	}
 }
 

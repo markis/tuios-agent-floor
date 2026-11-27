@@ -56,6 +56,9 @@ type leg struct {
 type state struct {
 	entry *leg
 	exit  *leg
+	// snapBack is the hurried walk home from where the last state change found
+	// the agent, armed once per state change (walk/mod.rs WalkState.snap_back).
+	snapBack *leg
 	// wander is the idle wander cycle (walk/mod.rs:122-143 WanderState).
 	wander wanderState
 	path   []layout.Point
