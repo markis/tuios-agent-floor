@@ -1,0 +1,32 @@
+package skyline
+
+import "testing"
+
+// skyline.rs:68 band.
+func TestTheBandsAreTheReferences(t *testing.T) {
+	for _, c := range []struct {
+		p        Plane
+		altitude float32
+		want     int
+	}{
+		{Near, 0, 24}, {Near, 1, 13}, {Mid, 1, 15}, {Far, 1, 11}, {Near, 2, 13}, {Near, -1, 24},
+	} {
+		if got := c.p.Band(38, c.altitude); got != c.want {
+			t.Errorf("plane %d Band(38, %v) = %d, want %d", c.p, c.altitude, got, c.want)
+		}
+	}
+}
+
+// skyline.rs:217 clear_sky_rows, :739.
+func TestClearRowsAreWhatNoPlaneReaches(t *testing.T) {
+	for glassH, want := range map[int]int{12: 5, 17: 6, 26: 10, 36: 13} {
+		if got := ClearRows(glassH); got != want {
+			t.Errorf("ClearRows(%d) = %d, want %d", glassH, got, want)
+		}
+	}
+	for _, glassH := range []int{12, 16, 21, 38, 60} {
+		if ClearRows(glassH) <= 0 {
+			t.Errorf("ClearRows(%d) = %d, want above 0", glassH, ClearRows(glassH))
+		}
+	}
+}

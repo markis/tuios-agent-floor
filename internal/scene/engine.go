@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/busy"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/chitchat"
 	"tuios-office/internal/scene/clock"
@@ -16,6 +17,7 @@ import (
 	"tuios-office/internal/scene/footer"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
+	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/paint"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/room"
@@ -43,6 +45,8 @@ type Input struct {
 	// were drawn in. Only this package's tests set it; the zero value is
 	// sky.Clear, the weather every office is under.
 	weather sky.Weather
+	// CPU is the machine's recent load: closed slices, oldest first; nil for none.
+	CPU []busy.Slice
 	// Floor is the floor's index, 0 the ground floor. Its building is as many
 	// floors tall as Agents say (placeOf), which the sky's altitude, the wall board
 	// and the floor indicator all count from.
@@ -219,6 +223,7 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) 
 	moment := momentOf(in)
 	indoor, neon := e.roomLight(in, agents)
 	ctx := &paint.Context{Scene: s, Pack: e.pack, Theme: in.Theme, Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks}
+	ctx.Outside = outside.Views(&outside.Input{Moment: &moment, Wall: outside.WallOf(s), Theme: in.Theme})
 	var bubbles []chitchat.Bubble
 	if agents != nil {
 		bubbles = e.figuresOf(in, ctx, agents)
@@ -267,13 +272,13 @@ func busyOf(s *layout.Scene, visits []figure.Visit) []bool {
 	if len(visits) == 0 {
 		return nil
 	}
-	busy := make([]bool, len(s.Waypoints))
+	resting := make([]bool, len(s.Waypoints))
 	for _, v := range visits {
-		if v.Waypoint >= 0 && v.Waypoint < len(busy) {
-			busy[v.Waypoint] = true
+		if v.Waypoint >= 0 && v.Waypoint < len(resting) {
+			resting[v.Waypoint] = true
 		}
 	}
-	return busy
+	return resting
 }
 
 // visitorsOf is visits as the conversations see them: those resting where one can

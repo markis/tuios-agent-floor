@@ -10,6 +10,7 @@ import (
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
+	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
@@ -24,6 +25,9 @@ type Context struct {
 	Moment sky.Moment
 	// Lights are the room's lights under Moment.
 	Lights light.Lights
+	// Outside is what each window shows, in WindowBays order; nil shows the glass
+	// flat in the sky's zenith color.
+	Outside []outside.View
 	// Timing is the instant the wall clock tells, and the beat every ambient
 	// loop steps on.
 	Timing clock.Timing
@@ -48,7 +52,7 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	s, th, tones := ctx.Scene, ctx.Theme, &ctx.Moment.Tones
 	w := wallOf(s)
 	paintGroundAndWalls(buf, w, tones, th)
-	paintWindows(buf, w, tones, th)
+	paintWindows(buf, w, ctx.Outside, tones, th)
 	for _, spill := range ctx.Lights.Spills {
 		paintLight(buf, spill, th.Lighting.SunSpill)
 	}

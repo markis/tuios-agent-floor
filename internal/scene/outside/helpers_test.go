@@ -1,0 +1,37 @@
+package outside
+
+import (
+	"testing"
+	"time"
+
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/theme"
+)
+
+// testZone is the one zone the tests read: +5:45, neither UTC nor a whole hour
+// (sky/helpers_test.go).
+var testZone = time.FixedZone("test", 5*3600+45*60)
+
+// dayZero is day 0 for every helper: a day no holiday touches.
+var dayZero = time.Date(2026, 1, 2, 0, 0, 0, 0, testZone)
+
+func atHour(h int) time.Time { return dayZero.Add(time.Duration(h) * time.Hour) }
+
+func normal() *theme.Theme { return theme.ByName("normal") }
+
+// momentAt is the clear sky at now under th, seen from the ground.
+func momentAt(th *theme.Theme, now time.Time) sky.Moment {
+	timing := clock.Full.Timing(now)
+	return sky.Resolve(sky.At(timing, sky.Clear), th, 0, timing)
+}
+
+func sceneOf(tb testing.TB, w, h int) *layout.Scene {
+	tb.Helper()
+	s, ok := layout.Compute(layout.Full(w, h), nil, layout.FloorSeed(0))
+	if !ok {
+		tb.Fatalf("%dx%d must lay out", w, h)
+	}
+	return s
+}
