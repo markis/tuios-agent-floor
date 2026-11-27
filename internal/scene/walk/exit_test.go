@@ -72,7 +72,6 @@ func TestTheExitWalkIsContinuous(t *testing.T) {
 	l := l120(t)
 	f := NewFloor(route.NewAStar())
 	as := sceneOf(exitingSlot(t0, t0.Add(-time.Minute)))
-	chair := layout.DeskWalkAnchorFacing(l.HomeDesks[0].At, l.HomeDesks[0].Facing, l.Inner)
 	var prev layout.Point
 	maxStep, walking := 0, 0
 	for i := range 200 {
@@ -83,7 +82,7 @@ func TestTheExitWalkIsContinuous(t *testing.T) {
 		if !has { // walked out: the reference skips frames with no pose
 			continue
 		}
-		cur := topLeft(p, chair, l.Inner)
+		cur := oracle(l, l.HomeDesks[0], &p)
 		if i > 0 {
 			maxStep = max(maxStep, abs(cur.X-prev.X), abs(cur.Y-prev.Y))
 		}

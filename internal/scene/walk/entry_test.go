@@ -12,17 +12,27 @@ import (
 	"tuios-office/internal/scene/route"
 )
 
-// topLeft is the oracle of pose/tests.rs:926-961 (character_top_left): the
-// frame's top-left, an 8x12 sprite fitted into Inner.
-func topLeft(p Pose, chair layout.Point, in layout.Bounds) layout.Point {
-	pt := chair
-	if p.Walking {
+// oracle is the frame top-left of sim/anchors.rs:150-178, an 8x12 sprite
+// fitted into Inner (pose/tests.rs:926-961 character_top_left): walking
+// At() - (4,12); at the desk the chair; at a waypoint its stand point less
+// (4,7) for a seat to sit on and (4,12) otherwise; at a spot Spot - (4,12).
+func oracle(s *layout.Scene, desk layout.HomeDesk, p *Pose) layout.Point {
+	pt, dy := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner), 12
+	switch {
+	case p.Walking:
 		pt = p.Segment.At()
+	case p.Rest == AtWaypoint:
+		wp := s.Waypoints[p.Waypoint]
+		pt = s.StandPoint(wp.Kind, wp.Pos, desk.At, wp.Facing)
+		if k := wp.Kind.Kind(); k == layout.Couch || k == layout.MeetingSofa || k == layout.MeetingChair {
+			dy = 7
+		}
+	case p.Rest == AtSpot:
+		pt = p.Spot
 	}
-	x, y := pt.X-4, pt.Y-12
-	x = max(in.X, min(x, in.Right()-8))
-	y = max(in.Y, min(y, in.Bottom()-12))
-	return layout.Point{X: x, Y: y}
+	x, y := max(pt.X-4, 0), max(pt.Y-dy, 0)
+	in := s.Inner
+	return layout.Point{X: max(in.X, min(x, in.Right()-8)), Y: max(in.Y, min(y, in.Bottom()-12))}
 }
 
 // pose/tests.rs:71 the_entry_walk_keys_on_arrival_not_age (walk half).
@@ -142,12 +152,11 @@ func TestTheEntryWalkIsContinuous(t *testing.T) {
 	l := l120(t)
 	f := NewFloor(route.NewAStar())
 	as := sceneOf(entrySlot(t0))
-	chair := layout.DeskWalkAnchorFacing(l.HomeDesks[0].At, l.HomeDesks[0].Facing, l.Inner)
 	var prev layout.Point
 	maxStep, walking := 0, 0
 	for i := range 150 {
 		p := f.Step(l, as, t0.Add(time.Duration(i)*paintFrame), clock.Full).Poses[snapID]
-		cur := topLeft(p, chair, l.Inner)
+		cur := oracle(l, l.HomeDesks[0], &p)
 		if i > 0 {
 			maxStep = max(maxStep, abs(cur.X-prev.X), abs(cur.Y-prev.Y))
 		}

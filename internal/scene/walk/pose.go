@@ -1,7 +1,6 @@
 package walk
 
 import (
-	"slices"
 	"time"
 
 	"tuios-office/internal/agent"
@@ -14,6 +13,7 @@ import (
 type legPose struct {
 	from, to layout.Point
 	progress physics.LegProgress
+	coffee   bool
 }
 
 // homeDesk is sl's desk on s, leavers included; false when it holds none or
@@ -25,40 +25,85 @@ func homeDesk(s *layout.Scene, sl *agent.Slot) (layout.HomeDesk, bool) {
 	return s.HomeDesks[sl.Desk.Index], true
 }
 
-// derive is sl's pose, recording where it is drawn walking and forgetting it
-// otherwise (pose/mod.rs:235-249 derive_with_routing).
+// derive is sl's pose, recording where it is drawn and forgetting it when it
+// is drawn nowhere in particular (pose/mod.rs:235-249 derive_with_routing). A
+// frame with no pose leaves the history as it was.
 func (f *Floor) derive(sl *agent.Slot, now time.Time, s *layout.Scene, p planner) (Pose, bool) {
 	// Only routeWalkingPose records a route, so a frame that is not walking
 	// leaves none.
 	if st := f.walks[sl.ID]; st != nil {
 		st.path = nil
 	}
-	desk, ok := homeDesk(s, sl)
+	pose, drawn, ok := f.routedPose(sl, now, s, p)
 	if !ok {
 		return Pose{}, false
 	}
-	// The exit outranks the canceled walkout, which outranks the entry
-	// (pose/mod.rs:262-367). A walked-out leaver has no pose and leaves the
-	// history as it was.
+	if drawn != nil {
+		f.history[sl.ID] = *drawn
+	} else {
+		delete(f.history, sl.ID)
+	}
+	return pose, true
+}
+
+// routedPose is sl's pose and where it is drawn when that is walking or at a
+// waypoint (nil forgets the history); false is no pose (pose/mod.rs:254-260
+// routed_pose). The exit outranks the canceled walkout, which outranks the
+// entry, which outranks the state (pose/mod.rs:262-419).
+func (f *Floor) routedPose(sl *agent.Slot, now time.Time, s *layout.Scene, p planner) (Pose, *layout.Point, bool) {
+	desk, ok := homeDesk(s, sl)
+	if !ok {
+		return Pose{}, nil, false
+	}
 	if sl.ExitingAt != nil {
 		pose, drawn, walking := f.exitPose(sl, *sl.ExitingAt, now, s, desk, p)
-		if walking {
-			f.history[sl.ID] = drawn
+		if !walking {
+			return Pose{}, nil, false
 		}
-		return pose, walking
+		return pose, &drawn, true
 	}
 	var live *layout.Point
 	if h, ok := f.history[sl.ID]; ok {
 		live = &h
 	}
 	reFrom, reEnter := takeCancelledWalkout(f.walks[sl.ID], now, s.DoorThreshold, live)
-	pose, drawn, walking := f.entryPose(sl, now, s, desk, p, reFrom, reEnter)
-	if walking {
-		f.history[sl.ID] = drawn
-	} else {
-		delete(f.history, sl.ID)
+	if pose, drawn, walking := f.entryPose(sl, now, s, desk, p, reFrom, reEnter); walking {
+		return pose, &drawn, true
 	}
-	return pose, true
+	if sl.State.Kind != agent.ActivityIdle {
+		return Pose{}, nil, true
+	}
+	return f.wanderPose(sl, now, s, desk, p)
+}
+
+// wanderPose is the pose of an idle agent's wander this frame (pose/mod.rs:420-468).
+func (f *Floor) wanderPose(sl *agent.Slot, now time.Time, s *layout.Scene, desk layout.HomeDesk, p planner) (Pose, *layout.Point, bool) {
+	wf := f.advanceWander(sl, now, s, desk, p)
+	t := wf.target
+	switch wf.phase {
+	case phaseOut:
+		from, chair := deskLegEndpoint(desk, s)
+		pose, at := f.routeWalkingPose(sl.ID, s, legPose{from: from, to: t.dest, progress: wf.progress},
+			settle{start: chair, end: t.seat})
+		return pose, &at, true
+	case phaseThere:
+		drawn := t.dest
+		if t.seat != nil {
+			drawn = *t.seat
+		}
+		if t.named {
+			return Pose{Rest: AtWaypoint, Waypoint: t.waypoint}, &drawn, true
+		}
+		return Pose{Rest: AtSpot, Spot: t.dest}, &drawn, true
+	case phaseBack:
+		to, chair := deskLegEndpoint(desk, s)
+		pose, at := f.routeWalkingPose(sl.ID, s, legPose{
+			from: t.dest, to: to, progress: wf.progress, coffee: t.carriesCoffee(),
+		}, settle{start: t.seat, end: chair})
+		return pose, &at, true
+	case phaseSeated:
+	}
+	return Pose{}, nil, true
 }
 
 // takeCancelledWalkout takes the exit leg a staying agent still holds and
@@ -173,14 +218,25 @@ func (f *Floor) entryPose(
 // with the settle seats on its ends; it records the route and returns where
 // the walker stands (pose/mod.rs:629-674 route_walking_pose).
 func (f *Floor) routeWalkingPose(id agent.ID, s *layout.Scene, lp legPose, st settle) (Pose, layout.Point) {
-	path := routeJittered(f.router, s.Walkable, id, lp.from, lp.to)
-	// The route is the router's, possibly cached: copy before inserting.
-	path = slices.Clone(path)
-	if st.end != nil && (len(path) == 0 || path[len(path)-1] != *st.end) {
-		path = append(path, *st.end)
+	routed := routeJittered(f.router, s.Walkable, id, lp.from, lp.to)
+	// The route is the router's, possibly cached: build the one copy with room
+	// for both settles. The end counts against the route's last point, the
+	// start against the first point once the end is in.
+	path := make([]layout.Point, 0, len(routed)+2)
+	first, haveFirst := layout.Point{}, len(routed) > 0
+	if haveFirst {
+		first = routed[0]
 	}
-	if st.start != nil && (len(path) == 0 || path[0] != *st.start) {
-		path = slices.Insert(path, 0, *st.start)
+	addEnd := st.end != nil && (len(routed) == 0 || routed[len(routed)-1] != *st.end)
+	if !haveFirst && addEnd {
+		first, haveFirst = *st.end, true
+	}
+	if st.start != nil && (!haveFirst || first != *st.start) {
+		path = append(path, *st.start)
+	}
+	path = append(path, routed...)
+	if addEnd {
+		path = append(path, *st.end)
 	}
 	var seg physics.Segment
 	if len(path) <= 2 {
@@ -195,5 +251,5 @@ func (f *Floor) routeWalkingPose(id agent.ID, s *layout.Scene, lp legPose, st se
 	}
 	w.path = path
 	at := seg.At()
-	return Pose{Walking: true, Segment: seg}, at
+	return Pose{Walking: true, Segment: seg, Coffee: lp.coffee}, at
 }
