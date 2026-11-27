@@ -60,8 +60,8 @@ func (p planner) backProfile(s *layout.Scene, id agent.ID, desk layout.HomeDesk,
 
 // spotClaims is the exclusive waypoints every OTHER agent on the floor is out
 // on a trip to (walk/mod.rs:475-488 spot_claims). Gating on phase rather than
-// the kind is the honest "is it out" signal: the bootstrap re-seats an agent
-// without touching its target.
+// on the target and its piece is the honest "is it out" signal: the bootstrap
+// re-seats an agent without touching its target.
 func (f *Floor) spotClaims(exclude agent.ID) spotClaims {
 	var claims spotClaims
 	for id, st := range f.walks {
