@@ -3,7 +3,10 @@ package layout
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
+
+	"tuios-office/internal/scene/art"
 )
 
 // contractSizes are the floor sizes, in pixels, the contract tests lay out.
@@ -71,6 +74,42 @@ func TestTheWaypointMethodsAreTheKindOnes(t *testing.T) {
 			}
 		}
 	})
+}
+
+// A waypoint built outside Compute, its piece set and its kind not, stops the
+// office rather than take the couch's geometry.
+func TestAWaypointWithNoKindPanicsRatherThanAnswer(t *testing.T) {
+	s := mustCompute(t, Full(226, 150), nil, FloorSeed(0))
+	i := slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Piece.Name == "printer" })
+	if i < 0 {
+		t.Fatal("premise: no printer on floor 0")
+	}
+	printer := s.Waypoints[i]
+	w := Waypoint{Pos: printer.Pos, Facing: printer.Facing, Piece: art.BundledFurniture()["printer"]}
+	origin := s.HomeDesks[0].At
+	for _, c := range []struct {
+		name string
+		call func()
+	}{
+		{"Stand", func() { s.Stand(&w, origin) }},
+		{"Approach", func() { s.Approach(&w, origin) }},
+		{"SeatFoot", func() { s.SeatFoot(&w) }},
+		{"the mask", func() {
+			obs := bareObstacles(s.BufW, s.BufH)
+			obs.waypoints = []Waypoint{w}
+			buildWalkableMask(&obs)
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			defer func() {
+				msg, _ := recover().(string)
+				if !strings.Contains(msg, "unknown waypoint kind") {
+					t.Errorf("%s answered for a waypoint with no kind (recovered %q)", c.name, msg)
+				}
+			}()
+			c.call()
+		})
+	}
 }
 
 func TestTheWanderZonesAreTodaysFive(t *testing.T) {

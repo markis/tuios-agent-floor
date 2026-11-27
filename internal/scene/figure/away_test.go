@@ -2,6 +2,7 @@ package figure
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"tuios-office/internal/agent"
@@ -265,7 +266,13 @@ func TestVisitsAreWhoRestsAtAWaypoint(t *testing.T) {
 func TestAScreenLightsOnlyForItsSeatedOccupant(t *testing.T) {
 	desk := layout.Point{X: 40, Y: 30}
 	sc := oneDesk(desk, art.North, bareOffice)
-	sc.Waypoints = []layout.Waypoint{{Pos: layout.Point{X: 80, Y: 60}, Facing: art.South, Piece: art.BundledFurniture()["couch_seat"]}}
+	// A couch seat as Compute builds it: one built by hand has no kind.
+	floor := l192(t)
+	couch := slices.IndexFunc(floor.Waypoints, func(w layout.Waypoint) bool { return w.Piece.Name == "couch_seat" })
+	if couch < 0 {
+		t.Fatal("premise: no couch seat on the 192x160 floor")
+	}
+	sc.Waypoints = []layout.Waypoint{floor.Waypoints[couch]}
 	slot := atDesk(3, 0, agent.RunningActivity(&agent.ToolUse{Kind: agent.ToolEdit}))
 	in := inputOf(t, sc, rigNow, clock.Full, slot)
 	if Desks(in.withPoses(map[agent.ID]walk.Pose{slot.ID: *resting(0)}))[0].Screen != nil {
