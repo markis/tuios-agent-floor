@@ -17,7 +17,8 @@ type waypointKind int
 
 const (
 	// couchWaypoint is the top-of-cubicle viewing couch facing the city windows.
-	couchWaypoint waypointKind = iota
+	// The kinds count from 1: the zero value is no kind, and Kind panics on it.
+	couchWaypoint waypointKind = iota + 1
 	// pantryWaypoint is the pantry counter, kitchen and coffee.
 	pantryWaypoint
 	// phoneBoothWaypoint is the aisle phone booth, an agent stands at its door.
