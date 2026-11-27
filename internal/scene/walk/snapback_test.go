@@ -347,3 +347,82 @@ func TestAWorkingAgentReleasesItsSeat(t *testing.T) {
 		t.Fatal("a working agent still holds its seat")
 	}
 }
+
+// restAtSeat steps the first named-seat agent of l240 until it rests at its
+// waypoint; it returns the floor, slot, scene, the instant and the seat cell.
+func restAtSeat(t *testing.T, l *layout.Scene) (*Floor, *agent.Slot, *agent.Scene, time.Time, layout.Point) {
+	t.Helper()
+	id := histAgents(t, l)[0]
+	f := NewFloor(route.NewAStar())
+	sl := idleAt(id, 0, t0, 120*time.Second)
+	as := sceneOf(sl)
+	for ms := int64(0); ms <= 120_000; ms += 250 {
+		p := f.Step(l, as, at(ms), clock.Full).Poses[id]
+		if !p.Walking && p.Rest == AtWaypoint {
+			tg := f.walks[id].wander.target
+			if tg.seat == nil {
+				t.Fatal("the agent rests at a waypoint with no seat")
+			}
+			return f, sl, as, at(ms), *tg.seat
+		}
+	}
+	t.Fatal("never rested at a waypoint")
+	return nil, nil, nil, time.Time{}, layout.Point{}
+}
+
+// pose/mod.rs:473-477: a work burst shorter than the stale gap forgets the
+// seat with the claim, so the agent going Idle again is not drawn at, or
+// settling from, the old seat.
+func TestAShortWorkBurstForgetsTheSeat(t *testing.T) {
+	l := l240(t)
+	f, sl, as, now, seat := restAtSeat(t, l)
+	id := sl.ID
+	other := fromPath("/short/other.jsonl")
+	if !f.spotClaims(other).holds(f.walks[id].wander.target.waypoint) {
+		t.Fatal("the resting agent does not hold its seat")
+	}
+	detail := "Edit"
+	sl.State = agent.RunningActivity(&agent.ToolUse{Detail: &detail, Kind: agent.ToolEdit})
+	sl.StateStartedAt = now.Add(250 * time.Millisecond)
+	f.Step(l, as, sl.StateStartedAt, clock.Full)
+	tg := f.walks[id].wander.target
+	if tg.named || tg.seat != nil || tg.carriesCoffee() {
+		t.Fatalf("the released target %+v keeps its seat or coffee", tg)
+	}
+	if len(f.spotClaims(other)) != 0 {
+		t.Fatalf("the released spot is still claimed: %v", f.spotClaims(other))
+	}
+	sl.State = agent.IdleActivity()
+	sl.StateStartedAt = now.Add(2 * time.Second)
+	p := f.Step(l, as, sl.StateStartedAt, clock.Full).Poses[id]
+	if p.Rest == AtWaypoint || f.history[id] == seat {
+		t.Fatalf("idle again: pose %+v, history %v, old seat %v", p, f.history[id], seat)
+	}
+}
+
+// pose/mod.rs:262, 414: the exit outranks a snap-back under way and starts
+// where the snap-back walker is drawn.
+func TestAnExitDuringASnapBackStartsWhereItIsDrawn(t *testing.T) {
+	l := l120(t)
+	f := laid(l, route.NewAStar())
+	f.history[snapID] = plus(l.HomeDesks[0].At, 50, 30)
+	sl := workingAt(t0, at(-60_000))
+	as := sceneOf(sl)
+	now := t0
+	var drawn layout.Point
+	for i := range 6 {
+		now = t0.Add(time.Duration(i) * paintFrame)
+		if !f.Step(l, as, now, clock.Full).Poses[snapID].Walking {
+			t.Fatalf("frame %d not walking", i)
+		}
+		drawn = f.history[snapID]
+	}
+	sl.ExitingAt = &now
+	p := f.Step(l, as, now.Add(paintFrame), clock.Full).Poses[snapID]
+	if !p.Walking || chebyshev(p.Segment.From(), drawn) > 2 {
+		t.Fatalf("exit frame %+v does not start at the drawn %v", p, drawn)
+	}
+	if w := f.walks[snapID].exit; w == nil || w.from != drawn {
+		t.Fatalf("exit leg %+v, drawn %v", w, drawn)
+	}
+}
