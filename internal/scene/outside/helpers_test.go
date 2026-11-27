@@ -19,12 +19,19 @@ var dayZero = time.Date(2026, 1, 2, 0, 0, 0, 0, testZone)
 
 func atHour(h int) time.Time { return dayZero.Add(time.Duration(h) * time.Hour) }
 
+// onDay is local h:00, day days after day 0, counted by calendar.
+func onDay(day, h int) time.Time { return dayZero.AddDate(0, 0, day).Add(time.Duration(h) * time.Hour) }
+
 func normal() *theme.Theme { return theme.ByName("normal") }
 
 // momentAt is the clear sky at now under th, seen from the ground.
 func momentAt(th *theme.Theme, now time.Time) sky.Moment {
-	timing := clock.Full.Timing(now)
-	return sky.Resolve(sky.At(timing, sky.Clear), th, 0, timing)
+	return momentIn(th, clock.Full.Timing(now), sky.Clear)
+}
+
+// momentIn is the sky under w at timing, seen from the ground.
+func momentIn(th *theme.Theme, timing clock.Timing, w sky.Weather) sky.Moment {
+	return sky.Resolve(sky.At(timing, w), th, 0, timing)
 }
 
 func sceneOf(tb testing.TB, w, h int) *layout.Scene {

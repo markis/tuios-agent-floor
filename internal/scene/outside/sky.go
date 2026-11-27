@@ -1,9 +1,15 @@
 package outside
 
 import (
+	"math"
+
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/skyline"
+	"tuios-office/internal/scene/theme"
 )
 
 const (
@@ -27,17 +33,46 @@ var (
 )
 
 // skyTones is the sky one frame shows, its tones resolved once so a cell only
-// picks among them.
+// picks among them (celestial.rs SkyView).
 type skyTones struct {
 	bands [skyBands]pix.RGB
+	// stars is whether the night shows stars; star is their tone per band.
+	stars bool
+	star  [skyBands]pix.RGB
+	// disc is the sun or the moon, if one shows; lit, dark and halo are its tones
+	// per band, the halo by its falloff step.
+	disc      disc
+	hasDisc   bool
+	lit, dark [skyBands]pix.RGB
+	halo      [skyBands][light.FalloffTones]pix.RGB
+	beat      clock.Beat
 	// blaze is the share of the golden hour's cast over open sky; 0 for none.
 	blaze float32
 }
 
-func skyOf(t *sky.Tones) skyTones {
-	var s skyTones
+// skyOf resolves the sky of m on w under th (celestial.rs:306).
+func skyOf(m *sky.Moment, th *theme.Theme, w Wall) skyTones {
+	t := &m.Tones
+	s := skyTones{beat: m.Timing.Beat, stars: t.StarStrength > 0}
 	for k := range s.bands {
 		s.bands[k] = t.GlassZenith.Mix(t.GlassHorizon, float32(k)/float32(skyBands-1))
+	}
+	s.disc, s.hasDisc = discOf(&m.Sky, w)
+	core := th.Lighting.SunCore
+	var vis, peak float32
+	if s.hasDisc {
+		if s.disc.body == sky.Moon {
+			core = th.Lighting.MoonCore
+		}
+		vis, peak = s.disc.vis, s.disc.haloPeak()
+	}
+	for k, b := range s.bands {
+		s.star[k] = pix.Blend(b, starColor, t.StarStrength*starAlphaMax)
+		s.lit[k] = pix.Blend(b, core, vis)
+		s.dark[k] = pix.Blend(b, moonShadow, vis)
+		for j := range s.halo[k] {
+			s.halo[k][j] = pix.Blend(b, core, peak*float32(j+1)/float32(light.FalloffTones))
+		}
 	}
 	if t.GoldenHour > blazeMin {
 		s.blaze = t.GoldenHour * blazeShare
@@ -52,9 +87,29 @@ func (s *skyTones) band(x, y, gy, glassH int) int {
 	return light.Nearest(share*float32(skyBands-1), x, y)
 }
 
-// color is the sky's cell before the blaze (pixtuoid's PaneSky).
-func (s *skyTones) color(x, y, gy, glassH int) pix.RGB {
-	return s.bands[s.band(x, y, gy, glassH)]
+// color is the sky's cell before the blaze (pixtuoid's PaneSky, celestial.rs:429
+// at 1x): the disc where bay hosts it, else a star above the clear rows, else
+// the band.
+func (s *skyTones) color(bay layout.WindowBay, x, y, gy, glassH int) pix.RGB {
+	i := s.band(x, y, gy, glassH)
+	if s.hasDisc && s.disc.hostedBy(bay) {
+		part, f := s.disc.at(float32(x), float32(y))
+		switch part {
+		case partLit:
+			return s.lit[i]
+		case partDark:
+			return s.dark[i]
+		case partHalo:
+			if k := int(math.Round(float64(f * light.FalloffTones))); k > 0 {
+				return s.halo[i][k-1]
+			}
+		case partNone:
+		}
+	}
+	if s.stars && gy < skyline.ClearRows(glassH) && starExists(x, y) && starTwinkle(x, y, s.beat) {
+		return s.star[i]
+	}
+	return s.bands[i]
 }
 
 // over is c under the blaze, if there is one.
