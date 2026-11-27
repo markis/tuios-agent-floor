@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
 )
@@ -109,5 +111,41 @@ func TestSnapHasNoWeather(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "out.png")
 	if err := run([]string{"--weather", "rain", out}); err == nil {
 		t.Error("--weather rain was taken")
+	}
+}
+
+// --busy F hands the frame forty closed slices at share F: the clouds, in the
+// glass only.
+func TestSnapDrawsTheCPUsClouds(t *testing.T) {
+	common := []string{"--cols", "168", "--rows", "59", "--at", "2026-01-02T12:00:00Z"}
+	plain := written(t, common...)
+	busy := written(t, append([]string{"--busy", "1"}, common...)...)
+	if equal(plain, busy) {
+		t.Fatal("--busy 1 draws nothing")
+	}
+	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
+	if !ok {
+		t.Fatal("too small")
+	}
+	wall := outside.WallOf(s)
+	for y := range plain.H() {
+		for x := range plain.W() {
+			if plain.At(x, y) == busy.At(x, y) {
+				continue
+			}
+			in := false
+			for _, b := range wall.Bays {
+				g := b.GlassBox(wall.Rows())
+				in = in || (x >= g.X && x < g.Right() && y >= g.Y && y < g.Bottom())
+			}
+			if !in {
+				t.Fatalf("(%d,%d) outside the glass differs", x, y)
+			}
+		}
+	}
+	for _, f := range []string{"1.5", "-0.5"} {
+		if err := run([]string{"--busy", f, filepath.Join(t.TempDir(), "out.png")}); !errors.Is(err, errBusy) {
+			t.Errorf("--busy %s: %v", f, err)
+		}
 	}
 }
