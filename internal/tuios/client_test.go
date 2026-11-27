@@ -205,3 +205,45 @@ func TestCallAfterAnOversizeLineFailsFast(t *testing.T) {
 		t.Fatalf("the broken client sent another request (%d -> %d)", n, got)
 	}
 }
+
+func TestDialHostSpeaksToTheOtherMachine(t *testing.T) {
+	d := tuiostest.Start(t)
+	d.HandleOn("buildbox", "session-info", func(json.RawMessage) (any, *tuios.Error) {
+		return map[string]any{"name": "api"}, nil
+	})
+	c, err := tuios.DialHost(ctxT(t), d.Path(), "buildbox")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	var out struct{ Name string }
+	if err := c.Call(ctxT(t), "session-info", nil, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Name != "api" {
+		t.Errorf("name = %q, want api", out.Name)
+	}
+	reqs := d.Requests()
+	if len(reqs) != 2 {
+		t.Fatalf("%d requests, want 2: %v", len(reqs), reqs)
+	}
+	if r := reqs[0]; r.Verb != "open-host-connection" || string(r.Params) != `{"host":"buildbox"}` || r.Host != "" {
+		t.Errorf("request 0 = %+v", r)
+	}
+	if r := reqs[1]; r.Verb != "session-info" || r.Host != "buildbox" {
+		t.Errorf("request 1 = %+v", r)
+	}
+}
+
+func TestDialHostToAMachineThatIsDownFails(t *testing.T) {
+	d := tuiostest.Start(t)
+	c, err := tuios.DialHost(ctxT(t), d.Path(), "buildbox")
+	if err == nil {
+		_ = c.Close()
+		t.Fatal("DialHost to a machine that is down succeeded")
+	}
+	reply, ok := errors.AsType[*tuios.Error](err)
+	if !ok || reply.Code != "host_unreachable" {
+		t.Errorf("err = %v, want *Error host_unreachable", err)
+	}
+}

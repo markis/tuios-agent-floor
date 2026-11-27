@@ -17,10 +17,15 @@ import (
 	"tuios-office/internal/tuios"
 )
 
+const verbOpenHost = "open-host-connection"
+
 // Request is one request the daemon received.
 type Request struct {
 	Verb   string
 	Params json.RawMessage
+	// Host is the machine the request's connection was opened to by
+	// open-host-connection; "" for this daemon.
+	Host string
 }
 
 // Daemon is the fake. Create it with Start.
@@ -31,6 +36,7 @@ type Daemon struct {
 
 	mu       sync.Mutex
 	handlers map[string]func(json.RawMessage) (any, *tuios.Error)
+	onHost   map[string]map[string]func(json.RawMessage) (any, *tuios.Error) // by host, then verb
 	requests []Request
 	conns    map[net.Conn]struct{}
 	subs     map[net.Conn]struct{}
@@ -56,6 +62,7 @@ func Start(t *testing.T) *Daemon {
 	d := &Daemon{
 		t: t, path: path, ln: ln,
 		handlers: map[string]func(json.RawMessage) (any, *tuios.Error){},
+		onHost:   map[string]map[string]func(json.RawMessage) (any, *tuios.Error){},
 		conns:    map[net.Conn]struct{}{},
 		subs:     map[net.Conn]struct{}{},
 	}
@@ -86,6 +93,35 @@ func (d *Daemon) Handle(verb string, fn func(params json.RawMessage) (any, *tuio
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.handlers[verb] = fn
+}
+
+// HandleOn sets the answer to verb on the machine host, which an
+// open-host-connection naming it then reaches. A host with a handler is up.
+func (d *Daemon) HandleOn(host, verb string, fn func(params json.RawMessage) (any, *tuios.Error)) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.onHost[host] == nil {
+		d.onHost[host] = map[string]func(json.RawMessage) (any, *tuios.Error){}
+	}
+	d.onHost[host][verb] = fn
+}
+
+// hostOf is the machine an open-host-connection with params asks for, when it
+// is up.
+func (d *Daemon) hostOf(params json.RawMessage) (string, *tuios.Error) {
+	var p struct {
+		Host string `json:"host"`
+	}
+	if json.Unmarshal(params, &p) != nil {
+		return "", &tuios.Error{Code: "invalid_params", Message: "open-host-connection"}
+	}
+	d.mu.Lock()
+	_, up := d.onHost[p.Host]
+	d.mu.Unlock()
+	if !up {
+		return "", &tuios.Error{Code: "host_unreachable", Message: "host " + p.Host + " is not up"}
+	}
+	return p.Host, nil
 }
 
 // Requests returns every request received so far, in arrival order,
@@ -192,6 +228,7 @@ func (d *Daemon) serve(c net.Conn) {
 		d.mu.Unlock()
 	}()
 	r := bufio.NewReader(c)
+	host := "" // the machine this connection speaks to, once opened
 	for {
 		line, err := r.ReadBytes('\n')
 		if err != nil {
@@ -202,8 +239,11 @@ func (d *Daemon) serve(c net.Conn) {
 			return
 		}
 		d.mu.Lock()
-		d.requests = append(d.requests, Request{Verb: req.Verb, Params: req.Params})
+		d.requests = append(d.requests, Request{Verb: req.Verb, Params: req.Params, Host: host})
 		fn := d.handlers[req.Verb]
+		if host != "" {
+			fn = d.onHost[host][req.Verb]
+		}
 		if d.respID != nil {
 			req.ID = d.respID
 		}
@@ -214,16 +254,9 @@ func (d *Daemon) serve(c net.Conn) {
 		}
 		d.mu.Unlock()
 
-		var result any
-		var derr *tuios.Error
-		switch {
-		case fn != nil:
-			result, derr = fn(req.Params)
-		case req.Verb == "subscribe":
-			result = map[string]any{"seq": 7, "boot_id": "b1"}
-		default:
-			derr = &tuios.Error{Code: "unknown_verb", Message: req.Verb}
-		}
+		ans := d.dispatch(&req, host, fn)
+		result, derr := ans.result, ans.err
+		host = ans.host
 		env := map[string]any{}
 		if len(req.ID) > 0 {
 			env["id"] = req.ID
@@ -245,3 +278,44 @@ func (d *Daemon) serve(c net.Conn) {
 		}
 	}
 }
+
+// answer is a verb's reply and the machine its connection speaks to next.
+type answer struct {
+	result any
+	err    *tuios.Error
+	host   string
+}
+
+// dispatch answers req, received on a connection to host (or this daemon, for
+// ""), from fn.
+func (d *Daemon) dispatch(req *reqLine, host string, fn handler) answer {
+	switch {
+	case host != "" && fn == nil:
+		return answer{err: &tuios.Error{Code: "unknown_verb", Message: req.Verb}, host: host}
+	case host != "" || (fn != nil && req.Verb != verbOpenHost):
+		result, derr := fn(req.Params)
+		return answer{result: result, err: derr, host: host}
+	case req.Verb == verbOpenHost:
+		var result any
+		if fn != nil {
+			var derr *tuios.Error
+			if result, derr = fn(req.Params); derr != nil {
+				return answer{err: derr}
+			}
+		}
+		h, herr := d.hostOf(req.Params)
+		if herr != nil {
+			return answer{err: herr}
+		}
+		if fn == nil {
+			result = map[string]any{"type": "host_connection", "host": h}
+		}
+		return answer{result: result, host: h}
+	case req.Verb == "subscribe":
+		return answer{result: map[string]any{"seq": 7, "boot_id": "b1"}}
+	}
+	return answer{err: &tuios.Error{Code: "unknown_verb", Message: req.Verb}}
+}
+
+// handler answers one verb.
+type handler = func(json.RawMessage) (any, *tuios.Error)
