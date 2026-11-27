@@ -6,7 +6,7 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 
 ## Usage
 
-`tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window and, for another machine, open-host-connection) when you pick a figure; it never types into a pane. In its state directory only its log and its crash file.
+`tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window and, for another machine, open-host-connection) when you pick a figure, and as a plugin it sets its dock cell (plugin-cell); it never types into a pane. In its state directory only its log and its crash file. As the plugin's pane, it also records that pane in the plugin's state folder while it is open, so that the dock cell can bring it to the front.
 
     tuios-office [--theme NAME] [--motion MODE] [--max-desks N]
 
@@ -54,7 +54,7 @@ Keys in the office:
 
 Pointing at a figure, or picking it with Tab or by a click, opens its card beside the figure. The card shows what the agent is doing and on what, the last prompt you gave it, its folder, its model when tuios gives it, how long it has been in its state, its context and cost when tuios knows them, and what its subagents are doing. A lead's card lists up to four subagents; a subagent's card shows its task in place of a prompt. The card follows the pointer while it is over a figure. A figure you picked, with Tab or by clicking, keeps its card when the pointer is elsewhere, until Esc, until you switch floors, or until it leaves the office. Pointing at another figure shows that figure's card meanwhile. A click still goes to the agent's pane, even when the card covers the figure.
 
-Agents on machines you linked with `tuios hosts` work in the same office and take desks like anyone. Their card names the machine (`⌂ name`) but shows no prompt, model, cost, context or subagents, which tuios does not send across a link. A click goes to the agent's pane on that machine: tuios moves your client to that machine's session, and go-to brings you back to the office. When a link drops, that machine's agents walk out, and they walk back in when it returns. A window of yours whose process runs on another machine (`tuios new-window NAME --host HOST`) names the machine too, and stays through a reconnect as tuios keeps it.
+Agents on machines you linked with `tuios hosts` work in the same office and take desks like anyone. Their card names the machine (`⌂ name`) but shows no prompt, model, cost, context or subagents, which tuios does not send across a link. A click goes to the agent's pane on that machine: tuios moves your client to that machine's session, and go-to brings you back to the office. When a link drops, that machine's agents stay at their desks while tuios redials it. Once tuios gives up redialing and the machine is unreachable, they walk out, and they walk back in when it returns. A window of yours whose process runs on another machine (`tuios new-window NAME --host HOST`) names the machine too, and stays through a reconnect as tuios keeps it.
 
 The office needs the pane's `admin` grant to list every session and to move tuios's focus. A pane you open from a key binding holds `admin` under tuios's open default, so nothing needs approving.
 
@@ -84,9 +84,13 @@ and type `admin` to approve. A pane a plugin opens holds no more than the plugin
 
     tuios plugins approve --grant admin local.tuios-office
 
-That is why the key binding is the way to run it while you change the code. The two can coexist.
+Until then the plugin cannot list sessions or set its cell. That is why the key binding is the way to run it while you change the code. The two can coexist.
 
-The plugin also adds a dock cell on the right, `office ●N ◐M`, which says how many agents work and how many need you. Clicking it opens the office. A startup process (`tuios-office --dock`) keeps the cell current while the office is closed. The install command stays the same. Each rebuild needs `tuios plugins approve --grant admin local.tuios-office`, and until then the plugin cannot list sessions or set its cell. `tuios plugins log local.tuios-office` shows the dock's log. The plugin runs on Linux and macOS.
+The plugin also adds a dock cell on the right, `office ●N ◐M`, which says how many agents work and how many need you. Clicking it brings the office's pane to the front, or opens one when none is open. A startup process (`tuios-office --dock`) keeps the cell current, and it always runs, whether or not the office is open.
+
+tuios runs that process when the daemon starts, when you enable the plugin, and when an install restarts the plugin. An install made before the plugin had a dock cell needs the install command above again, or a daemon restart, to start the dock: `approve` does not run the startup process of a plugin that has already started. After a rebuild, the dock that runs keeps the old binary until the plugin restarts. tuios 0.13.3 has no `tuios plugins restart`, so run the install command again, or `tuios plugins disable local.tuios-office` and then `tuios plugins enable local.tuios-office`.
+
+The dock writes its warnings to the office's log, `$XDG_STATE_HOME/tuios-office/tuios-office.log` (else `~/.local/state/tuios-office/tuios-office.log`), as they happen, and to its stderr. `tuios plugins log local.tuios-office` shows that stderr only once the dock has ended: tuios keeps a process's output when it ends, and the dock runs until it fails, or until disabling or restarting the plugin kills it. A daemon that stops takes that log with it. The plugin runs on Linux and macOS.
 
 ### Tests against a real tuios
 

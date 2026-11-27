@@ -1,6 +1,8 @@
 // Command tuios-office shows a terminal office in a tuios pane, with the agents that tuios tracks
-// at its desks. It reads them from tuios's socket and only ever moves tuios's focus there (switch-session and
-// focus-window); it never types into a pane. In its state directory it writes only its log and its crash file.
+// at its desks. It reads them from tuios's socket and only ever moves tuios's focus there (switch-session,
+// focus-window and, for another machine, open-host-connection) and, as a plugin, sets its dock cell
+// (plugin-cell); it never types into a pane. In its state directory it writes only its log and its crash
+// file. As the plugin's pane, it also records that pane in the plugin's state folder while it is open.
 package main
 
 import (
@@ -208,6 +210,8 @@ type office struct {
 	sample func(ctx context.Context) (func() []busy.Slice, <-chan struct{})
 	// setCell sets the dock cell's text at the socket path; nil for tuios.SetCell.
 	setCell func(ctx context.Context, path, text string) error
+	// clearCell takes the dock cell away at the socket path; nil for tuios.ClearCell.
+	clearCell func(ctx context.Context, path string) error
 	// exec runs a program and returns what it wrote; nil for exec.CommandContext's CombinedOutput.
 	exec func(ctx context.Context, argv []string) ([]byte, error)
 }
@@ -299,6 +303,8 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 	case err != nil:
 		return err
 	}
+	// The plugin's office tells the dock's open where it is, until it ends.
+	defer recordPane(getenv)()
 	// Not ctx: a signal ends the source once the terminal is restored, and not before.
 	running, quit := context.WithCancel(context.Background())
 	defer quit()

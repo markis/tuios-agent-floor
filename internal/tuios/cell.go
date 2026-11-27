@@ -22,3 +22,19 @@ func SetCell(ctx context.Context, path, cell, text, action string) error {
 	}
 	return nil
 }
+
+// ClearCell takes the plugin's dock cell away, over a connection of its own at path, as SetCell
+// sets it.
+func ClearCell(ctx context.Context, path, cell string) error {
+	c, err := dialWithin(ctx, path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = c.Close() }()
+	ctx, cancel := context.WithTimeout(ctx, callWait)
+	defer cancel()
+	if err := c.Call(ctx, "plugin-cell", map[string]any{"clear": true, "id": cell}, nil); err != nil {
+		return fmt.Errorf("clearing the cell %s: %w", cell, err)
+	}
+	return nil
+}

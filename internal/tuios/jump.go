@@ -174,6 +174,30 @@ func (s *Source) focusThere(ctx context.Context, pane Pane) error {
 	return verbWithin(ctx, c, hostJumpWait, "focus-window", map[string]any{keySession: pane.Session, keyWindow: pane.Window})
 }
 
+// FocusPane brings the window of session on this machine to the front, as the
+// dock's open does for an office that is open already: focus-window, then
+// switch-session for the client that shows from ("" for the one attached),
+// unless that is session. Each verb waits callWait at most, as a local jump's
+// does.
+func FocusPane(ctx context.Context, path, session, window, from string) error {
+	c, err := dialWithin(ctx, path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = c.Close() }()
+	if err := call(ctx, c, "focus-window", map[string]any{keySession: session, keyWindow: window}, nil); err != nil {
+		return err
+	}
+	if session == from {
+		return nil
+	}
+	params := map[string]any{keyName: session}
+	if from != "" {
+		params[keySession] = from
+	}
+	return call(ctx, c, "switch-session", params, nil)
+}
+
 func verbWithin(ctx context.Context, c *Client, wait time.Duration, verb string, params any) error {
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
