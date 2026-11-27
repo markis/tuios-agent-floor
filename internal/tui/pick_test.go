@@ -185,6 +185,46 @@ func TestAClickOnAnArrivingFigureGoesToItsPane(t *testing.T) {
 	}
 }
 
+// A figure walking out to the elevator is a figure like any: hover lights its badge, a
+// press goes to its agent's pane, and Tab picks it.
+func TestAFigureWalkingOutIsHoveredAndPicked(t *testing.T) {
+	leaver := idleAt("leaver", 0, 0)
+	leaver.ExitingAt = new(t0)
+	office := officeOf(leaver)
+	var went []agent.ID
+	o := liveOffice(t, goer(&office, &went))
+	o.m = clock.Full // an exit set off under Still takes no time
+	at := t0.Add(2 * time.Second)
+	if f := o.Paint(testCols, testRows, at); !f.OK {
+		t.Fatal("no office")
+	}
+	if n := len(o.hit.Placements); n != 1 {
+		t.Fatalf("%d figures, want the leaver's", n)
+	}
+	if p := o.hit.Placements[0].Piece; p != art.Walking && p != art.WalkingBack {
+		t.Fatalf("premise: the leaver walks, but is drawn as %v", p)
+	}
+	c := cellOver(t, o, leaver.ID)
+	o.Point(c.X, c.Y, false)
+	if f := o.Paint(testCols, testRows, at); badgeOf(&f.Text, leaver.ID).Plate != normal.UI.TooltipTitle {
+		t.Error("motion over the leaver does not highlight it")
+	}
+	o.Point(c.X, c.Y, true)
+	if !slices.Equal(went, []agent.ID{leaver.ID}) {
+		t.Errorf("a press on the leaver goes to %v, want %v", went, leaver.ID)
+	}
+	o.Point(0, 0, false)
+	o.Pick(PickClear)
+	o.Paint(testCols, testRows, at)
+	o.Pick(PickNext)
+	o.Paint(testCols, testRows, at)
+	went = nil
+	o.Pick(PickGo)
+	if !slices.Equal(went, []agent.ID{leaver.ID}) {
+		t.Errorf("Tab then Enter goes to %v, want the leaver %v", went, leaver.ID)
+	}
+}
+
 func TestTheHighlightedBadgeIsInverted(t *testing.T) {
 	scene := threeAtDesks()
 	o := liveOffice(t, showing(&scene))
