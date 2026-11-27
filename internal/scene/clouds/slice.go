@@ -165,12 +165,13 @@ func heapsOf(start time.Time, g geometry) [heaps]heap {
 	return out
 }
 
-// massesOf is the masses slice s hangs at its load, about its own x: its heaps
-// shown one after another, each over its third of the load, from its core out,
-// a group at a time. A busier slice so covers every cell a lighter one does
-// (the design's "monotonic in it"); its depth is far, mid or near by the load.
-// None for an idle slice.
-func massesOf(s busy.Slice, g geometry) []mass {
+// massesOf is the masses slice s hangs at its load, grown in by grown, about its
+// own x: its heaps shown one after another, each over its third of the load
+// times grown, from its core out, a group at a time, the first always at least
+// its smallest visible dome. A busier slice, or one grown further, so covers
+// every cell a lighter one does (the design's "monotonic in it"); its depth is
+// far, mid or near by its full load. None for an idle slice.
+func massesOf(s busy.Slice, g geometry, grown float32) []mass {
 	u, ok := load(s.Busy)
 	if !ok {
 		return nil
@@ -185,14 +186,32 @@ func massesOf(s busy.Slice, g geometry) []mass {
 	all := heapsOf(s.Start, g)
 	masses := make([]mass, 0, heaps)
 	for k := range all {
-		share := max(0, min(1, heaps*u-float32(k)))
-		if share <= 0 {
+		share := max(0, min(1, heaps*u*grown-float32(k)))
+		if share <= 0 && k > 0 {
 			continue
 		}
 		n := max(int(ceil32(share*float32(all[k].groups))), all[k].least)
 		masses = append(masses, all[k].shown(n, d))
 	}
 	return masses
+}
+
+// A new slice grows in over growFor after it closes, in growSteps steps, so its
+// clouds never pop in whole (decision 10).
+const (
+	growFor   = 4 * time.Second
+	growSteps = 8
+)
+
+// grownOf is how far slice s has grown in at t, 0..1 in growSteps steps: 0 as it
+// closes on the axis's beat, 1 growFor after, and 1 at once under still, where a
+// slice shows whole.
+func grownOf(s busy.Slice, t clock.Timing) float32 {
+	if t.Beat.Motion() == clock.Still {
+		return 1
+	}
+	since := max(0, min(axisNow(t).Sub(s.End()), growFor))
+	return float32(since*growSteps/growFor) / growSteps
 }
 
 // axisNow is the instant the axis's east end stands for at t: t.Now on the

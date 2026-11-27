@@ -258,6 +258,28 @@ func TestEveryFloorShowsTheSameSky(t *testing.T) {
 	}
 }
 
+// A still image shows the sky a live frame shows once its clouds have filled in:
+// a settled frame draws at once every mass that live frames draw a few at a time.
+func TestASettledFrameShowsTheFilledInSky(t *testing.T) {
+	// five seconds after the newest slice closed, so it has grown whole live too
+	now := time.Date(2026, 11, 27, 12, 0, 5, 0, time.UTC)
+	still := atmosphereInput(226, 148, now, cpuAt(now, 1))
+	live := atmosphereInput(226, 148, now, cpuAt(now, 1))
+	live.Settled = false
+	want := cellsOf(t, testEngine(t), still)
+	e := testEngine(t)
+	if slices.Equal(cellsOf(t, e, live), want) {
+		t.Fatal("premise: a live frame's first sky is already whole")
+	}
+	// 120 masses, the newest slice's 3 and 12 more a frame: whole by the tenth frame
+	for range 9 {
+		cellsOf(t, e, live)
+	}
+	if !slices.Equal(cellsOf(t, e, live), want) {
+		t.Error("the settled frame's sky is not the live one's once it filled in")
+	}
+}
+
 // Review Focus 1: a pane at its least has one window, whose glass ends under the
 // sign. With no sky east of the sign its clouds' axis is empty, and its frame is
 // the same whatever the CPU.

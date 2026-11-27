@@ -4,6 +4,7 @@ import (
 	"maps"
 	"math"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -32,7 +33,7 @@ func TestASliceNotClosedByTheFramesInstantIsNotDrawn(t *testing.T) {
 	}
 
 	grown := history(now.Now.Add(time.Minute), 1)
-	drawn = bySlice(frame(&c, wall, now, grown))
+	drawn = bySlice(settled(t, &c, wall, now, grown))
 	for _, s := range grown {
 		if got, want := len(drawn[s.Start.Unix()]) > 0, !s.End().After(now.Now); got != want {
 			t.Errorf("paused at noon, the slice ending %s drawn %v, want %v", s.End().Format(time.TimeOnly), got, want)
@@ -43,11 +44,11 @@ func TestASliceNotClosedByTheFramesInstantIsNotDrawn(t *testing.T) {
 func TestACloudKeepsItsShapeAsItDrifts(t *testing.T) {
 	wall := wallAt(t, 140, 84)
 	axis := wall.Axis()
-	then := at(clock.Full, 12, 0, 0)
-	later := clock.Full.Timing(then.Now.Add(20 * time.Second))
-	cpu := history(then.Now, 1)
+	// growFor after the newest slice closed, so it shows whole in both frames
+	then, later := at(clock.Full, 12, 0, 4), at(clock.Full, 12, 0, 20)
+	cpu := history(instant(12, 0, 0), 1)
 	var first, second Cache
-	before, after := bySlice(frame(&first, wall, then, cpu)), bySlice(frame(&second, wall, later, cpu))
+	before, after := bySlice(settled(t, &first, wall, then, cpu)), bySlice(settled(t, &second, wall, later, cpu))
 	if len(before) != busy.Kept || len(after) != busy.Kept {
 		t.Fatalf("%d and %d slices drawn, want %d in both", len(before), len(after), busy.Kept)
 	}
@@ -80,7 +81,7 @@ func TestTheCloudsStepASliceEveryFifteenSecondsUnderStill(t *testing.T) {
 	axis := wall.Axis()
 	cpu := history(instant(12, 0, 15), 1)
 	var c Cache
-	first := frame(&c, wall, at(clock.Still, 12, 0, 1), cpu)
+	first := settled(t, &c, wall, at(clock.Still, 12, 0, 1), cpu)
 	held := frame(&c, wall, at(clock.Still, 12, 0, 14), cpu)
 	if first == nil || !reflect.DeepEqual(first, held) {
 		t.Fatal("under still, the frames at 12:00:01 and 12:00:14 lay their clouds differently")
@@ -122,7 +123,7 @@ func TestAGapLeavesItsSkyClear(t *testing.T) {
 		cpu = append(cpu, s)
 	}
 	var c Cache
-	l := frame(&c, wall, now, cpu)
+	l := settled(t, &c, wall, now, cpu)
 	if drawn := bySlice(l); len(drawn) != len(cpu) || len(gone) != 8 {
 		t.Fatalf("%d slices drawn of %d, %d gone; want %d drawn, 8 gone", len(drawn), len(cpu), len(gone), busy.Kept-8)
 	}
@@ -171,7 +172,7 @@ func TestTheCloudsKeepToTheirAxis(t *testing.T) {
 		axis := wall.Axis()
 		now := at(clock.Full, 12, 0, 0)
 		var c Cache
-		l := frame(&c, wall, now, history(now.Now, 1))
+		l := settled(t, &c, wall, now, history(now.Now, 1))
 		reach := 0
 		for i := range l.masses {
 			p := &l.masses[i]
@@ -202,6 +203,7 @@ func TestNeighboursKeepTheirSpacing(t *testing.T) {
 		start := instant(12, 0, 0)
 		cpu := history(start, 1)
 		var c Cache
+		settled(t, &c, wall, clock.Full.Timing(start), cpu)
 		var was map[int64]int
 		drift := 0
 		for f := range 480 { // a minute of Full frames
@@ -248,22 +250,70 @@ func TestTheCacheKeepsOnlyTheSlicesDrawn(t *testing.T) {
 	}
 }
 
-// carrying is how many of c's entries were drawn under key.
+// carrying is how many of c's rasters were drawn under key.
 func carrying(c *Cache, key lightKey) int {
 	n := 0
 	for _, e := range c.entries {
-		if e.light == key {
-			n++
+		for k, r := range e.rasters {
+			if r != nil && e.lights[k] == key {
+				n++
+			}
 		}
 	}
 	return n
 }
 
-// Decision 7: a light step redraws redrawBudget slices a frame, newest first; a
-// new slice is drawn in its frame whatever the budget.
-func TestALightStepRedrawsAtMostFourSlicesAFrame(t *testing.T) {
+// rastersOf is each raster c holds, with its slice's start in Unix nanoseconds.
+func rastersOf(c *Cache) map[*raster]int64 {
+	out := map[*raster]int64{}
+	for id, e := range c.entries {
+		for _, r := range e.rasters {
+			if r != nil {
+				out[r] = id
+			}
+		}
+	}
+	return out
+}
+
+// drewSince is how many of c's rasters each slice, by start in Unix nanoseconds,
+// has that before did not: those drawn since.
+func drewSince(c *Cache, before map[*raster]int64) map[int64]int {
+	out := map[int64]int{}
+	for r, id := range rastersOf(c) {
+		if _, ok := before[r]; !ok {
+			out[id]++
+		}
+	}
+	return out
+}
+
+// massRef is one mass of c: its slice's start in Unix nanoseconds and its index.
+type massRef struct {
+	id int64
+	k  int
+}
+
+// newestFirst is the masses c holds for cpu, the newest slice's first and each
+// slice's in order.
+func newestFirst(c *Cache, cpu []busy.Slice) []massRef {
+	var out []massRef
+	for _, s := range slices.Backward(cpu) {
+		if e := c.entries[s.Start.UnixNano()]; e != nil {
+			for k := range e.masses {
+				out = append(out, massRef{s.Start.UnixNano(), k})
+			}
+		}
+	}
+	return out
+}
+
+// A light step redraws lightDraws masses a frame, newest first; a slice new in
+// its frame is drawn whole under the new light whatever the budget.
+func TestALightStepRedrawsTwoMassesAFrame(t *testing.T) {
 	wall := wallAt(t, 140, 84)
-	now := at(clock.Full, 12, 0, 0)
+	// growFor after the newest slice closed, so it shows whole
+	now := at(clock.Full, 12, 0, 4)
 	dawn, morning := sky.At(at(clock.Full, 6, 0, 0), sky.Clear), sky.At(at(clock.Full, 7, 0, 0), sky.Clear)
 	before, after := keyOf(dawn), keyOf(morning)
 	if before == after {
@@ -272,34 +322,209 @@ func TestALightStepRedrawsAtMostFourSlicesAFrame(t *testing.T) {
 	under := func(s sky.Sky, cpu []busy.Slice) *Input {
 		return &Input{Moment: momentOf(s, now, 0), Wall: wall, CPU: cpu}
 	}
-	cpu := history(now.Now, 1)
+	cpu := history(instant(12, 0, 0), 1)
+	const all = busy.Kept * heaps
 	var c Cache
-	c.Layer(under(dawn, cpu))
-	if n := carrying(&c, before); n != busy.Kept {
-		t.Fatalf("the first frame draws %d slices under its light, want %d", n, busy.Kept)
+	settledUnder(t, &c, under(dawn, cpu))
+	if n := carrying(&c, before); n != all {
+		t.Fatalf("the settled frames draw %d masses under their light, want %d", n, all)
 	}
-	for f := 2; f <= 11; f++ {
+	order := newestFirst(&c, cpu)
+	for f := 2; f <= 62; f++ {
 		c.Layer(under(morning, cpu))
-		if n, want := carrying(&c, after), min((f-1)*redrawBudget, busy.Kept); n != want {
-			t.Errorf("after frame %d, %d entries carry the new light, want %d", f, n, want)
+		want := min(lightDraws*(f-1), all)
+		if n := carrying(&c, after); n != want {
+			t.Errorf("after frame %d, %d rasters carry the new light, want %d", f, n, want)
 		}
-		if f == 2 {
-			for _, s := range cpu[busy.Kept-redrawBudget:] {
-				if e := c.entries[s.Start.UnixNano()]; e == nil || e.light != after {
-					t.Errorf("after frame 2, the slice of %s waits; the newest go first", s.Start.Format(time.TimeOnly))
-				}
+		for i, m := range order {
+			if got := c.entries[m.id].lights[m.k] == after; got != (i < want) {
+				t.Errorf("after frame %d, the %d-th newest mass carries the new light %v, want %v: the newest go first", f, i, got, i < want)
+				break
 			}
 		}
 	}
 
 	var d Cache
-	d.Layer(under(dawn, cpu[:busy.Kept-1]))
+	settledUnder(t, &d, under(dawn, cpu[:busy.Kept-1]))
 	d.Layer(under(morning, cpu))
-	if e := d.entries[cpu[busy.Kept-1].Start.UnixNano()]; e == nil || e.light != after {
-		t.Error("a slice new in a light step's frame is not drawn under the new light")
+	e := d.entries[cpu[busy.Kept-1].Start.UnixNano()]
+	if e == nil {
+		t.Fatal("a slice new in a light step's frame has no entry")
 	}
-	if n := carrying(&d, after); n != 1+redrawBudget {
-		t.Errorf("%d entries carry the new light, want the new slice and %d more", n, redrawBudget)
+	for k, r := range e.rasters {
+		if r == nil || e.lights[k] != after {
+			t.Errorf("a slice new in a light step's frame: mass %d is not drawn under the new light", k)
+		}
+	}
+	if n := carrying(&d, after); n != len(e.masses)+lightDraws {
+		t.Errorf("%d rasters carry the new light, want the new slice's %d and %d more", n, len(e.masses), lightDraws)
+	}
+}
+
+// A new slice grows in: it shows in the frame it closes, each frame after covers
+// every cell the one before did, and growFor on it shows whole.
+func TestANewSliceGrowsIn(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	axis, glassH := wall.Axis(), wall.GlassH()
+	end := instant(12, 0, 0)
+	s := busy.Slice{Start: end.Add(-busy.SliceSpan), Busy: 1}
+	full := cellsOf(wall, s)
+	var c Cache
+	var was map[cell]bool
+	for _, after := range []time.Duration{0, time.Second, 2 * time.Second, growFor} {
+		// the cells it covers in its own frame, and those on the axis's glass
+		own, onGlass := map[cell]bool{}, map[cell]bool{}
+		for _, p := range bySlice(frame(&c, wall, clock.Full.Timing(end.Add(after)), []busy.Slice{s}))[s.Start.Unix()] {
+			for at := range laid(p) {
+				if at.y < 0 || at.y >= glassH {
+					continue
+				}
+				own[cell{at.x - p.col, at.y}] = true
+				if at.x >= axis.Start && at.x < axis.End {
+					onGlass[at] = true
+				}
+			}
+		}
+		if after == 0 && (len(onGlass) == 0 || len(own) >= len(full)) {
+			t.Errorf("in the frame it closes, the slice lays %d glass cells and covers %d; want some, and fewer than its full load's %d",
+				len(onGlass), len(own), len(full))
+		}
+		for at := range was {
+			if !own[at] {
+				t.Errorf("%v after it closed, the slice no longer covers (%d,%d)", after, at.x, at.y)
+				break
+			}
+		}
+		was = own
+	}
+	if !maps.Equal(was, full) {
+		t.Errorf("%v after it closed, the slice covers %d cells, not its full load's %d", growFor, len(was), len(full))
+	}
+}
+
+// Review Focus 5: a resize of the largest pane under a full load draws the newest
+// slice whole and at most shapeDraws other masses a frame, newest first, and lays
+// no raster drawn for the old wall.
+func TestAResizeFillsInNewestFirst(t *testing.T) {
+	small, large := wallAt(t, 140, 84), wallAt(t, 226, 148)
+	// growFor after the newest slice closed, so it shows whole
+	now := at(clock.Full, 12, 0, 4)
+	cpu := history(instant(12, 0, 0), 1)
+	newest := cpu[len(cpu)-1].Start.UnixNano()
+	var c Cache
+	settled(t, &c, small, now, cpu)
+	old := rastersOf(&c)
+	var l *Layer
+	for f := 1; f <= 11; f++ {
+		before := rastersOf(&c)
+		l = frame(&c, large, now, cpu)
+		drew := drewSince(&c, before)
+		others := 0
+		for id, n := range drew {
+			if f > 1 || id != newest {
+				others += n
+			}
+		}
+		if f == 1 && drew[newest] != heaps {
+			t.Errorf("frame 1 draws %d of the newest slice's %d masses, want it whole", drew[newest], heaps)
+		}
+		if others > shapeDraws {
+			t.Errorf("frame %d draws %d masses beyond the newest slice's, want at most %d", f, others, shapeDraws)
+		}
+		checkLaidFor(t, f, &c, l, large, old)
+		checkNewestDrawn(t, f, &c, cpu)
+	}
+	if n := missing(&c); n != 0 || l == nil || len(l.masses) != busy.Kept*heaps {
+		t.Errorf("after frame 11, %d rasters are missing; want all %d laid", n, busy.Kept*heaps)
+	}
+}
+
+// checkLaidFor fails t if l, frame f's, lays a raster of old or one whose entry
+// in c is not shaped for wall.
+func checkLaidFor(t *testing.T, f int, c *Cache, l *Layer, wall outside.Wall, old map[*raster]int64) {
+	t.Helper()
+	if l == nil {
+		t.Errorf("frame %d lays no mass", f)
+		return
+	}
+	for i := range l.masses {
+		p := &l.masses[i]
+		e := c.entries[p.start.UnixNano()]
+		if _, stale := old[p.raster]; stale || e == nil || e.shape.axisLen != wall.Axis().Len() || e.shape.glassH != wall.GlassH() {
+			t.Errorf("frame %d lays a raster of the slice of %s drawn for another wall", f, p.start.Format(time.TimeOnly))
+			return
+		}
+		if !slices.Contains(e.rasters, p.raster) {
+			t.Errorf("frame %d lays a raster of the slice of %s that its entry does not hold", f, p.start.Format(time.TimeOnly))
+			return
+		}
+	}
+}
+
+// checkNewestDrawn fails t unless the slices of cpu whose masses c has drawn,
+// after frame f, are the newest: newest first, every slice drawn whole until at
+// most one drawn in part, and none drawn after it.
+func checkNewestDrawn(t *testing.T, f int, c *Cache, cpu []busy.Slice) {
+	t.Helper()
+	whole := true
+	for _, s := range slices.Backward(cpu) {
+		e := c.entries[s.Start.UnixNano()]
+		if e == nil {
+			continue
+		}
+		waiting := 0
+		for _, r := range e.rasters {
+			if r == nil {
+				waiting++
+			}
+		}
+		if !whole && waiting < len(e.rasters) {
+			t.Errorf("after frame %d, the slice of %s has masses drawn while a newer one waits", f, s.Start.Format(time.TimeOnly))
+			return
+		}
+		whole = whole && waiting == 0
+	}
+}
+
+// An unpause after a long pause draws the newest slice whole and at most
+// shapeDraws other masses in its first frame.
+func TestAnUnpauseFillsInOnTheBudget(t *testing.T) {
+	wall := wallAt(t, 140, 84)
+	then := at(clock.Full, 12, 0, 0)
+	var c Cache
+	settled(t, &c, wall, then, history(then.Now, 1))
+	before := rastersOf(&c)
+	later := clock.Full.Timing(then.Now.Add(5 * time.Minute))
+	cpu := history(later.Now, 1)
+	frame(&c, wall, later, cpu)
+	drew := drewSince(&c, before)
+	total := 0
+	for _, n := range drew {
+		total += n
+	}
+	if total > heaps+shapeDraws {
+		t.Errorf("the first frame after the pause draws %d masses, want at most %d", total, heaps+shapeDraws)
+	}
+	newest := cpu[len(cpu)-1].Start.UnixNano()
+	if e := c.entries[newest]; e == nil || drew[newest] != len(e.masses) {
+		t.Errorf("the first frame after the pause draws %d masses of the newest slice, want it whole", drew[newest])
+	}
+}
+
+// BenchmarkAResizeFrame is the first frame on the 226x148 wall after a settled
+// 140x84 one, at a full load: the newest slice and shapeDraws more masses.
+func BenchmarkAResizeFrame(b *testing.B) {
+	small, large := wallAt(b, 140, 84), wallAt(b, 226, 148)
+	now := at(clock.Full, 12, 0, 4)
+	cpu := history(instant(12, 0, 0), 1)
+	in := &Input{Moment: clearAt(now), Wall: large, CPU: cpu}
+	b.ReportAllocs()
+	for range b.N {
+		b.StopTimer()
+		var c Cache
+		settled(b, &c, small, now, cpu)
+		b.StartTimer()
+		c.Layer(in)
 	}
 }
 
@@ -310,8 +535,8 @@ func TestEveryFloorShowsTheSameClouds(t *testing.T) {
 	s := sky.At(now, sky.Clear)
 	cpu := history(now.Now, 0.6)
 	var ground, top Cache
-	a := ground.Layer(&Input{Moment: momentOf(s, now, 0), Wall: wall, CPU: cpu})
-	b := top.Layer(&Input{Moment: momentOf(s, now, 1), Wall: wall, CPU: cpu})
+	a := settledUnder(t, &ground, &Input{Moment: momentOf(s, now, 0), Wall: wall, CPU: cpu})
+	b := settledUnder(t, &top, &Input{Moment: momentOf(s, now, 1), Wall: wall, CPU: cpu})
 	if a == nil || !reflect.DeepEqual(a, b) {
 		t.Error("the ground floor and the top floor show different clouds")
 	}
@@ -347,7 +572,7 @@ func TestTheCloudsStandBehindTheCity(t *testing.T) {
 	wall := wallAt(t, 140, 84)
 	now := at(clock.Full, 12, 0, 0)
 	var c Cache
-	l := frame(&c, wall, now, history(now.Now, 1))
+	l := settled(t, &c, wall, now, history(now.Now, 1))
 	plain := pix.RGB{R: 1, G: 2, B: 3}
 	clouded := changed(painted(l, wall, plain, never), plain)
 	if len(clouded) == 0 {
@@ -377,7 +602,7 @@ func TestNoonCloudsWearTheDaysTones(t *testing.T) {
 		t.Fatalf("premise: noon's light key is %+v, want night 0, sunset 0", key)
 	}
 	var c Cache
-	l := frame(&c, wall, now, history(now.Now, 1))
+	l := settled(t, &c, wall, now, history(now.Now, 1))
 	tones := mixed(1, 0, 0).tones
 	behind := pix.RGB{R: 90, G: 140, B: 220}
 	worn := map[pix.RGB]bool{}
@@ -389,5 +614,34 @@ func TestNoonCloudsWearTheDaysTones(t *testing.T) {
 	}
 	if len(worn) < 2 {
 		t.Errorf("noon's clouds wear %d of the day's tones, want at least 2", len(worn))
+	}
+}
+
+// A still image's frame (Input.Whole) draws every drawn slice whole and grown in
+// one call, and a light step's every raster, whatever the budgets.
+func TestASettledRenderDrawsTheWholeSky(t *testing.T) {
+	wall := wallAt(t, 226, 148)
+	g := geometryOf(wall.Axis(), wall.GlassH())
+	// the newest slice closes at the frame's instant: a live frame shows it ungrown
+	now := at(clock.Full, 12, 0, 0)
+	cpu := history(now.Now, 1)
+	still := func(m *sky.Moment) *Input { return &Input{Moment: m, Wall: wall, CPU: cpu, Whole: true} }
+	var c Cache
+	drawn := bySlice(c.Layer(still(clearAt(now))))
+	for _, s := range cpu {
+		if got, want := len(drawn[s.Start.Unix()]), len(massesOf(s, g, 1)); got != want {
+			t.Errorf("the slice of %s: %d masses laid, want all %d of it grown", s.Start.Format(time.TimeOnly), got, want)
+		}
+	}
+	if n := missing(&c); n != 0 {
+		t.Errorf("%d rasters missing after a still image's frame, want none", n)
+	}
+	morning := sky.At(at(clock.Full, 7, 0, 0), sky.Clear)
+	if keyOf(morning) == keyOf(sky.At(now, sky.Clear)) {
+		t.Fatalf("premise: the light keys of 07:00 and noon are both %+v", keyOf(morning))
+	}
+	c.Layer(still(momentOf(morning, now, 0)))
+	if n := carrying(&c, keyOf(morning)); n != busy.Kept*heaps {
+		t.Errorf("after a light step, a still image's frame draws %d rasters under the new light, want all %d", n, busy.Kept*heaps)
 	}
 }

@@ -53,6 +53,40 @@ func frame(c *Cache, wall outside.Wall, t clock.Timing, cpu []busy.Slice) *Layer
 	return c.Layer(&Input{Moment: clearAt(t), Wall: wall, CPU: cpu})
 }
 
+// settled is the layer c draws over wall at t for cpu once no raster is missing:
+// the frame repeated, at most 30 times.
+func settled(tb testing.TB, c *Cache, wall outside.Wall, t clock.Timing, cpu []busy.Slice) *Layer {
+	tb.Helper()
+	return settledUnder(tb, c, &Input{Moment: clearAt(t), Wall: wall, CPU: cpu})
+}
+
+// settledUnder is the layer c draws for in once no raster is missing: the frame
+// repeated, at most 30 times.
+func settledUnder(tb testing.TB, c *Cache, in *Input) *Layer {
+	tb.Helper()
+	for range 30 {
+		l := c.Layer(in)
+		if missing(c) == 0 {
+			return l
+		}
+	}
+	tb.Fatalf("after 30 frames, %d rasters are still missing", missing(c))
+	return nil
+}
+
+// missing is how many of the masses c holds have no raster drawn yet.
+func missing(c *Cache) int {
+	n := 0
+	for _, e := range c.entries {
+		for _, r := range e.rasters {
+			if r == nil {
+				n++
+			}
+		}
+	}
+	return n
+}
+
 // cell is a column and a glass row.
 type cell struct{ x, y int }
 
@@ -62,7 +96,7 @@ func cellsOf(wall outside.Wall, s busy.Slice) map[cell]bool {
 	glassH := wall.GlassH()
 	light := mixed(1, 0, 0)
 	cells := map[cell]bool{}
-	masses := massesOf(s, geometryOf(wall.Axis(), glassH))
+	masses := massesOf(s, geometryOf(wall.Axis(), glassH), 1)
 	for i := range masses {
 		r := light.draw(&masses[i], glassH)
 		for j, b := range r.bands {

@@ -77,7 +77,8 @@ func TestTheOfficeShowsTheCPUInItsWindows(t *testing.T) {
 
 // The design's "a pause (p) freezes the clouds": while the frame's instant is held, the
 // sampler goes on, and each slice it closes pushes the oldest out of the newest forty. A
-// frame at the held instant keeps the history its first frame read.
+// frame at the held instant keeps the history its first frame read. The clouds of that
+// history fill in a few masses a frame, so the paints first catch up, then hold.
 func TestAPauseHoldsTheClouds(t *testing.T) {
 	held := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 	calls := 0
@@ -90,9 +91,20 @@ func TestAPauseHoldsTheClouds(t *testing.T) {
 	if !first.OK {
 		t.Fatal("the office does not paint")
 	}
+	// paint until two paints in a row show the same clouds: the sky is whole
+	for fills := 1; ; fills++ {
+		if fills > 30 {
+			t.Fatal("after 30 paints at the held instant, the clouds still fill in")
+		}
+		next := o.Paint(140, 43, held)
+		if slices.Equal(next.Pixels.Pix(), first.Pixels.Pix()) {
+			break
+		}
+		first = next
+	}
 	for i := range 3 {
 		if f := o.Paint(140, 43, held); !slices.Equal(f.Pixels.Pix(), first.Pixels.Pix()) {
-			t.Fatalf("paint %d at the held instant shows other clouds", i+2)
+			t.Fatalf("paint %d at the held instant, once the sky is whole, shows other clouds", i+1)
 		}
 	}
 	if calls != 1 {
