@@ -30,6 +30,8 @@ type Input struct {
 	// spot, or walking on a segment. Nil, everyone is at their desk and leavers are not drawn; set, an agent it
 	// lacks is not drawn.
 	Poses map[agent.ID]walk.Pose
+	// Coffee is each agent's cup; nil, nobody has one.
+	Coffee *Coffee
 }
 
 // Placement is where and how an agent is drawn this frame: mirrored only where it
@@ -90,7 +92,7 @@ func Place(in *Input) []Placement {
 		}
 		if pose.Walking {
 			if desk, found := deskIndex(in.Scene, s); found {
-				out = append(out, walker(in, s, desk, pose.Segment, pose.Coffee))
+				out = append(out, walker(in, s, desk, pose.Segment, carrying(in, s, pose.Coffee)))
 			}
 			continue
 		}
