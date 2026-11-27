@@ -86,10 +86,10 @@ func TestAFitPassesAShortNameThrough(t *testing.T) {
 
 func TestAFitKeepsTheSuffix(t *testing.T) {
 	name := plate("TikTok-Android", true)
-	suffix, ok := name.Suffix()
-	if !ok {
+	if !name.shared {
 		t.Fatal("premise: suffixed")
 	}
+	suffix := name.suffix
 	out := name.Fit(16)
 	if n := utf8.RuneCountInString(out); n != 16 {
 		t.Errorf("%q is %d chars, want 16", out, n)
@@ -125,7 +125,7 @@ func TestAFitBudgetsCellsNotChars(t *testing.T) {
 		t.Errorf("a bare wide name fits as %q, want \u65e5\u672c\u8a9eプ", got)
 	}
 	suffixed := plate("\u65e5\u672c\u8a9eプロジェクト", true)
-	suffix, _ := suffixed.Suffix()
+	suffix := suffixed.suffix
 	if got, want := suffixed.Fit(12), "\u65e5\u672c\u8a9e"+suffix.Tail(); got != want {
 		t.Errorf("a suffixed wide name fits as %q, want %q", got, want)
 	}

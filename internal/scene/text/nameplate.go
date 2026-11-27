@@ -30,9 +30,6 @@ type Nameplate struct {
 	shared bool
 }
 
-// Suffix is n's suffix; false where no namesake shares its label.
-func (n Nameplate) Suffix() (Suffix, bool) { return n.suffix, n.shared }
-
 func (n Nameplate) String() string {
 	if !n.shared {
 		return n.label

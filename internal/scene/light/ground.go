@@ -1,8 +1,6 @@
 package light
 
 import (
-	"slices"
-
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 )
@@ -108,22 +106,6 @@ func ContactShadows(contacts []layout.Bounds) *pix.Grid[float32] {
 		}
 	}
 	return grid
-}
-
-// ShadowCache is one floor's ContactShadows, kept across frames: the contacts
-// change only with the layout, so the grid is rebuilt only when they do.
-type ShadowCache struct {
-	key  []layout.Bounds
-	grid *pix.Grid[float32]
-}
-
-// Shadows is the ContactShadows of contacts, rebuilt only when they changed.
-func (c *ShadowCache) Shadows(contacts []layout.Bounds) *pix.Grid[float32] {
-	if c.grid == nil || !slices.Equal(c.key, contacts) {
-		c.grid = ContactShadows(contacts)
-		c.key = slices.Clone(contacts)
-	}
-	return c.grid
 }
 
 // ShadowStrength is a shadow's strength under darkness (0 at noon, 1 at night).

@@ -113,31 +113,10 @@ func (b Beat) Motion() Motion {
 	return Full
 }
 
-// WallMS is the wall-clock ms loop time loopMS plays at, where what keeps real
-// time (the weather) is read.
-func (b Beat) WallMS(loopMS uint64) uint64 {
-	if hi := ^uint64(0) / max(b.pace, 1); loopMS > hi {
-		return ^uint64(0)
-	}
-	return loopMS * b.pace
-}
-
 // loopTime is loop time at wall for a tier pace wall ms to the loop ms: whole
 // Full ticks, one each pace of them.
 func loopTime(wall time.Time, pace uint64) uint64 {
 	return EpochMS(wall) / (FullTickMS * pace) * FullTickMS
-}
-
-// UntilNextBeat is how long after wall this tier's beat next turns; false at
-// rest, which never turns.
-func (m Motion) UntilNextBeat(wall time.Time) (time.Duration, bool) {
-	pace, ok := m.Pace()
-	if !ok {
-		return 0, false
-	}
-	period := FullTickMS * pace
-	turn := (EpochMS(wall)/period + 1) * period
-	return max(time.UnixMilli(int64(turn)).Sub(wall), 0), true //nolint:gosec // within a beat of wall's own int64 ms
 }
 
 // Timing is an instant, and the Beat its ambient loops read at it.

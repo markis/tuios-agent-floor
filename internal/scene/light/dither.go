@@ -44,52 +44,6 @@ func below(x, y int, level uint8) bool {
 
 func mod(v int) int { return ((v % Period) + Period) % Period }
 
-// Dithered is a value carried from one end to the other by an ordered dither:
-// the pixel at (x, y) takes To where TakesNext would at the share, so a change
-// draws as a growing share of pixels, never as a blend.
-type Dithered[T any] struct {
-	from, to T
-	// level is the share of pixels on to, in bayer4x4's levels: all a dither can
-	// draw, so equal levels draw equal pixels.
-	level uint8
-}
-
-// NewDithered is to on share of the pixels, from on the rest.
-func NewDithered[T any](from, to T, share float32) Dithered[T] {
-	return Dithered[T]{from: from, to: to, level: level(share)}
-}
-
-// TakesTo is whether the pixel at (x, y) takes To.
-func (d Dithered[T]) TakesTo(x, y int) bool { return below(x, y, d.level) }
-
-// At is the value the pixel at (x, y) takes.
-func (d Dithered[T]) At(x, y int) T {
-	if d.TakesTo(x, y) {
-		return d.to
-	}
-	return d.from
-}
-
-// Ends is the value going and the value coming.
-func (d Dithered[T]) Ends() [2]T { return [2]T{d.from, d.to} }
-
-// AsSolid is the value every pixel takes; false while the dither splits them.
-func (d Dithered[T]) AsSolid() (T, bool) {
-	switch {
-	case d.level == 0:
-		return d.from, true
-	case d.level >= bayerLevels:
-		return d.to, true
-	}
-	var zero T
-	return zero, false
-}
-
-// MapDithered is d with both values through f, at the same share.
-func MapDithered[T, U any](d Dithered[T], f func(T) U) Dithered[U] {
-	return Dithered[U]{from: f(d.from), to: f(d.to), level: d.level}
-}
-
 // Step is the whole tone a ramp stops along paints at (x, y): solid through each
 // band, dithered into the next only across its top Seam.
 func Step(stops float32, x, y int) int {

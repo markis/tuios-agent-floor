@@ -113,36 +113,6 @@ func TestAnExactTonePaintsFlatAtEveryPhase(t *testing.T) {
 	}
 }
 
-func TestADitheredValueTakesToOnItsShareOfAPeriod(t *testing.T) {
-	for k := range 17 {
-		d := NewDithered("from", "to", float32(k)/16)
-		n := 0
-		for y := range Period {
-			for x := range Period {
-				if d.At(x, y) == "to" {
-					n++
-				}
-			}
-		}
-		if n != k {
-			t.Errorf("share %d/16 drew %d pixels", k, n)
-		}
-	}
-	if v, ok := NewDithered(1, 2, 0).AsSolid(); !ok || v != 1 {
-		t.Errorf("share 0: %v %v", v, ok)
-	}
-	if v, ok := NewDithered(1, 2, 1).AsSolid(); !ok || v != 2 {
-		t.Errorf("share 1: %v %v", v, ok)
-	}
-	if _, ok := NewDithered(1, 2, 0.5).AsSolid(); ok {
-		t.Error("half is not solid")
-	}
-	d := MapDithered(NewDithered(1, 2, 0.5), func(v int) string { return string(rune('a' + v)) })
-	if d.Ends() != [2]string{"b", "c"} {
-		t.Errorf("ends %v", d.Ends())
-	}
-}
-
 func TestSteppedColoursAreRampedOnceAndRemembered(t *testing.T) {
 	c := pix.RGB{R: 90, G: 120, B: 60}
 	s := NewSteppedColours(-2)

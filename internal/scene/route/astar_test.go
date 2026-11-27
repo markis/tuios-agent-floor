@@ -236,9 +236,6 @@ func TestADegenerateGridFallsBack(t *testing.T) {
 	if !ok || len(path) != 2 || path[0] != a || path[1] != b {
 		t.Errorf("got %v ok=%v", path, ok)
 	}
-	if PointInWalkableCell(m, a) {
-		t.Error("a degenerate grid has a walkable cell")
-	}
 }
 
 // pathfind/tests.rs:636 find_path_none_when_two_regions_split_by_a_full_wall.
@@ -247,9 +244,6 @@ func TestFindPathFailsAcrossAFullWall(t *testing.T) {
 	b.MarkBlocked(36, 0, 8, 40, 0)
 	m := b.Freeze()
 	from, to := pt{X: 10, Y: 20}, pt{X: 70, Y: 20}
-	if !PointInWalkableCell(m, from) || !PointInWalkableCell(m, to) {
-		t.Fatal("premise: both ends stand in walkable cells")
-	}
 	if path, ok := FindPath(m, nil, from, to, to); ok {
 		t.Errorf("routed across a full wall: %v", path)
 	}

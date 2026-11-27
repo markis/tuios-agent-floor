@@ -173,11 +173,3 @@ func aStar(m *layout.Mask, preferred *layout.Bounds, start, goal layout.Cell) ([
 		}
 	}
 }
-
-// PointInWalkableCell is whether the coarse routing cell holding p is walkable,
-// the predicate A* expands on. A position can fail the per-pixel mask (an
-// obstacle's pad band) yet stand in a walkable cell (pathfind/mod.rs:239-241).
-func PointInWalkableCell(m *layout.Mask, p layout.Point) bool {
-	c, ok := layout.CellHolding(layout.GridOrigin(m), p)
-	return ok && layout.CellWalkable(m, c.X, c.Y)
-}
