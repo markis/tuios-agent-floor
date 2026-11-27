@@ -134,7 +134,7 @@ func TestEveryFigurePropAndMarkIsInPlace(t *testing.T) {
 		t.Run(r.name, func(t *testing.T) {
 			f, want := rendered(t, e, r)
 			in := r.input(want.W(), want.H())
-			ctx, _ := e.contextOf(in)
+			ctx, _, _ := e.contextOf(in)
 			mask := referenceMask(t, e, in)
 			seen := map[string]int{}
 			for _, d := range agentsDrawn(ctx, e.pack) {
@@ -335,7 +335,7 @@ func TestASheetFallsUnlessNothingMoves(t *testing.T) {
 	for _, m := range clock.Motions {
 		in := live(0, nightfall, peopled(spender))
 		in.Timing = m.Timing(nightfall)
-		ctx, _ := testEngine(t).contextOf(in)
+		ctx, _, _ := testEngine(t).contextOf(in)
 		if falling := ctx.Desks[0].Sheet != nil; falling != (m != clock.Still) {
 			t.Errorf("%v: a sheet in the air is %v", m, falling)
 		}

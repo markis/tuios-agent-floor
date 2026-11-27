@@ -106,7 +106,7 @@ func rendered(t *testing.T, e *Engine, r reference) (Frame, *pix.Buffer) {
 // clock, the sign's tube, the wall decor.
 func referenceMask(t *testing.T, e *Engine, in *Input) []image.Rectangle {
 	t.Helper()
-	ctx, ok := e.contextOf(in)
+	ctx, _, ok := e.contextOf(in)
 	if !ok {
 		t.Fatal("too small")
 	}
