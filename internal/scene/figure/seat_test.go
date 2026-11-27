@@ -361,16 +361,11 @@ func TestASeatedFootCellSettlesOnTheRenderTopLeft(t *testing.T) {
 			}
 			met[name] = true
 		}
-		// A walk home ends on the desk's own seat.
-		for _, d := range s.HomeDesks {
-			foot := layout.DeskWalkAnchorFacing(d.At, d.Facing, s.Inner)
-			if got, want := walkerTopLeft(foot), deskSeat(d, s.Inner).renderTopLeft(); got != want {
-				t.Errorf("desk at %v: %v, want %v", d.At, got, want)
-			}
-			met["desk"] = true
-		}
+		// The desk's seat is both where its walk ends and where its sitter draws
+		// from, so it has nothing to compare here; TestSeatedFootCell
+		// (internal/scene/layout/decor_test.go) holds the desk's case.
 	}
-	for _, name := range []string{"couch_seat", "meeting_sofa_seat", "meeting_chair", "pantry_counter", "vending_machine", "desk"} {
+	for _, name := range []string{"couch_seat", "meeting_sofa_seat", "meeting_chair", "pantry_counter", "vending_machine"} {
 		if !met[name] {
 			t.Errorf("premise: no %s on floors 0..4", name)
 		}
