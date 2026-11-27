@@ -44,11 +44,12 @@ var (
 // manifest is the part of pack.toml this package loads; its other tables
 // (characters, hairstyles, icons) are ignored.
 type manifest struct {
-	Palette    map[string]string       `toml:"palette"`
-	Ramps      map[string]rampToml     `toml:"ramps"`
-	Animations map[string]animToml     `toml:"animations"`
-	City       map[string]string       `toml:"city"`
-	Buildings  map[string]buildingToml `toml:"buildings"`
+	Palette    map[string]string        `toml:"palette"`
+	Ramps      map[string]rampToml      `toml:"ramps"`
+	Animations map[string]animToml      `toml:"animations"`
+	City       map[string]string        `toml:"city"`
+	Buildings  map[string]buildingToml  `toml:"buildings"`
+	Furniture  map[string]furnitureToml `toml:"furniture"`
 }
 
 // buildingToml is one [buildings.<name>]: its art and the planes it stands in.
@@ -93,6 +94,8 @@ type Pack struct {
 	cityKeys  [len(Materials)]rune
 	// loaded is the frame files read, in the order they were.
 	loaded []string
+	// furniture is the catalog, by entry name.
+	furniture map[string]*Furniture
 }
 
 // Piece is the art of p.
@@ -165,7 +168,8 @@ func LoadBundled() (*Pack, error) {
 // through read.
 func loadPack(src string, read func(name string) (string, error)) (*Pack, error) {
 	var m manifest
-	if _, err := toml.Decode(src, &m); err != nil {
+	md, err := toml.Decode(src, &m)
+	if err != nil {
 		return nil, fmt.Errorf("parsing %s: %w", manifestName, err)
 	}
 	palette, err := buildPalette(m.Palette, m.Ramps)
@@ -173,13 +177,14 @@ func loadPack(src string, read func(name string) (string, error)) (*Pack, error)
 		return nil, err
 	}
 	k := &Pack{palette: palette}
-	if err := k.buildPieces(m.Animations, read); err != nil {
+	err = k.buildPieces(m.Animations, read)
+	if err != nil {
 		return nil, err
 	}
 	for _, d := range []desk{deskSouth, deskNorth} {
-		a, err := readDesk(d, k.pieces[d.piece()])
-		if err != nil {
-			return nil, err
+		a, derr := readDesk(d, k.pieces[d.piece()])
+		if derr != nil {
+			return nil, derr
 		}
 		k.desks[d] = a
 	}
@@ -193,7 +198,15 @@ func loadPack(src string, read func(name string) (string, error)) (*Pack, error)
 	if !drawsFace(k.pieces[WallClock]) {
 		return nil, fmt.Errorf("%s at 1x %w", WallClock.Name(), errNoFace)
 	}
-	if err := k.buildCity(m.City, m.Buildings, read); err != nil {
+	err = k.buildCity(m.City, m.Buildings, read)
+	if err != nil {
+		return nil, err
+	}
+	anims := make(map[string]bool, len(m.Animations))
+	for key := range m.Animations {
+		anims[key] = true
+	}
+	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded(), anims); err != nil {
 		return nil, err
 	}
 	return k, nil
