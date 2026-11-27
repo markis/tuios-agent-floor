@@ -17,7 +17,9 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 
 An agent walks in from the elevator when it takes a desk (its pane starts, the office opens, or it moves down to a free desk on a lower floor) and walks out to the elevator when its pane closes. Under `--motion still` agents appear at and leave their desks at once and the elevator stays shut.
 
-Switching floors drops a floor's walks; when you look at it again they are worked out afresh by wall time. An arrival still inside its first 4 seconds walks on from where the clock puts it; a later one is already at its desk, and an exit that was under way starts again from the chair.
+An idle agent now and then gets up, walks to the coffee counter, the couch, a meeting room, an appliance (printer, vending machine, snack shelf) or just the window, stays a while and walks back. One coming back from the counter carries a coffee, and the cup stays on its desk, steaming for a couple of minutes. Two agents at one spot chat in bubbles over their badges. One away from its desk when its pane starts working or asks for you hurries back. Under `--motion still` nobody leaves their desk.
+
+Switching floors drops a floor's walks; when you look at it again they are worked out afresh by wall time. A floor looked at again, or the pane resized, shows its wanderers back at their desks. An arrival still inside its first 4 seconds walks on from where the clock puts it; a later one is already at its desk, and an exit that was under way starts again from the chair.
 
 The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`.
 
