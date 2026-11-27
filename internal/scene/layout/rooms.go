@@ -37,12 +37,12 @@ func (t MeetingTrio) Rug(groundEnd int) Bounds {
 }
 
 // MeetingRoom is a meeting room: its bounds plus the trio it hosts. Its index in
-// Scene.MeetingRooms IS the RoomID every waypoint and painter joins on, so the
+// Scene.MeetingRooms IS the Group every waypoint and painter joins on, so the
 // slice must never be compacted or reordered.
 type MeetingRoom struct {
 	Bounds Bounds
 	// Trio is nil when the room is too small to fit it (bare floor; the room still
-	// exists to hold its RoomID).
+	// exists to hold its Group).
 	Trio *MeetingTrio
 }
 

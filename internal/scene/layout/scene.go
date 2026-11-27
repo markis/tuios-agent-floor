@@ -132,7 +132,7 @@ type Scene struct {
 	Door Point
 	// DoorThreshold is the walkable cell just inside the door.
 	DoorThreshold Point
-	// MeetingRooms are in floor order: the index IS the RoomID every waypoint and
+	// MeetingRooms are in floor order: the index IS the Group every waypoint and
 	// painter joins on.
 	MeetingRooms []MeetingRoom
 	// Pantry is nil on floors without one (a Dense floor's two meeting rooms).
