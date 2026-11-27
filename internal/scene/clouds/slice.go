@@ -1,6 +1,7 @@
 package clouds
 
 import (
+	"cmp"
 	"slices"
 	"time"
 
@@ -48,25 +49,130 @@ const (
 	narrowest, widest float32 = 6, 16
 	// tallShare is a full mass's height as a share of its width.
 	tallShare float32 = 0.45
-	// highShare is how far down the clear sky a light load's base hangs.
+	// highShare is how far down the clear sky the first mass's base hangs.
 	highShare float32 = 0.45
-	// lowAbove is how far over the city a full load's lowest base stays.
+	// lowAbove is how far over the city the last mass's base stays.
 	lowAbove float32 = 1.5
 	// strayed is how far from its slice's x a mass may stand, in slots.
 	strayed float32 = 1.5
 	// leastWide and leastTall are the smallest a mass is drawn.
 	leastWide, leastTall float32 = 3, 1.5
+	// heaps is how many masses a slice hangs at a full load; each takes its
+	// third of the load.
+	heaps = 3
 )
 
-// massesOf is the masses slice s hangs, about its own x: one to three, bigger,
-// nearer and lower the busier it was, each seeded by its start so a mass keeps
-// its shape (decision 6). None for an idle slice.
+// heap is one of a slice's masses at its full size, each lobe with its turn:
+// when it shows as the load grows, its group's place counted from the core out.
+// A group is a cumulus lobe and the bumps on it.
+type heap struct {
+	full   mass
+	turns  []int
+	groups int
+	// least is the fewest groups that cover a cell of the glass: what the heap
+	// shows first, so a light load is never a lobe too small to see.
+	least int
+}
+
+// shown is h's first n groups, at depth d. Its anchor stays the full mass's, so
+// its base wavers as the full mass's does and every cell it covers, the full
+// mass covers.
+func (h *heap) shown(n int, d depth) mass {
+	m := h.full
+	m.depth = d
+	m.lobes = make([]lobe, 0, len(h.full.lobes))
+	for i, l := range h.full.lobes {
+		if h.turns[i] < n {
+			m.lobes = append(m.lobes, l)
+		}
+	}
+	return m
+}
+
+// heapOf is a cumulus over base about cx, w wide and h tall, seeded at seed with
+// its bumps on, its groups ranked by how near their cumulus lobe sits to the
+// middle of its base, across its width and up its height alike: a heap grows
+// from a small dome on its base, up into its crown and out to its flanks. Every
+// lobe's skirt reaches the base, so each group it shows stands on it.
+func heapOf(cx, base, w, h float32, seed uint64) heap {
+	core := cumulus(rng.NewStream(seed), cx, base, w, h)
+	bumps := cauliflower(core, seed)
+	apart := func(i int) float32 {
+		dx, dy := (core[i].x-cx)/(w/2), (base-core[i].y)/h
+		return dx*dx + dy*dy
+	}
+	order := make([]int, len(core))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(i, j int) int { return cmp.Compare(apart(i), apart(j)) })
+	turnOf := make([]int, len(core))
+	for turn, group := range order {
+		turnOf[group] = turn
+	}
+	turns := make([]int, len(bumps.lobes))
+	for i, p := range bumps.parents {
+		turns[i] = turnOf[p]
+	}
+	hp := heap{full: newMass(far, bumps.lobes, base, seed), turns: turns, groups: len(core), least: len(core)}
+	for n := 1; n < len(core); n++ {
+		if m := hp.shown(n, far); m.coversGlass() {
+			hp.least = n
+			break
+		}
+	}
+	return hp
+}
+
+// coversGlass is whether m is inside at a cell's center at or below the glass's
+// top: whether its raster shows at all, the closing only adding cells.
+func (m *mass) coversGlass() bool {
+	e := m.extent()
+	for y := max(floor32(m.top()), 0); y <= ceil32(m.base+baseWaver); y++ {
+		for x := floor32(e.west); x <= ceil32(e.east); x++ {
+			if m.inside(x+0.5, y+0.5) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// heapsOf is the masses a slice starting at start hangs at a full load, far to
+// near down the clear sky: the first's base high, the last's just over the city
+// (decision 6's table at a full load, its bases spread from its light load's to
+// its full load's). Each is drawn from the slice's seed whatever the load, so it
+// never moves as the load changes.
+func heapsOf(start time.Time, g geometry) [heaps]heap {
+	wFull := max(narrowest, min(slotsWide*g.slot, widest))
+	hFull := min(tallShare*wFull, g.clearRows)
+	high, low := highShare*g.clearRows, g.clearRows-lowAbove
+	r := rng.NewStream(deckSeed ^ uint64(start.Unix())) //nolint:gosec // a seed, which wraps
+	var out [heaps]heap
+	for k := range out {
+		jx := r.Between(-1, 1)
+		jw := r.Between(0.85, 1.15)
+		jh := r.Between(0.85, 1.15)
+		jb := r.Between(-0.5, 0.5)
+		seed := r.Draw()
+		w := max(leastWide, wFull*jw)
+		h := max(leastTall, hFull*jh)
+		base := min(high+(low-high)*float32(k)/(heaps-1)+jb, low)
+		out[k] = heapOf(strayed*g.slot*jx, base, w, h, seed)
+	}
+	return out
+}
+
+// massesOf is the masses slice s hangs at its load, about its own x: its heaps
+// shown one after another, each over its third of the load, from its core out,
+// a group at a time. A busier slice so covers every cell a lighter one does
+// (the design's "monotonic in it"); its depth is far, mid or near by the load.
+// None for an idle slice.
 func massesOf(s busy.Slice, g geometry) []mass {
 	u, ok := load(s.Busy)
 	if !ok {
 		return nil
 	}
-	n := 1 + min(int(3*u), 2)
 	d := near
 	switch {
 	case u < 1.0/3:
@@ -74,27 +180,15 @@ func massesOf(s busy.Slice, g geometry) []mass {
 	case u < 2.0/3:
 		d = mid
 	}
-	wFull := max(narrowest, min(slotsWide*g.slot, widest))
-	hFull := min(tallShare*wFull, g.clearRows)
-	high, low := highShare*g.clearRows, g.clearRows-lowAbove
-	reach := high + (low-high)*u
-	r := rng.NewStream(deckSeed ^ uint64(s.Start.Unix())) //nolint:gosec // a seed, which wraps
-	masses := make([]mass, 0, n)
-	// always three draws, so a mass's shape keeps as the load changes
-	for k := range 3 {
-		jx := r.Between(-1, 1)
-		jw := r.Between(0.85, 1.15)
-		jh := r.Between(0.85, 1.15)
-		jb := r.Between(-0.5, 0.5)
-		seed := r.Draw()
-		if k >= n {
+	all := heapsOf(s.Start, g)
+	masses := make([]mass, 0, heaps)
+	for k := range all {
+		share := max(0, min(1, heaps*u-float32(k)))
+		if share <= 0 {
 			continue
 		}
-		w := max(leastWide, (0.3+0.7*u)*wFull*jw)
-		h := max(leastTall, (0.35+0.65*u)*hFull*jh)
-		base := min(high+(reach-high)*float32(k+1)/float32(n)+jb, low)
-		cx := strayed * g.slot * jx
-		masses = append(masses, newMass(d, cauliflower(cumulus(rng.NewStream(seed), cx, base, w, h), seed), base, seed))
+		n := max(int(ceil32(share*float32(all[k].groups))), all[k].least)
+		masses = append(masses, all[k].shown(n, d))
 	}
 	return masses
 }

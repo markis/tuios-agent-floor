@@ -50,20 +50,30 @@ func starts() []time.Time {
 	return out
 }
 
-// The design's "a busier slice gives no fewer cloud pixels".
+// The design's "monotonic in it" and "a busier slice gives no fewer cloud
+// pixels", by construction: at every step of the load a slice covers every cell
+// it covered at the step before, from the pane at Need() up.
 func TestABusierSliceHasNoFewerCloudCells(t *testing.T) {
-	wall := wallAt(t, 140, 84)
-	for _, start := range starts() {
-		prev := 0
-		for i, share := range []float32{0.05, 0.25, 0.5, 0.75, 1} {
-			n := len(cellsOf(wall, busy.Slice{Start: start, Busy: share}))
-			if i == 0 && n == 0 {
-				t.Errorf("%s at %v: no cloud cells", start.Format(time.TimeOnly), share)
+	for _, size := range []layout.Size{{W: 55, H: 46}, {W: 140, H: 84}, {W: 168, H: 116}, {W: 226, H: 148}} {
+		wall := wallAt(t, size.W, size.H)
+		for k := range busy.Kept {
+			start := instant(12, 0, 0).Add(time.Duration(k) * busy.SliceSpan)
+			var was map[cell]bool
+			for pct := 3; pct <= 100; pct++ {
+				share := float32(pct) / 100
+				cells := cellsOf(wall, busy.Slice{Start: start, Busy: share})
+				if pct == 5 && len(cells) == 0 {
+					t.Errorf("%dx%d %s at 0.05: no cloud cells", size.W, size.H, start.Format(time.TimeOnly))
+				}
+				for c := range was {
+					if !cells[c] {
+						t.Errorf("%dx%d %s: (%d,%d) covered at %.2f, not at %.2f", size.W, size.H, start.Format(time.TimeOnly),
+							c.x, c.y, float32(pct-1)/100, share)
+						break
+					}
+				}
+				was = cells
 			}
-			if n < prev {
-				t.Errorf("%s at %v: %d cloud cells, fewer than the lighter load's %d", start.Format(time.TimeOnly), share, n, prev)
-			}
-			prev = n
 		}
 	}
 }
