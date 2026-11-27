@@ -458,7 +458,7 @@ func (l *loop) track(ev *Event) bool {
 	id := PaneID(ev.Window)
 	switch ev.Entry.Kind {
 	case "tool":
-		l.tools[id] = ToolOf(ev.Entry.Tool)
+		l.tools[id] = ToolAt(ev.Entry.Tool, ev.Entry.Target)
 	case "tool_done", "tool_failed", "turn_end", "prompt":
 		l.tools[id] = nil
 	default:

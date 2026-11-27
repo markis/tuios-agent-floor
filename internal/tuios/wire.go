@@ -23,19 +23,32 @@ type AgentRow struct {
 	Cwd          string            `json:"cwd"`
 	AgentStateAt int64             `json:"agent_state_at"`
 	Meta         map[string]string `json:"meta"`
+	Context      *ContextRow       `json:"context"`
 	SubagentList []SubagentRow     `json:"subagent_list"`
+}
+
+// ContextRow is how full an agent pane's context window is.
+type ContextRow struct {
+	Tokens  int64 `json:"tokens"`
+	Window  int64 `json:"window"`
+	Percent *int  `json:"percent"`
+	Near    bool  `json:"near"`
 }
 
 // SubagentRow is one subagent of an agent pane.
 //
 //nolint:tagliatelle // tuios names its wire fields in snake_case
 type SubagentRow struct {
-	ID        string `json:"id"`
-	Type      string `json:"type"`
-	State     string `json:"state"`
-	Now       string `json:"now"`
-	StartedAt int64  `json:"started_at"`
-	EndedAt   int64  `json:"ended_at"`
+	ID          string `json:"id"`
+	Type        string `json:"type"`
+	Description string `json:"description"`
+	State       string `json:"state"`
+	Now         string `json:"now"`
+	Last        string `json:"last"`
+	Tools       int    `json:"tools"`
+	Result      string `json:"result"`
+	StartedAt   int64  `json:"started_at"`
+	EndedAt     int64  `json:"ended_at"`
 }
 
 // WindowRow is one row of the list-windows result.

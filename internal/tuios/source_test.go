@@ -766,3 +766,21 @@ func TestAPanicFailsTheSource(t *testing.T) {
 		t.Fatal("a source that failed should end")
 	}
 }
+
+func TestAToolEntryCarriesItsTarget(t *testing.T) {
+	row := agentRow("S1", "a", "working")
+	row.Meta = map[string]string{"now": "Bash: go test ./..."}
+	o := newOffice(t, row)
+	src := o.start(t)
+	targetIs := func(want string) func() bool {
+		return func() bool {
+			act, ok := itemOf(src, "a")
+			return ok && act.Item != nil && act.Item.Target != nil && *act.Item.Target == want
+		}
+	}
+	waitUntil(t, "a's target from meta", targetIs("go test ./..."))
+	o.tool("Edit")
+	waitUntil(t, "a runs Edit on x.go", func() bool { return aRuns(src, agent.ToolEdit, "Edit") && targetIs("x.go")() })
+	o.entry(map[string]any{"seq": 2, "at": 2, "kind": "tool", "tool": "Bash: ls", "target": ""})
+	waitUntil(t, "a's target from the name", targetIs("ls"))
+}

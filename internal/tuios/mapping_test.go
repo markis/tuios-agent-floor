@@ -1,6 +1,7 @@
 package tuios
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -31,6 +32,12 @@ func TestActivityOf(t *testing.T) {
 		{"no reason", "needs_input", "", "", nil, agent.ActivityRequiresAction, "<nil>", false},
 		{"errored", "errored", "stopped on overloaded", "", nil, agent.ActivityRequiresAction, "errored: stopped on overloaded", false},
 		{"errored bare", "errored", "", "", nil, agent.ActivityRequiresAction, "errored", false},
+		{"blank message", "needs_input", "  \t", "", nil, agent.ActivityRequiresAction, "<nil>", false},
+		{"escape message", "needs_input", "\x1b", "", nil, agent.ActivityRequiresAction, "<nil>", false},
+		{"blank message after approval", "needs_input", " ", "approval", nil, agent.ActivityRequiresAction, "approval", false},
+		{"errored blank message", "errored", "\n", "", nil, agent.ActivityRequiresAction, "errored", false},
+		{"errored multiline", "errored", "allow\nthis", "", nil, agent.ActivityRequiresAction, "errored: allow this", false},
+		{"multiline message", "needs_input", "allow\nthis", "", nil, agent.ActivityRequiresAction, "allow this", false},
 		{"idle", "idle", "", "", nil, agent.ActivityIdle, "<nil>", false},
 		{"done", "done", "", "", nil, agent.ActivityIdle, "<nil>", false},
 		{"unknown", "unknown", "", "", nil, agent.ActivityIdle, "<nil>", false},
@@ -46,22 +53,51 @@ func TestActivityOf(t *testing.T) {
 	}
 }
 
+func target(t *agent.ToolUse) string {
+	if t == nil || t.Target == nil {
+		return "<nil>"
+	}
+	return *t.Target
+}
+
 func TestToolOf(t *testing.T) {
 	for _, c := range []struct {
-		in, detail string
-		kind       agent.ToolKind
+		in, detail, target string
+		kind               agent.ToolKind
 	}{
-		{"Bash: go test ./...", "Bash", agent.ToolBash},
-		{"Agent", "Delegating", agent.ToolTask},
-		{"Edit", "Edit", agent.ToolEdit},
+		{"Bash: go test ./...", "Bash", "go test ./...", agent.ToolBash},
+		{"Agent", "Delegating", "<nil>", agent.ToolTask},
+		{"Edit", "Edit", "<nil>", agent.ToolEdit},
+		{"Read:   ", "Read", "<nil>", agent.ToolRead},
+		{"Bash: a\tb\x1b[2J", "Bash", "a b[2J", agent.ToolBash},
 	} {
 		got := ToolOf(c.in)
-		if got == nil || *got.Detail != c.detail || got.Kind != c.kind {
-			t.Errorf("ToolOf(%q) = %+v", c.in, got)
+		if got == nil || *got.Detail != c.detail || got.Kind != c.kind || target(got) != c.target {
+			t.Errorf("ToolOf(%q) = %+v, target %s", c.in, got, target(got))
 		}
 	}
 	if ToolOf("") != nil || ToolOf(" : x") != nil {
 		t.Error("empty head should give nil")
+	}
+}
+
+func TestToolAt(t *testing.T) {
+	for _, c := range []struct {
+		tool, target, detail, want string
+		kind                       agent.ToolKind
+	}{
+		{"Bash", "go test ./...", "Bash", "go test ./...", agent.ToolBash},
+		{"Bash: ls", "", "Bash", "ls", agent.ToolBash},
+		{"Read", " \n ", "Read", "<nil>", agent.ToolRead},
+		{"Edit", "a\u202eb", "Edit", "ab", agent.ToolEdit},
+	} {
+		got := ToolAt(c.tool, c.target)
+		if got == nil || *got.Detail != c.detail || got.Kind != c.kind || target(got) != c.want {
+			t.Errorf("ToolAt(%q, %q) = %+v, target %s", c.tool, c.target, got, target(got))
+		}
+	}
+	if ToolAt("", "x.go") != nil {
+		t.Error("an empty tool should give nil")
 	}
 }
 
@@ -244,5 +280,174 @@ func TestAnUnsafeHarnessIDNeverReachesALabelRaw(t *testing.T) {
 		if got, want := s.Agents[SubagentID("a", "s1")].Label.Text, agent.JoinLabel(c.prefix, "Explore"); got != want {
 			t.Errorf("%s: subagent label %q, want %q", c.name, got, want)
 		}
+	}
+}
+
+func TestMergeCarriesThePanesFacts(t *testing.T) {
+	s := scene()
+	pct := 61
+	a := row("a", "working", 5e17)
+	a.Meta = map[string]string{"prompt": "fix the flaky test", "model": "opus", "cost": "$1.20"}
+	a.Context = &ContextRow{Tokens: 612000, Window: 1000000, Percent: &pct}
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	slot := s.Agents[PaneID("a")]
+	if slot.Prompt == nil || *slot.Prompt != "fix the flaky test" || slot.Model == nil || *slot.Model != "opus" ||
+		slot.Cost == nil || *slot.Cost != "$1.20" {
+		t.Fatalf("facts: %+v", slot)
+	}
+	want := agent.ContextUse{Tokens: 612000, Window: 1000000, Percent: &pct}
+	if slot.Context == nil || !slot.Context.Equal(want) {
+		t.Fatalf("context: %+v", slot.Context)
+	}
+	if slot.Context.Percent == &pct {
+		t.Error("the slot shares the row's percent")
+	}
+	a.Meta = map[string]string{"prompt": "next"}
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	if *slot.Prompt != "next" {
+		t.Errorf("prompt %q", *slot.Prompt)
+	}
+	a.Meta, a.Context = nil, nil
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	if slot.Prompt != nil || slot.Model != nil || slot.Cost != nil || slot.Context != nil {
+		t.Errorf("not cleared: %+v", slot)
+	}
+}
+
+func TestMergeRefreshesTheFolder(t *testing.T) {
+	s := scene()
+	a := row("a", "working", 0)
+	a.SubagentList = []SubagentRow{{ID: "s1", State: "running"}}
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	a.Cwd = "/b"
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	for _, id := range []agent.ID{PaneID("a"), SubagentID("a", "s1")} {
+		if got := s.Agents[id].Cwd; got != "/b" {
+			t.Errorf("%v cwd %q", id, got)
+		}
+	}
+}
+
+func docsSubagents() []SubagentRow {
+	return []SubagentRow{
+		{
+			ID: "ab34da07d2d63ee3c", Type: "general-purpose", Description: "Research tmux", State: "running",
+			StartedAt: 1791610152040873000, Now: "Bash: go test ./...", Tools: 3,
+		},
+		{
+			ID: "aa84fb4f695c1ee02", Type: "general-purpose", Description: "Audit the rail", State: "done",
+			StartedAt: 1791610152338010000, EndedAt: 1791610156228274000, Last: "Bash: go vet ./...", Tools: 2,
+			Result: "The rail is fine.",
+		},
+	}
+}
+
+func TestMergeKeepsTheSubagentList(t *testing.T) {
+	s := scene()
+	a := row("a", "working", 0)
+	a.SubagentList = docsSubagents()
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	ended := time.Unix(0, 1791610156228274000)
+	want := []agent.Subagent{
+		{
+			ID: "ab34da07d2d63ee3c", Type: "general-purpose", Description: "Research tmux", State: agent.SubagentRunning,
+			Now: "Bash: go test ./...", Tools: 3, StartedAt: time.Unix(0, 1791610152040873000),
+		},
+		{
+			ID: "aa84fb4f695c1ee02", Type: "general-purpose", Description: "Audit the rail", State: agent.SubagentDone,
+			Last: "Bash: go vet ./...", Tools: 2, Result: "The rail is fine.",
+			StartedAt: time.Unix(0, 1791610152338010000), EndedAt: &ended,
+		},
+	}
+	got := s.Agents[PaneID("a")].Subagents
+	if len(got) != 2 || !got[0].Equal(&want[0]) || !got[1].Equal(&want[1]) {
+		t.Fatalf("subagents %+v", got)
+	}
+	run := s.Agents[SubagentID("a", "ab34da07d2d63ee3c")]
+	if run == nil || !run.Sub.Equal(&want[0]) || *run.State.Item.Detail != "Bash" || target(run.State.Item) != "go test ./..." {
+		t.Errorf("running slot %+v", run)
+	}
+	if s.Agents[SubagentID("a", "aa84fb4f695c1ee02")] != nil {
+		t.Error("the done subagent has a slot")
+	}
+}
+
+func TestMergeRelabelsASubagentWhoseTypeArrivesLate(t *testing.T) {
+	s := scene()
+	a := row("a", "working", 0)
+	a.SubagentList = []SubagentRow{{ID: "s1", State: "running"}}
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	id := SubagentID("a", "s1")
+	if got := s.Agents[id].Label.Text; got != "cc" {
+		t.Fatalf("label %q", got)
+	}
+	a.SubagentList[0].Type = "Explore"
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	l := s.Agents[id].Label
+	if l.Text != agent.JoinLabel("cc", "Explore") || l.Provenance != agent.ProvPrefixFallback {
+		t.Errorf("label %+v", l)
+	}
+}
+
+func TestMergeMakesTheFactsSafe(t *testing.T) {
+	s := scene()
+	a := row("a", "working", 0)
+	a.Meta = map[string]string{"prompt": "fix\tthe\nbug\x1b[2J", "model": "op\u202eus", "cost": "$1\x07.20"}
+	a.SubagentList = []SubagentRow{{ID: "s1", State: "running", Description: "a\nb", Result: "r\u2066x", Now: "Bash: go\ttest"}}
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0)
+	p := s.Agents[PaneID("a")]
+	if *p.Prompt != "fix the bug[2J" || *p.Model != "opus" || *p.Cost != "$1.20" {
+		t.Errorf("pane %q %q %q", *p.Prompt, *p.Model, *p.Cost)
+	}
+	sub := p.Subagents[0]
+	if sub.Description != "a b" || sub.Result != "rx" {
+		t.Errorf("subagent %+v", sub)
+	}
+	if got := target(s.Agents[SubagentID("a", "s1")].State.Item); got != "go test" {
+		t.Errorf("target %q", got)
+	}
+}
+
+func TestARowDecodesContextAndSubagentFields(t *testing.T) {
+	docs, err := json.Marshal(map[string]any{"window_id": "w", "state": "working", "context": map[string]any{
+		"tokens": 612000, "window": 1000000, "percent": 61, "near": false,
+	}, "subagent_list": []map[string]any{
+		{
+			"id": "ab34da07d2d63ee3c", "type": "general-purpose", "description": "Research tmux", "state": "running",
+			"started_at": 1791610152040873000, "now": "Bash: go test ./...", "tools": 3,
+		},
+		{
+			"id": "aa84fb4f695c1ee02", "type": "general-purpose", "description": "Audit the rail", "state": "done",
+			"started_at": 1791610152338010000, "ended_at": 1791610156228274000, "last": "Bash: go vet ./...",
+			"tools": 2, "result": "The rail is fine.",
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var r AgentRow
+	if err := json.Unmarshal(docs, &r); err != nil {
+		t.Fatal(err)
+	}
+	if r.Context == nil || r.Context.Tokens != 612000 || r.Context.Window != 1000000 || r.Context.Percent == nil ||
+		*r.Context.Percent != 61 || r.Context.Near {
+		t.Errorf("context %+v", r.Context)
+	}
+	sub := r.SubagentList[1]
+	if sub.EndedAt != 1791610156228274000 || sub.Last != "Bash: go vet ./..." || sub.Tools != 2 ||
+		sub.Result != "The rail is fine." || sub.Description != "Audit the rail" {
+		t.Errorf("subagent %+v", sub)
+	}
+}
+
+func TestAContextRowMayBeNullOrPartial(t *testing.T) {
+	var null AgentRow
+	if err := json.Unmarshal([]byte(`{"context":null}`), &null); err != nil || null.Context != nil {
+		t.Errorf("null context: %v %+v", err, null.Context)
+	}
+	var part AgentRow
+	if err := json.Unmarshal([]byte(`{"context":{"tokens":612000,"near":false}}`), &part); err != nil ||
+		part.Context == nil || part.Context.Window != 0 || part.Context.Percent != nil {
+		t.Errorf("partial context: %v %+v", err, part.Context)
 	}
 }
