@@ -1,0 +1,315 @@
+package art
+
+import (
+	"errors"
+	"fmt"
+	"image"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/BurntSushi/toml"
+)
+
+// Trait is one behavior a catalog piece opts into.
+type Trait string
+
+// The traits a catalog piece can carry.
+const (
+	TraitLoop       Trait = "loop"
+	TraitBusy       Trait = "busy"
+	TraitSteam      Trait = "steam"
+	TraitCoffee     Trait = "coffee"
+	TraitDesk       Trait = "desk"
+	TraitLight      Trait = "light"
+	TraitFlipBack   Trait = "flip_back"
+	TraitArea       Trait = "area"
+	TraitPlantRepel Trait = "plant_repel"
+)
+
+var traits = []Trait{
+	TraitLoop, TraitBusy, TraitSteam, TraitCoffee, TraitDesk,
+	TraitLight, TraitFlipBack, TraitArea, TraitPlantRepel,
+}
+
+// Pose is how an occupant shows: "sit", "side", "stand", "hold_coffee", or ""
+// for none.
+type Pose string
+
+// Chat is how a spot takes part in chitchat: "solo", "group", "none".
+type Chat string
+
+// Seat is one place an agent rests at a piece.
+type Seat struct {
+	DX, DY int    // offset from the piece's anchor
+	Facing Facing // the occupant's facing when the piece faces South
+}
+
+// Furniture is one [furniture.<name>] entry.
+type Furniture struct {
+	Name         string
+	Sprite       string      // an [animations] name, or ""
+	Painter      string      // a built-in painter's name, or ""
+	Visual       image.Point // w, h
+	Footprint    image.Point // w, h; meaningful where HasFootprint
+	HasFootprint bool
+	Pad          int
+	GroundX      string // "start", "center", "end"
+	GroundY      string
+	Pivot        string // "center", "top_left"
+	Occupies     bool
+	Exclusive    bool
+	DwellMS      [2]int // base, range; {0,0} is decor
+	Approach     string // a subset of "NSEW", in that order
+	Pose         Pose
+	Chat         Chat
+	Seats        []Seat
+	Traits       []Trait
+}
+
+// Has reports whether f carries trait t.
+func (f *Furniture) Has(t Trait) bool {
+	return slices.Contains(f.Traits, t)
+}
+
+// Furniture is the catalog entry called name.
+func (k *Pack) Furniture(name string) (*Furniture, bool) {
+	f, ok := k.furniture[name]
+	return f, ok
+}
+
+// FurnitureNames are the catalog's entry names, sorted.
+func (k *Pack) FurnitureNames() []string {
+	names := make([]string, 0, len(k.furniture))
+	for n := range k.furniture {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// BundledFurniture is the embedded pack's catalog, parsed once. It panics on a
+// bad embedded manifest, which the package's tests rule out.
+var BundledFurniture = sync.OnceValue(func() map[string]*Furniture {
+	k, err := LoadBundled()
+	if err != nil {
+		panic(fmt.Sprintf("art: the embedded pack is bad: %v", err))
+	}
+	return k.furniture
+})
+
+// What can be wrong with a [furniture.<name>] entry.
+var (
+	errFurnitureKey      = errors.New("has an unknown key")
+	errFurnitureTrait    = errors.New("has an unknown trait")
+	errFurnitureSprite   = errors.New("sprite names no [animations] entry")
+	errFurnitureArt      = errors.New("sets both sprite and painter")
+	errFurnitureVisual   = errors.New("visual must be [w, h], both 0 or more")
+	errFurnitureFoot     = errors.New("footprint must be [w, h], from 0 to the visual")
+	errFurnitureDwell    = errors.New("dwell_ms must be [base, range], both 0 or more")
+	errFurnitureNoDwell  = errors.New("occupies and needs a dwell_ms")
+	errFurnitureApproach = errors.New("approach must be some of \"NSEW\", in that order")
+	errFurniturePose     = errors.New("pose is not one of sit, side, stand, hold_coffee")
+	errFurnitureChat     = errors.New("chat is not one of solo, group, none")
+	errFurnitureGround   = errors.New("ground must be [x, y], each start, center or end")
+	errFurniturePivot    = errors.New("pivot is not center or top_left")
+	errFurniturePad      = errors.New("pad must be 0 or more")
+	errFurnitureFacing   = errors.New("seat facing is not north, south, east or west")
+)
+
+// furnitureToml is one [furniture.<name>] as written.
+type furnitureToml struct {
+	Sprite    string     `toml:"sprite"`
+	Painter   string     `toml:"painter"`
+	Visual    []int      `toml:"visual"`
+	Footprint []int      `toml:"footprint"`
+	Pad       *int       `toml:"pad"`
+	Ground    []string   `toml:"ground"`
+	Pivot     string     `toml:"pivot"`
+	Occupies  bool       `toml:"occupies"`
+	Exclusive bool       `toml:"exclusive"`
+	DwellMS   []int      `toml:"dwell_ms"`
+	Approach  *string    `toml:"approach"`
+	Pose      string     `toml:"pose"`
+	Chat      string     `toml:"chat"`
+	Seats     []seatToml `toml:"seats"`
+	Traits    []string   `toml:"traits"`
+}
+
+type seatToml struct {
+	DX     int    `toml:"dx"`
+	DY     int    `toml:"dy"`
+	Facing string `toml:"facing"`
+}
+
+// defaultPad is the mask pad of a piece that says none (the layout's tightPadPx).
+const defaultPad = 1
+
+var facings = map[string]Facing{"north": North, "south": South, "east": East, "west": West}
+
+// buildCatalog validates the entries in name order, so a pack reports the same
+// bad entry first every load. undecoded is every key the decode left unread;
+// those under [furniture] are errors. anims is the [animations] names.
+func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key, anims map[string]bool) (map[string]*Furniture, error) {
+	var unknown []string
+	for _, key := range undecoded {
+		if len(key) > 0 && key[0] == "furniture" {
+			unknown = append(unknown, key.String())
+		}
+	}
+	sort.Strings(unknown)
+	if len(unknown) > 0 {
+		parts := strings.Split(unknown[0], ".")
+		if len(parts) < 3 {
+			return nil, fmt.Errorf("[%s] %w", unknown[0], errFurnitureKey)
+		}
+		return nil, fmt.Errorf("[%s] %w %q", strings.Join(parts[:2], "."), errFurnitureKey, strings.Join(parts[2:], "."))
+	}
+	names := make([]string, 0, len(entries))
+	for n := range entries {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	out := make(map[string]*Furniture, len(entries))
+	for _, n := range names {
+		e := entries[n]
+		f, err := e.build(n, anims)
+		if err != nil {
+			return nil, fmt.Errorf("[furniture.%s] %w", n, err)
+		}
+		out[n] = f
+	}
+	return out, nil
+}
+
+func (e *furnitureToml) build(name string, anims map[string]bool) (*Furniture, error) {
+	f := &Furniture{
+		Name: name, Sprite: e.Sprite, Painter: e.Painter, Pad: defaultPad,
+		GroundX: "center", GroundY: "end", Pivot: "center", Approach: "NSEW",
+		Occupies: e.Occupies, Exclusive: e.Exclusive, Pose: Pose(e.Pose), Chat: "none",
+	}
+	for _, step := range []func(*Furniture, map[string]bool) error{
+		e.buildArt, e.buildPlacement, e.buildBehavior, e.buildSeatsAndTraits,
+	} {
+		if err := step(f, anims); err != nil {
+			return nil, err
+		}
+	}
+	return f, nil
+}
+
+// buildArt reads the sprite or painter and the visual and footprint sizes.
+func (e *furnitureToml) buildArt(f *Furniture, anims map[string]bool) error {
+	if e.Sprite != "" && e.Painter != "" {
+		return errFurnitureArt
+	}
+	if e.Sprite != "" && !anims[e.Sprite] {
+		return fmt.Errorf("%w: %q", errFurnitureSprite, e.Sprite)
+	}
+	if len(e.Visual) != 2 || e.Visual[0] < 0 || e.Visual[1] < 0 {
+		return fmt.Errorf("%w, not %v", errFurnitureVisual, e.Visual)
+	}
+	f.Visual = image.Pt(e.Visual[0], e.Visual[1])
+	if e.Footprint == nil {
+		return nil
+	}
+	if len(e.Footprint) != 2 || e.Footprint[0] < 0 || e.Footprint[1] < 0 ||
+		e.Footprint[0] > f.Visual.X || e.Footprint[1] > f.Visual.Y {
+		return fmt.Errorf("%w, not %v", errFurnitureFoot, e.Footprint)
+	}
+	f.Footprint, f.HasFootprint = image.Pt(e.Footprint[0], e.Footprint[1]), true
+	return nil
+}
+
+// buildPlacement reads pad, ground and pivot.
+func (e *furnitureToml) buildPlacement(f *Furniture, _ map[string]bool) error {
+	if e.Pad != nil {
+		if *e.Pad < 0 {
+			return fmt.Errorf("%w, not %d", errFurniturePad, *e.Pad)
+		}
+		f.Pad = *e.Pad
+	}
+	if e.Ground != nil {
+		if len(e.Ground) != 2 || !oneOf(e.Ground[0], "start", "center", "end") ||
+			!oneOf(e.Ground[1], "start", "center", "end") {
+			return fmt.Errorf("%w, not %q", errFurnitureGround, e.Ground)
+		}
+		f.GroundX, f.GroundY = e.Ground[0], e.Ground[1]
+	}
+	if e.Pivot != "" {
+		if !oneOf(e.Pivot, "center", "top_left") {
+			return fmt.Errorf("%w, not %q", errFurniturePivot, e.Pivot)
+		}
+		f.Pivot = e.Pivot
+	}
+	return nil
+}
+
+// buildBehavior reads dwell, approach, pose and chat.
+func (e *furnitureToml) buildBehavior(f *Furniture, _ map[string]bool) error {
+	if e.DwellMS != nil {
+		if len(e.DwellMS) != 2 || e.DwellMS[0] < 0 || e.DwellMS[1] < 0 {
+			return fmt.Errorf("%w, not %v", errFurnitureDwell, e.DwellMS)
+		}
+		f.DwellMS = [2]int{e.DwellMS[0], e.DwellMS[1]}
+	}
+	if e.Occupies && e.DwellMS == nil {
+		return errFurnitureNoDwell
+	}
+	if e.Approach != nil {
+		if !validApproach(*e.Approach) {
+			return fmt.Errorf("%w, not %q", errFurnitureApproach, *e.Approach)
+		}
+		f.Approach = *e.Approach
+	}
+	if !oneOf(e.Pose, "", "sit", "side", "stand", "hold_coffee") {
+		return fmt.Errorf("%w, not %q", errFurniturePose, e.Pose)
+	}
+	if e.Chat != "" {
+		if !oneOf(e.Chat, "solo", "group", "none") {
+			return fmt.Errorf("%w, not %q", errFurnitureChat, e.Chat)
+		}
+		f.Chat = Chat(e.Chat)
+	}
+	return nil
+}
+
+// buildSeatsAndTraits reads the seats and the traits.
+func (e *furnitureToml) buildSeatsAndTraits(f *Furniture, _ map[string]bool) error {
+	for _, s := range e.Seats {
+		facing, ok := facings[s.Facing]
+		if !ok {
+			return fmt.Errorf("%w, not %q", errFurnitureFacing, s.Facing)
+		}
+		f.Seats = append(f.Seats, Seat{DX: s.DX, DY: s.DY, Facing: facing})
+	}
+	for _, t := range e.Traits {
+		if !knownTrait(Trait(t)) {
+			return fmt.Errorf("%w %q", errFurnitureTrait, t)
+		}
+		f.Traits = append(f.Traits, Trait(t))
+	}
+	return nil
+}
+
+func oneOf(s string, options ...string) bool {
+	return slices.Contains(options, s)
+}
+
+func knownTrait(t Trait) bool {
+	return slices.Contains(traits, t)
+}
+
+// validApproach reports whether s is a subset of "NSEW", in that order.
+func validApproach(s string) bool {
+	rest := "NSEW"
+	for _, c := range s {
+		i := strings.IndexRune(rest, c)
+		if i < 0 {
+			return false
+		}
+		rest = rest[i+1:]
+	}
+	return true
+}
