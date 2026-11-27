@@ -38,7 +38,9 @@ type leg struct {
 type state struct {
 	entry *leg
 	exit  *leg
-	path  []layout.Point
+	// wander is the idle wander cycle (walk/mod.rs:122-143 WanderState).
+	wander wanderState
+	path   []layout.Point
 }
 
 // Floor is one floor's walk state: its router, where each agent was last drawn
