@@ -20,19 +20,19 @@ const (
 	cardFolderCells  = 30 // tooltip.rs:395 short_cwd MAX
 	cardUnderCells   = 34
 	cardSubagentRows = 4
-	cardSep          = " · "
+	cardSep          = " \u00b7 "
 )
 
 const (
-	glyphUnder     = "↳"
-	glyphAsked     = "›"
-	glyphFolder    = "▤"
-	glyphModel     = "★"
-	glyphClock     = "◷"
-	glyphDone      = "✓"
-	glyphFailed    = "✗"
-	glyphStopped   = "■"
-	cardEllipsis   = "…"
+	glyphUnder     = "\u21b3"
+	glyphAsked     = "\u203a"
+	glyphFolder    = "\u25a4"
+	glyphModel     = "\u2605"
+	glyphClock     = "\u25f7"
+	glyphDone      = "\u2713"
+	glyphFailed    = "\u2717"
+	glyphStopped   = "\u25a0"
+	cardEllipsis   = "\u2026"
 	cardLeadIndent = "  "
 )
 

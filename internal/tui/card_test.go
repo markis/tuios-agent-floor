@@ -192,7 +192,7 @@ func TestTheCardFollowsTheNewestScene(t *testing.T) {
 	if c == nil {
 		t.Fatal("no card")
 	}
-	want := " › ship it" + strings.Repeat(" ", c.W-len(" › ship it")+2)
+	want := " \u203a ship it" + strings.Repeat(" ", c.W-len(" \u203a ship it")+2)
 	if !slices.Contains(cardText(c), want) {
 		t.Errorf("card %q lacks %q", cardText(c), want)
 	}
