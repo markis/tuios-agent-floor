@@ -35,7 +35,7 @@ type leg struct {
 // route, nil on a frame that is not walking (walk/mod.rs:147-173 WalkState).
 type state struct {
 	entry *leg
-	exit  *leg //nolint:unused // the exit walk's leg, read by Task 5
+	exit  *leg
 	path  []layout.Point
 }
 
