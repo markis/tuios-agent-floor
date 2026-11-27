@@ -184,7 +184,8 @@ func TestAOneFloorSessionStepsOnlyTheAgentsAtItsDesks(t *testing.T) {
 }
 
 // Port of S/lighting/tests.rs: one halo over each screen that is lit and faces us.
-// Nobody walks to a desk yet, so the one of the reference's who does here leaves it.
+// The one of the reference's who walks to a desk here has walked out: a desk no one
+// sits at lights no screen either way.
 func TestAMonitorHaloHangsOverEachLitScreenOnly(t *testing.T) {
 	e := testEngine(t)
 	f, _ := e.Render(live(0, nightfall, nil))

@@ -176,7 +176,7 @@ func TestAMoverAndTheUnseatedShareTheFreeDesks(t *testing.T) {
 func TestAMoverDownstairsWalksInFromItsArrival(t *testing.T) {
 	s, ids := sceneHolding(&[MaxFloors]int{1, 1}, []*FloorDesk{desk(0, 0), desk(1, 0)})
 	delete(s.Agents, ids[0])
-	s.SeatUnseated(func(*Slot) bool { return true }, func(*Slot) *time.Time { t := epoch; return &t })
+	s.SeatUnseated(func(*Slot) bool { return true }, func(*Slot) *time.Time { return new(epoch) })
 	mover := s.Agents[ids[1]]
 	sameDesks(t, []*FloorDesk{mover.Desk}, []*FloorDesk{desk(0, 0)})
 	if mover.ArrivedAt == nil || !mover.ArrivedAt.Equal(epoch) {

@@ -70,9 +70,11 @@ type Frame struct {
 // Engine renders the office. One goroutine uses it at a time. A live frame depends
 // on the ones of its floor before it by what rooms and walks keep, and by nothing
 // else: the looks it keeps only spare their making again.
-// Live frames go by one clock: an instant behind the last frame's counts as no time
-// and the next one ahead in full, so the steps of two clocks fed to one engine add
-// up. A still has a clock of its own.
+// The rooms' light goes by one clock across live frames: an instant behind the last
+// frame's counts as no time and the next one ahead in full, so the steps of two
+// clocks fed to one engine add up. Walks go by wall time instead: a walk is where
+// its frame's instant puts it, whatever frames came before. A still has a clock of
+// its own.
 type Engine struct {
 	pack    *art.Pack
 	layouts []cachedLayout // most recently used last
@@ -80,9 +82,13 @@ type Engine struct {
 	// any time is frozen, and finds its light again when it is.
 	rooms [agent.MaxFloors]room.State
 	// walks are the walks of a building's floors, by index, each made as its floor is
-	// first drawn. Only the floor drawn steps, and a walk goes by wall time, so one
-	// under way on a floor not drawn is as far on as the clock says when it is.
+	// drawn. Only the floor shown steps and keeps its walks: one left forgets them, as
+	// it sees no one come or go, and is walked afresh by wall time when shown again,
+	// so a walk under way meanwhile is as far on as the clock says.
 	walks [agent.MaxFloors]*walk.Floor
+	// shown is the floor of the last live frame of the building's floors: the one
+	// whose walks are kept.
+	shown int
 	// looks are the agents' frames in their own colors, kept while they are in the
 	// office.
 	looks *figure.Cache
@@ -176,6 +182,7 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, bool) {
 	if !ok {
 		return nil, false
 	}
+	e.show(in)
 	moment := momentOf(in)
 	indoor, neon := e.roomLight(in, agents)
 	ctx := &paint.Context{Scene: s, Pack: e.pack, Theme: in.Theme, Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks}
@@ -209,11 +216,27 @@ func (e *Engine) floorOf(in *Input) *agent.Scene {
 	return floor.Project(in.Agents, in.Floor)
 }
 
+// keepsWalks is whether in's frame is a live one of a floor of the building's, the
+// only kind that keeps walks.
+func (e *Engine) keepsWalks(in *Input) bool {
+	return !in.Settled && in.Floor >= 0 && in.Floor < len(e.walks)
+}
+
+// show makes the floor of in, a live frame of the building's, the one shown: the
+// floor it leaves forgets its walks.
+func (e *Engine) show(in *Input) {
+	if !e.keepsWalks(in) || in.Floor == e.shown {
+		return
+	}
+	e.walks[e.shown] = nil
+	e.shown = in.Floor
+}
+
 // walksOf is the walks in's frame steps: for a live frame, those of its floor, made
-// on its first; a fresh floor's for a still, and for a floor outside the building's
-// ten, which keeps none.
+// on the first since it was last left; a fresh floor's for a still, and for a floor
+// outside the building's ten, which keeps none.
 func (e *Engine) walksOf(in *Input) *walk.Floor {
-	if in.Settled || in.Floor < 0 || in.Floor >= len(e.walks) {
+	if !e.keepsWalks(in) {
 		return walk.NewFloor(route.NewAStar())
 	}
 	if e.walks[in.Floor] == nil {
