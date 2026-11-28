@@ -26,7 +26,7 @@ func meetingRegion(i int) string { return fmt.Sprintf("%s%d", meetingPrefix, i) 
 
 // Lift is the plain floor s is an office of: every desk, placed piece, region,
 // walled edge, finish and blocked box Compute laid on it, as Build takes them.
-// s is one of Compute's scenes.
+// s is one of Compute's scenes; no scene lifts to no floor.
 //
 // It says what today's Floor can say, and as nearly as it allows what it can't:
 // Differences(s, Build(Lift(s))) is what is left. The desks are s's, after the

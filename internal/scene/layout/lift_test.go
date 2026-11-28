@@ -167,6 +167,30 @@ func TestALiftedFloorBuildsBackIntoTodaysOffice(t *testing.T) {
 	}
 }
 
+// The measure records what it finds: an error by its kind, a Part that differs
+// and a fixture field with the entry it shows on, each counted once a floor.
+func TestTheLiftMeasureRecordsWhatItFinds(t *testing.T) {
+	m := newLiftMeasure()
+	c := liftCase{Full(226, 150), 0}
+	m.measure(c, computedFloor(t))
+	refused := computedFloor(t)
+	refused.HomeDesks[0].At.Y = refused.Inner.Bottom() // lifted, the desk lies past the floor
+	m.measure(c, refused)
+	table := m.table(0)
+	for _, want := range []string{
+		"2 floors measured",
+		"0 build back with nothing recorded",
+		"- Check: desk # at (#,#): lies outside the floor | floors 1 | first 226x150 floor 0",
+		"- fixture # | floors 1 |",
+		"- Tie | floors 1 |",
+		"    lounge_couch | floors 1 | first 226x150 floor 0 | want Tie=0 | got Tie=1",
+	} {
+		if !strings.Contains(table, want) {
+			t.Errorf("the table lacks %q:\n%s", want, table)
+		}
+	}
+}
+
 // liftGap is one kind of way a lifted floor fails to build back into today's
 // office: how many floors show it, the first that does and its example, and
 // for a fixture's, the same for each entry it shows on.
