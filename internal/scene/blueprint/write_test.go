@@ -59,43 +59,53 @@ func readBack(t *testing.T, name, text string, v layout.Viewport, maxDesks *int)
 
 // writesBack writes today's floor at v as a file, reads it back and builds it,
 // failing t unless it reads back as the floor written and builds into today's
-// office.
-func writesBack(t *testing.T, floor int, v layout.Viewport) {
+// office; it reports whether it wrote one, which it does not where today's
+// office doesn't lay out or Write refuses the floor.
+func writesBack(t *testing.T, floor int, v layout.Viewport) bool {
 	t.Helper()
 	s, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
 	if !ok {
-		return
+		return false
 	}
 	f := layout.Lift(s)
 	text, err := Write("gen", f)
 	if err != nil {
 		t.Errorf("floor %d at %v: %v", floor, v.Size, err)
-		return
+		return false
 	}
 	g := readBack(t, "gen", text, v, nil)
 	if d := floorDifference(f, g); d != "" {
 		t.Errorf("floor %d at %v reads back other than written: %s", floor, v.Size, d)
-		return
+		return true
 	}
 	built, err := layout.Build(g)
 	if err != nil {
 		t.Errorf("floor %d at %v: Build: %v", floor, v.Size, err)
-		return
+		return true
 	}
 	if d := layout.Differences(s, built); len(d) > 0 {
 		t.Errorf("floor %d at %v builds another office: %s: want %s, got %s", floor, v.Size, d[0].Part, d[0].Want, d[0].Got)
 	}
+	return true
 }
 
+// Floors 0 to 4 on every pane, each of which lays today's office out, are
+// written, read back and built: 20 floors under -short, 3060 without it.
 func TestAWrittenFloorReadsBackTheSame(t *testing.T) {
 	panes := writePanes
 	if !testing.Short() {
 		panes = append(slices.Clone(panes), todaysSweep()...)
 	}
+	written := 0
 	for floor := range 5 {
 		for _, v := range panes {
-			writesBack(t, floor, v)
+			if writesBack(t, floor, v) {
+				written++
+			}
 		}
+	}
+	if want := 5 * len(panes); written != want {
+		t.Errorf("%d floors written; want all %d", written, want)
 	}
 }
 
@@ -426,7 +436,8 @@ func TestAFloorDifferenceNamesTheFirstFieldThatDiffers(t *testing.T) {
 func TestAFloorDifferenceIsWhatBuildReads(t *testing.T) {
 	// A piece on the wall or the band hangs at the column its At gives, its row
 	// ignored; blocked floor blocks its cells, however they are cut into boxes;
-	// a cap is its value.
+	// a cap is its value. Two floors floorDifference finds alike build the same
+	// office.
 	base := liftedAt(t)
 	base.MaxDesks = new(5)
 	same := cloneFloor(base)
@@ -438,6 +449,17 @@ func TestAFloorDifferenceIsWhatBuildReads(t *testing.T) {
 	same.MaxDesks = new(5)
 	if d := floorDifference(base, same); d != "" {
 		t.Errorf("%s, where Build reads the two floors alike", d)
+	}
+	baseOffice, err := layout.Build(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameOffice, err := layout.Build(same)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := layout.Differences(baseOffice, sameOffice); d != nil {
+		t.Errorf("the two floors build two offices: %s: want %s, got %s", d[0].Part, d[0].Want, d[0].Got)
 	}
 }
 
