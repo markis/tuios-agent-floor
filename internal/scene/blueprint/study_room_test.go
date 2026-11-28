@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // studyRoomChain is study-room and its fallbacks, in the order the office
@@ -16,7 +16,7 @@ var studyRoomChain = []string{"study-room", "study-room-2", "study-room-3"}
 // The study room is a layout to choose; its fallbacks are loadable parts of it,
 // not listed.
 func TestTheStudyRoomIsListedAndItsFallbacksAreNot(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	names := Names()
@@ -24,7 +24,7 @@ func TestTheStudyRoomIsListedAndItsFallbacksAreNot(t *testing.T) {
 		t.Errorf("Names() = %v; want it to hold study-room", names)
 	}
 	for i, name := range studyRoomChain {
-		f, ok := Named(art.Bundled(), name)
+		f, ok := Named(worldtest.Office().Pack, name)
 		if !ok {
 			t.Fatalf("Named(%s) found no layout", name)
 		}
@@ -46,14 +46,14 @@ func TestTheStudyRoomIsListedAndItsFallbacksAreNot(t *testing.T) {
 // floor doesn't. Agents can reach every seat wherever it lays out: Build, which
 // Scene runs, refuses a floor where a desk's seat is cut off from the elevator.
 func TestTheStudyRoomBuildsAtEveryShortPane(t *testing.T) {
-	least, _ := Named(art.Bundled(), studyRoomChain[len(studyRoomChain)-1])
+	least, _ := Named(worldtest.Office().Pack, studyRoomChain[len(studyRoomChain)-1])
 	floor := least.MinSize()
 	laidOut := 0
 	for _, v := range layouttest.ShortPanes() {
-		box, ok := layout.FloorBoxIn(art.Bundled().Room(), v)
+		box, ok := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v)
 		fits := ok && box.W >= floor.W && box.H >= floor.H
 		for f := range 5 {
-			sc, ok := Scene(art.Bundled(), "study-room", v, f, nil)
+			sc, ok := Scene(worldtest.Office().Pack, "study-room", v, f, nil)
 			switch {
 			case fits && !ok:
 				t.Errorf("study-room at %v, insets %v, floor %d: no office", v.Size, v.Insets, f)
@@ -77,10 +77,10 @@ func TestTheStudyRoomBuildsAtEveryShortPane(t *testing.T) {
 // has a way in too.
 func TestTheStudyRoomsSeatsFaceAsDrawn(t *testing.T) {
 	for _, name := range studyRoomChain {
-		f, _ := Named(art.Bundled(), name)
+		f, _ := Named(worldtest.Office().Pack, name)
 		least := f.MinSize()
 		for _, v := range layouttest.ShortPanes() {
-			if box, ok := layout.FloorBoxIn(art.Bundled().Room(), v); !ok || box.W < least.W || box.H < least.H {
+			if box, ok := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v); !ok || box.W < least.W || box.H < least.H {
 				continue
 			}
 			fl, err := f.Resolve(v, nil)
@@ -115,7 +115,7 @@ func TestTheStudyRoomSeatsItsDesksAtTheReferencePanes(t *testing.T) {
 	for _, c := range []struct {
 		w, h, desks int
 	}{{100, 78, 8}, {168, 116, 16}, {226, 148, 22}} {
-		sc, ok := Scene(art.Bundled(), "study-room", layout.Full(c.w, c.h), 0, nil)
+		sc, ok := Scene(worldtest.Office().Pack, "study-room", layout.Full(c.w, c.h), 0, nil)
 		if !ok {
 			t.Errorf("study-room at %dx%d: no office", c.w, c.h)
 			continue
@@ -131,14 +131,14 @@ func TestTheStudyRoomSeatsItsDesksAtTheReferencePanes(t *testing.T) {
 func TestEverySpritesEntryIsPlacedByABuiltInLayout(t *testing.T) {
 	placed := map[string]bool{}
 	for _, name := range bundledNames(t) {
-		f, _ := Named(art.Bundled(), name)
+		f, _ := Named(worldtest.Office().Pack, name)
 		for _, m := range f.Legend {
 			if m.Entry != nil {
 				placed[m.Entry.Name] = true
 			}
 		}
 	}
-	for name, e := range art.Bundled().Catalog() {
+	for name, e := range worldtest.Office().Pack.Catalog() {
 		if e.HasSprite && !placed[name] {
 			t.Errorf("%s is drawn from [sprites.%s], and no built-in layout places it", name, e.Sprite)
 		}

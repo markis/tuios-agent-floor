@@ -16,14 +16,10 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/rng"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world/worldtest"
 )
 
 var rigNow = time.Unix(1_700_000_000, 0)
-
-// sharedPack is the bundled pack, for tests that leave it as it is.
-var sharedPack = sync.OnceValues(art.LoadBundled)
 
 // bareOffice is an office with nothing at its edges.
 var bareOffice = layout.Bounds{W: 4000, H: 4000}
@@ -32,7 +28,7 @@ var facings = []art.Facing{art.North, art.South, art.East, art.West}
 
 func officeOf(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(160, 96), nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(160, 96), nil, 0)
 	if !ok {
 		t.Fatal("160x96 lays out no office")
 	}
@@ -41,7 +37,7 @@ func officeOf(t *testing.T) *layout.Scene {
 
 // oneDesk is an office of one desk and nothing else, the office pack's.
 func oneDesk(at layout.Point, f art.Facing, inner layout.Bounds) *layout.Scene {
-	return (&layout.Scene{HomeDesks: []layout.HomeDesk{{At: at, Facing: f}}, Inner: inner}).WithPack(art.Bundled())
+	return (&layout.Scene{HomeDesks: []layout.HomeDesk{{At: at, Facing: f}}, Inner: inner}).WithPack(worldtest.Office().Pack)
 }
 
 func atDesk(id agent.ID, desk int, state agent.Activity) *agent.Slot {
@@ -63,17 +59,14 @@ func everyDesk(s *layout.Scene, state agent.Activity) []*agent.Slot {
 
 func inputOf(t *testing.T, s *layout.Scene, now time.Time, m clock.Motion, slots ...*agent.Slot) *Input {
 	t.Helper()
-	pack, err := sharedPack()
-	if err != nil {
-		t.Fatal(err)
-	}
+	pack := worldtest.Office().Pack
 	floor := agent.UniformScene(16)
 	for _, sl := range slots {
 		floor.Agents[sl.ID] = sl
 	}
 	w := worldtest.Office()
 	return &Input{
-		Scene: s, Pack: pack, Theme: theme.All()[0], Figures: &w.Figures, Signals: &w.Signals,
+		Scene: s, Pack: pack, Theme: worldtest.Variants()[0], Figures: &w.Figures, Signals: &w.Signals,
 		Agents: floor, Now: now, Beat: m.Beat(now), Motion: m,
 	}
 }
@@ -139,7 +132,7 @@ func facingDesk(t *testing.T, s *layout.Scene, f art.Facing) int {
 
 func TestAnAgentIsDrawnAtItsDeskInItsStatesPose(t *testing.T) {
 	s := officeOf(t)
-	glow := &theme.All()[0].ToolGlow
+	glow := &worldtest.Variants()[0].ToolGlow
 	running := func(k agent.ToolKind) agent.Activity { return agent.RunningActivity(&agent.ToolUse{Kind: k}) }
 	// ids whose z is not at rest
 	even, odd := agent.ID(1000), agent.ID(1001)
@@ -310,7 +303,7 @@ func TestARequiresActionAgentStaysSeatedAndGetsItsBubbleWhicheverWayTheDeskFaces
 // unflipped, glowing with its work alone.
 func TestAPoseIsItsPlacementsFrameAndGlow(t *testing.T) {
 	s := officeOf(t)
-	glow := &theme.All()[0].ToolGlow
+	glow := &worldtest.Variants()[0].ToolGlow
 	id := idOf("/pose.jsonl")
 	for _, c := range []struct {
 		state agent.Activity
@@ -336,7 +329,7 @@ func TestAPoseIsItsPlacementsFrameAndGlow(t *testing.T) {
 			t.Errorf("%s frame %d is drawn otherwise", p.Piece.Name(), p.Frame)
 		}
 	}
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		typist, waiter := atDesk(id, 0, agent.RunningActivity(nil)), atDesk(id+1, 1, agent.RequiresActionActivity(nil))
 		in := inputOf(t, s, rigNow, clock.Full, typist, waiter)
 		in.Theme = th

@@ -12,6 +12,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // writePanes is the panes a written floor is held to: the three reference
@@ -22,7 +23,7 @@ var writePanes = []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), 
 // widths from the least by 7 to 320, crossed with heights from the least by 11
 // to 220.
 func todaysSweep() []layout.Viewport {
-	least := layout.MinSize(art.Bundled())
+	least := layout.MinSize(worldtest.Office().Pack)
 	var vs []layout.Viewport
 	for w := least.W; w <= 320; w += 7 {
 		for h := least.H; h <= 220; h += 11 {
@@ -35,7 +36,7 @@ func todaysSweep() []layout.Viewport {
 // todays is today's office of floor at v, failing t where it doesn't lay out.
 func todays(t *testing.T, v layout.Viewport, floor int) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+	s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor))
 	if !ok {
 		t.Fatalf("today's office doesn't lay out floor %d at %v", floor, v.Size)
 	}
@@ -46,7 +47,7 @@ func todays(t *testing.T, v layout.Viewport, floor int) *layout.Scene {
 // maxDesks, failing t where it doesn't parse or resolve.
 func readBack(t *testing.T, name, text string, v layout.Viewport, maxDesks *int) *layout.Floor {
 	t.Helper()
-	f, err := Parse(name, []byte(text), art.Bundled())
+	f, err := Parse(name, []byte(text), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("the written file doesn't parse: %v", err)
 	}
@@ -63,7 +64,7 @@ func readBack(t *testing.T, name, text string, v layout.Viewport, maxDesks *int)
 // office doesn't lay out or Write refuses the floor.
 func writesBack(t *testing.T, floor int, v layout.Viewport) bool {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+	s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor))
 	if !ok {
 		return false
 	}
@@ -146,7 +147,7 @@ func TestAWrittenFileIsReadable(t *testing.T) {
 				t.Errorf("at %v: line %d is %d columns", v.Size, i+1, n)
 			}
 		}
-		f, err := Parse("floor-0", []byte(text), art.Bundled())
+		f, err := Parse("floor-0", []byte(text), worldtest.Office().Pack)
 		if err != nil {
 			t.Fatalf("at %v: %v", v.Size, err)
 		}
@@ -221,7 +222,7 @@ func sayable(f *layout.Floor) *layout.Floor {
 }
 
 func TestOpenFloorWritesAndReadsBack(t *testing.T) {
-	f, ok := Named(art.Bundled(), "open-floor")
+	f, ok := Named(worldtest.Office().Pack, "open-floor")
 	if !ok {
 		t.Fatal("no open-floor")
 	}
@@ -292,8 +293,8 @@ func liftedAt(t *testing.T) *layout.Floor {
 
 func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 	big := layout.Full(1000, 798)
-	box, _ := layout.FloorBoxIn(art.Bundled().Room(), big)
-	tank := art.Bundled().Catalog()["fish_tank"]
+	box, _ := layout.FloorBoxIn(worldtest.Office().Pack.Room(), big)
+	tank := worldtest.Office().Pack.Catalog()["fish_tank"]
 	for _, c := range []struct {
 		name, layout string
 		floor        func(t *testing.T) *layout.Floor
@@ -322,7 +323,7 @@ func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 		{"more meanings than characters", "gen", func(t *testing.T) *layout.Floor {
 			t.Helper()
 			f := liftedAt(t)
-			fb, _ := layout.FloorBoxIn(art.Bundled().Room(), f.Viewport)
+			fb, _ := layout.FloorBoxIn(worldtest.Office().Pack.Room(), f.Viewport)
 			for i := range 400 {
 				at := layout.Bounds{X: fb.X + i%200, Y: fb.Bottom() - 1 - i/200, W: 1, H: 1}
 				f.Regions = append(f.Regions, layout.Region{Name: fmt.Sprintf("r%d", i), Bounds: at})
@@ -332,14 +333,14 @@ func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 		{"a piece standing above the apron", "gen", func(t *testing.T) *layout.Floor {
 			t.Helper()
 			f := liftedAt(t)
-			fb, _ := layout.FloorBoxIn(art.Bundled().Room(), f.Viewport)
+			fb, _ := layout.FloorBoxIn(worldtest.Office().Pack.Room(), f.Viewport)
 			// Its art's foot on the floor's first row, its middle five rows above it.
 			f.Pieces = append(f.Pieces, layout.Placed{Piece: tank, At: layout.Point{X: fb.X + 40, Y: fb.Y - 5}, Facing: art.South})
 			return f
 		}, "fish_tank"},
 		{"a file over the size a layout holds", "gen", func(*testing.T) *layout.Floor {
 			desk := layout.HomeDesk{At: layout.Point{X: box.X + 2, Y: box.Y + 2}, Facing: art.South}
-			f := &layout.Floor{Pack: art.Bundled(), Viewport: big, Lane: "lane", Desks: []layout.HomeDesk{desk}}
+			f := &layout.Floor{Pack: worldtest.Office().Pack, Viewport: big, Lane: "lane", Desks: []layout.HomeDesk{desk}}
 			for i := range 9 {
 				f.Regions = append(f.Regions, layout.Region{Name: fmt.Sprintf("r%d", i), Bounds: box})
 			}
@@ -399,7 +400,7 @@ func TestAFloorDifferenceNamesTheFirstFieldThatDiffers(t *testing.T) {
 	if sorted < 0 || walled < 0 || len(base.Blocked) == 0 {
 		t.Fatal("the floor has no sorted finish with a lead, no wall with a door or no blocked box")
 	}
-	plant := art.Bundled().Catalog()["plant"]
+	plant := worldtest.Office().Pack.Catalog()["plant"]
 	p := func(i int, field string) string { return fmt.Sprintf("piece %d %s", i, field) }
 	for _, c := range []struct {
 		edit func(f *layout.Floor)
@@ -429,7 +430,7 @@ func TestAFloorDifferenceNamesTheFirstFieldThatDiffers(t *testing.T) {
 		{func(f *layout.Floor) { f.Walls[walled].Doors = nil }, fmt.Sprintf("wall %d", walled)},
 		{func(f *layout.Floor) { f.Finishes = f.Finishes[1:] }, "Finishes"},
 		{func(f *layout.Floor) { f.Finishes[0].Bounds.H++ }, "finish 0"},
-		{func(f *layout.Floor) { f.Finishes[0].Piece = art.Bundled().Catalog()["doormat"] }, "finish 0"},
+		{func(f *layout.Floor) { f.Finishes[0].Piece = worldtest.Office().Pack.Catalog()["doormat"] }, "finish 0"},
 		{func(f *layout.Floor) { f.Finishes[sorted].Sorted = false }, fmt.Sprintf("finish %d", sorted)},
 		{func(f *layout.Floor) { f.Finishes[sorted].Lead++ }, fmt.Sprintf("finish %d", sorted)},
 		{func(f *layout.Floor) { f.Blocked[0].X-- }, "Blocked"},

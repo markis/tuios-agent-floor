@@ -116,12 +116,6 @@ func ResolveTones(s Sky, th *theme.Theme, view *world.View, lit *world.Light) To
 	}
 }
 
-// GroundTintShare is how far the weather's cast pulls the ground toward
-// Tones.GroundTint's color. The theme's view holds it too
-// (world.CitySky.GroundTintShare), and TestTheOfficeThemeHoldsTodaysValues
-// holds the two equal; the painter reads this one until it reads the view's.
-const GroundTintShare float32 = 0.15
-
 // weatherGroundTint is the cast the weather w lends the ground, of tints.
 func weatherGroundTint(w Weather, tints *world.GroundTints) pix.RGB {
 	switch w {

@@ -1,11 +1,13 @@
 // Package worldtest is the office theme for the tests of what draws from a
-// theme: loaded once in a process, as the program loads it once.
+// theme, and of what lays out its pack: loaded once in a process, as the
+// program loads it once.
 package worldtest
 
 import (
 	"fmt"
 	"sync"
 
+	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 )
 
@@ -22,4 +24,19 @@ func Office() *world.World {
 		panic(fmt.Sprintf("worldtest: the office theme does not load: %v", err))
 	}
 	return w
+}
+
+// Variants is the office theme's color variants, in its order: normal,
+// cyberpunk, dracula, tokyo-night, catppuccin and gruvbox. They are Office's,
+// shared like it.
+func Variants() []*theme.Theme { return Office().Variants }
+
+// Variant is the office theme's variant called name. It panics where there is
+// none, which is the calling test's mistake.
+func Variant(name string) *theme.Theme {
+	v, ok := Office().Variant(name)
+	if !ok {
+		panic(fmt.Sprintf("worldtest: the office theme has no variant %q", name))
+	}
+	return v
 }

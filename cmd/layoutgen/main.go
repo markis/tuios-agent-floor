@@ -22,9 +22,9 @@ import (
 	"strconv"
 	"strings"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world"
 )
 
 // floors is how many floors layoutgen writes today's office of: floors 0 to 9.
@@ -69,7 +69,11 @@ func run(args []string, stdout io.Writer) error {
 	if *name == "" {
 		*name = fmt.Sprintf("floor-%d-%s", *floor, p.name)
 	}
-	s, ok := layout.Compute(art.Bundled(), p.v, nil, layout.FloorSeed(*floor))
+	office, err := world.Load("office")
+	if err != nil {
+		return fmt.Errorf("loading the office theme: %w", err)
+	}
+	s, ok := layout.Compute(office.Pack, p.v, nil, layout.FloorSeed(*floor))
 	if !ok {
 		return fmt.Errorf("%s %w", p.size, errTooSmall)
 	}

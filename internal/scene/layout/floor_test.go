@@ -12,6 +12,7 @@ import (
 
 	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // plainFloor is a small valid floor on a 120x90 pane, the smallest size the
@@ -19,7 +20,7 @@ import (
 // elevator threshold stands at (107, 31), and nothing stands there.
 func plainFloor(t *testing.T) *Floor {
 	t.Helper()
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	piece := func(name string) *art.Furniture {
 		f, ok := cat[name]
 		if !ok {
@@ -32,7 +33,7 @@ func plainFloor(t *testing.T) *Floor {
 	top := topMarginOf(officeRoom(), vp.Size.H, inner.Y)
 	const laneH = 12
 	f := &Floor{
-		Pack:     art.Bundled(),
+		Pack:     worldtest.Office().Pack,
 		Viewport: vp,
 		Regions: []Region{
 			{Name: "floor", Bounds: Bounds{0, top, 120, 90 - top}, Wander: 1},
@@ -68,9 +69,10 @@ type wrongFloor struct {
 }
 
 // anotherOfficePack is the office pack parsed a second time: its catalog's
-// entries are equal to art.Bundled()'s, and are not them.
+// entries are equal to the office theme's (worldtest.Office().Pack), and are
+// not them.
 var anotherOfficePack = sync.OnceValue(func() *art.Pack {
-	k, err := art.LoadBundled()
+	k, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		panic(err)
 	}
@@ -144,7 +146,7 @@ func officePackWhere(t *testing.T, from, to string) (*art.Pack, error) {
 
 // wrongFloors is every way to spoil plainFloor that a rule of Check finds.
 func wrongFloors() []wrongFloor {
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	// A couch like the catalog's that is not its entry.
 	couch := *cat["lounge_couch"]
 	return []wrongFloor{
@@ -316,7 +318,7 @@ func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
 	if y, ok := bandTop(officeRoom(), top, 15); ok {
 		t.Errorf("a piece 15 tall hangs on the shortest band, from row %d", y)
 	}
-	for name, e := range art.Bundled().Catalog() {
+	for name, e := range worldtest.Office().Pack.Catalog() {
 		if len(e.Seats) > 0 || e.DwellMS != ([2]int{}) || e.HasSprite {
 			continue
 		}
@@ -329,7 +331,7 @@ func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
 // Check refuses a piece too tall for the band it hangs on, here the study
 // room's bookcase on the shortest band, and takes it on a deeper one.
 func TestABandTooShortForAPieceRefusesIt(t *testing.T) {
-	bookcase := art.Bundled().Catalog()["study_bookcase"]
+	bookcase := worldtest.Office().Pack.Catalog()["study_bookcase"]
 	if bookcase == nil {
 		t.Fatal("the catalog has no study_bookcase")
 	}
@@ -405,7 +407,7 @@ func TestTodaysPiecesStandWhereCheckLetsThem(t *testing.T) {
 	checked := 0
 	for _, v := range goldenViewports() {
 		for floor := range goldenFloors {
-			s, ok := Compute(art.Bundled(), v, nil, FloorSeed(floor))
+			s, ok := Compute(worldtest.Office().Pack, v, nil, FloorSeed(floor))
 			if !ok {
 				continue
 			}
@@ -542,7 +544,7 @@ func TestTheFloorBoxIsTheFloorCheckFinds(t *testing.T) {
 	// Where Check finds no office on the pane, there is no box.
 	for _, v := range []Viewport{Full(0, 0), Full(20, 90), Full(120, 20), {Size: Size{120, 90}, Insets: Insets{Left: 120}}} {
 		_, ok := FloorBoxIn(officeRoom(), v)
-		err := (&Floor{Pack: art.Bundled(), Viewport: v}).Check()
+		err := (&Floor{Pack: worldtest.Office().Pack, Viewport: v}).Check()
 		if ok || !errors.Is(err, errFloorViewport) {
 			t.Errorf("%+v: FloorBox ok %v, Check %v; want no box, as Check finds no office", v, ok, err)
 		}
@@ -565,18 +567,18 @@ func floorsThatAreNoOffice() map[string]*Floor {
 		"nil":           nil,
 		"empty":         {},
 		"no pack":       {Viewport: Full(120, 90), Desks: []HomeDesk{{}}},
-		"zero viewport": {Pack: art.Bundled(), Viewport: Full(0, 0), Desks: []HomeDesk{{}}, Pieces: []Placed{{}}},
-		"zero size":     {Pack: art.Bundled(), Viewport: Viewport{Size: Size{0, 90}}},
+		"zero viewport": {Pack: worldtest.Office().Pack, Viewport: Full(0, 0), Desks: []HomeDesk{{}}, Pieces: []Placed{{}}},
+		"zero size":     {Pack: worldtest.Office().Pack, Viewport: Viewport{Size: Size{0, 90}}},
 		"negative": {
-			Pack:     art.Bundled(),
+			Pack:     worldtest.Office().Pack,
 			Viewport: Full(120, 90),
 			Desks:    []HomeDesk{{At: Point{-5, -5}}},
-			Pieces:   []Placed{{Piece: art.Bundled().Catalog()["printer"], At: Point{-9, -9}}},
+			Pieces:   []Placed{{Piece: worldtest.Office().Pack.Catalog()["printer"], At: Point{-9, -9}}},
 			Regions:  []Region{{Name: "a", Bounds: Bounds{-1, -1, -3, -3}}},
 			Blocked:  []Bounds{{-1, -1, -1, -1}},
-			Finishes: []Finish{{Piece: art.Bundled().Catalog()["runner"], Bounds: Bounds{-1, -1, -1, -1}}},
+			Finishes: []Finish{{Piece: worldtest.Office().Pack.Catalog()["runner"], Bounds: Bounds{-1, -1, -1, -1}}},
 		},
-		"insets leave nothing": {Pack: art.Bundled(), Viewport: Viewport{Size: Size{120, 90}, Insets: Insets{Top: 100}}},
+		"insets leave nothing": {Pack: worldtest.Office().Pack, Viewport: Viewport{Size: Size{120, 90}, Insets: Insets{Top: 100}}},
 	}
 }
 
@@ -614,7 +616,7 @@ func TestSeatsTurnWithTheirBody(t *testing.T) {
 // not the catalog's own entry: the rule is its helper's, checkSeats.
 func TestTwoSeatsOfOnePieceOnOneCell(t *testing.T) {
 	f := plainFloor(t)
-	bench := *art.Bundled().Catalog()["lounge_couch"]
+	bench := *worldtest.Office().Pack.Catalog()["lounge_couch"]
 	bench.Seats = []art.Seat{{DX: 1, Facing: art.North}, {DX: 1, Facing: art.North}}
 	f.Pieces[0].Piece = &bench
 	err := f.checkSeats(plainTop(f))
@@ -628,7 +630,7 @@ func TestTwoSeatsOfOnePieceOnOneCell(t *testing.T) {
 // the catalog's own entry, so what checkRests finds is reached through it
 // alone.
 func TestARestTheFigureCannotShowIsNamed(t *testing.T) {
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	bench := *cat["lounge_couch"]
 	bench.Seat = "nope"
 	// A couch whose seats are desks: its sitters would have no pose.
@@ -646,7 +648,7 @@ func TestARestTheFigureCannotShowIsNamed(t *testing.T) {
 		{"a stop with no pose", &idle, []string{"piece 0", "idle_printer", "pose"}},
 		{"a body whose seats have no pose", &deskBench, []string{"piece 0", "lounge_couch", "desk", "pose"}},
 	} {
-		err := checkRests(art.Bundled(), 0, tc.piece)
+		err := checkRests(worldtest.Office().Pack, 0, tc.piece)
 		if err == nil {
 			t.Errorf("%s: checkRests found nothing wrong", tc.name)
 			continue
@@ -659,7 +661,7 @@ func TestARestTheFigureCannotShowIsNamed(t *testing.T) {
 	}
 	for name, e := range cat {
 		if !e.Has(art.TraitDesk) {
-			if err := checkRests(art.Bundled(), 0, e); err != nil {
+			if err := checkRests(worldtest.Office().Pack, 0, e); err != nil {
 				t.Errorf("the catalog's %s: %v", name, err)
 			}
 		}

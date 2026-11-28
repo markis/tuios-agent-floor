@@ -11,13 +11,13 @@ import (
 
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // written is the scene pixels of the image snap writes for args.
@@ -144,7 +144,7 @@ func TestSnapDrawsTheCPUsClouds(t *testing.T) {
 	if equal(plain, busy) {
 		t.Fatal("--busy 1 draws nothing")
 	}
-	s, ok := blueprint.Scene(art.Bundled(), "", layout.Full(168, 116), 0, nil)
+	s, ok := blueprint.Scene(worldtest.Office().Pack, "", layout.Full(168, 116), 0, nil)
 	if !ok {
 		t.Fatal("too small")
 	}

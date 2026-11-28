@@ -11,9 +11,10 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
-// officePack is the office theme's pack parsed afresh: equal to art.Bundled()
+// officePack is the office theme's pack parsed afresh: equal to worldtest.Office().Pack
 // in every value, and another pointer, which no other test has asked about.
 func officePack(t *testing.T) *art.Pack {
 	t.Helper()
@@ -101,14 +102,14 @@ func TestAPackLackingAnEntryEveryOfficeLaysOutIsRefused(t *testing.T) {
 
 func TestEveryLayoutChecksAgainstTheOfficePack(t *testing.T) {
 	for _, name := range append(Names(), "") {
-		if err := Check(art.Bundled(), name); err != nil {
+		if err := Check(worldtest.Office().Pack, name); err != nil {
 			t.Errorf("Check(the office pack, %q) = %v", name, err)
 		}
 	}
 }
 
 func TestCheckRefusesNoLayoutAndNoPack(t *testing.T) {
-	if err := Check(art.Bundled(), "no-such-layout"); err == nil || !strings.Contains(err.Error(), "no-such-layout") {
+	if err := Check(worldtest.Office().Pack, "no-such-layout"); err == nil || !strings.Contains(err.Error(), "no-such-layout") {
 		t.Errorf("Check(no-such-layout) = %v; want an error naming it", err)
 	}
 	if err := Check(nil, "open-floor"); err == nil {
@@ -186,7 +187,7 @@ func TestNamesParsesNoLayout(t *testing.T) {
 	if got := setLoads.Load() - before; got != 0 {
 		t.Errorf("Names parsed the layouts %d times; want none", got)
 	}
-	s, err := bundled(art.Bundled())
+	s, err := bundled(worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}

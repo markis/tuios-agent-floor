@@ -80,23 +80,44 @@ func TestTheOfficeThemeLoads(t *testing.T) {
 	if w.Name != "office" || w.Base != "" || w.Layout != "office" {
 		t.Errorf("name %q, base %q, layout %q; want office, none, office", w.Name, w.Base, w.Layout)
 	}
-	if !reflect.DeepEqual(w.Variants, theme.All()) {
-		t.Errorf("the variants are not theme.All, in its order")
-	}
-	for _, want := range theme.All() {
-		if got, ok := w.Variant(want.Name); !ok || got.Name != want.Name {
-			t.Errorf("Variant(%q) = %v, %t", want.Name, got, ok)
-		}
-	}
 	if got, ok := w.Variant("nope"); ok || got != nil {
 		t.Errorf("Variant(nope) = %v, %t; want none", got, ok)
 	}
-	bundled, err := art.LoadBundled()
+	embedded, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(w.Pack, bundled) {
-		t.Error("the office's pack is not the bundled pack")
+	if !reflect.DeepEqual(w.Pack, embedded) {
+		t.Error("the office's pack is not its embedded pack, loaded")
+	}
+}
+
+// The office's variants are its six files, parsed, in its order, and Variant
+// finds each by name.
+func TestTheOfficesVariantsAreItsFilesInItsOrder(t *testing.T) {
+	w, err := Load("office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	order := []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}
+	if len(w.Variants) != len(order) {
+		t.Fatalf("%d variants, want %d", len(w.Variants), len(order))
+	}
+	for i, name := range order {
+		src, err := fs.ReadFile(assets.FS, "themes/office/variants/"+name+".toml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := theme.Parse(name, src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(w.Variants[i], want) {
+			t.Errorf("variant %d is not %s's file, parsed", i, name)
+		}
+		if got, ok := w.Variant(name); !ok || got != w.Variants[i] {
+			t.Errorf("Variant(%q) = %v, %t", name, got, ok)
+		}
 	}
 }
 
@@ -434,4 +455,83 @@ func TestAThemeWithNoPackAndNoBaseIsALoadError(t *testing.T) {
 	src := strings.Replace(officeFile(t), `"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"`, `"normal"`, 1)
 	fsys["themes/bare/theme.toml"] = &fstest.MapFile{Data: []byte(src)}
 	loadErr(t, fsys, "bare", errNoPack, "themes/bare/theme.toml", 1)
+}
+
+// A sign whose stutter flashes faster than the photosensitive allow is
+// refused: a flash, or the dark after it, the cycle's wrap too, shorter than
+// the least the neon keeps to, flashes out of order, or more in a second than
+// it allows. The office's own stutter keeps to all of it.
+func TestAStutterThatFlashesTooFastIsALoadError(t *testing.T) {
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	const office = "stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]"
+	line := lineIn(src, office)
+	if line == 0 {
+		t.Fatalf("the office's theme.toml holds no %q", office)
+	}
+	for _, c := range []struct{ name, stutter, flashes, says string }{
+		{"a flash of 75 ms", "5000", "[[1875, 1950], [2125, 2250]]", "lasts at least 100 ms"},
+		{"a flash of 1 ms", "5000", "[[1875, 1876]]", "lasts at least 100 ms"},
+		{"a dark of 50 ms", "5000", "[[1875, 2000], [2050, 2250]]", "lasts at least 100 ms"},
+		{"a dark of 60 ms at the wrap", "5000", "[[50, 2000], [4125, 4990]]", "lasts at least 100 ms"},
+		{"flashes out of order", "5000", "[[2125, 2250], [1875, 2000]]", "after the flash before it"},
+		{"overlapping flashes", "5000", "[[1875, 2200], [2100, 2300]]", "after the flash before it"},
+		{"four flashes in a second", "5000", "[[1000, 1100], [1200, 1300], [1400, 1500], [1600, 1700]]", "at most 3"},
+		{"a short stutter of one flash", "200", "[[0, 100]]", "at most 3"},
+	} {
+		edited := strings.Replace(src, office, "stutter_flashes_ms = "+c.flashes, 1)
+		edited = strings.Replace(edited, "stutter_ms = 5000", "stutter_ms = "+c.stutter, 1)
+		fsys := officeFS(t)
+		fsys[file] = &fstest.MapFile{Data: []byte(edited)}
+		w, err := testLoader(fsys).load("office")
+		var we *Error
+		switch {
+		case err == nil || w != nil:
+			t.Errorf("%s: loaded", c.name)
+		case !errors.As(err, &we) || we.File != file || we.Line != line || !errors.Is(err, errInvalid):
+			t.Errorf("%s: got %v, want %q at %s:%d", c.name, err, errInvalid, file, line)
+		case !strings.Contains(err.Error(), c.says) || !strings.Contains(err.Error(), "photosensitive"):
+			t.Errorf("%s: %v says neither %q nor why", c.name, err, c.says)
+		}
+	}
+	// Today's three flashes in 625 ms, each flash and each dark 125 ms or
+	// more, and three of the least.
+	for _, flashes := range []string{"[[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]", "[[0, 100], [200, 300], [400, 500]]"} {
+		fsys := officeFS(t)
+		fsys[file] = &fstest.MapFile{Data: []byte(strings.Replace(src, office, "stutter_flashes_ms = "+flashes, 1))}
+		if _, err := testLoader(fsys).load("office"); err != nil {
+			t.Errorf("%s: %v", flashes, err)
+		}
+	}
+}
+
+// A figures kind whose recolour keys are not keys of the pack's palette is
+// refused, naming the key: its agents would be drawn in the pack's colors.
+func TestAFigureKeyThePalettesLackIsALoadError(t *testing.T) {
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	const office = `keys = { shirt = "B", pants = "P", hair = "H", skin = "S" }`
+	line := lineIn(src, office)
+	if line == 0 {
+		t.Fatalf("the office's theme.toml holds no %q", office)
+	}
+	for _, c := range []struct{ name, keys string }{
+		{"shirt", `keys = { shirt = "¿", pants = "P", hair = "H", skin = "S" }`},
+		{"pants", `keys = { shirt = "B", pants = "¿", hair = "H", skin = "S" }`},
+		{"hair", `keys = { shirt = "B", pants = "P", hair = "¿", skin = "S" }`},
+		{"skin", `keys = { shirt = "B", pants = "P", hair = "H", skin = "¿" }`},
+	} {
+		fsys := officeFS(t)
+		fsys[file] = &fstest.MapFile{Data: []byte(strings.Replace(src, office, c.keys, 1))}
+		w, err := testLoader(fsys).load("office")
+		var we *Error
+		switch {
+		case err == nil || w != nil:
+			t.Errorf("%s: loaded", c.name)
+		case !errors.As(err, &we) || we.File != file || we.Line != line || !errors.Is(err, errKey):
+			t.Errorf("%s: got %v, want %q at %s:%d", c.name, err, errKey, file, line)
+		case !strings.Contains(err.Error(), c.name+` "¿"`):
+			t.Errorf("%s: %v names neither the key nor its character", c.name, err)
+		}
+	}
 }

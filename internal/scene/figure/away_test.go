@@ -11,12 +11,13 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
 	"tuios-office/internal/scene/walk"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // l192 and l158 are the offices the reference's pixel painter tests lay out.
 func l192(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
 	if !ok {
 		t.Fatal("192x160 lays out no office")
 	}
@@ -25,7 +26,7 @@ func l192(t *testing.T) *layout.Scene {
 
 func l158(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 158), new(layout.ClassicOfficeDesks), 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(192, 158), new(layout.ClassicOfficeDesks), 0)
 	if !ok {
 		t.Fatal("192x158 lays out no office")
 	}
@@ -288,7 +289,7 @@ func TestAScreenLightsOnlyForItsSeatedOccupant(t *testing.T) {
 
 // pixel_painter/tests.rs:5175 every_figure_stays_inside_the_insets.
 func TestAFigureAwayIsKeptInsideTheInsets(t *testing.T) {
-	s, ok := layout.Compute(art.Bundled(), layout.Full(120, 60), nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(120, 60), nil, 0)
 	if !ok {
 		t.Fatal("no office")
 	}

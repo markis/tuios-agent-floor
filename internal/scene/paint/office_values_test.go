@@ -9,8 +9,8 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/paint"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The office theme's parts hold the painter's own values: the carpet's speckle,
@@ -115,7 +115,7 @@ func theDialIsTodays(t *testing.T, d *world.Dial) {
 	if !reflect.DeepEqual(d.Rows, paint.ClockDial) {
 		t.Errorf("the dial is %q, want %q", d.Rows, paint.ClockDial)
 	}
-	th := theme.All()[0]
+	th := worldtest.Variants()[0]
 	octants := [8][2]int{{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}}
 	octant := func(turn float32) [2]int { return octants[int(math.Round(float64(turn*8)))%8] }
 	const cx, cy = 3, 3

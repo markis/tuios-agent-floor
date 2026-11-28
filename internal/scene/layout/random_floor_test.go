@@ -5,9 +5,9 @@ import (
 	"runtime/debug"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // randomFloors is how many floors the fuzz test draws, a seed each from 0.
@@ -92,7 +92,7 @@ func wantItsReadersServed(t *testing.T, seed uint64, s *layout.Scene) {
 		if !layout.SouthSeatRoutable(s, d) {
 			t.Errorf("seed %d: desk %d at %v: its South seat is not routable", seed, i, d.At)
 		}
-		if seat := layout.DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
+		if seat := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
 			t.Errorf("seed %d: desk %d at %v facing %d: no approach to its seat %v", seed, i, d.At, d.Facing, seat)
 		}
 	}
@@ -142,7 +142,7 @@ func fixtureFault(s *layout.Scene, fx *layout.Fixture) string {
 		}
 		return ""
 	}
-	e, ok := art.Bundled().Catalog()[fx.Furniture]
+	e, ok := worldtest.Office().Pack.Catalog()[fx.Furniture]
 	switch {
 	case !ok:
 		return "no entry of the catalog's"

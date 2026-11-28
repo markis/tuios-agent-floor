@@ -75,7 +75,7 @@ func TestWhatIsWrongWithASpriteNamesIt(t *testing.T) {
 
 // Every [sprites] art of the bundled pack loads, and an entry draws each.
 func TestTheBundledSpritesAreEachAnEntrysArt(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}

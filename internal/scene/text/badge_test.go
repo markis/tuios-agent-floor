@@ -14,10 +14,10 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
-var normal = theme.ByName("normal")
+var normal = worldtest.Variant("normal")
 
 // badged is an agent of claude-code wearing label, its id keyed by label and
 // session, at desk of the ground floor.
@@ -218,7 +218,7 @@ func TestEveryBadgeInkReadsOnItsPlateInEveryTheme(t *testing.T) {
 		tones := inEveryTone(of(source, "repo", running()))
 		agents = append(agents, tones[:]...)
 	}
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		plate := NewBadge(layout.Point{}, agents[0], nil, officeBadgeCells(), th).Plate
 		if plate != th.UI.TooltipBg {
 			t.Errorf("%s: the plate is %v, not the tooltip's", th.Name, plate)
@@ -298,7 +298,7 @@ func TestAnEightyCharEmojiLabelKeepsWholeEmoji(t *testing.T) {
 func TestABadgeAtEachEdgeKeepsToTheTextArea(t *testing.T) {
 	inset := layout.Viewport{Size: layout.Size{W: 160, H: 96}, Insets: layout.Insets{Top: 7, Right: 3, Bottom: 5, Left: 9}}
 	for _, v := range []layout.Viewport{layout.Full(160, 96), inset} {
-		s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+		s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 		if !ok {
 			t.Fatalf("%+v does not lay out", v)
 		}
@@ -357,7 +357,7 @@ func TestABubbleHangsOverItsBadge(t *testing.T) {
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
-func officeRoom() *art.Room { return art.Bundled().Room() }
+func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }
 
 // officeBadgeCells is the office room's badge width.
 func officeBadgeCells() int { return officeRoom().BadgeCells() }

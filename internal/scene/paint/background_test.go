@@ -96,10 +96,10 @@ func TestTheClassicLaysTheCarpetTheModelTints(t *testing.T) {
 	m := momentAt(th, atHour(12), sky.Rain)
 	buf := pix.NewBuffer(bufW, bufH, pix.RGB{R: 5, G: 5, B: 5})
 	paintBand(buf, bandH, &m, th)
-	tint := m.Tones.GroundTint
+	tint, share := m.Tones.GroundTint, worldtest.Office().Parts.View.CitySky.GroundTintShare
 	seen := map[pix.RGB]int{}
 	for _, c := range []pix.RGB{th.Surface.CarpetLight, th.Surface.CarpetBase, th.Surface.CarpetDark} {
-		seen[c.Mix(tint, sky.GroundTintShare)] = 0
+		seen[c.Mix(tint, share)] = 0
 	}
 	for y := bandH; y < bufH; y++ {
 		for x := range bufW {
@@ -116,7 +116,7 @@ func TestTheClassicLaysTheCarpetTheModelTints(t *testing.T) {
 			t.Errorf("no pixel takes %v", c)
 		}
 	}
-	if base := seen[th.Surface.CarpetBase.Mix(tint, sky.GroundTintShare)]; base*2 < bufW*(bufH-bandH) {
+	if base := seen[th.Surface.CarpetBase.Mix(tint, share)]; base*2 < bufW*(bufH-bandH) {
 		t.Errorf("the base covers only %d pixels", base)
 	}
 }
@@ -312,7 +312,7 @@ func halo(x, y int) light.Emitter {
 	patch := light.Patch{Center: layout.Point{X: x, Y: y}, W: fall.MonitorHaloW, H: fall.MonitorHaloH, Share: fall.MonitorHaloShare}
 	return light.Emitter{
 		Kind: light.MonitorHalo, Light: patch, Strength: 0.8,
-		Hue: theme.ByName("cyberpunk").ToolGlow.Edit,
+		Hue: worldtest.Variant("cyberpunk").ToolGlow.Edit,
 	}
 }
 
@@ -320,7 +320,7 @@ func TestCeilingHaloPaintedOnDarkTheme(t *testing.T) {
 	buf := pix.NewBuffer(160, 90, black)
 	first, second := halo(50, 10), halo(80, 40)
 	second.Hue = pix.RGB{B: 200}
-	paintMonitorHalos(buf, &worldtest.Office().Parts.Light, theme.ByName("cyberpunk"), []light.Emitter{first, second})
+	paintMonitorHalos(buf, &worldtest.Office().Parts.Light, worldtest.Variant("cyberpunk"), []light.Emitter{first, second})
 	if got, want := buf.At(50, 10), pix.Blend(black, first.Hue, 0.32); got != want {
 		t.Errorf("the center of a halo is %v, want %v", got, want)
 	}
@@ -340,7 +340,7 @@ func TestCeilingHaloSkippedOnLightTheme(t *testing.T) {
 // Off-edge must clip, not panic.
 func TestCeilingHaloNearEdgeDoesNotPanic(t *testing.T) {
 	buf := pix.NewBuffer(6, 4, black)
-	paintMonitorHalos(buf, &worldtest.Office().Parts.Light, theme.ByName("cyberpunk"), []light.Emitter{halo(5, 0)})
+	paintMonitorHalos(buf, &worldtest.Office().Parts.Light, worldtest.Variant("cyberpunk"), []light.Emitter{halo(5, 0)})
 	if buf.At(5, 0) == black {
 		t.Error("the in-bounds part of a halo paints nothing")
 	}

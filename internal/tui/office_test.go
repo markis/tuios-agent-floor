@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
@@ -22,7 +21,7 @@ func testPainter(t *testing.T, th *theme.Theme, m clock.Motion) Painter {
 }
 
 func TestPainterAsksForTwoPixelRowsPerCell(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Full)
+	paint := testPainter(t, worldtest.Variant("normal"), clock.Full)
 	f := paint(168, 58, time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC))
 	if !f.OK || f.Pixels.W() != 168 || f.Pixels.H() != 116 {
 		t.Fatalf("ok %v, buffer %dx%d, want 168x116", f.OK, f.Pixels.W(), f.Pixels.H())
@@ -30,11 +29,11 @@ func TestPainterAsksForTwoPixelRowsPerCell(t *testing.T) {
 }
 
 func TestPainterTooSmallNamesTheSizeItNeeds(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Full)
-	need := Need(art.Bundled(), "")
+	paint := testPainter(t, worldtest.Variant("normal"), clock.Full)
+	need := Need(worldtest.Office().Pack, "")
 	for _, size := range []image.Point{{60, 20}, {need.X - 1, 200}, {300, need.Y - FooterRows - 1}} {
 		f := paint(size.X, size.Y, time.Time{})
-		if f.OK || f.Pixels != nil || f.Need != need || f.NoticeInk != theme.ByName("normal").UI.TooltipDim {
+		if f.OK || f.Pixels != nil || f.Need != need || f.NoticeInk != worldtest.Variant("normal").UI.TooltipDim {
 			t.Errorf("%v: ok %v, need %v, notice in %v, want not ok and %v in tooltip_dim", size, f.OK, f.Need, f.NoticeInk, need)
 		}
 	}
@@ -44,13 +43,13 @@ func TestPainterTooSmallNamesTheSizeItNeeds(t *testing.T) {
 }
 
 func TestAppShowsTheOfficeAtExactlyNeedAndTheNoticeBelow(t *testing.T) {
-	need := Need(art.Bundled(), "")
+	need := Need(worldtest.Office().Pack, "")
 	for _, tc := range []struct {
 		cols, rows int
 		office     bool
 	}{{need.X, need.Y, true}, {need.X - 1, need.Y, false}, {need.X, need.Y - 1, false}} {
 		s, mt := newTestScreen(t, tc.cols, tc.rows, screenOptions()...)
-		paint := testPainter(t, theme.ByName("normal"), clock.Still)
+		paint := testPainter(t, worldtest.Variant("normal"), clock.Still)
 		a := NewApp(s, paint, time.Now)
 		a.paint()
 		notice := false
@@ -66,7 +65,7 @@ func TestAppShowsTheOfficeAtExactlyNeedAndTheNoticeBelow(t *testing.T) {
 }
 
 func TestPainterFollowsNow(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Full)
+	paint := testPainter(t, worldtest.Variant("normal"), clock.Full)
 	at := time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC)
 	a := paint(168, 58, at).Pixels
 	b := paint(168, 58, at).Pixels
@@ -82,7 +81,7 @@ func TestPainterFollowsNow(t *testing.T) {
 // The office is live: an empty one is lit as it opens and dims once nobody has been
 // in it for 5 s.
 func TestPainterDimsAnOfficeLeftEmpty(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Still)
+	paint := testPainter(t, worldtest.Variant("normal"), clock.Still)
 	at := time.Date(2026, 1, 2, 23, 0, 0, 0, time.UTC)
 	first := paint(168, 58, at).Pixels
 	held := paint(168, 58, at.Add(4999*time.Millisecond)).Pixels
@@ -100,8 +99,8 @@ func TestPainterDimsAnOfficeLeftEmpty(t *testing.T) {
 // moonless night four hours apart the sky agrees and the hands do not. So a UTC
 // anywhere on the way to either fails one of the two.
 func TestOneInstantInTwoZonesPaintsTwoOffices(t *testing.T) {
-	paint := testPainter(t, theme.ByName("normal"), clock.Still)
-	s, ok := blueprint.Scene(art.Bundled(), "", layout.Full(168, 116), 0, nil)
+	paint := testPainter(t, worldtest.Variant("normal"), clock.Still)
+	s, ok := blueprint.Scene(worldtest.Office().Pack, "", layout.Full(168, 116), 0, nil)
 	if !ok {
 		t.Fatal("168x116 does not lay out")
 	}
@@ -160,7 +159,7 @@ func differing(a, b *pix.Buffer, dial layout.Bounds) difference {
 func TestPausedAppPaintsTheOfficeOfOneInstant(t *testing.T) {
 	s, _ := newTestScreen(t, 168, 59, screenOptions()...)
 	clk := &fakeClock{t: time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC)}
-	paint := testPainter(t, theme.ByName("normal"), clock.Full)
+	paint := testPainter(t, worldtest.Variant("normal"), clock.Full)
 	var bufs []*pix.Buffer
 	a := NewApp(s, func(c, r int, now time.Time) Frame {
 		f := paint(c, r, now)

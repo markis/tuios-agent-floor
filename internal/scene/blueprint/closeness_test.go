@@ -4,16 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // todaysAsAFile is today's office of the floor as a layout would build it:
 // lifted into a plain floor and built back.
 func todaysAsAFile(t *testing.T, v layout.Viewport, floor int, change func(*layout.Floor)) (*layout.Scene, bool) {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+	s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor))
 	if !ok {
 		return nil, false
 	}
@@ -31,7 +31,7 @@ func todaysAsAFile(t *testing.T, v layout.Viewport, floor int, change func(*layo
 // todaysOffice is today's office of floor on v, the yardstick a layout is
 // measured against.
 func todaysOffice(v layout.Viewport, floor int) (*layout.Scene, bool) {
-	return layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+	return layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor))
 }
 
 // somePanes is a few panes where today's office lays out, the golden ones.
@@ -65,7 +65,7 @@ func TestTodaysOfficeIsIdenticalToItself(t *testing.T) {
 // lays out.
 func todaysWith(change func(*layout.Scene)) func(v layout.Viewport, floor int) (*layout.Scene, bool) {
 	return func(v layout.Viewport, floor int) (*layout.Scene, bool) {
-		s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+		s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor))
 		if ok {
 			change(s)
 		}
@@ -82,7 +82,7 @@ func todaysPanes(t *testing.T, panes []layout.Viewport, is func(*layout.Scene) b
 	t.Helper()
 	var c paneCount
 	for _, v := range panes {
-		s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+		s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 		if !ok {
 			continue
 		}
@@ -104,7 +104,7 @@ func noStops(s *layout.Scene) bool { return len(s.Waypoints) == 0 }
 func TestClosenessCountsWhatDiffers(t *testing.T) {
 	t.Run("a dropped desk", func(t *testing.T) {
 		drop := func(v layout.Viewport, floor int) (*layout.Scene, bool) {
-			s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor))
 			if ok {
 				s.HomeDesks = s.HomeDesks[:len(s.HomeDesks)-1]
 			}
@@ -289,7 +289,7 @@ func TestTheFirstPartIsTheFirstNonFurnitureOne(t *testing.T) {
 }
 
 func TestOpenFloorIsMeasured(t *testing.T) {
-	c := Measure(art.Bundled(), "open-floor", []int{0}, layouttest.ShortPanes(), todaysOffice)
+	c := Measure(worldtest.Office().Pack, "open-floor", []int{0}, layouttest.ShortPanes(), todaysOffice)
 	if c.Panes == 0 {
 		t.Fatal("no pane compared")
 	}

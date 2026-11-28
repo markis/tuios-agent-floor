@@ -14,6 +14,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/paint"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // edited is fsys with the file called name holding data.
@@ -68,7 +69,7 @@ func onPack(f *layout.Floor, pack *art.Pack) *layout.Floor {
 // todaysFloor is today's office on v as a floor, laid out from the office pack.
 func todaysFloor(t *testing.T, v layout.Viewport) *layout.Floor {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatalf("today's office does not lay out on %+v", v.Size)
 	}
@@ -153,4 +154,4 @@ func TestAWiderSignMovesWhatHangsBesideIt(t *testing.T) {
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
-func officeRoom() *art.Room { return art.Bundled().Room() }
+func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }

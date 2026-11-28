@@ -6,10 +6,10 @@ import (
 	"slices"
 	"testing"
 
+	"tuios-office/assets"
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
@@ -22,7 +22,7 @@ var people = []art.Piece{
 
 func bundled(t *testing.T) *art.Pack {
 	t.Helper()
-	pack, err := art.LoadBundled()
+	pack, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestCwdBackfillInvalidatesCachedOutfitFrames(t *testing.T) {
 // facing and the glow of its agent's work, and unlit where it has none.
 func TestAPoseIsItsPlacementsFrameFacingAndGlow(t *testing.T) {
 	pack := bundled(t)
-	glow := &theme.All()[0].ToolGlow
+	glow := &worldtest.Variants()[0].ToolGlow
 	typing := makeSlot(idOf("/pose.jsonl"), agent.RunningActivity(&agent.ToolUse{
 		Detail: new("Edit src/main.rs"), Kind: agent.ToolEdit,
 	}))
@@ -349,7 +349,7 @@ func TestRetainDropsTheGoneAndTheChanged(t *testing.T) {
 
 func TestTenThousandAgentsLeaveACacheNoLargerThanTheLivingOnes(t *testing.T) {
 	const atOnce = 16
-	glow := theme.All()[0].ToolGlow.Edit
+	glow := worldtest.Variants()[0].ToolGlow.Edit
 	poses := []Pose{{Piece: art.Seated}, {Piece: art.Typing, Glow: &glow}}
 	c := officeCache(bundled(t))
 	living := map[agent.ID]*agent.Slot{}

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
@@ -11,7 +12,6 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/skyline"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world/worldtest"
 )
 
@@ -19,16 +19,16 @@ import (
 // 140x84 wall: both panes of every window read one strip from the run's west end
 // and the glass's top.
 func TestBothPanesOfAWindowShowOneStrip(t *testing.T) {
-	pack, err := art.LoadBundled()
+	pack, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, ok := layout.Compute(art.Bundled(), layout.Full(140, 84), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(140, 84), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("140x84 must lay out")
 	}
 	wall := outside.WallOf(s)
-	th := theme.ByName("normal")
+	th := worldtest.Variant("normal")
 	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.FixedZone("test", 5*3600+45*60))
 	timing := clock.Full.Timing(now)
 	parts := &worldtest.Office().Parts

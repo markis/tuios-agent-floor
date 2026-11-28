@@ -13,6 +13,7 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // A built-in layout is lived in: over half an hour of simulated time agents
@@ -41,7 +42,7 @@ type liveRun struct {
 // atHome puts it, before the breath lifts it a row.
 func seatPlace(s *layout.Scene, d int) layout.Point {
 	desk := s.HomeDesks[d]
-	return fitted(s, layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, s.Inner))
+	return fitted(s, layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk.At, desk.Facing, s.Inner))
 }
 
 // standSlack is how many pixels from a stop's point a standing figure still

@@ -1,6 +1,9 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import (
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
+)
 
 // What the external tests ask of a built office that its readers do not.
 
@@ -14,7 +17,7 @@ func CutOff(s *Scene) []Point { return unreachableWalkableCells(s.Walkable, s.Do
 // SouthSeatRoutable reports whether d, a desk of s, has an approach to its South
 // seat: the guard's question, where a North desk retreats.
 func SouthSeatRoutable(s *Scene, d HomeDesk) bool {
-	return deskRoutable(art.Bundled(), d.At, art.South, s.Inner, s.Walkable, s.Reachable)
+	return deskRoutable(worldtest.Office().Pack, d.At, art.South, s.Inner, s.Walkable, s.Reachable)
 }
 
 // Digest is digest(s), the golden records' text of s, which layouttest.Digest
@@ -81,4 +84,4 @@ const TransomPct = 70
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
-func officeRoom() *art.Room { return art.Bundled().Room() }
+func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }

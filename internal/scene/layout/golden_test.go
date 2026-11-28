@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The records: floors.golden holds one SHA-256 of digest per viewport and floor
@@ -43,7 +44,7 @@ var goldenViewports = sync.OnceValue(func() []Viewport {
 		Full(226, 150),
 		Full(192, 158),
 		Full(300, 200),
-		Full(MinSize(art.Bundled()).W, MinSize(art.Bundled()).H),
+		Full(MinSize(worldtest.Office().Pack).W, MinSize(worldtest.Office().Pack).H),
 		{Size: Size{226, 150}, Insets: Insets{Top: 2, Right: 3, Bottom: 2, Left: 3}},
 		// The reference images' panes (100x40, 168x59 and 226x75 cells plus the
 		// footer's row); 168x116 is above.
@@ -78,7 +79,7 @@ var sweepExtras = []Size{{75, 80}, {96, 45}}
 
 // sweepViewports is the sweep's viewports: the grid, then each extra not on it.
 func sweepViewports() []Viewport {
-	least := MinSize(art.Bundled())
+	least := MinSize(worldtest.Office().Pack)
 	var vs []Viewport
 	onGrid := map[Size]bool{}
 	for w := least.W; w <= sweepMaxW; w += sweepStepW {
@@ -179,7 +180,7 @@ func TestTodaysFloorsAreTheGoldenOnes(t *testing.T) {
 	for _, v := range goldenViewports() {
 		for floor := range goldenFloors {
 			key := fmt.Sprintf("%v floor %d", v, floor)
-			s, ok := Compute(art.Bundled(), v, nil, FloorSeed(floor))
+			s, ok := Compute(worldtest.Office().Pack, v, nil, FloorSeed(floor))
 			if !ok {
 				lines = append(lines, key+" none")
 				continue
@@ -207,7 +208,7 @@ func TestTodaysFloorsAcrossTheSweepAreTheGoldenOnes(t *testing.T) {
 		var all strings.Builder
 		for floor := range goldenFloors {
 			d := "none\n"
-			if s, ok := Compute(art.Bundled(), v, nil, FloorSeed(floor)); ok {
+			if s, ok := Compute(worldtest.Office().Pack, v, nil, FloorSeed(floor)); ok {
 				d = digest(s)
 			}
 			fmt.Fprintf(&all, "floor %d\n%s", floor, d)
@@ -287,7 +288,7 @@ func reportMismatch(t *testing.T, n int, got, want, key string, digests map[stri
 
 func computedFloor(t *testing.T) *Scene {
 	t.Helper()
-	s, ok := Compute(art.Bundled(), Full(226, 150), nil, FloorSeed(0))
+	s, ok := Compute(worldtest.Office().Pack, Full(226, 150), nil, FloorSeed(0))
 	if !ok {
 		t.Fatal("floor 0 at 226x150 does not lay out")
 	}
@@ -415,7 +416,7 @@ func TestTheDigestOfAHalfBuiltFloorPrintsEmptySections(t *testing.T) {
 		}
 	}
 
-	empty := (&Scene{}).WithPack(art.Bundled())
+	empty := (&Scene{}).WithPack(worldtest.Office().Pack)
 	if got := digest(empty); !strings.Contains(got, "Waypoints 0\n") || !strings.Contains(got, "Fixtures ") {
 		t.Errorf("digest of an empty scene is %q", got)
 	}

@@ -14,6 +14,9 @@ const (
 	// TwilightShare is how far a warm body pulled the glass toward twilight,
 	// once a literal in ResolveTones.
 	TwilightShare float32 = 0.5
+	// GroundTintShare is how far the weather's cast pulled the ground toward
+	// Tones.GroundTint's color.
+	GroundTintShare float32 = 0.15
 )
 
 // SunTint is today's pale warm midday sunlight.

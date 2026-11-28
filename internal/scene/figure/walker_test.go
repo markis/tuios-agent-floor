@@ -13,15 +13,12 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
 	"tuios-office/internal/scene/walk"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func packOf(t *testing.T) *art.Pack {
 	t.Helper()
-	pack, err := sharedPack()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return pack
+	return worldtest.Office().Pack
 }
 
 // withPoses is in with agent poses set.
@@ -245,7 +242,7 @@ func TestAWalkerSettlingOntoItsChairTakesTheSeatsView(t *testing.T) {
 	s := officeOf(t)
 	slot := atDesk(3, 0, agent.IdleActivity())
 	for i, d := range s.HomeDesks {
-		chair := layout.DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner)
+		chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, d.At, d.Facing, s.Inner)
 		// pixel_painter/tests.rs:1477: desks face only north or south
 		// (DeskWalkAnchorFacing), so a chair of another facing has no view to take.
 		if d.Facing != art.North && d.Facing != art.South {
@@ -414,7 +411,7 @@ func TestAWalkerLightsNoScreen(t *testing.T) {
 	if seated.Screen == nil {
 		t.Fatal("a seated typist's screen is dark")
 	}
-	chair := layout.DeskWalkAnchorFacing(art.Bundled(), desk, art.North, bareOffice)
+	chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk, art.North, bareOffice)
 	seg := legFrom(layout.Point{X: chair.X, Y: chair.Y + 20}, chair)
 	got := Desks(in.withPoses(map[agent.ID]walk.Pose{slot.ID: walking(seg)}))[0]
 	if got.Screen != nil || got.Tier != seated.Tier || got.Tier == 0 {

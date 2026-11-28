@@ -11,7 +11,7 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // What the token meter counts by, written out.
@@ -130,7 +130,7 @@ func TestTheScanlineKeepsSteppingPastAU16Phase(t *testing.T) {
 func TestADeskScreenGlowsOnlyForASeatedToolUserFacingNorth(t *testing.T) {
 	id := idOf("/t.jsonl")
 	editing := agent.RunningActivity(&agent.ToolUse{Kind: agent.ToolEdit})
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		for _, c := range []struct {
 			name   string
 			state  agent.Activity
@@ -369,7 +369,7 @@ func TestEveryBackTurnedDeskHasRoomForItsTeeter(t *testing.T) {
 	desks := 0
 	for _, size := range [][2]int{{60, 40}, {100, 60}, {160, 96}, {240, 144}, {400, 240}} {
 		for floor := range 4 {
-			s, ok := layout.Compute(art.Bundled(), layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				continue
 			}

@@ -9,13 +9,14 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/route"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func fromPath(p string) agent.ID { return agent.FromParts("claude-code", p) }
 
 func l240(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(240, 160), nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(240, 160), nil, 0)
 	if !ok {
 		t.Fatal("no layout")
 	}
@@ -122,11 +123,11 @@ func TestDwellVariesAcrossAgents(t *testing.T) {
 func TestTheSeatedDwellAndTheCycleEstimateAgree(t *testing.T) {
 	for i := range 128 {
 		id := fromPath(fmt.Sprintf("/p/est%d.jsonl", i))
-		s := seatedDwellMS(art.Bundled(), id)
+		s := seatedDwellMS(worldtest.Office().Pack, id)
 		if s < 15000 || s >= 30000 {
 			t.Fatalf("seated dwell %d outside [15000, 30000)", s)
 		}
-		if got := estWanderCycleMS(art.Bundled(), id); got != s+2*3500+18000 {
+		if got := estWanderCycleMS(worldtest.Office().Pack, id); got != s+2*3500+18000 {
 			t.Fatalf("estimate %d, want %d", got, s+2*3500+18000)
 		}
 	}
@@ -135,11 +136,11 @@ func TestTheSeatedDwellAndTheCycleEstimateAgree(t *testing.T) {
 // notes §2 computed pins (pose/pure.rs:77-98 formulas, no reference test value).
 func TestTheDwellsArePinned(t *testing.T) {
 	for _, c := range []struct{ got, want uint64 }{
-		{seatedDwellMS(art.Bundled(), agent.ID(0)), 27535},
+		{seatedDwellMS(worldtest.Office().Pack, agent.ID(0)), 27535},
 		{dwellMS(catalogPiece("couch_seat"), agent.ID(0)), 24112},
 		{dwellMS(catalogPiece("pantry_counter"), agent.ID(0)), 14112},
-		{estWanderCycleMS(art.Bundled(), agent.ID(0)), 52535},
-		{seatedDwellMS(art.Bundled(), agent.ID(42)), 20413},
+		{estWanderCycleMS(worldtest.Office().Pack, agent.ID(0)), 52535},
+		{seatedDwellMS(worldtest.Office().Pack, agent.ID(42)), 20413},
 		{dwellMS(catalogPiece("couch_seat"), agent.ID(42)), 38107},
 	} {
 		if c.got != c.want {
@@ -254,7 +255,7 @@ func TestABlockedFloorAmblesToTheDeskAnchor(t *testing.T) {
 	base := l120(t)
 	c := blockedScene(base, base.DoorThreshold)
 	d0 := c.HomeDesks[0]
-	want := layout.DeskWalkAnchorFacing(art.Bundled(), d0.At, d0.Facing, c.Inner)
+	want := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, d0.At, d0.Facing, c.Inner)
 	for seed := range uint64(8) {
 		if got := pickAimlessDest(c, seed, d0); got != want {
 			t.Fatalf("seed %d: %+v, want %+v", seed, got, want)
@@ -346,13 +347,13 @@ func TestSpotClaimsAreIdempotent(t *testing.T) {
 func TestEveryAimlessDestinationIsRoutableFromItsDesk(t *testing.T) {
 	for _, sz := range [][2]int{{96, 70}, {120, 96}, {160, 120}, {192, 158}, {240, 160}} {
 		for floor := range 10 {
-			s, ok := layout.Compute(art.Bundled(), layout.Full(sz[0], sz[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(sz[0], sz[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				continue
 			}
 			seen := map[[2]layout.Point]bool{}
 			for _, desk := range []layout.HomeDesk{s.HomeDesks[0], s.HomeDesks[len(s.HomeDesks)-1]} {
-				anchor := layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, s.Inner)
+				anchor := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk.At, desk.Facing, s.Inner)
 				for a := range 32 {
 					id := agent.FromParts("probe", fmt.Sprintf("agent-%d", a))
 					for n := range uint64(8) {
@@ -460,7 +461,7 @@ func legacyPickAimlessDest(s *layout.Scene, seed uint64, desk layout.HomeDesk) l
 			return layout.Point{X: west, Y: midY}
 		}
 	}
-	return layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, s.Inner)
+	return layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk.At, desk.Facing, s.Inner)
 }
 
 // contractFloor is a floor layout's contract tests lay out, named by its size
@@ -479,7 +480,7 @@ func contractFloors(t *testing.T) []contractFloor {
 	out := make([]contractFloor, 0, len(sizes)*floors)
 	for _, size := range sizes {
 		for floor := range floors {
-			s, ok := layout.Compute(art.Bundled(), layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				t.Fatalf("%dx%d floor %d: no layout", size[0], size[1], floor)
 			}

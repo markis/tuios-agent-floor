@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestLoadBundled(t *testing.T) {
-	pack, err := LoadBundled()
+func TestTheOfficePackLoads(t *testing.T) {
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func TestLoadBundled(t *testing.T) {
 }
 
 func TestAPackKnowsTheThemeItIsOf(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestAPackKnowsTheThemeItIsOf(t *testing.T) {
 }
 
 func TestBundledPackLoadsNoDensityVariant(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestBundledPackLoadsNoDensityVariant(t *testing.T) {
 }
 
 func TestBundledDeskMarksAndWalks(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +310,7 @@ func TestAClockWithoutAFaceDoesNotParse(t *testing.T) {
 // A desk's art stands a bezel above its row, and a taller one the rows more it
 // has, so both end on one row.
 func TestATallerDeskRisesByTheRowsItAdds(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,7 +357,7 @@ func TestADensityVariantIsSkipped(t *testing.T) {
 // Named is the piece a name keys, else the [sprites] art of that name, else
 // nothing.
 func TestNamedIsAPieceOrASpriteOrNothing(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,7 +386,7 @@ type head struct {
 // Every frame a person is drawn in marks where their head is, and nothing else
 // the pack draws has one.
 func TestEveryCharacterFrameMarksItsHead(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The records of the office the program shows with no layout chosen, the office
@@ -33,7 +33,7 @@ func TestTheOfficeWithNoLayoutChosenIsTheRecordedOne(t *testing.T) {
 	for _, v := range layouttest.GoldenPanes() {
 		for floor := range officeFloors {
 			key := fmt.Sprintf("%v floor %d", v, floor)
-			s, ok := Scene(art.Bundled(), "", v, floor, nil)
+			s, ok := Scene(worldtest.Office().Pack, "", v, floor, nil)
 			if !ok {
 				lines = append(lines, key+" none")
 				continue
@@ -51,7 +51,7 @@ func TestTheOfficeWithNoLayoutChosenAcrossTheSweepIsTheRecordedOne(t *testing.T)
 		var all strings.Builder
 		for floor := range officeFloors {
 			d := "none\n"
-			if s, ok := Scene(art.Bundled(), "", v, floor, nil); ok {
+			if s, ok := Scene(worldtest.Office().Pack, "", v, floor, nil); ok {
 				d = layouttest.Digest(s)
 			}
 			fmt.Fprintf(&all, "floor %d\n%s", floor, d)

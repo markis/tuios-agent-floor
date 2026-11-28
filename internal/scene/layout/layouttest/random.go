@@ -12,6 +12,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // Viewports is the panes RandomFloor lays its floors on.
@@ -36,7 +37,7 @@ type pane struct {
 var panes = sync.OnceValue(func() []*pane {
 	out := make([]*pane, 0, len(Viewports))
 	for _, v := range Viewports {
-		s, ok := layout.Compute(art.Bundled(), v, nil, 0)
+		s, ok := layout.Compute(worldtest.Office().Pack, v, nil, 0)
 		if !ok {
 			panic(fmt.Sprintf("layouttest: today's office does not lay out on %v", v))
 		}
@@ -53,7 +54,7 @@ var panes = sync.OnceValue(func() []*pane {
 type catalog struct{ all, pieces, rests, finishes []*art.Furniture }
 
 var entries = sync.OnceValue(func() catalog {
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	var c catalog
 	for _, name := range slices.Sorted(maps.Keys(cat)) {
 		e := cat[name]
@@ -100,7 +101,7 @@ func of[T any](d draws, xs []T) T { return xs[d.n(len(xs))] }
 func RandomFloor(seed uint64) *layout.Floor {
 	d := draws{rng.NewStream(seed)}
 	p := of(d, panes())
-	f := &layout.Floor{Pack: art.Bundled(), Viewport: p.viewport, Lane: "lane"}
+	f := &layout.Floor{Pack: worldtest.Office().Pack, Viewport: p.viewport, Lane: "lane"}
 	regions(d, p, f)
 	desks(d, p, f)
 	c := entries()

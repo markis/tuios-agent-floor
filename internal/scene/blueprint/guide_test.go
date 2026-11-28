@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // repoRoot is the directory at or above the working one that holds go.mod.
@@ -93,11 +93,11 @@ func TestTheGuidesExamplesAreFiles(t *testing.T) {
 	for _, src := range files {
 		name := layoutNameOf(src)
 		t.Run(name, func(t *testing.T) {
-			f, err := Parse(name, []byte(src), art.Bundled())
+			f, err := Parse(name, []byte(src), worldtest.Office().Pack)
 			if err != nil {
 				t.Fatalf("Parse: %v", err)
 			}
-			pane := paneOf(art.Bundled().Room(), f.MinSize())
+			pane := paneOf(worldtest.Office().Pack.Room(), f.MinSize())
 			fl, err := f.Resolve(layout.Full(pane.W, pane.H), nil)
 			if err != nil {
 				t.Fatalf("Resolve at %dx%d: %v", pane.W, pane.H, err)
