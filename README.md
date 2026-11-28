@@ -23,7 +23,7 @@ Switching floors drops a floor's walks; when you look at it again they are worke
 
 The windows look out on a city that stays as it is, under a sky that keeps the hour: the sun and the moon on their arcs, stars at night, dawn and dusk. The clouds are the machine's CPU over the last ten minutes, the oldest at the west end of the windows, just past the neon sign, and the newest at the east: the busier it was, the more and the bigger the clouds, and they drift west as time passes. The sky starts clear when the office opens, and a machine whose CPU can't be read shows no clouds. A pane too small to show any sky east of the sign shows no clouds. Under `--motion still` the clouds step once every 15 seconds.
 
-The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`. Its keys are `theme`, `layout`, `motion` and `max-desks`; a value it can't use is left at its default, with a warning where the office is run.
+The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`. Its keys are `theme`, `layout`, `motion` and `max-desks`, and `[[pets]]` stanzas for the pets. A theme, layout or motion it doesn't know, or a `max-desks` of 0, is left at its default, with a warning where the office is run. A value of the wrong type, such as `theme = 3`, makes the file malformed: all its settings go back to their defaults, with a warning.
 
 ## Layouts
 
