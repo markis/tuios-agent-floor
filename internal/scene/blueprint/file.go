@@ -29,15 +29,19 @@ const (
 
 // Meaning is what a legend character stands for.
 type Meaning struct {
-	Kind     MeaningKind    // Floor, Blocked, Piece, Region or Finish
-	Entry    *art.Furniture // a Piece's or a Finish's catalog entry
-	Facing   art.Facing     // a Piece's; South where the legend gives none
-	Optional int            // a Piece's drop rank; 0 never drops
-	OnWall   bool
-	Desk     bool   // a Piece whose entry has the desk trait
-	Region   string // a Region's name
-	Gather   bool
-	Wander   int
+	Kind      MeaningKind    // Floor, Blocked, Piece, Region or Finish
+	Entry     *art.Furniture // a Piece's or a Finish's catalog entry
+	Facing    art.Facing     // a Piece's; South where the legend gives none
+	Optional  int            // a Piece's drop rank; 0 never drops
+	OnWall    bool
+	OnBand    bool   // a Piece hung on the window band, above its sill
+	SortSouth bool   // a Piece agents sit on, sorting at its art's south row
+	Desk      bool   // a Piece whose entry has the desk trait
+	Region    string // a Region's name
+	Gather    bool
+	Wander    int
+	Sorted    bool // a Finish that sorts among the pieces, not under everything
+	Lead      int  // the rows north of its top row a sorted Finish sorts at
 }
 
 // MeaningKind is the kind of thing a legend character stands for.
@@ -59,12 +63,23 @@ type Grid struct {
 	Line      int // the file line of its first row, for errors
 }
 
-// Panel is one box of the floor, drawn as layers of one size.
+// Panel is one box of the floor, drawn as layers of one size, with pieces and
+// desks placed by line.
 type Panel struct {
 	Name   string
 	Cols   []Mark
 	Rows   []Mark
 	Layers []Grid
+	Places []Place // in the order written
+}
+
+// Place is a piece or a desk placed by a line, `@place <char> <col> <row>`:
+// as if Char stood in that cell of a furniture layer.
+type Place struct {
+	Char     rune
+	Col, Row int // the cell, counted from 0 in the panel's drawn grid
+	After    int // how many of the panel's Layers are written before it
+	Line     int // the file line, from 1, for errors
 }
 
 // Wall is a walled edge of a region, with at most one door.
@@ -93,6 +108,13 @@ type File struct {
 	Walls    []Wall
 	Panels   []Panel
 	Frame    Frame // one panel, weight 1, where the file has no @frame
+	// Apron says the grids draw the carpet apron above the floor: their first
+	// apronRows rows are the apron's, the floor's first row after them.
+	Apron bool
+	// DesksAsWritten numbers the desks in the order the furniture is written,
+	// as the pieces are ordered (`@desks layers`); unset, by where they stand,
+	// top to bottom then left to right (`@desks drawn`).
+	DesksAsWritten bool
 }
 
 // LineError is a line of a layout file that is wrong.

@@ -272,6 +272,14 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		}
 	}
 	add := func(text ...string) edit { return func(ls []string) []string { return append(ls, text...) } }
+	both := func(edits ...edit) edit {
+		return func(ls []string) []string {
+			for _, e := range edits {
+				ls = e(ls)
+			}
+			return ls
+		}
+	}
 	cell := func(layer, r, col int, c rune) edit {
 		return func(ls []string) []string { i := l.row(ls, layer, r); ls[i] = setCell(ls[i], col, c); return ls }
 	}
@@ -287,9 +295,18 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 
 	side := []string{"@panel side", "@cols  1", "@layer regions", "1  .", "@layer furniture", "1  ."}
 	const (
-		lastLegend = "  r  finish runner"
-		hashChar   = "'#' starts a comment and can't be a legend character"
+		lastLegend  = "  r  finish runner"
+		hashChar    = "'#' starts a comment and can't be a legend character"
+		deskMarks   = "a desk is not wall, band, optional or sort-south"
+		finishWords = "a finish is finish <entry> [sorted [<lead>]]"
+		leadRange   = "sorted takes a lead from 0 to 99"
+		placeWords  = "@place takes a legend character, a column and a row"
 	)
+	side6 := []string{
+		"@panel side", "@cols  1", "@layer regions", "=  .", "1  .", "=  .", "=  .", "=  .", "1  .",
+		"@layer furniture", "=  .", "1  .", "=  .", "=  .", "=  .", "1  .",
+	}
+	apron := put("@lane", "@apron")
 	colsLine := "@cols  " + plainCols
 
 	for _, c := range []struct {
@@ -315,6 +332,16 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"a line in no block", put("@lane", "hello"), on("hello"), "is not a directive"},
 		{"@cols outside a panel", put("@lane", "@cols  =1="), next("@lane", 1), "@cols belongs to a @panel"},
 		{"@layer outside a panel", put("@lane", "@layer regions"), next("@lane", 1), "@layer belongs to a @panel"},
+		{"@desks twice", put("@lane", "@desks drawn", "@desks layers"), next("@lane", 2), "@desks comes once"},
+		{"@desks neither drawn nor layers", put("@lane", "@desks sideways"), next("@lane", 1), "@desks takes drawn or layers"},
+		{"@desks with no word", put("@lane", "@desks"), next("@lane", 1), "@desks takes drawn or layers"},
+		{"@apron twice", put("@lane", "@apron", "@apron"), next("@lane", 2), "@apron comes once"},
+		{"@apron with a word", put("@lane", "@apron 4"), next("@lane", 1), "@apron takes nothing"},
+		{"@place outside a panel", put("@lane", "@place D 1 1"), next("@lane", 1), "@place belongs to a @panel"},
+		{"@place before @cols", put("@panel", "@place D 1 1"), on("@panel"), "panel main has no @cols"},
+		{"@place with two words", put("@cols", "@place D 1"), next("@cols", 1), placeWords},
+		{"@place of two characters", put("@cols", "@place DD 1 1"), next("@cols", 1), placeWords},
+		{"@place at a column that is no number", put("@cols", "@place D x 1"), next("@cols", 1), placeWords},
 
 		// the legend
 		{"a legend character of two", put(lastLegend, "  zz floor"), on("  zz"), "<char> <meaning>"},
@@ -343,8 +370,8 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"a finish the catalog lacks", put(lastLegend, "  z  finish carpet"), on("  z"), `no entry "carpet"`},
 		{"a desk facing east", put(lastLegend, "  z  desk east"), on("  z"), "a desk faces north or south"},
 		{"a desk facing west", put(lastLegend, "  z  desk west"), on("  z"), "a desk faces north or south"},
-		{"a desk on the wall", put(lastLegend, "  z  desk wall"), on("  z"), "a desk is neither wall nor optional"},
-		{"an optional desk", put(lastLegend, "  z  desk optional 1"), on("  z"), "a desk is neither wall nor optional"},
+		{"a desk on the wall", put(lastLegend, "  z  desk wall"), on("  z"), deskMarks},
+		{"an optional desk", put(lastLegend, "  z  desk optional 1"), on("  z"), deskMarks},
 		{"two regions with one name", put(lastLegend, "  z  region lounge"), on("  z"), `two regions are called "lounge"`},
 		{"a couch seat on its own", put(lastLegend, "  z  couch_seat"), on("  z"), "couch_seat is a seat"},
 		{"a sofa seat on its own", put(lastLegend, "  z  meeting_sofa_seat"), on("  z"), "meeting_sofa_seat is a seat"},
@@ -355,6 +382,19 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"a body on the wall", put(lastLegend, "  z  lounge_couch wall"), on("  z"), "lounge_couch is a stop or has seats"},
 		{"an area as a piece", put(lastLegend, "  z  runner"), on("  z"), "runner is an area"},
 		{"a rug as a piece", put(lastLegend, "  z  area_rug"), on("  z"), "area_rug is an area"},
+		{"sort-south on decor", put(lastLegend, "  z  plant sort-south"), on("  z"), "plant sorts south of its sitters, and nobody sits on it"},
+		{"sort-south on a stop nobody sits on", put(lastLegend, "  z  printer sort-south"), on("  z"), "printer sorts south of its sitters"},
+		{"sort-south twice", put(lastLegend, "  z  lounge_couch sort-south sort-south"), on("  z"), "each once"}, //nolint:dupword // on purpose
+		{"band and wall together", put(lastLegend, "  z  notice_board band wall"), on("  z"), "notice_board hangs on the wall or on the band"},
+		{"band twice", put(lastLegend, "  z  notice_board band band"), on("  z"), "each once"}, //nolint:dupword // a word given twice on purpose
+		{"a stop on the band", put(lastLegend, "  z  printer band"), on("  z"), "printer is a stop or has seats, so it can't hang on the band"},
+		{"a body on the band", put(lastLegend, "  z  lounge_couch band"), on("  z"), "lounge_couch is a stop or has seats, so it can't hang"},
+		{"a desk on the band", put(lastLegend, "  z  desk band"), on("  z"), deskMarks},
+		{"a desk sorting south", put(lastLegend, "  z  desk sort-south"), on("  z"), deskMarks},
+		{"a finish's word that is not sorted", put(lastLegend, "  z  finish area_rug flat"), on("  z"), finishWords},
+		{"a sorted finish's lead that is no number", put(lastLegend, "  z  finish area_rug sorted two"), on("  z"), leadRange},
+		{"a sorted finish's lead past 99", put(lastLegend, "  z  finish area_rug sorted 100"), on("  z"), leadRange},
+		{"a word after a sorted finish's lead", put(lastLegend, "  z  finish area_rug sorted 2 3"), on("  z"), finishWords},
 
 		// @lane and @wall
 		{"no @lane", cut("@lane"), on("@layout"), "no @lane"},
@@ -371,7 +411,7 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"no panel", cutFrom("@panel", ""), on("@layout"), "no @panel"},
 		{"a panel with no @cols", cut("@cols"), on("@panel"), "panel main has no @cols"},
 		{"a panel with no regions layer", cutFrom("@layer regions", "@layer furniture"), on("@panel"), "panel main has no regions layer"},
-		{"a panel with no furniture layer", cutFrom("@layer furniture", ""), on("@panel"), "panel main has no furniture layer"},
+		{"a panel with no furniture layer", cutFrom("@layer furniture", ""), on("@panel"), "panel main has no furniture layer and no @place"},
 		{"two panels with one name", add("@panel main"), last, `two panels are called "main"`},
 		{"@cols twice in a panel", put("@cols", "@cols  =1="), next("@cols", 1), "@cols comes once a panel"},
 		{"an unknown layer", swap("@layer furniture", "@layer walls"), on("@layer walls"), "@layer takes regions or furniture"},
@@ -418,6 +458,42 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"a finish in the furniture layer", cell(3, 20, 50, 'r'), onRow(3, 20), "'r' at column 50 is a finish"},
 		{"blocked floor in the furniture layer", cell(3, 20, 50, 'x'), onRow(3, 20), "'x' at column 50 is blocked floor"},
 		{"a wall piece below the first row", cell(3, 5, 50, 'B'), onRow(3, 5), "'B' at column 50 hangs on the wall"},
+		{
+			"a band piece below the first row", both(put(lastLegend, "  z  notice_board band"), cell(3, 5, 50, 'z')), onRow(3, 5),
+			"'z' at column 50 hangs on the band, so it stands in the furniture layer's first row",
+		},
+
+		// @place
+		{"@place of a character not in the legend", put("@cols", "@place Z 1 1"), next("@cols", 1), "@place 'Z' is not in the legend"},
+		{"@place of a region", put("@cols", "@place a 1 1"), next("@cols", 1), "@place 'a' is a region: @place places a piece or a desk"},
+		{"@place of floor", put("@cols", "@place . 1 1"), next("@cols", 1), "@place '.' is floor: @place places a piece or a desk"},
+		{
+			"@place past the last column", put("@cols", "@place D 100 1"), next("@cols", 1),
+			"@place 'D' at column 100, row 1 is outside the panel's 100 columns by 50 rows",
+		},
+		{"@place past the last row", put("@cols", "@place D 1 50"), next("@cols", 1), "is outside the panel's 100 columns by 50 rows"},
+		{
+			"@place of a wall piece below the first row", put("@cols", "@place B 5 3"), next("@cols", 1),
+			"@place 'B' at column 5, row 3 hangs on the wall, so it stands in the furniture layer's first row",
+		},
+		{
+			"@place of a band piece below the first row", both(put(lastLegend, "  z  notice_board band"), put("@cols", "@place z 5 3")),
+			next("@cols", 1), "@place 'z' at column 5, row 3 hangs on the band",
+		},
+
+		// @apron
+		{
+			"@apron over a panel of no more rows than the apron's", both(apron, add(append(side, "@frame columns main:1 side:1")...)),
+			on("@panel side"), "with @apron, panel side needs more than the apron's 4 rows: it has 1",
+		},
+		{
+			"@apron over a stretching row", both(apron, add(append(side6, "@frame columns main:1 side:1")...)),
+			next("@panel side", 4), "with @apron, panel side's first 4 rows are the apron's, fixed: row 1 is '1'",
+		},
+		{
+			"@apron over stacked panels, the first too short", both(apron, add(append(side, "@frame rows side:1 main:1")...)),
+			on("@panel side"), "panel side needs more than the apron's 4 rows",
+		},
 
 		// regions
 		{"a region with a hole", cell(1, 20, 10, '.'), onRow(1, 0), `region "lounge" in panel main is not one filled rectangle`},
@@ -461,6 +537,29 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 	}
 }
 
+func TestAnApronStackedIsTheFirstPanels(t *testing.T) {
+	// Stacked, only the first panel the frame names holds the apron: a panel
+	// below it may be short, and start with a stretch row.
+	side := "@panel side\n@cols  1\n@layer regions\n1  .\n@layer furniture\n1  .\n"
+	text := strings.Replace(plainText(t), "@lane lane\n", "@lane lane\n@apron\n", 1) + side + "@frame rows main:1 side:1\n"
+	f, err := Parse("plain", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !f.Apron {
+		t.Error("the file has no apron")
+	}
+}
+
+func TestAPanelMayPlaceWithNoFurnitureLayer(t *testing.T) {
+	text := laidText("", "lD.", panelText("main", pad("1", 60), pad("1", 40), drawing{fill{'l', 0, 34, 60, 40}}, "@place D 2 2"))
+	f := layoutOf(t, text)
+	want := []Place{{Char: 'D', Col: 2, Row: 2, After: 1, Line: strings.Count(text, "\n")}}
+	if got := f.Panels[0].Places; !reflect.DeepEqual(got, want) {
+		t.Errorf("places %+v, want %+v", got, want)
+	}
+}
+
 func TestFloorAndBlockedNeedNotBeDrawn(t *testing.T) {
 	// floor and blocked floor are the format's own meanings: a file need not
 	// use either.
@@ -492,7 +591,7 @@ func TestAPieceTheFloorCannotPlaceIsRefused(t *testing.T) {
 		{stop, art.East, true},
 		{stop, art.West, true},
 	} {
-		err := pieceFault(Meaning{Kind: Piece, Entry: c.entry, Facing: c.facing})
+		err := pieceFault(&Meaning{Kind: Piece, Entry: c.entry, Facing: c.facing})
 		if (err == nil) != c.ok {
 			t.Errorf("%s facing %d: %v, want ok %t", c.entry.Name, c.facing, err, c.ok)
 		}

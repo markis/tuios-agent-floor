@@ -139,6 +139,10 @@ const testLegend = `@legend
   v  region nook gather
   r  finish runner
   u  finish area_rug
+  S  lounge_couch north sort-south
+  n  notice_board band
+  s  finish area_rug sorted
+  L  finish area_rug sorted 2
 `
 
 // sketched is a test layout's text: the legend's lines for the characters the
