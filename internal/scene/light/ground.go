@@ -3,26 +3,7 @@ package light
 import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
-)
-
-const (
-	// noonShadow is a shadow's strength at noon, where a solid's shadow is
-	// crispest.
-	noonShadow float32 = 0.5
-	// nightShadowLoss is how much of noonShadow night takes away: the lamps'
-	// shadows are softer.
-	nightShadowLoss float32 = 0.3
-
-	// contactReach is how far a contact shadow reaches past each side of its
-	// solid, in logical units.
-	contactReach = 1
-	// contactFlatten is how much flatter than wide a contact shadow lies on the
-	// floor.
-	contactFlatten = 3
-	// contactHalfHMin and Max bound how deep a contact shadow reaches either side
-	// of its base, in rows: at least enough to read as a pool rather than a
-	// stroke under a narrow solid.
-	contactHalfHMin, contactHalfHMax = 2, 3
+	"tuios-office/internal/scene/world"
 )
 
 // contact is the shadow a solid casts where it meets the floor: centered under
@@ -34,15 +15,18 @@ type contact struct {
 	cx2, cy, halfW2, halfH int
 }
 
-// contactUnder is the contact of a fixture's ground strip: its columns, on the
-// row the solid meets the floor.
-func contactUnder(strip layout.Bounds) contact {
-	halfW2 := strip.W + 2*contactReach
+// contactUnder is the contact of a fixture's ground strip in fall: its columns,
+// reaching ContactReach past each side, on the row the solid meets the floor,
+// ContactFlatten times flatter than wide, and between ContactHalfHMin and
+// ContactHalfHMax rows deep either side of it, at least enough to read as a pool
+// rather than a stroke under a narrow solid.
+func contactUnder(fall *world.Falloff, strip layout.Bounds) contact {
+	halfW2 := strip.W + 2*fall.ContactReach
 	return contact{
 		cx2:    2*strip.X + strip.W,
 		cy:     strip.Y,
 		halfW2: halfW2,
-		halfH:  min(max(halfW2/2/contactFlatten, contactHalfHMin), contactHalfHMax),
+		halfH:  min(max(halfW2/2/fall.ContactFlatten, fall.ContactHalfHMin), fall.ContactHalfHMax),
 	}
 }
 
@@ -72,23 +56,23 @@ func (c contact) reach() reach {
 	}
 }
 
-// ContactShadows is the depth of the floor's contact shadows at each pixel, 0 to
-// 1, one cell to a pixel from the buffer's origin: each of contacts (a
-// Fixture.Contact strip) casts an ellipse, full at its center and none past its
-// rim, and where two overlap the cell takes the deeper, never the two compounding.
-// The grid reaches as far east and south as a shadow does and holds 0 past that,
-// so Get is false past its edge: read that as no shadow.
+// ContactShadows is the depth of the floor's contact shadows in lit at each
+// pixel, 0 to 1, one cell to a pixel from the buffer's origin: each of contacts
+// (a Fixture.Contact strip) casts an ellipse, full at its center and none past
+// its rim, and where two overlap the cell takes the deeper, never the two
+// compounding. The grid reaches as far east and south as a shadow does and holds
+// 0 past that, so Get is false past its edge: read that as no shadow.
 //
-// The painter scales a pixel's depth by ShadowStrength(darkness) and darkens the
-// floor under it by that, toward the theme's shadow color (the pixel painter
+// The painter scales a pixel's depth by ShadowStrength(lit, darkness) and darkens
+// the floor under it by that, toward the theme's shadow color (the pixel painter
 // blends at depth*strength through the dither's Stepped) or down the ground's
 // ramp (depth*strength*6 stops through Nearest). A shadow is the ground it falls
 // on, darker, never a color of its own.
-func ContactShadows(contacts []layout.Bounds) *pix.Grid[float32] {
+func ContactShadows(lit *world.Light, contacts []layout.Bounds) *pix.Grid[float32] {
 	cs := make([]contact, len(contacts))
 	w, h := 0, 0
 	for i, b := range contacts {
-		cs[i] = contactUnder(b)
+		cs[i] = contactUnder(lit.Falloff, b)
 		r := cs[i].reach()
 		w, h = max(w, r.x1), max(h, r.y1)
 	}
@@ -108,5 +92,10 @@ func ContactShadows(contacts []layout.Bounds) *pix.Grid[float32] {
 	return grid
 }
 
-// ShadowStrength is a shadow's strength under darkness (0 at noon, 1 at night).
-func ShadowStrength(darkness float32) float32 { return noonShadow - float32(nightShadowLoss*darkness) }
+// ShadowStrength is a shadow's strength in lit under darkness (0 at noon, 1 at
+// night): crispest at noon, and night takes some of it away, since the lamps'
+// shadows are softer.
+func ShadowStrength(lit *world.Light, darkness float32) float32 {
+	fall := lit.Falloff
+	return fall.NoonShadow - float32(fall.NightShadowLoss*darkness)
+}

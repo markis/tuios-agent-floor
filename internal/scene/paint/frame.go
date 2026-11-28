@@ -56,18 +56,19 @@ type Context struct {
 // them.
 func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	s, th, tones := ctx.Scene, ctx.Theme, &ctx.Moment.Tones
+	lit := &ctx.Parts.Light
 	w := wallOf(s)
 	paintGroundAndWalls(buf, w, tones, th)
 	paintWindows(buf, w, ctx.Outside, tones, th)
 	for _, spill := range ctx.Lights.Spills {
-		paintLight(buf, spill, th.Lighting.SunSpill)
+		paintLight(buf, lit, spill, th.Lighting.SunSpill)
 	}
 
 	// An empty ground reads dark because its lamps go out, not because the ground
 	// takes a second darkening of its own.
 	paintGroundWash(buf, w.bandH, s.BufH, tones.GroundWash)
 	for _, lamp := range ctx.Lights.FloorLamps {
-		paintLight(buf, lamp, th.Lighting.FloorLampHalo)
+		paintLight(buf, lit, lamp, th.Lighting.FloorLampHalo)
 	}
 
 	fixtures := s.Fixtures()
@@ -94,9 +95,9 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 			contacts = append(contacts, f.Contact)
 		}
 	}
-	paintShadows(buf, light.ContactShadows(contacts), light.ShadowStrength(tones.Darkness), th.Office.Shadow)
+	paintShadows(buf, lit, light.ContactShadows(lit, contacts), light.ShadowStrength(lit, tones.Darkness), th.Office.Shadow)
 
-	paintMonitorHalos(buf, th, ctx.Lights.MonitorHalos)
+	paintMonitorHalos(buf, lit, th, ctx.Lights.MonitorHalos)
 
 	// In the reference's order: fixtures, figures, the rooms' walls. Of a row's
 	// ties, the layer decides which paints on top, and the queue only among one
@@ -123,7 +124,7 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	// Late, so the light lands on the shelf and the clock instead of behind them;
 	// after the wash, since the sign's light isn't dimmed with the room it falls
 	// on.
-	paintLight(buf, ctx.Lights.Neon, neonLookOf(ctx.Lights.NeonLevels, th).halo)
+	paintLight(buf, lit, ctx.Lights.Neon, neonLookOf(ctx.Lights.NeonLevels, th).halo)
 	return drawn
 }
 

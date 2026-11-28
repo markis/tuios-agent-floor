@@ -13,13 +13,14 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/skyline"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // celestial.rs:480 the_horizon_dithers_no_deeper_than_the_last_band.
 func TestTheHorizonDithersNoDeeperThanTheLastBand(t *testing.T) {
 	for x := range 4 {
 		for y := range 4 {
-			if i := light.Nearest(3, x, y); i >= skyBands {
+			if i := light.Nearest(&worldtest.Office().Parts.Light, 3, x, y); i >= skyBands {
 				t.Errorf("Nearest(3, %d, %d) = %d", x, y, i)
 			}
 		}
@@ -30,7 +31,7 @@ func TestTheHorizonDithersNoDeeperThanTheLastBand(t *testing.T) {
 func TestTheSkyIsFlatAtItsEnds(t *testing.T) {
 	th := normal()
 	m := momentAt(th, atHour(12))
-	s := skyOf(&m, th, Wall{Room: officeRoom(), Span: layout.Span{Start: 0, End: 96}, BandH: 40})
+	s := skyOf(&m, th, &worldtest.Office().Parts.Light, Wall{Room: officeRoom(), Span: layout.Span{Start: 0, End: 96}, BandH: 40})
 	const glassH = 30
 	for x := range 4 {
 		for y := range 4 {
@@ -52,8 +53,8 @@ func TestAWindowShowsTheSkyUnderTheBlaze(t *testing.T) {
 		t.Fatalf("premise: golden hour %v at 19:00 is not above %v", m.Tones.GoldenHour, blazeMin)
 	}
 	wall := WallOf(sceneOf(t, 140, 84))
-	s := skyOf(&m, th, wall)
-	views := Views(&Input{Moment: &m, Wall: wall, Theme: th})
+	s := skyOf(&m, th, &worldtest.Office().Parts.Light, wall)
+	views := Views(&Input{Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light})
 	share := m.Tones.GoldenHour * blazeShare
 	cells := 0
 	for i := range views {
@@ -84,7 +85,7 @@ func (s *skyTones) palette() []pix.RGB {
 	p = append(p, s.lit[:]...)
 	p = append(p, s.dark[:]...)
 	for _, h := range s.halo {
-		p = append(p, h[:]...)
+		p = append(p, h...)
 	}
 	return p
 }
@@ -96,7 +97,7 @@ func TestTheWindowSkyPaintsOnlyItsResolvedTones(t *testing.T) {
 	glassH := wall.GlassH()
 	for _, h := range []int{6, 12, 19, 22} {
 		m := momentAt(th, atHour(h))
-		s := skyOf(&m, th, wall)
+		s := skyOf(&m, th, &worldtest.Office().Parts.Light, wall)
 		palette := s.palette()
 		for _, bay := range wall.Bays {
 			for gy := range glassH {
@@ -117,7 +118,7 @@ func TestTheWindowSkyLightsStarsOnlyWhenTheNightIsClear(t *testing.T) {
 	wall := WallOf(sceneOf(t, 140, 84))
 	lights := func(h int, w sky.Weather) bool {
 		m := momentIn(th, clock.Full.Timing(atHour(h)), w)
-		return skyOf(&m, th, wall).stars
+		return skyOf(&m, th, &worldtest.Office().Parts.Light, wall).stars
 	}
 	if !lights(2, sky.Clear) {
 		t.Error("a clear night lights no stars")
@@ -159,8 +160,8 @@ func TestOnlyTheBayUnderTheDiscShowsIt(t *testing.T) {
 		t.Fatal("premise: no hour puts the disc over bay 1")
 	}
 	m := momentAt(th, now)
-	s := skyOf(&m, th, wall)
-	views := Views(&Input{Moment: &m, Wall: wall, Theme: th})
+	s := skyOf(&m, th, &worldtest.Office().Parts.Light, wall)
+	views := Views(&Input{Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light})
 	for i := range views {
 		got := hasTone(&views[i], &s, s.lit[:])
 		if got != (i == 1) {
@@ -192,8 +193,8 @@ func TestTheSunIsDrawnWhereItsArcPutsIt(t *testing.T) {
 		if math.Abs(float64(d.cx-x)) > 1e-3 || math.Abs(float64(d.cy-y)) > 1e-3 {
 			t.Fatalf("%s: the sun's center is (%v, %v), want (%v, %v)", now.Format(time.TimeOnly), d.cx, d.cy, x, y)
 		}
-		s := skyOf(&mom, th, wall)
-		for _, v := range Views(&Input{Moment: &mom, Wall: wall, Theme: th}) {
+		s := skyOf(&mom, th, &worldtest.Office().Parts.Light, wall)
+		for _, v := range Views(&Input{Moment: &mom, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light}) {
 			v.Each(func(x, y, _ int, c pix.RGB) pix.RGB {
 				dx, dy := float32(x)-d.cx, float32(y)-d.cy
 				within := float32(math.Sqrt(float64(dx*dx+dy*dy))) <= d.r && d.hostedBy(v.Bay())
@@ -218,10 +219,10 @@ func TestStarsKeepToTheClearRows(t *testing.T) {
 	th := normal()
 	wall := WallOf(sceneOf(t, 226, 148))
 	m := momentAt(th, atHour(2))
-	s := skyOf(&m, th, wall)
+	s := skyOf(&m, th, &worldtest.Office().Parts.Light, wall)
 	clearRows := skyline.ClearRows(wall.GlassH())
 	above := 0
-	views := Views(&Input{Moment: &m, Wall: wall, Theme: th})
+	views := Views(&Input{Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light})
 	for i := range views {
 		views[i].Each(func(_, _, gy int, c pix.RGB) pix.RGB {
 			if !slices.Contains(s.star[:], c) {
@@ -244,9 +245,9 @@ func TestTheStarsHoldUnderStill(t *testing.T) {
 	wall := WallOf(sceneOf(t, 140, 84))
 	cells := func(now time.Time) map[[2]int]bool {
 		m := momentIn(th, clock.Still.Timing(now), sky.Clear)
-		s := skyOf(&m, th, wall)
+		s := skyOf(&m, th, &worldtest.Office().Parts.Light, wall)
 		out := map[[2]int]bool{}
-		views := Views(&Input{Moment: &m, Wall: wall, Theme: th})
+		views := Views(&Input{Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light})
 		for i := range views {
 			views[i].Each(func(x, y, _ int, c pix.RGB) pix.RGB {
 				if slices.Contains(s.star[:], c) {
