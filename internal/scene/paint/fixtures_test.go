@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
@@ -103,6 +104,149 @@ func TestAFixturePaintsInsideItsBox(t *testing.T) {
 			break
 		}
 	}
+}
+
+// layout.Differences judges which fixtures the painter can draw over one
+// another by layout.PaintBox. This holds the painter to it: on floors 0 to 4 at
+// two panes, today's office and the one Build makes of it lifted, at night with
+// an agent at every desk behind a full paper tower, a sheet starting to fall and
+// a fresh cup, every stop busy and the door half open, painted at the beats a
+// puff stands on each row of its rise, every fixture paints only inside its
+// PaintBox. Where a PaintBox
+// reaches past the art's box, some fixture of its kind (a desk by the way it
+// faces, or an entry that steams) paints out to each edge it reaches to, so the
+// box is no larger than the paint.
+func TestAFixturePaintsOnlyInsideItsPaintBox(t *testing.T) {
+	reached := map[string]*paintReach{}
+	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
+		for floor := range 5 {
+			s, ok := layout.Compute(layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
+			if !ok {
+				t.Fatalf("%dx%d floor %d must lay out", wh[0], wh[1], floor)
+			}
+			built, err := layout.Build(layout.Lift(s))
+			if err != nil {
+				t.Fatalf("%dx%d floor %d lifted does not build: %v", wh[0], wh[1], floor, err)
+			}
+			name := fmt.Sprintf("%dx%d floor %d", wh[0], wh[1], floor)
+			paintsInsideItsPaintBox(t, name, s, reached)
+			paintsInsideItsPaintBox(t, name+" built", built, reached)
+		}
+	}
+	for _, kind := range []string{"desk facing north", "desk facing south", "steam"} {
+		r := reached[kind]
+		if r == nil {
+			t.Errorf("no %s met", kind)
+			continue
+		}
+		for i, edge := range []string{"top", "left", "right", "bottom"} {
+			if r.past[i] && !r.met[i] {
+				t.Errorf("a %s's PaintBox reaches past its art's box at the %s, and nothing paints out to it", kind, edge)
+			}
+		}
+	}
+}
+
+// paintReach is, for a kind of fixture whose PaintBox reaches past its art's
+// box, at which edges (top, left, right, bottom) it does, and at which some
+// fixture of the kind paints out to it.
+type paintReach struct{ past, met [4]bool }
+
+// note records that a fixture whose PaintBox is box and art's box v painted got.
+func (r *paintReach) note(box, v, got layout.Bounds) {
+	past := [4]bool{box.Y < v.Y, box.X < v.X, box.Right() > v.Right(), box.Bottom() > v.Bottom()}
+	met := [4]bool{got.Y == box.Y, got.X == box.X, got.Right() == box.Right(), got.Bottom() == box.Bottom()}
+	for e := range past {
+		r.past[e] = r.past[e] || past[e]
+		r.met[e] = r.met[e] || past[e] && met[e]
+	}
+}
+
+// reachKind is the kind a fixture whose PaintBox reaches past its art's box is
+// counted as: a desk by the way it faces, else one that steams.
+func reachKind(f *layout.Fixture) string {
+	switch {
+	case f.Kind != layout.FixtureDesk:
+		return "steam"
+	case f.Facing == art.North:
+		return "desk facing north"
+	}
+	return "desk facing south"
+}
+
+// paintsInsideItsPaintBox fails t where a fixture of s paints outside its
+// PaintBox at any of the beats, and notes in reached how far each kind of
+// fixture whose box reaches past its art's paints.
+func paintsInsideItsPaintBox(t *testing.T, name string, s *layout.Scene, reached map[string]*paintReach) {
+	t.Helper()
+	ctxs := nightAtWork(t, s)
+	buf := pix.NewBuffer(s.BufW, s.BufH, blank)
+	fixtures := s.Fixtures()
+	for i := range fixtures {
+		f := &fixtures[i]
+		for p := range buf.Pix() {
+			buf.Pix()[p] = blank
+		}
+		for _, ctx := range ctxs {
+			paintFixture(ctx, buf, f)
+		}
+		got, ok := paintedBox(buf, blank)
+		box := layout.PaintBox(f)
+		if !ok {
+			continue
+		}
+		if got.X < box.X || got.Y < box.Y || got.Right() > box.Right() || got.Bottom() > box.Bottom() {
+			t.Errorf("%s: fixture %d %s (kind %d) paints %v, outside its PaintBox %v", name, i, f.Furniture, f.Kind, got, box)
+		}
+		if box == f.Visual {
+			continue
+		}
+		r := reached[reachKind(f)]
+		if r == nil {
+			r = &paintReach{}
+			reached[reachKind(f)] = r
+		}
+		r.note(box, f.Visual, got)
+	}
+}
+
+// nightAtWork is s at each of steamBeats: an agent at every desk behind a full
+// paper tower, a sheet starting to fall and a fresh cup, every stop busy and the
+// door half open.
+func nightAtWork(t *testing.T, s *layout.Scene) []*Context {
+	t.Helper()
+	beats := steamBeats()
+	ctxs := make([]*Context, 0, len(beats))
+	for _, now := range beats {
+		slots := make([]*agent.Slot, 0, len(s.HomeDesks))
+		for i := range s.HomeDesks {
+			sl := sitter(fmt.Sprintf("desk-%d", i), i, editing(), now.Add(-time.Minute))
+			sl.TokensUsed = tierTokens[len(tierTokens)-1]
+			sl.LastUsage = &agent.UsageObservation{Delta: 1 << 20, SeenAt: now}
+			slots = append(slots, sl)
+		}
+		ctx := withCup(withAgents(emptyOffice(t, s, normal(), now, sky.Clear), slots...), 10*time.Second)
+		ctx.Busy = make([]bool, len(s.Waypoints)+8)
+		for i := range ctx.Busy {
+			ctx.Busy[i] = true
+		}
+		ctx.Door = 1
+		ctxs = append(ctxs, ctx)
+	}
+	return ctxs
+}
+
+// steamBeats is instants from hour 3 on, a Full tick apart, whose beats stand a
+// whole number of rows into a puff's cycle, one for each such number: between
+// them the puffs stand on every row they rise through.
+func steamBeats() []time.Time {
+	var out []time.Time
+	for at := atHour(3); len(out) <= steamCycleMS/steamRowMS; at = at.Add(clock.FullTick) {
+		if clock.Full.Beat(at).MS()%steamCycleMS%steamRowMS == 0 {
+			out = append(out, at)
+		}
+	}
+	return out
 }
 
 // The self-lit wall fixtures are the only ones spared the hour's wash.

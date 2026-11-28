@@ -32,7 +32,7 @@ var maxDifferences = 200
 // difference. A matched pair differs in a field the painter reads of either
 // (PainterReads). Across the set, two fixtures the painter could draw over one
 // another must come in one order in both: the backdrops, which it paints in
-// list order, and any two others whose art boxes overlap, which it paints by
+// list order, and any two others whose PaintBoxes overlap, which it paints by
 // sort row, then tie, then list order (paintsBefore).
 func Differences(a, b *Scene) []Difference {
 	c := &comparison{}
@@ -367,7 +367,7 @@ func pairFixtures(a, b []Fixture) []int {
 
 // paintOrder notes each two matched fixtures the painter could draw over one
 // another that come in the other order in b: two backdrops, or two others
-// whose art boxes overlap. A pair whose Backdrop differs is a difference of
+// whose PaintBoxes overlap. A pair whose Backdrop differs is a difference of
 // its own, and a backdrop and another paint in one order in both.
 func (c *comparison) paintOrder(fa, fb []Fixture, pairs []int) {
 	for i, j := range pairs {
@@ -377,7 +377,7 @@ func (c *comparison) paintOrder(fa, fb []Fixture, pairs []int) {
 		for k := i + 1; k < len(fa); k++ {
 			l := pairs[k]
 			x, y := &fa[i], &fa[k]
-			if l < 0 || y.Backdrop != fb[l].Backdrop || x.Backdrop != y.Backdrop || !x.Backdrop && !x.Visual.Overlaps(y.Visual) {
+			if l < 0 || y.Backdrop != fb[l].Backdrop || x.Backdrop != y.Backdrop || !x.Backdrop && !PaintBox(x).Overlaps(PaintBox(y)) {
 				continue
 			}
 			if paintsBefore(x, i, y, k) != paintsBefore(&fb[j], j, &fb[l], l) {
@@ -385,6 +385,76 @@ func (c *comparison) paintOrder(fa, fb []Fixture, pairs []int) {
 			}
 		}
 	}
+}
+
+// PaintBox is the box the painter may draw f in, at any beat and whoever sits
+// at it: its art box, grown for a desk by deskReach, and for an entry that
+// steams by the column its steam rises in. Differences judges which fixtures
+// the painter can draw over one another by it; a test in package paint holds
+// the painter to it.
+func PaintBox(f *Fixture) Bounds {
+	v := f.Visual
+	switch {
+	case f.Kind == FixtureDesk:
+		r := deskReachSouth
+		if f.Facing == art.North {
+			r = deskReachNorth
+		}
+		return Bounds{v.X - r.left, v.Y - r.up, v.W + r.left + r.right, v.H + r.up}
+	case steams(f):
+		return v.Union(steamBox(f))
+	}
+	return v
+}
+
+// deskReach is how far past its art box the painter may draw a desk, over it
+// and to each side (internal/scene/paint: paintDesk). Its art stands a bezel
+// over its row, 3 rows facing north and 1 facing any other way; its lamp lights
+// 3 rows over the box and 3 columns out on the side its bulb hangs, east facing
+// north and west facing any other way; the papers on it stand a column out on
+// the other side; and the steam over a fresh cup rises to 12 rows over the box
+// facing north, 14 facing any other way.
+type deskReach struct{ up, left, right int }
+
+var (
+	deskReachNorth = deskReach{up: 12, left: 1, right: 3}
+	deskReachSouth = deskReach{up: 14, left: 3, right: 1}
+)
+
+// steams reports whether the painter draws steam over f: a catalog entry with
+// the steam trait drawn from its art, not by a painter of its own.
+func steams(f *Fixture) bool {
+	if kindsThePainterReads[f.Kind] {
+		return false
+	}
+	e := art.BundledFurniture()[f.Furniture]
+	return e != nil && e.Painter == "" && e.Has(art.TraitSteam)
+}
+
+// Steam as the painter draws it (internal/scene/paint: steamSpout, paintSteam):
+// it rises from a spout steamSpoutUp rows over the middle of the art's box,
+// steamDXLarge columns from it over the large pantry counter's art and
+// steamDXSmall over any other, a puff in the spout's column or the one east of
+// it as it wiggles, from steamLow rows over the spout to steamHigh, past which
+// it is too faint to draw. Neither the spout nor a puff goes above row 0 or
+// west of column 0.
+const (
+	steamSpoutUp               = 2
+	steamDXLarge, steamDXSmall = -2, 1
+	steamLow, steamHigh        = 2, 14
+	steamW                     = 2
+)
+
+// steamBox is the box the steam over f rises in.
+func steamBox(f *Fixture) Bounds {
+	dx := steamDXSmall
+	if f.Piece == art.Pantry {
+		dx = steamDXLarge
+	}
+	v := f.Visual
+	spout := Point{max(v.X+v.W/2+dx, 0), max(v.Y+v.H/2-steamSpoutUp, 0)}
+	top, bottom := max(spout.Y-steamHigh, 0), max(spout.Y-steamLow, 0)
+	return Bounds{spout.X, top, steamW, bottom - top + 1}
 }
 
 // paintsBefore reports whether the painter draws a, fixture i of an office,

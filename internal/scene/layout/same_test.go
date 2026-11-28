@@ -363,6 +363,75 @@ func TestWhatTheComparisonIgnoresIsIgnored(t *testing.T) {
 	}
 }
 
+// Two fixtures that tie paint in list order, so swapped they are another office
+// where what the painter draws of them meets, though their art boxes do not:
+// a fixture in the steam over the pantry counter, which rises to 16 rows over
+// its box's middle, or in the light of a desk's lamp, which reaches 3 columns
+// east of a desk facing north. One just past that reach, swapped, is the same
+// office. The fixture is the side table, moved next to the other in the list
+// and given its row and tie, so a swap changes the order of those two alone.
+func TestFixturesWhosePaintMeetsAreOrdered(t *testing.T) {
+	steams := func(f Fixture) bool {
+		e := art.BundledFurniture()[f.Furniture]
+		return e != nil && e.Has(art.TraitSteam)
+	}
+	northDesk := func(f Fixture) bool { return f.Kind == FixtureDesk && f.Facing == art.North }
+	// overCounter is a box 5 wide over the counter's middle, its bottom row up.
+	overCounter := func(up int) func(Bounds) Bounds {
+		return func(b Bounds) Bounds {
+			mid := Point{b.X + b.W/2, b.Y + b.H/2}
+			return Bounds{mid.X - 2, mid.Y - up - 1, 5, 2}
+		}
+	}
+	// eastOfDesk is a box as tall as the desk's, its west column right of it.
+	eastOfDesk := func(right int) func(Bounds) Bounds {
+		return func(b Bounds) Bounds { return Bounds{b.Right() + right, b.Y, 3, b.H} }
+	}
+	for _, c := range []struct {
+		name  string
+		by    func(Fixture) bool
+		box   func(Bounds) Bounds
+		meets bool
+	}{
+		{"in the counter's steam, over its box", steams, overCounter(10), true},
+		{"over the counter's steam", steams, overCounter(17), false},
+		{"in a desk's lamp light, east of its box", northDesk, eastOfDesk(0), true},
+		{"east of a desk's lamp light", northDesk, eastOfDesk(3), false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var at int
+			besideIt := func(fs []Fixture) []Fixture {
+				side := couchBesideTable(fs) + 1
+				moved := fs[side]
+				fs = slices.Delete(fs, side, side+1)
+				at = slices.IndexFunc(fs, c.by)
+				if at < 0 {
+					t.Fatal("premise: the floor has the fixture")
+				}
+				moved.Visual = c.box(fs[at].Visual)
+				moved.SortRow, moved.Tie = fs[at].SortRow, fs[at].Tie
+				return slices.Insert(fs, at+1, moved)
+			}
+			a, b := computedFloor(t), computedFloor(t)
+			a.built = besideIt(a.Fixtures())
+			if a.built[at].Visual.Overlaps(a.built[at+1].Visual) {
+				t.Fatal("premise: the two art boxes do not meet")
+			}
+			fb := besideIt(b.Fixtures())
+			fb[at], fb[at+1] = fb[at+1], fb[at]
+			b.built = fb
+			d := Differences(a, b)
+			part := fmt.Sprintf("paint order of fixtures %d and %d", at, at+1)
+			switch {
+			case c.meets && (len(d) != 1 || d[0].Part != part):
+				t.Errorf("want one difference, %q: %v", part, d)
+			case !c.meets && d != nil:
+				t.Errorf("fixtures whose paint does not meet are ordered: %v", d)
+			}
+		})
+	}
+}
+
 func TestADifferenceListIsBounded(t *testing.T) {
 	defer func(old int) { maxDifferences = old }(maxDifferences)
 	maxDifferences = 5
@@ -600,6 +669,76 @@ func f(s *layout.Scene) bool {
 	}
 }
 
+// fixtureLister is the one package outside layout that may list an office's
+// fixtures.
+const fixtureLister = "internal/scene/paint"
+
+// Differences compares two offices' fixtures by what the painter draws of them
+// (PainterReads, PaintBox), which holds only while the painter is the one
+// reader of the fixture list outside this package: no non-test file elsewhere
+// calls Fixtures. Scene's is the one method of that name in the module, so a
+// call of it by name, whatever it is called on, is a call of Scene's; a second
+// one declared fails here too, as the scan could then no longer tell them
+// apart.
+func TestOnlyThePainterListsTheFixtures(t *testing.T) {
+	painter := 0
+	walkSources(t, func(rel string, fset *token.FileSet, f *ast.File) {
+		calls, decls := fixturesCalls(f)
+		for _, d := range decls {
+			t.Errorf("%s:%d declares a method Fixtures, which the scan cannot tell from Scene's", rel, fset.Position(d.Pos()).Line)
+		}
+		for _, call := range calls {
+			if path.Dir(rel) == fixtureLister {
+				painter++
+				continue
+			}
+			t.Errorf("%s:%d lists an office's fixtures, which only the painter may: Differences compares them by what it draws",
+				rel, fset.Position(call.Pos()).Line)
+		}
+	})
+	if painter == 0 {
+		t.Fatal("the scan finds not even the painter's call")
+	}
+}
+
+// fixturesCalls is every call in f of a method called Fixtures, with no
+// arguments, and every method of that name f declares.
+func fixturesCalls(f *ast.File) ([]*ast.CallExpr, []*ast.FuncDecl) {
+	var calls []*ast.CallExpr
+	ast.Inspect(f, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Fixtures" && len(call.Args) == 0 {
+				calls = append(calls, call)
+			}
+		}
+		return true
+	})
+	var decls []*ast.FuncDecl
+	for _, d := range f.Decls {
+		if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.Name == "Fixtures" {
+			decls = append(decls, fn)
+		}
+	}
+	return calls, decls
+}
+
+func TestTheFixturesScanSeesWhatItLooksFor(t *testing.T) {
+	src := `package p
+import "tuios-office/internal/scene/paint"
+type office struct{}
+func (office) Fixtures() int { return 0 }
+func f(ctx *paint.Context) int {
+	return len(ctx.Scene.Fixtures()) + len(scene().Fixtures())
+}`
+	f, err := parser.ParseFile(token.NewFileSet(), "p.go", src, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls, decls := fixturesCalls(f); len(calls) != 2 || len(decls) != 1 {
+		t.Errorf("found %d calls and %d declarations, want 2 and 1", len(calls), len(decls))
+	}
+}
+
 func TestTheDigestAndTheComparisonAgree(t *testing.T) {
 	r := rng.NewStream(20261128)
 	intn := func(n int) int { return int(r.Draw() % uint64(n)) }
@@ -729,15 +868,15 @@ func matchedIn(t *testing.T, what string, fa, fb []Fixture) []int {
 }
 
 // wantSamePaintOrder fails t where two fixtures of fa the painter could draw
-// over one another, two backdrops or two others whose boxes overlap, come out of
-// its sort (paintPlaces) in the other order as fb's they match.
+// over one another, two backdrops or two others whose PaintBoxes overlap, come
+// out of its sort (paintPlaces) in the other order as fb's they match.
 func wantSamePaintOrder(t *testing.T, what string, fa, fb []Fixture, match []int) {
 	t.Helper()
 	pa, pb := paintPlaces(fa), paintPlaces(fb)
 	for i := range fa {
 		for k := i + 1; k < len(fa); k++ {
 			x, y := &fa[i], &fa[k]
-			if x.Backdrop != y.Backdrop || !x.Backdrop && !x.Visual.Overlaps(y.Visual) {
+			if x.Backdrop != y.Backdrop || !x.Backdrop && !PaintBox(x).Overlaps(PaintBox(y)) {
 				continue
 			}
 			if pa[i] < pa[k] != (pb[match[i]] < pb[match[k]]) {
