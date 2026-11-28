@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,6 +41,18 @@ var goldenViewports = []Viewport{
 	Full(300, 200),
 	Full(MinSize().W, MinSize().H),
 	{Size: Size{226, 150}, Insets: Insets{Top: 2, Right: 3, Bottom: 2, Left: 3}},
+	// The reference images' panes (100x40, 168x59 and 226x75 cells plus the
+	// footer's row); 168x116 is above.
+	Full(100, 78),
+	Full(226, 148),
+}
+
+func TestTheGoldenRecordHoldsTheReferenceSizes(t *testing.T) {
+	for _, want := range []Viewport{Full(100, 78), Full(168, 116), Full(226, 148)} {
+		if !slices.Contains(goldenViewports, want) {
+			t.Errorf("goldenViewports lacks the reference size %v", want)
+		}
+	}
 }
 
 const goldenFloors = 10
