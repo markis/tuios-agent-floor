@@ -75,6 +75,8 @@ func wrongFloors() []wrongFloor {
 		{"a desk outside the floor", func(f *Floor) { f.Desks[0].At = Point{500, 500} }, []string{"desk 0"}},
 		{"a nil piece", func(f *Floor) { f.Pieces[2].Piece = nil }, []string{"piece 2"}},
 		{"the printer on the window wall", func(f *Floor) { f.Pieces[1].At.Y = 2 }, []string{"printer"}},
+		// Its 8 rows from 16 to 23, all on the apron above the floor's first, 27.
+		{"the printer standing on the apron", func(f *Floor) { f.Pieces[1].At.Y = 20 }, []string{"piece 1 printer", "row 23", "27"}},
 		{"the printer facing east", func(f *Floor) { f.Pieces[1].Facing = art.East }, []string{"printer", "facing"}},
 		{"two regions named lane", func(f *Floor) {
 			f.Regions = append(f.Regions, Region{Name: "lane", Bounds: Bounds{0, 40, 10, 10}})
@@ -151,6 +153,53 @@ func TestWhatIsWrongWithAFloorNamesIt(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A piece's art may reach up onto the apron above the top margin, as today's
+// fish tank does at (60,29), its 11 rows from 24 to 34, so long as the row it
+// stands on is on the floor.
+func TestAPieceMayReachAboveTheFloorItStandsOn(t *testing.T) {
+	f := plainFloor(t)
+	f.Pieces = append(f.Pieces, Placed{Piece: catalogPiece(t, "fish_tank"), At: Point{60, 29}, Facing: art.South})
+	if err := f.Check(); err != nil {
+		t.Fatal(err)
+	}
+	wantAllInReach(t, mustBuild(t, f))
+}
+
+// Every piece today's office stands on its floor, placed where today's roster
+// draws it, stands where Check lets a piece stand: its art inside the inner
+// area, the row it stands on at or below the top margin. The fish tank and the
+// floor lamp reach above it on most floors.
+func TestTodaysPiecesStandWhereCheckLetsThem(t *testing.T) {
+	skip := map[FixtureKind]bool{
+		// Desks, and what is drawn with them: a Floor seats them through Desks.
+		FixtureDesk: true, FixtureFilingCabinet: true, FixtureDeskChair: true,
+		// Wall decor, which hangs on the band.
+		FixtureWall: true, FixtureNoticeBoard: true,
+	}
+	checked := 0
+	for _, v := range goldenViewports {
+		for floor := range goldenFloors {
+			s, ok := Compute(v, nil, FloorSeed(floor))
+			if !ok {
+				continue
+			}
+			for i, fx := range s.Fixtures() {
+				if fx.Furniture == "" || fx.Backdrop || skip[fx.Kind] {
+					continue
+				}
+				p, _ := asPlaced(&fx, s.TopMargin)
+				if err := p.checkStanding(i, s.Inner, s.TopMargin); err != nil {
+					t.Errorf("%v floor %d: %v", v, floor, err)
+				}
+				checked++
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("premise: no floor stands a piece")
 	}
 }
 
