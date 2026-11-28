@@ -5,6 +5,7 @@ import (
 
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/world"
 )
 
 // band is which of its tones a cloud cell is drawn in (clouds.rs:38 Band): an
@@ -31,38 +32,32 @@ type lighting struct {
 	rim float32
 	// occlude is how deep the base's own shadow is.
 	occlude float32
-	// tones are lit, body and shade, by band.
+	// tones are lit, body and shade, by band: the view's, mixed by the hour.
 	tones [3]pix.RGB
 }
 
-// day, sunset and night are the three lights the hour mixes (clouds.rs:525-593).
+// day, sunset and night are the three lights the hour mixes, each where it
+// falls from and how it shades a mass (clouds.rs:525-593); their tones are the
+// view's CloudDay, CloudSunset and CloudNight.
 var (
-	day = lighting{
-		dir: [2]float32{-0.35, -1.0}, z: 0.8, rim: 0.0, occlude: 0.5,
-		tones: [3]pix.RGB{{R: 255, G: 251, B: 242}, {R: 231, G: 235, B: 243}, {R: 176, G: 189, B: 214}},
-	}
-	sunset = lighting{
-		dir: [2]float32{-1.0, 0.15}, z: 0.35, rim: 0.22, occlude: 0.15,
-		tones: [3]pix.RGB{{R: 255, G: 194, B: 146}, {R: 222, G: 168, B: 168}, {R: 122, G: 100, B: 146}},
-	}
-	night = lighting{
-		dir: [2]float32{0.55, -1.0}, z: 0.3, rim: 0.1, occlude: 0.5,
-		tones: [3]pix.RGB{{R: 178, G: 188, B: 214}, {R: 66, G: 74, B: 98}, {R: 34, G: 38, B: 56}},
-	}
+	day    = lighting{dir: [2]float32{-0.35, -1.0}, z: 0.8, rim: 0.0, occlude: 0.5}
+	sunset = lighting{dir: [2]float32{-1.0, 0.15}, z: 0.35, rim: 0.22, occlude: 0.15}
+	night  = lighting{dir: [2]float32{0.55, -1.0}, z: 0.3, rim: 0.1, occlude: 0.5}
 )
 
 // epsilon32 is f32::EPSILON, float32's machine epsilon.
 const epsilon32 float32 = 0x1p-23
 
-// mixed is day, sunset and night mixed by their weights (clouds.rs:662).
-func mixed(dayW, sunsetW, nightW float32) lighting {
+// mixed is day, sunset and night mixed by their weights, in the view v's tones
+// (clouds.rs:662).
+func mixed(v *world.CitySky, dayW, sunsetW, nightW float32) lighting {
 	total := max(dayW+sunsetW+nightW, epsilon32)
 	sw, nw := sunsetW/total, nightW/total
 	lerp := func(d, s, n float32) float32 { return d + (s-d)*sw + (n-d)*nw }
 	var tones [3]pix.RGB
 	for i := range tones {
-		ds := day.tones[i].Mix(sunset.tones[i], sw/max(1-nw, epsilon32))
-		tones[i] = ds.Mix(night.tones[i], nw)
+		ds := v.CloudDay[i].Mix(v.CloudSunset[i], sw/max(1-nw, epsilon32))
+		tones[i] = ds.Mix(v.CloudNight[i], nw)
 	}
 	return lighting{
 		dir: [2]float32{
@@ -106,11 +101,12 @@ func keyOf(s sky.Sky) lightKey {
 // nightShare is the night k stands for, 0..1.
 func (k lightKey) nightShare() float32 { return float32(k.night) / lightSteps }
 
-// lighting is the light k stands for (clouds.rs:909-912 plan).
-func (k lightKey) lighting() lighting {
+// lighting is the light k stands for, in the view v's tones (clouds.rs:909-912
+// plan).
+func (k lightKey) lighting(v *world.CitySky) lighting {
 	n := k.nightShare()
 	s := float32(k.sunset) / lightSteps
-	return mixed(max(1-n-s, 0), s, n)
+	return mixed(v, max(1-n-s, 0), s, n)
 }
 
 // How the light shades a mass (clouds.rs:1499, 1544-1549).

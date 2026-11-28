@@ -186,7 +186,7 @@ func unclouded(l *Layer, wall outside.Wall, west, east int) int {
 	clouded := changed(painted(l, wall, plain, never), plain)
 	n := 0
 	for x := west; x <= east; x++ {
-		for y := range skyline.ClearRows(wall.GlassH()) {
+		for y := range skyline.ClearRows(officeView(), wall.GlassH()) {
 			if _, ok := clouded[cell{x, y}]; !ok {
 				n++
 			}
@@ -351,7 +351,7 @@ func TestALightStepRedrawsTwoMassesAFrame(t *testing.T) {
 		t.Fatalf("premise: the light keys of 06:00 and 07:00 are both %+v", before)
 	}
 	under := func(s sky.Sky, cpu []busy.Slice) *Input {
-		return &Input{Moment: momentOf(s, now, 0), Wall: wall, CPU: cpu}
+		return &Input{Moment: momentOf(s, now, 0), Wall: wall, CPU: cpu, View: officeView()}
 	}
 	cpu := history(instant(12, 0, 0), 1)
 	const all = busy.Kept * heaps
@@ -548,7 +548,7 @@ func BenchmarkAResizeFrame(b *testing.B) {
 	small, large := wallAt(b, 140, 84), wallAt(b, 226, 148)
 	now := at(clock.Full, 12, 0, 4)
 	cpu := history(instant(12, 0, 0), 1)
-	in := &Input{Moment: clearAt(now), Wall: large, CPU: cpu}
+	in := &Input{Moment: clearAt(now), Wall: large, CPU: cpu, View: officeView()}
 	b.ReportAllocs()
 	for range b.N {
 		b.StopTimer()
@@ -566,8 +566,8 @@ func TestEveryFloorShowsTheSameClouds(t *testing.T) {
 	s := sky.At(now, sky.Clear)
 	cpu := history(now.Now, 0.6)
 	var ground, top Cache
-	a := settledUnder(t, &ground, &Input{Moment: momentOf(s, now, 0), Wall: wall, CPU: cpu})
-	b := settledUnder(t, &top, &Input{Moment: momentOf(s, now, 1), Wall: wall, CPU: cpu})
+	a := settledUnder(t, &ground, &Input{Moment: momentOf(s, now, 0), Wall: wall, CPU: cpu, View: officeView()})
+	b := settledUnder(t, &top, &Input{Moment: momentOf(s, now, 1), Wall: wall, CPU: cpu, View: officeView()})
 	if a == nil || !reflect.DeepEqual(a, b) {
 		t.Error("the ground floor and the top floor show different clouds")
 	}
@@ -634,7 +634,7 @@ func TestNoonCloudsWearTheDaysTones(t *testing.T) {
 	}
 	var c Cache
 	l := settled(t, &c, wall, now, history(now.Now, 1))
-	tones := mixed(1, 0, 0).tones
+	tones := mixed(officeView().CitySky, 1, 0, 0).tones
 	behind := pix.RGB{R: 90, G: 140, B: 220}
 	worn := map[pix.RGB]bool{}
 	for p, got := range changed(painted(l, wall, behind, never), behind) {
@@ -652,11 +652,13 @@ func TestNoonCloudsWearTheDaysTones(t *testing.T) {
 // one call, and a light step's every raster, whatever the budgets.
 func TestASettledRenderDrawsTheWholeSky(t *testing.T) {
 	wall := wallAt(t, 226, 148)
-	g := geometryOf(wall.Axis(), wall.GlassH())
+	g := geometryOf(officeView(), wall.Axis(), wall.GlassH())
 	// the newest slice closes at the frame's instant: a live frame shows it ungrown
 	now := at(clock.Full, 12, 0, 0)
 	cpu := history(now.Now, 1)
-	still := func(m *sky.Moment) *Input { return &Input{Moment: m, Wall: wall, CPU: cpu, Whole: true} }
+	still := func(m *sky.Moment) *Input {
+		return &Input{Moment: m, Wall: wall, CPU: cpu, Whole: true, View: officeView()}
+	}
 	var c Cache
 	drawn := bySlice(c.Layer(still(clearAt(now))))
 	for _, s := range cpu {

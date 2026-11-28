@@ -20,7 +20,7 @@ func clearSky(now time.Time) sky.Sky { return sky.At(clock.Full.Timing(now), sky
 // visAt is the disc's visibility at now, 0 with no disc.
 func visAt(now time.Time) float32 {
 	s := clearSky(now)
-	if d, ok := discOf(&s, discWall()); ok {
+	if d, ok := discOf(&s, officeView().CitySky, discWall()); ok {
 		return d.vis
 	}
 	return 0
@@ -85,14 +85,14 @@ func TestAMoonShowsOnlyWhenUpAndFadesInAfterDusk(t *testing.T) {
 	}
 	newMoon := findDay(func(p float32) bool { return p < 0.05 })
 	s := skyAt(newMoon, 23)
-	if _, ok := discOf(&s, discWall()); ok {
+	if _, ok := discOf(&s, officeView().CitySky, discWall()); ok {
 		t.Error("a new moon is down at 23:00")
 	}
 	full := findDay(func(p float32) bool { return p > 0.95 })
 	dusk := clearSky(onDay(full, 20).Add(20 * time.Minute))
 	late := skyAt(full, 23)
-	dd, ok1 := discOf(&dusk, discWall())
-	ld, ok2 := discOf(&late, discWall())
+	dd, ok1 := discOf(&dusk, officeView().CitySky, discWall())
+	ld, ok2 := discOf(&late, officeView().CitySky, discWall())
 	if !ok1 || !ok2 {
 		t.Fatalf("a full moon is up at dusk (%v) and late (%v)", ok1, ok2)
 	}
@@ -102,14 +102,15 @@ func TestAMoonShowsOnlyWhenUpAndFadesInAfterDusk(t *testing.T) {
 }
 
 func TestADiscsPartsFollowItsPhase(t *testing.T) {
-	d := disc{cx: 10, cy: 10, r: discRadius, vis: 1, litFrac: 1, litRight: true}
+	v := officeView().CitySky
+	d := disc{cx: 10, cy: 10, r: v.DiscRadius, vis: 1, litFrac: 1, litRight: true, glow: v.GlowRadius, glowAlpha: v.GlowAlpha}
 	if p, _ := d.at(10, 10); p != partLit {
 		t.Errorf("a full disc's center is %v", p)
 	}
-	if p, f := d.at(10+discRadius+1.5, 10); p != partHalo || f <= 0 || f >= 1 {
+	if p, f := d.at(10+v.DiscRadius+1.5, 10); p != partHalo || f <= 0 || f >= 1 {
 		t.Errorf("past the limb: %v %v", p, f)
 	}
-	if p, _ := d.at(10+discRadius+glowRadius+1, 10); p != partNone {
+	if p, _ := d.at(10+v.DiscRadius+v.GlowRadius+1, 10); p != partNone {
 		t.Errorf("beyond the glow is %v", p)
 	}
 	d.litFrac = 0.25

@@ -9,7 +9,9 @@ import (
 	"tuios-office/internal/scene/world/worldtest"
 )
 
-func tonesAt(now time.Time, w Weather) Tones { return ResolveTones(atWith(now, w), normal()) }
+func tonesAt(now time.Time, w Weather) Tones {
+	return ResolveTones(atWith(now, w), normal(), officeView(), officeLight())
+}
 
 // Hand-built Body and Transmission values, not real clock times: a real moon's
 // low altitude and luminance could never produce these, so a maximally
@@ -75,7 +77,7 @@ func TestTheLookMovesWithoutAStepMinuteByMinute(t *testing.T) {
 func abs32(x float32) float32 { return max(x, -x) }
 
 func TestWeatherGroundTintDiffersByVariant(t *testing.T) {
-	cloudless, rain, fog := weatherGroundTint(Clear), weatherGroundTint(Rain), weatherGroundTint(Fog)
+	cloudless, rain, fog := officeTint(Clear), officeTint(Rain), officeTint(Fog)
 	if cloudless == rain {
 		t.Error("rain biases the ground cooler")
 	}
@@ -88,14 +90,14 @@ func TestWeatherGroundTintDiffersByVariant(t *testing.T) {
 }
 
 func TestWeatherGroundTintClearIsNearNeutral(t *testing.T) {
-	if c := weatherGroundTint(Clear); c.R <= 200 || c.G <= 200 || c.B <= 200 {
+	if c := officeTint(Clear); c.R <= 200 || c.G <= 200 || c.B <= 200 {
 		t.Errorf("clear should be a near-white slight-warm tint, got %v", c)
 	}
 }
 
 func TestFogGroundTintIsBrighterThanOvercast(t *testing.T) {
 	lum := func(c pix.RGB) int { return int(c.R) + int(c.G) + int(c.B) }
-	fog, oc := weatherGroundTint(Fog), weatherGroundTint(Overcast)
+	fog, oc := officeTint(Fog), officeTint(Overcast)
 	if lum(fog) <= lum(oc) {
 		t.Errorf("fog %v should outshine overcast %v", fog, oc)
 	}
@@ -108,7 +110,7 @@ func TestStarsGateOnNightNotDarknessAlone(t *testing.T) {
 		t.Errorf("stars at 7am while the sun is up: %v", got)
 	}
 	stars := func(w Weather) float32 { return tonesAt(atHour(2), w).StarStrength }
-	if stars(Clear) <= starMin {
+	if stars(Clear) <= officeView().CitySky.StarMin {
 		t.Error("a clear night should light the stars")
 	}
 	if stars(Overcast) != 0 {
@@ -122,7 +124,7 @@ func TestTheGroundIsDimmedByTheDarkAndLiftedByTheSun(t *testing.T) {
 	if night[0].Tint != normal().Lighting.NightTint {
 		t.Error("the dim is not the night tint")
 	}
-	if noon[1].Tint != sunTint {
+	if noon[1].Tint != officeView().CitySky.SunTint {
 		t.Error("the lift is not the sun tint")
 	}
 	if noon[1].Strength <= 0 {
@@ -134,31 +136,31 @@ func TestTheGroundIsDimmedByTheDarkAndLiftedByTheSun(t *testing.T) {
 	if night[0].Strength <= noon[0].Strength {
 		t.Error("midnight dims the ground past noon")
 	}
-	if night[0].Strength >= nightGroundDim {
+	if night[0].Strength >= officeView().CitySky.NightGroundDim {
 		t.Error("the dim rides the darkness, which the city's glow keeps short of full")
 	}
 }
 
 func TestALitObjectTakesTheGroundsDaylightAtItsShare(t *testing.T) {
 	for _, hm := range [][2]int{{0, 0}, {3, 0}, {7, 0}, {12, 30}, {19, 30}, {22, 0}} {
-		look := ResolveTones(atWith(atHourMin(hm[0], hm[1]), Clear), normal())
-		if got, want := look.ObjectWash[1].Strength, float32(look.GroundWash[1].Strength*objectWashShare); got != want {
+		look := ResolveTones(atWith(atHourMin(hm[0], hm[1]), Clear), normal(), officeView(), officeLight())
+		if got, want := look.ObjectWash[1].Strength, float32(look.GroundWash[1].Strength*officeView().CitySky.ObjectWashShare); got != want {
 			t.Errorf("%02d:%02d: %v vs %v", hm[0], hm[1], got, want)
 		}
 	}
 }
 
 func TestSkyShareReachesTheHorizonColourSevenTenthsDown(t *testing.T) {
-	if got := HorizonShare(0, 10); got != 0 {
+	if got := HorizonShare(officeView(), 0, 10); got != 0 {
 		t.Errorf("top: %v", got)
 	}
-	if got := HorizonShare(7, 10); got != 1 {
+	if got := HorizonShare(officeView(), 7, 10); got != 1 {
 		t.Errorf("seven tenths: %v", got)
 	}
-	if got := HorizonShare(9, 10); got != 1 {
+	if got := HorizonShare(officeView(), 9, 10); got != 1 {
 		t.Errorf("past the horizon: %v", got)
 	}
-	if got := HorizonShare(3.5, 10); got != 0.5 {
+	if got := HorizonShare(officeView(), 3.5, 10); got != 0.5 {
 		t.Errorf("halfway: %v", got)
 	}
 }
@@ -168,7 +170,7 @@ func TestResolveCarriesTheSkyItsTonesAndTheFrame(t *testing.T) {
 	s := atWith(timing.Now, Rain)
 	parts := &worldtest.Office().Parts
 	m := Resolve(s, normal(), &parts.View, &parts.Light, 3, timing)
-	if m.Sky != s || m.Tones != ResolveTones(s, normal()) || m.Altitude != 3 || m.Timing != timing {
+	if m.Sky != s || m.Tones != ResolveTones(s, normal(), &parts.View, &parts.Light) || m.Altitude != 3 || m.Timing != timing {
 		t.Errorf("%+v", m)
 	}
 }

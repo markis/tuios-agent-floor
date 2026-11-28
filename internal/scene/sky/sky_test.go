@@ -19,7 +19,7 @@ func TestASkyIsTheWeatherItIsGiven(t *testing.T) {
 	if r, c := rain.Light().Exterior, fair.Light().Exterior; r >= c {
 		t.Errorf("rain's night exterior %v is not below clear's %v", r, c)
 	}
-	if got, want := ResolveTones(rain, normal()).GroundTint, (pix.RGB{R: 190, G: 200, B: 220}); got != want {
+	if got, want := ResolveTones(rain, normal(), officeView(), officeLight()).GroundTint, (pix.RGB{R: 190, G: 200, B: 220}); got != want {
 		t.Errorf("rain's ground tint %v, want %v", got, want)
 	}
 }

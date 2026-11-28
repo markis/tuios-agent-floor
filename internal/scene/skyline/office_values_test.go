@@ -8,7 +8,8 @@ import (
 )
 
 // The office theme's view holds the city's own values: each plane's depth, the
-// lit windows' shares, the tower lights and the plain blocks.
+// lit windows' shares, the tower lights, the plain blocks and the materials'
+// ramp stops.
 func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 	w, err := world.Load("office")
 	if err != nil {
@@ -28,6 +29,10 @@ func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 		{"beacon_red", v.BeaconRed, skyline.BeaconRed},
 		{"block_w", v.BlockW, skyline.BlockW},
 		{"block_h_pct", v.BlockHPct, skyline.BlockHPct},
+		{"material_stops.shade", v.MaterialStops.Shade, skyline.MaterialStops.Shade},
+		{"material_stops.roof", v.MaterialStops.Roof, skyline.MaterialStops.Roof},
+		{"material_stops.mullion", v.MaterialStops.Mullion, skyline.MaterialStops.Mullion},
+		{"material_stops.detail", v.MaterialStops.Detail, skyline.MaterialStops.Detail},
 	} {
 		if c.got != c.want {
 			t.Errorf("view %s is %v, want %v", c.name, c.got, c.want)

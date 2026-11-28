@@ -102,19 +102,20 @@ type CitySky struct {
 	Blaze              pix.RGB    // outside.blaze
 	BlazeLean          [3]float32 // outside.blazeLean
 	SunTint            pix.RGB    // sky.sunTint
-	HorizonAt          float32    // sky.horizonAt
+	HorizonAt          float32    `range:"0.01,1"` // sky.horizonAt, above 0: the glass's rows are divided by it
 	NightGroundDim     float32    // sky.nightGroundDim
 	DaylightGroundLift float32    // sky.daylightGroundLift
 	ObjectWashShare    float32    // sky.objectWashShare
-	StarMin            float32    // sky.starMin
+	StarMin            float32    `range:"0,0.99"` // sky.starMin, below 1: the stars ramp in over the rest
 	GroundTintShare    float32    // sky.GroundTintShare
+	TwilightShare      float32    // how far a warm body pulls the glass toward twilight, sky/tones.go:94-95
 	GroundTints        GroundTints
 
 	// The stars (outside/stars.go).
 	StarColor          pix.RGB // outside.starColor
 	StarAlphaMax       float32 // outside.starAlphaMax
 	StarSparsity       int     `range:"1,1024"` // outside.starSparsity
-	StarCycleBaseBeats int     // outside.starCycleBaseBeats
+	StarCycleBaseBeats int     `range:"1,1024"` // outside.starCycleBaseBeats, at least 1: a twinkle's cycle divides its beat
 	StarCycleSpanBeats int     `range:"1,1024"` // outside.starCycleSpanBeats
 	StarTwinkleShown   int     // the phases in StarTwinklePhases a star shines, outside/stars.go:52
 	StarTwinklePhases  int     `range:"1,1024"` // outside/stars.go:52
@@ -141,6 +142,10 @@ type CitySky struct {
 	BlockHPct     [2]int       `range:"0,100"`  // skyline.blockHPct
 	WestJitter    int          `range:"1,64"`   // skyline.westJitter
 
+	// How far each of a building's materials sits from its facade
+	// (skyline.colorsOf).
+	MaterialStops MaterialStops
+
 	// The clouds (clouds/light.go, clouds/layer.go): each light's lit, body and
 	// shade tones, and the city's glow on a night's shade.
 	CloudDay     [3]pix.RGB // clouds.day.tones
@@ -151,6 +156,7 @@ type CitySky struct {
 	GlowNight    float32    // clouds.glowNight
 	GlowGrain    float32    `range:"0.01,1024"` // clouds.glowGrain
 	GlowShare    float32    // clouds.glowShare
+	CloudSkyMix  [3]float32 // how far a far, mid and near cloud leans to the sky behind it, clouds.depth.skyMix
 }
 
 // check refuses a twinkle that shines more phases than it has, and a span
@@ -175,6 +181,16 @@ func (v *CitySky) check() *invalid {
 // GroundTints is the cast each weather lends the ground (sky.weatherGroundTint).
 type GroundTints struct {
 	Clear, Rain, Storm, Snow, Fog, Overcast, Windy, Smog pix.RGB
+}
+
+// MaterialStops is how many ramp stops each of a building's materials sits
+// from the hour's building tone, below 0 darker (skyline.colorsOf). The
+// facade is the tone itself; the glass and the sign are colors of their own.
+type MaterialStops struct {
+	Shade   int `range:"-16,16"`
+	Roof    int `range:"-16,16"`
+	Mullion int `range:"-16,16"`
+	Detail  int `range:"-16,16"`
 }
 
 // CityDepth is how one plane of the city looks and stands (skyline.depth).
