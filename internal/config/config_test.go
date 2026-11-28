@@ -26,6 +26,9 @@ func env(kv ...string) func(string) string {
 	}
 }
 
+// layoutNames stands in for the built-in layouts' names, which config is not given by import.
+var layoutNames = []string{"open-floor"}
+
 // load writes text as a config file in a directory of its own and loads it.
 func load(t *testing.T, text string) (config.Config, []string) { //nolint:gocritic // as config.Load
 	t.Helper()
@@ -33,7 +36,7 @@ func load(t *testing.T, text string) (config.Config, []string) { //nolint:gocrit
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return config.Load(path)
+	return config.Load(path, layoutNames)
 }
 
 func petNames(c *config.Config) map[string]string {
@@ -68,7 +71,7 @@ func wantDefaults(t *testing.T, c *config.Config) {
 }
 
 func TestLoadMissingCollectsNoWarning(t *testing.T) {
-	c, w := config.Load(filepath.Join(t.TempDir(), "none", "config.toml"))
+	c, w := config.Load(filepath.Join(t.TempDir(), "none", "config.toml"), layoutNames)
 	if len(w) != 0 {
 		t.Errorf("a missing config is normal, not %q", w)
 	}
@@ -82,7 +85,7 @@ func TestLoadOfNoPathIsTheDefaultsAndNoWarning(t *testing.T) {
 	if err := os.WriteFile("config.toml", []byte("theme = \"dracula\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c, w := config.Load("")
+	c, w := config.Load("", layoutNames)
 	if len(w) != 0 {
 		t.Errorf("%q", w)
 	}
@@ -115,7 +118,7 @@ func TestConfigPathXdgHomeAndRelativeBranches(t *testing.T) {
 
 func TestLoadUnreadablePathReturnsDefaults(t *testing.T) {
 	dir := t.TempDir()
-	c, w := config.Load(dir)
+	c, w := config.Load(dir, layoutNames)
 	wantOneWarning(t, w, "cannot read config "+dir, "— using defaults")
 	wantDefaults(t, &c)
 }
@@ -368,7 +371,7 @@ func TestConfigWarningsAreControlCharStripped(t *testing.T) {
 	if err := os.WriteFile(path, []byte("a = \"\\"+bidi+"\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, w := config.Load(path)
+	_, w := config.Load(path, layoutNames)
 	wantOneWarning(t, w, "malformed config "+shown+"/config.toml — ALL settings reset to defaults (")
 	wantSafe(t, w)
 }
@@ -391,7 +394,7 @@ func TestEveryConfigWarningIsStripped(t *testing.T) {
 	// So is the path.
 	dir := hostileDir(t)
 	shown := agent.StripUnsafe(dir)
-	_, w := config.Load(dir)
+	_, w := config.Load(dir, layoutNames)
 	wantOneWarning(t, w, "cannot read config "+shown+" (")
 	wantSafe(t, w)
 }
@@ -415,7 +418,7 @@ func TestAFifoIsAWarningAndIsNotWaitedFor(t *testing.T) {
 	var c config.Config
 	go func() {
 		defer close(done)
-		c, w = config.Load(path)
+		c, w = config.Load(path, layoutNames)
 	}()
 	select {
 	case <-done:
@@ -438,7 +441,7 @@ func TestAHugeFileIsAWarningAndIsNotRead(t *testing.T) {
 	if err := f.Close(); err != nil {
 		t.Fatal(err)
 	}
-	c, w := config.Load(path)
+	c, w := config.Load(path, layoutNames)
 	wantOneWarning(t, w, "malformed config "+path, "ALL settings reset", "larger than 16 KiB")
 	wantDefaults(t, &c)
 }
@@ -465,13 +468,13 @@ func TestASymlinkIsFollowed(t *testing.T) {
 	if err := os.Symlink(target, link); err != nil {
 		t.Fatal(err)
 	}
-	if c, w := config.Load(link); c.Theme != "tokyo-night" || len(w) != 0 {
+	if c, w := config.Load(link, layoutNames); c.Theme != "tokyo-night" || len(w) != 0 {
 		t.Errorf("%+v, %q", c, w)
 	}
 	if err := os.Symlink(filepath.Join(dir, "gone"), filepath.Join(dir, "dangling.toml")); err != nil {
 		t.Fatal(err)
 	}
-	if _, w := config.Load(filepath.Join(dir, "dangling.toml")); len(w) != 0 {
+	if _, w := config.Load(filepath.Join(dir, "dangling.toml"), layoutNames); len(w) != 0 {
 		t.Errorf("a dangling link is a missing file: %q", w)
 	}
 }
@@ -479,7 +482,7 @@ func TestASymlinkIsFollowed(t *testing.T) {
 func TestTheFileIsNeverWritten(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.toml")
-	config.Load(path)
+	config.Load(path, layoutNames)
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
 		t.Errorf("Load made %v (%v)", entries, err)
 	}
@@ -487,7 +490,7 @@ func TestTheFileIsNeverWritten(t *testing.T) {
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	config.Load(path)
+	config.Load(path, layoutNames)
 	if got, err := os.ReadFile(path); err != nil || string(got) != text {
 		t.Errorf("%q, %v", got, err)
 	}
@@ -499,7 +502,7 @@ func TestAFileThatIsNotUTF8IsUnreadable(t *testing.T) {
 	if err := os.WriteFile(path, []byte("theme = \"\xff\xfe\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c, w := config.Load(path)
+	c, w := config.Load(path, layoutNames)
 	if len(w) != 1 || w[0] != "cannot read config "+path+" (stream did not contain valid UTF-8) — using defaults" {
 		t.Errorf("%q", w)
 	}
@@ -551,7 +554,7 @@ func cost(t *testing.T, text string) spent {
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
 	start := time.Now()
-	c, w := config.Load(path)
+	c, w := config.Load(path, layoutNames)
 	took := time.Since(start)
 	runtime.ReadMemStats(&after)
 	return spent{c, w, took, after.TotalAlloc - before.TotalAlloc}
@@ -708,5 +711,24 @@ func TestAtMost16WarningsAreShownThenOneLineSaysHowManyMore(t *testing.T) {
 	w = withheld(t, stanzas(100))
 	if len(w) != 17 || w[16] != "… and 85 more" || !strings.Contains(w[0], "unknown pet") {
 		t.Errorf("101 warnings: %d, last %q", len(w), w[len(w)-1])
+	}
+}
+
+func TestTheConfigChoosesALayout(t *testing.T) {
+	c, w := load(t, "layout = \"open-floor\"\n")
+	if c.Layout != "open-floor" || len(w) != 0 {
+		t.Errorf("layout %q, warnings %q", c.Layout, w)
+	}
+	for _, text := range []string{"layout = \"nope\"\n", "layout = 3\n"} {
+		c, w = load(t, text)
+		if c.Layout != "" {
+			t.Errorf("%q: layout %q, want none", text, c.Layout)
+		}
+		wantOneWarning(t, w, "open-floor", "default")
+	}
+	_, w = load(t, "layout = \"nope\"\n")
+	wantOneWarning(t, w, `"nope"`)
+	if c, w = load(t, ""); c.Layout != "" || len(w) != 0 {
+		t.Errorf("no key: layout %q, warnings %q", c.Layout, w)
 	}
 }

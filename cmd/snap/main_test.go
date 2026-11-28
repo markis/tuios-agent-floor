@@ -149,3 +149,23 @@ func TestSnapDrawsTheCPUsClouds(t *testing.T) {
 		}
 	}
 }
+
+func TestSnapDrawsALayout(t *testing.T) {
+	plain := written(t, "--cols", "168", "--rows", "59")
+	chosen := written(t, "--cols", "168", "--rows", "59", "--layout", "open-floor")
+	same := plain.W() == chosen.W() && plain.H() == chosen.H()
+	for y := 0; same && y < plain.H(); y++ {
+		for x := 0; same && x < plain.W(); x++ {
+			same = plain.At(x, y) == chosen.At(x, y)
+		}
+	}
+	if same {
+		t.Error("--layout open-floor drew today's office")
+	}
+	if err := run([]string{"--layout", "nope", filepath.Join(t.TempDir(), "o.png")}); err == nil {
+		t.Error("--layout nope accepted")
+	}
+	if err := run([]string{"--layout", "", filepath.Join(t.TempDir(), "o.png")}); err == nil {
+		t.Error("--layout \"\" accepted")
+	}
+}

@@ -292,3 +292,35 @@ func TestNoWarningWhereTheConfigIsFine(t *testing.T) {
 		t.Errorf("a pet of no kind there is: %q", o.warnings)
 	}
 }
+
+func TestTheFlagChoosesALayout(t *testing.T) {
+	for _, tc := range []struct {
+		config string
+		args   []string
+		want   string
+	}{
+		{"", nil, ""},
+		{"", []string{"--layout", "open-floor"}, "open-floor"},
+		{"layout = \"open-floor\"\n", nil, "open-floor"},
+		{"layout = \"nope\"\n", []string{"--layout", "open-floor"}, "open-floor"},
+		{"layout = \"nope\"\n", nil, ""},
+	} {
+		if got := options0(t, withConfig(t, tc.config), tc.args...).layout; got != tc.want {
+			t.Errorf("%q %v: layout %q, want %q", tc.config, tc.args, got, tc.want)
+		}
+	}
+	for _, args := range [][]string{{"--layout", "nope"}, {"--layout", ""}, {"--layout="}} {
+		for _, config := range []string{"", "layout = \"open-floor\"\n"} {
+			_, err := parseOptions(args, withConfig(t, config), io.Discard)
+			if err == nil {
+				t.Fatalf("%v accepted over %q", args, config)
+			}
+			if args[len(args)-1] == "nope" && !strings.Contains(err.Error(), "nope") {
+				t.Errorf("%v: %q does not name the value", args, err)
+			}
+			if !strings.Contains(err.Error(), "open-floor") {
+				t.Errorf("%v: %q does not list the layouts", args, err)
+			}
+		}
+	}
+}
