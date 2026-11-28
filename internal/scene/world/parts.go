@@ -97,8 +97,11 @@ type View struct {
 // packages draw it with; the sky's own clock (when the sun rises, the moon's
 // month) stays in sky.
 type CitySky struct {
-	// The sky.
-	SkyBands   int        `range:"2,16"` // the flat bands the glass's sky steps through, zenith first
+	// The sky. SkyBands is the flat bands the glass's sky steps through,
+	// zenith first: at most the 16 the sky holds a tone for (outside's
+	// maxSkyBands), and its dither never reaches past the last while
+	// Falloff.Seam is at most half a tone.
+	SkyBands   int        `range:"2,16"`
 	BlazeMin   float32    // the golden hour below which its blaze is too faint to paint
 	BlazeShare float32    // how far a full golden hour pulls open sky toward Blaze
 	Blaze      pix.RGB    // the golden hour's color
@@ -229,9 +232,9 @@ type Neon struct {
 	HaloRadius       int     `range:"0,64"` // how far the halo reaches past the sign's panel
 	HaloBrand        float32 // the halo's strength in the brand hue
 	HaloAlert        float32 // the halo's strength in the alert hue
-	BreathMS         int     `range:"1,600000"` // the brand breath's period: slow
+	BreathMS         int     `range:"1,600000"` // the brand breath's period: slow, and a third of a second at the least (check)
 	BreathFloor      float32 // the brand breath's trough, as a share of its crest
-	AlertBreathMS    int     `range:"1,600000"` // the alert breath's period: faster, urgency without a strobe
+	AlertBreathMS    int     `range:"1,600000"` // the alert breath's period: faster, urgency without a strobe (check)
 	AlertBreathFloor float32 // the alert breath's trough: deeper
 	DaylightMin      float32 // the share of its halo daylight leaves the sign at noon; at night it keeps all of it
 
@@ -248,8 +251,9 @@ type Neon struct {
 	// into it, in order. Each flash and each dark between, the cycle's wrap
 	// too, lasts the photosensitive least (clock.PhotosensitivePhaseMinMS),
 	// and no second of a stutter holds more flashes than
-	// clock.PhotosensitiveFlashesPerSecond.
-	StutterFlashesMS [][2]int `range:"0,600000"`
+	// clock.PhotosensitiveFlashesPerSecond. None is a starved tube that
+	// never catches.
+	StutterFlashesMS [][2]int `len:"0,64" range:"0,600000"`
 }
 
 // NeonLevels is how alarmed and how lit the sign is: Alert is 0 for its brand
@@ -261,11 +265,23 @@ type NeonLevels struct {
 }
 
 // check refuses a starved tube at full power, which the halo divides by its
-// lack, a flash outside its stutter, and a stutter that flashes faster than
-// the photosensitive allow.
+// lack, a breath or a stutter that swings faster than the photosensitive
+// allow, and a flash outside its stutter.
 func (n *Neon) check() *invalid {
 	if n.Vacant.Power >= 1 {
 		return invalidf("vacant", "has power %v: a starved tube must have less than 1", n.Vacant.Power)
+	}
+	// A breath swings the halo from its floor to its crest and back once a
+	// period: no more often than the stutter flashes.
+	const secondMS, most = 1000, clock.PhotosensitiveFlashesPerSecond
+	for _, b := range [...]struct {
+		key string
+		ms  int
+	}{{"breath_ms", n.BreathMS}, {"alert_breath_ms", n.AlertBreathMS}} {
+		if b.ms*most < secondMS {
+			return invalidf(b.key, "is %d ms: a breath lasts at least %d ms, %d a second at most, for the photosensitive",
+				b.ms, (secondMS+most-1)/most, most)
+		}
 	}
 	for i, f := range n.StutterFlashesMS {
 		if f[0] >= f[1] || f[1] > n.StutterMS {
@@ -370,6 +386,11 @@ type Light struct {
 // Falloff is today's light: each emitter's level falls off in a few flat
 // tones with ordered-dither seams, and solids pool shadows at their feet
 // (light, room/vacancy.go).
+//
+// Its Seam is half a tone at most, for light.Nearest rounds a level to the
+// nearer tone by it: a wider seam dithers a level at a tone's middle into the
+// tone past it, which at the sky's horizon is a band the sky holds no tone
+// for.
 type Falloff struct {
 	FloorLampRadius      int         `range:"1,64"` // the floor lamp's halo: a corner fixture's, much wider than a desk lamp's pool
 	DeskLampRadius       int         `range:"1,64"` // a desk lamp's pool: narrower than a desk, so it leaves the next desk dark
@@ -384,9 +405,9 @@ type Falloff struct {
 	SpillDepth           int         `range:"1,256"` // how far below its window the spill reaches, in rows
 	SpillMaxWiden        int         `range:"0,64"`  // the most the spill widens past its window on either side
 	SpillSlantMax        float32     // the steepest the spill leans, at the low-sun extremes
-	Bayer                [4][4]uint8 `range:"0,15"`   // the ordered dither's threshold matrix
-	FalloffTones         int         `range:"1,16"`   // how many flat tones a falloff steps through from its peak down
-	Seam                 float32     `range:"0.01,1"` // the share of each tone, at its top, that dithers into the next
+	Bayer                [4][4]uint8 `range:"0,15"`     // the ordered dither's threshold matrix
+	FalloffTones         int         `range:"1,16"`     // how many flat tones a falloff steps through from its peak down
+	Seam                 float32     `range:"0.01,0.5"` // the share of each tone, at its top, that dithers into the next: half at most
 	NoonShadow           float32     // a shadow's strength at noon, where it is crispest
 	NightShadowLoss      float32     // how much of NoonShadow the night takes away: the lamps' shadows are softer
 	ContactReach         int         `range:"0,64"` // how far a contact shadow reaches past each side of its solid

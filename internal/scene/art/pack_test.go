@@ -145,10 +145,12 @@ func TestRejectsPaletteValueNotSixHexDigits(t *testing.T) {
 func TestAnAnimationsBadFramesAndStrideAreNamed(t *testing.T) {
 	files := map[string]string{"i.sprite": "@frame 0\nA", "bad.sprite": "A"}
 	for name, c := range map[string]struct{ animation, want string }{
-		"missing frame": {`frames=["gone.sprite"]`, "missing embedded frame gone.sprite"},
-		"bad frame":     {`frames=["i.sprite", "bad.sprite"]`, "decoding bad.sprite: pixel data before any @frame (line 1)"},
-		"no stride":     {"frames=[\"i.sprite\"]\nframe_ms=100\nstride=0", "[animations.seated] stride 0 is not from 1 to 65535"},
-		"long stride":   {"frames=[\"i.sprite\"]\nframe_ms=100\nstride=65536", "[animations.seated] stride 65536 is not from 1 to 65535"},
+		"missing frame": {`frames=["gone.sprite"]`, "pack.toml:4: missing embedded frame gone.sprite"},
+		"bad frame":     {`frames=["i.sprite", "bad.sprite"]`, "sprites/bad.sprite:1: pixel data before any @frame"},
+		"no stride":     {"frames=[\"i.sprite\"]\nframe_ms=100\nstride=0", "pack.toml:6: [animations.seated] stride 0 is not from 1 to 65535"},
+		"long stride": {
+			"frames=[\"i.sprite\"]\nframe_ms=100\nstride=65536", "pack.toml:6: [animations.seated] stride 65536 is not from 1 to 65535",
+		},
 	} {
 		err := loadErr(t, "[palette]\n\"A\"=\"#010203\"\n[animations.seated]\n"+c.animation+"\n", files)
 		if err.Error() != c.want {
