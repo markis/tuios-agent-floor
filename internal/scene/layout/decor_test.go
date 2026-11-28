@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/world/worldtest"
 )
@@ -219,6 +221,34 @@ func expectPlantPot(t *testing.T, f FurnitureKind, d FurnitureDef) {
 		}
 		if d.Visual.H <= d.Footprint.H {
 			t.Errorf("kind %d: plant must overhang its pot to occlude (visual.h %d > footprint.h %d)", f, d.Visual.H, d.Footprint.H)
+		}
+	}
+}
+
+// Goroutines asking at once for the table of a pack none has asked for are
+// given one table, as each pack's layouts are parsed once (blueprint.bundled).
+func TestAPacksTableIsBuiltOnceWhoeverAsks(t *testing.T) {
+	for range 20 {
+		pack, err := art.LoadPack(assets.FS, "themes/office")
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := make(chan struct{})
+		got := make([]*catalogTable, 32)
+		var wg sync.WaitGroup
+		for i := range got {
+			wg.Go(func() {
+				<-start
+				got[i] = table(pack)
+			})
+		}
+		close(start)
+		wg.Wait()
+		tables.Delete(pack)
+		for i, tab := range got {
+			if tab != got[0] {
+				t.Fatalf("goroutine %d was given another table than goroutine 0's", i)
+			}
 		}
 	}
 }

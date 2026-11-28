@@ -17,7 +17,7 @@ func CutOff(s *Scene) []Point { return unreachableWalkableCells(s.Walkable, s.Do
 // SouthSeatRoutable reports whether d, a desk of s, has an approach to its South
 // seat: the guard's question, where a North desk retreats.
 func SouthSeatRoutable(s *Scene, d HomeDesk) bool {
-	return deskRoutable(worldtest.Office().Pack, d.At, art.South, s.Inner, s.Walkable, s.Reachable)
+	return deskRoutable(s.pack, d.At, art.South, s.Inner, s.Walkable, s.Reachable)
 }
 
 // Digest is digest(s), the golden records' text of s, which layouttest.Digest

@@ -22,6 +22,24 @@ func TestEveryBuiltInLayoutLoads(t *testing.T) {
 	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
+	// Against the office pack no file is set aside: each parses, and its
+	// @exact drawings fit their floor boxes.
+	s, err := bundled(worldtest.Office().Pack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts, err := embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.files) != len(texts) {
+		t.Errorf("%d of the %d built-in layouts load against the office pack; want all", len(s.files), len(texts))
+	}
+	for name := range texts {
+		if _, ok := Named(worldtest.Office().Pack, name); !ok {
+			t.Errorf("Named(%s) is no layout of the office pack: %v", name, Check(worldtest.Office().Pack, name))
+		}
+	}
 	if !slices.Contains(Names(), "open-floor") {
 		t.Errorf("Names() = %v; want it to hold open-floor", Names())
 	}
@@ -69,14 +87,6 @@ func TestWhatIsWrongWithTheSetOfLayouts(t *testing.T) {
 			map[string]string{"a": layoutText(t, "a", "a")},
 			[]string{"ring", "a -> a"},
 		},
-		"a file that does not parse": {
-			map[string]string{"a": "@layout a\n@bogus\n"},
-			[]string{"a", "line 2"},
-		},
-		"a file named for another layout": {
-			map[string]string{"b": layoutText(t, "a", "")},
-			[]string{"b"},
-		},
 		"a file named office, the name that gives each floor its variant's file": {
 			map[string]string{"office": layoutText(t, "office", "")},
 			[]string{"office", "the name office is taken"},
@@ -104,6 +114,41 @@ func TestWhatIsWrongWithTheSetOfLayouts(t *testing.T) {
 			t.Errorf("names %v; want a, b", s.names)
 		}
 	})
+}
+
+// A file that does not parse is set aside alone: the set loads, the layouts
+// whose chains hold it are refused with its line, and the others lay out.
+func TestAFileThatDoesNotParseIsSetAsideAlone(t *testing.T) {
+	s, err := load(map[string]string{
+		"a": "@layout a\n@bogus\n",
+		"b": layoutText(t, "b", ""),
+		"c": layoutText(t, "c", "a"),
+		"e": layoutText(t, "d", ""),
+	}, worldtest.Office().Pack)
+	if err != nil {
+		t.Fatalf("load = %v; want the files that parse loaded", err)
+	}
+	for name, want := range map[string][]string{
+		"a": {"layout a ", "unknown directive", "(line 2)"},
+		"c": {"layout a ", "unknown directive", "(line 2)"},
+		"e": {"layout e ", "is not the file's name"},
+	} {
+		err := s.check(name)
+		for _, w := range want {
+			if err == nil || !strings.Contains(err.Error(), w) {
+				t.Errorf("check(%s) = %v; want it to say %q", name, err, w)
+			}
+		}
+	}
+	if err := s.check("b"); err != nil {
+		t.Errorf("check(b) = %v; want nil", err)
+	}
+	if _, ok := s.scene("b", layout.Full(168, 116), nil); !ok {
+		t.Error("b, which parses, lays out nothing")
+	}
+	if _, ok := s.scene("c", layout.Full(168, 116), nil); !ok {
+		t.Error("c, which parses and falls back to a file set aside, lays out nothing where it fits")
+	}
 }
 
 // builtInViewports is the sweep's panes and the three reference ones.

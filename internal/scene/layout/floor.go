@@ -99,7 +99,7 @@ func facingName(f art.Facing) string {
 var (
 	errFloorNil        = errors.New("no floor: it is nil")
 	errFloorNoPack     = errors.New("floor has no pack: its pieces are a pack's catalog entries")
-	errFloorPackEntry  = errors.New("is an entry every office lays out, and the floor's pack's catalog lacks it")
+	errFloorPackEntry  = errors.New("is a furniture kind's entry, which the pack lacks: Build reads every kind's, placed or not")
 	errFloorViewport   = errors.New("viewport seats no office")
 	errFloorNoDesks    = errors.New("floor has no desk")
 	errFloorDeskCap    = errors.New("a desk cap of 0 or fewer seats no one, and a layout must seat someone")

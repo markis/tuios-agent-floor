@@ -657,10 +657,6 @@ func TestWhatIsWrongWithTheNewWordsNamesItsLine(t *testing.T) {
 			"mid":  layoutText(t, "mid", "leaf"),
 			"leaf": openFloorText(t, "leaf"),
 		}, []string{"layout big", `@exact 168x86 names "mid", which is no leaf`}},
-		{"an @exact target larger than its pane", map[string]string{
-			"big": withExact(layoutText(t, "big", ""), "@exact 99x86 tgt"),
-			"tgt": layoutText(t, "tgt", ""),
-		}, []string{"layout big", `@exact 99x86 names "tgt", whose smallest floor, 100x50, is larger than the floor box`}},
 	} {
 		_, err := load(c.files, worldtest.Office().Pack)
 		var le *LineError
@@ -675,6 +671,32 @@ func TestWhatIsWrongWithTheNewWordsNamesItsLine(t *testing.T) {
 				t.Errorf("%s: %v lacks %q", c.name, err, w)
 			}
 		}
+	}
+}
+
+// An @exact drawing larger than its floor box, in the pack's room, is a fault
+// of the file against the pack: the file is set aside, the rest load, and
+// Check names its line.
+func TestAnExactDrawingLargerThanItsFloorBoxSetsItsFileAside(t *testing.T) {
+	exactAt := strings.Count(strings.Split(withExact(layoutText(t, "big", ""), "@exact"), "@exact")[0], "\n") + 1
+	s, err := load(map[string]string{
+		"big": withExact(layoutText(t, "big", ""), "@exact 99x86 tgt"),
+		"tgt": layoutText(t, "tgt", ""),
+	}, worldtest.Office().Pack)
+	if err != nil {
+		t.Fatalf("load = %v; want big set aside and the rest loaded", err)
+	}
+	err = s.check("big")
+	if le, ok := errors.AsType[*LineError](err); !ok || le.Line != exactAt {
+		t.Errorf("check(big) = %v; want it to name line %d", err, exactAt)
+	}
+	for _, w := range []string{"layout big", `@exact 99x86 names "tgt", whose smallest floor, 100x50, is larger than the floor box`} {
+		if err == nil || !strings.Contains(err.Error(), w) {
+			t.Errorf("check(big) = %v; want it to say %q", err, w)
+		}
+	}
+	if err := s.check("tgt"); err != nil {
+		t.Errorf("check(tgt) = %v; want nil", err)
 	}
 }
 
