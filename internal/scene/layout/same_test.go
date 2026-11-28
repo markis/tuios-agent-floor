@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -8,11 +9,13 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/rng"
 )
 
@@ -58,26 +61,132 @@ func TestDifferencesCopeWithHalfBuiltScenes(t *testing.T) {
 			t.Errorf("%s: no difference", name)
 		}
 	}
-	noPiece := computedFloor(t)
+	// Fixtures cannot be listed for a scene with a waypoint that has no piece.
+	// Where both are so, they are still not the same office: nothing about
+	// their fixtures was compared.
+	noPiece, alsoNoPiece := computedFloor(t), computedFloor(t)
 	noPiece.Waypoints[0].Piece = nil
-	if d := Differences(noPiece, full); len(d) == 0 {
-		t.Error("a waypoint without a piece is not a difference")
+	alsoNoPiece.Waypoints[0].Piece = nil
+	for name, d := range map[string][]Difference{
+		"one scene without a piece":   Differences(noPiece, full),
+		"both scenes without a piece": Differences(noPiece, alsoNoPiece),
+	} {
+		if !slices.ContainsFunc(d, func(x Difference) bool {
+			return x.Part == "fixtures" && strings.Contains(x.Got+x.Want, "unreadable: waypoint 0 has no piece")
+		}) {
+			t.Errorf("%s: no difference says the fixtures are unreadable: %v", name, d)
+		}
 	}
 }
 
-func TestADifferenceIsNamed(t *testing.T) {
-	fixture := func(i int, mutate func(f *Fixture)) func(*Scene) {
-		return func(s *Scene) {
-			fs := s.Fixtures()
-			mutate(&fs[i])
-			s.built = fs
+// mutation is one change to a scene and the Part a Difference must name for it.
+type mutation struct {
+	name   string
+	part   string
+	mutate func(*Scene)
+}
+
+// withFixtures is a mutation of s's fixtures: Fixtures() is rebuilt from the
+// scene unless built is set, so the change is kept in built.
+func withFixtures(change func(fs []Fixture)) func(*Scene) {
+	return func(s *Scene) {
+		fixtures := s.Fixtures()
+		change(fixtures)
+		s.built = fixtures
+	}
+}
+
+// bumped changes the value of v a little: a number up, a flag over, a name
+// longer, a struct in its first field.
+func bumped(v reflect.Value) {
+	switch v.Kind() { //nolint:exhaustive // the kinds Fixture's fields have; any other panics below
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		v.SetInt(v.Int() + 1)
+	case reflect.Bool:
+		v.SetBool(!v.Bool())
+	case reflect.String:
+		v.SetString(v.String() + "x")
+	case reflect.Struct:
+		bumped(v.Field(0))
+	default:
+		panic("bumped: no rule for " + v.Kind().String())
+	}
+}
+
+// reachWithACellOut is a copy of r with its first reachable coarse cell cut.
+func reachWithACellOut(r *ReachSet) *ReachSet {
+	grid := pix.NewGrid(r.grid.W(), r.grid.H(), false)
+	copy(grid.Cells(), r.grid.Cells())
+	for i, on := range grid.Cells() {
+		if on {
+			grid.Set(i%grid.W(), i/grid.W(), false)
+			break
 		}
 	}
-	cases := []struct {
-		name   string
-		part   string
-		mutate func(*Scene)
-	}{
+	return &ReachSet{grid: grid, origin: r.origin}
+}
+
+// fixtureFieldMutations is one mutation for every exported field of Fixture:
+// the five Differences leaves out must name nothing; Kind is compared on a desk
+// and Waypoint on a busy fixture; every other field, on any.
+func fixtureFieldMutations(t *testing.T) []mutation {
+	t.Helper()
+	base := computedFloor(t)
+	index := func(match func(f *Fixture) bool) int {
+		fixtures := base.Fixtures()
+		for i := range fixtures {
+			if match(&fixtures[i]) {
+				return i
+			}
+		}
+		t.Fatal("no fixture of the kind wanted")
+		return 0
+	}
+	desk := index(func(f *Fixture) bool { return f.Kind == FixtureDesk })
+	busy := index(func(f *Fixture) bool { return isBusy(f.Furniture) })
+	var out []mutation
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[Fixture]()) {
+		if !field.IsExported() {
+			continue
+		}
+		name, i, part := field.Name, 3, "fixture 3"
+		switch {
+		case fixtureFieldsLeftOut[name]:
+			part = ""
+		case name == "Kind":
+			i = desk
+		case name == "Waypoint":
+			i = busy
+		}
+		if part != "" {
+			part = fmt.Sprintf("fixture %d", i)
+		}
+		out = append(out, mutation{"fixture field " + name, part, withFixtures(func(fs []Fixture) {
+			f := reflect.ValueOf(&fs[i]).Elem().FieldByName(name)
+			if name == "Kind" {
+				f.SetInt(int64(FixtureLoungeRug))
+				return
+			}
+			bumped(f)
+		})})
+	}
+	return out
+}
+
+func scalarMutations() []mutation {
+	return []mutation{
+		{"BufW", "BufW", func(s *Scene) { s.BufW++ }},
+		{"BufH", "BufH", func(s *Scene) { s.BufH++ }},
+		{"Inner", "Inner", func(s *Scene) { s.Inner.W++ }},
+		{"TopMargin", "TopMargin", func(s *Scene) { s.TopMargin++ }},
+		{"Door", "Door", func(s *Scene) { s.Door.X++ }},
+		{"DoorThreshold", "DoorThreshold", func(s *Scene) { s.DoorThreshold.X++ }},
+		{"the lane", "Lane", func(s *Scene) { s.Lane.X++ }},
+	}
+}
+
+func sceneMutations() []mutation {
+	return []mutation{
 		{"a desk moved", "desk 0", func(s *Scene) { s.HomeDesks[0].At.X++ }},
 		{"a desk turned", "desk 0", func(s *Scene) {
 			if s.HomeDesks[0].Facing == art.South {
@@ -91,37 +200,39 @@ func TestADifferenceIsNamed(t *testing.T) {
 		{"a waypoint's group", "waypoint 0", func(s *Scene) { s.Waypoints[0].Group++ }},
 		{"a wander weight", "wander zone 0", func(s *Scene) { s.WanderZones[0].Weight++ }},
 		{"a lamp", "lamp 0", func(s *Scene) { s.Lamps[0].X++ }},
-		{"the lane", "Lane", func(s *Scene) { s.Lane.X++ }},
 		{"a wall piece's run", "wall piece 0", func(s *Scene) { s.WallPieces[0].End++ }},
 		{"a mask cell", "mask", func(s *Scene) { s.Walkable = maskWithCellFlipped(s.Walkable, 40, 60) }},
-		{"a fixture's Visual", "fixture 3", fixture(3, func(f *Fixture) { f.Visual.X++ })},
-		{"a fixture's SortRow", "fixture 3", fixture(3, func(f *Fixture) { f.SortRow++ })},
-		{"a fixture's Tie", "fixture 3", fixture(3, func(f *Fixture) { f.Tie = FixtureOver - f.Tie })},
-		{"a fixture's Flipped", "fixture 3", fixture(3, func(f *Fixture) { f.Flipped = !f.Flipped })},
-		{"a fixture's Furniture", "fixture 3", fixture(3, func(f *Fixture) { f.Furniture += "x" })},
-		{"two fixtures swapped", "fixture 3", func(s *Scene) {
-			fs := s.Fixtures()
-			fs[3], fs[4] = fs[4], fs[3]
-			s.built = fs
-		}},
-		{"a fixture removed", "fixture count", func(s *Scene) {
-			fs := s.Fixtures()
-			s.built = slices.Delete(fs, 3, 4)
-		}},
+		{"the reach set alone", "reach set", func(s *Scene) { s.Reachable = reachWithACellOut(s.Reachable) }},
+		{"the routing graph alone", "routing graph", func(s *Scene) { s.Walkable = sameOpenOtherRouted(s.Walkable) }},
+		{"two fixtures swapped", "fixture 3", withFixtures(func(fs []Fixture) { fs[3], fs[4] = fs[4], fs[3] })},
+		{"a fixture removed", "fixture count", func(s *Scene) { s.built = slices.Delete(s.Fixtures(), 3, 4) }},
 	}
+}
+
+func TestADifferenceIsNamed(t *testing.T) {
+	cases := slices.Concat(scalarMutations(), sceneMutations(), fixtureFieldMutations(t))
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			base, mutated := computedFloor(t), computedFloor(t)
 			c.mutate(mutated)
 			d := Differences(base, mutated)
-			if len(d) == 0 {
-				t.Fatal("no difference seen")
+			parts := make([]string, len(d))
+			for i := range d {
+				parts[i] = d[i].Part
 			}
-			if d[0].Part != c.part {
-				t.Errorf("first difference is %q, want %q; all: %v", d[0].Part, c.part, d)
-			}
-			if strings.HasPrefix(c.part, "fixture") && !strings.HasPrefix(c.name, "two") && !strings.HasSuffix(c.name, "removed") && len(d) != 1 {
+			switch {
+			case c.part == "":
+				if d != nil {
+					t.Errorf("a field nothing outside layout reads is compared: %v", d)
+				}
+				return
+			case !slices.Contains(parts, c.part):
+				t.Fatalf("no difference names %q: %v", c.part, d)
+			case strings.HasPrefix(c.name, "fixture field") && len(d) != 1:
 				t.Errorf("want one difference, got %v", d)
+			}
+			if digest(base) == digest(mutated) {
+				t.Error("the digest does not see this change, so the case proves nothing")
 			}
 		})
 	}
@@ -170,6 +281,8 @@ func TestWhatTheComparisonIgnoresIsIgnored(t *testing.T) {
 }
 
 func TestADifferenceListIsBounded(t *testing.T) {
+	defer func(old int) { maxDifferences = old }(maxDifferences)
+	maxDifferences = 5
 	a, b := computedFloor(t), computedFloor(t)
 	fixtures := b.Fixtures()
 	for i := range fixtures {
@@ -186,12 +299,24 @@ func TestADifferenceListIsBounded(t *testing.T) {
 	for i := range b.HomeDesks {
 		b.HomeDesks[i].At.Y++
 	}
+	b.Walkable = maskWithCellFlipped(b.Walkable, 40, 60)
 	d := Differences(a, b)
-	if len(d) != maxDifferences+1 {
-		t.Fatalf("got %d differences, want the cap %d and a count", len(d), maxDifferences)
+	if len(d) > 6*(maxDifferences+1) {
+		t.Fatalf("got %d differences", len(d))
 	}
-	if last := d[len(d)-1]; last.Part != "more" || !strings.Contains(last.Got, "more differences") {
-		t.Errorf("last entry is %v", last)
+	more := 0
+	for _, x := range d {
+		if strings.HasPrefix(x.Part, "more ") && strings.Contains(x.Got, "more differences") {
+			more++
+		}
+	}
+	if more == 0 {
+		t.Error("no section hit its cap, so the case proves nothing")
+	}
+	for _, part := range []string{"mask", "fixture 0", "waypoint 0", "desk 0", "lamp 0"} {
+		if !slices.ContainsFunc(d, func(x Difference) bool { return x.Part == part }) {
+			t.Errorf("%q is lost behind a cap", part)
+		}
 	}
 }
 
@@ -391,25 +516,91 @@ func f(s *layout.Scene) bool {
 func TestTheDigestAndTheComparisonAgree(t *testing.T) {
 	r := rng.NewStream(20261128)
 	intn := func(n int) int { return int(r.Draw() % uint64(n)) }
-	pick := func() *Scene {
+	// pick is a computed scene and a way to compute it again.
+	pick := func() (*Scene, func() *Scene) {
 		for {
-			v := goldenViewports[intn(len(goldenViewports))]
-			if s, ok := Compute(v, nil, FloorSeed(intn(goldenFloors))); ok {
-				return s
+			v, seed := goldenViewports[intn(len(goldenViewports))], FloorSeed(intn(goldenFloors))
+			if s, ok := Compute(v, nil, seed); ok {
+				return s, func() *Scene { again, _ := Compute(v, nil, seed); return again }
 			}
 		}
 	}
-	same := 0
+	mutations := slices.Concat(scalarMutations(), sceneMutations(), fixtureFieldMutations(t))
+	// check holds: no Difference means equal digests once what is left out is blanked.
+	check := func(what string, a, b *Scene) bool {
+		if d := Differences(a, b); d != nil {
+			return false
+		}
+		blank := blankedLeftOut(a, b)
+		if digest(blank[0]) != digest(blank[1]) {
+			t.Fatalf("%s: Differences says the same office, the digests differ", what)
+		}
+		return true
+	}
+	pairsSame, mutatedSame, mutated := 0, 0, 0
 	for range 200 {
-		a, b := pick(), pick()
-		if digest(a) == digest(b) {
-			same++
-			if d := Differences(a, b); d != nil {
-				t.Fatalf("equal digests, yet %v", d)
-			}
+		a, _ := pick()
+		b, _ := pick()
+		if check("two floors", a, b) {
+			pairsSame++
 		}
 	}
-	// A pair drawn from nine viewports and ten floors meets itself now and then;
-	// the other direction is a probe, not a bound.
-	t.Logf("%d of 200 pairs had equal digests", same)
+	for range 400 {
+		m := mutations[intn(len(mutations))]
+		a, again := pick()
+		b := again()
+		if !applied(b, m.mutate) {
+			continue
+		}
+		mutated++
+		if check(m.name, a, b) {
+			mutatedSame++
+		}
+	}
+	t.Logf("%d of 200 pairs, %d of %d mutations left the offices the same", pairsSame, mutatedSame, mutated)
+	if mutated < 100 {
+		t.Errorf("only %d mutations applied", mutated)
+	}
+}
+
+// applied runs mutate on s and says whether it could: a scene may lack what the
+// change needs (no lamp to move).
+func applied(s *Scene, mutate func(*Scene)) bool {
+	ok := false
+	func() {
+		defer func() { _ = recover() }()
+		mutate(s)
+		ok = true
+	}()
+	return ok
+}
+
+// blankedLeftOut is copies of a and b whose fixtures say nothing in the fields
+// Differences leaves out: the five, Kind where neither is a kind the painter
+// reads, Waypoint where neither entry is busy.
+func blankedLeftOut(a, b *Scene) [2]*Scene {
+	ca, cb := *a, *b
+	fa, fb := a.Fixtures(), b.Fixtures()
+	for i := range min(len(fa), len(fb)) {
+		x, y := &fa[i], &fb[i]
+		for _, f := range []*Fixture{x, y} {
+			f.Station, f.Room, f.Item, f.Seat, f.FacesAway = 0, 0, 0, 0, false
+		}
+		if !kindsThePainterReads[x.Kind] && !kindsThePainterReads[y.Kind] {
+			x.Kind, y.Kind = 0, 0
+		}
+		if !isBusy(x.Furniture) && !isBusy(y.Furniture) {
+			x.Waypoint, y.Waypoint = 0, 0
+		}
+	}
+	ca.built, cb.built = fa, fb
+	return [2]*Scene{&ca, &cb}
+}
+
+func TestMasksOfNoCellsButOtherSizesDiffer(t *testing.T) {
+	a := &Scene{Walkable: NewMaskBuilder(0, 0, Bounds{}).Freeze()}
+	b := &Scene{Walkable: NewMaskBuilder(5, 0, Bounds{}).Freeze()}
+	if d := Differences(a, b); !slices.ContainsFunc(d, func(x Difference) bool { return x.Part == "mask" }) {
+		t.Errorf("a 0x0 and a 5x0 mask are the same: %v", d)
+	}
 }
