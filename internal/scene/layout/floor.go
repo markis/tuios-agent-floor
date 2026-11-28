@@ -81,6 +81,7 @@ var (
 	errFloorOutside    = errors.New("lies outside the floor")
 	errFloorAboveFloor = errors.New("a piece stands on the floor, the row its art stands on the top margin or below")
 	errFloorNilPiece   = errors.New("has no catalog entry")
+	errFloorNotCatalog = errors.New("is not the catalog's own entry: name one of art.BundledFurniture()'s")
 	errFloorFacing     = errors.New("a stop or a piece with seats faces north, south, east or west; " +
 		"any other piece south, or north too where its entry has flip_back")
 	errFloorDesk       = errors.New("a desk is seated through Desks, not placed as a piece")
@@ -150,6 +151,9 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 		if p.Piece == nil {
 			return fmt.Errorf("piece %d: %w", i, errFloorNilPiece)
 		}
+		if !isCatalogs(p.Piece) {
+			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorNotCatalog)
+		}
 		if p.Piece.Has(art.TraitDesk) {
 			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorDesk)
 		}
@@ -209,6 +213,10 @@ func (p Placed) checkStanding(i int, inner Bounds, topMargin int) error {
 	}
 	return nil
 }
+
+// isCatalogs reports whether e is the bundled catalog's own entry, the one paint
+// draws by its name, and not one like it.
+func isCatalogs(e *art.Furniture) bool { return art.BundledFurniture()[e.Name] == e }
 
 // restPoses is every pose the figure shows an agent resting in.
 var restPoses = []art.Pose{art.PoseSit, art.PoseSide, art.PoseStand, art.PoseStandSide, art.PoseHoldCoffee}
@@ -327,6 +335,8 @@ func (f *Floor) checkFinishes(floor Bounds) error {
 		switch {
 		case fin.Piece == nil:
 			return fmt.Errorf("finish %d at (%d,%d): %w", i, fin.Bounds.X, fin.Bounds.Y, errFloorNilPiece)
+		case !isCatalogs(fin.Piece):
+			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorNotCatalog)
 		case !fin.Piece.Has(art.TraitArea):
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorNotArea)
 		case !floor.hasInside(fin.Bounds):

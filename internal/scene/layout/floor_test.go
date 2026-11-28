@@ -62,14 +62,8 @@ type wrongFloor struct {
 // wrongFloors is every way to spoil plainFloor that a rule of Check finds.
 func wrongFloors() []wrongFloor {
 	cat := art.BundledFurniture()
-	bench := *cat["lounge_couch"]
-	bench.Seat = "nope"
-	// A couch whose seats are desks: its sitters would have no pose.
-	deskBench := *cat["lounge_couch"]
-	deskBench.Seat = "desk"
-	// A printer an agent would stand at with no pose to be shown in.
-	idle := *cat["printer"]
-	idle.Name, idle.Pose = "idle_printer", ""
+	// A couch like the catalog's that is not its entry.
+	couch := *cat["lounge_couch"]
 	return []wrongFloor{
 		{"no desks", func(f *Floor) { f.Desks = nil }, []string{"desk"}},
 		{"a desk outside the floor", func(f *Floor) { f.Desks[0].At = Point{500, 500} }, []string{"desk 0"}},
@@ -132,14 +126,16 @@ func wrongFloors() []wrongFloor {
 		{"a wall on no side", func(f *Floor) {
 			f.Walls = []WallEdge{{Region: "lane", Side: art.Facing(7)}}
 		}, []string{"lane", "7", "north, south, east or west"}},
-		{"a seat entry the catalog lacks", func(f *Floor) { f.Pieces[0].Piece = &bench }, []string{"piece 0", "lounge_couch", "nope"}},
+		{"a piece the catalog lacks", func(f *Floor) {
+			f.Pieces[2].Piece = &art.Furniture{Name: "ghost", HasPiece: true}
+		}, []string{"piece 2 ghost", "not the catalog's own entry"}},
+		{"a copy of the catalog's couch", func(f *Floor) { f.Pieces[0].Piece = &couch }, []string{"piece 0 lounge_couch", "catalog's own"}},
+		{"a finish the catalog lacks", func(f *Floor) {
+			f.Finishes = []Finish{{Piece: &art.Furniture{Name: "rug", Traits: []art.Trait{art.TraitArea}}, Bounds: Bounds{10, 40, 10, 10}}}
+		}, []string{"finish 0 rug", "not the catalog's own"}},
 		{"a desk placed as a piece", func(f *Floor) {
 			f.Pieces = append(f.Pieces, Placed{Piece: cat["desk"], At: Point{70, 62}, Facing: art.South})
 		}, []string{"piece 3 desk", "a desk is seated through Desks, not placed as a piece"}},
-		{"a stop with no pose", func(f *Floor) { f.Pieces[1].Piece = &idle }, []string{"piece 1", "idle_printer", "pose"}},
-		{"a body whose seats have no pose", func(f *Floor) {
-			f.Pieces[0].Piece = &deskBench
-		}, []string{"piece 0", "lounge_couch", "desk", "pose"}},
 	}
 }
 
@@ -345,13 +341,58 @@ func TestSeatsTurnWithTheirBody(t *testing.T) {
 	}
 }
 
+// No catalog body has two seats on one cell, and Check refuses a piece that is
+// not the catalog's own entry: the rule is its helper's, checkSeats.
 func TestTwoSeatsOfOnePieceOnOneCell(t *testing.T) {
 	f := plainFloor(t)
 	bench := *art.BundledFurniture()["lounge_couch"]
 	bench.Seats = []art.Seat{{DX: 1, Facing: art.North}, {DX: 1, Facing: art.North}}
 	f.Pieces[0].Piece = &bench
-	err := f.Check()
+	err := f.checkSeats(plainTop(f))
 	if err == nil || !strings.Contains(err.Error(), "piece 0 has two seats on one cell") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+// Every catalog entry an agent rests at has a pose the figure shows (the
+// catalog's parser refuses any other), and Check refuses a piece that is not
+// the catalog's own entry, so what checkRests finds is reached through it
+// alone.
+func TestARestTheFigureCannotShowIsNamed(t *testing.T) {
+	cat := art.BundledFurniture()
+	bench := *cat["lounge_couch"]
+	bench.Seat = "nope"
+	// A couch whose seats are desks: its sitters would have no pose.
+	deskBench := *cat["lounge_couch"]
+	deskBench.Seat = "desk"
+	// A printer an agent would stand at with no pose to be shown in.
+	idle := *cat["printer"]
+	idle.Name, idle.Pose = "idle_printer", ""
+	for _, tc := range []struct {
+		name  string
+		piece *art.Furniture
+		want  []string
+	}{
+		{"a seat entry the catalog lacks", &bench, []string{"piece 0", "lounge_couch", "nope"}},
+		{"a stop with no pose", &idle, []string{"piece 0", "idle_printer", "pose"}},
+		{"a body whose seats have no pose", &deskBench, []string{"piece 0", "lounge_couch", "desk", "pose"}},
+	} {
+		err := checkRests(0, tc.piece)
+		if err == nil {
+			t.Errorf("%s: checkRests found nothing wrong", tc.name)
+			continue
+		}
+		for _, w := range tc.want {
+			if !strings.Contains(err.Error(), w) {
+				t.Errorf("%s: error %q does not name %q", tc.name, err, w)
+			}
+		}
+	}
+	for name, e := range cat {
+		if !e.Has(art.TraitDesk) {
+			if err := checkRests(0, e); err != nil {
+				t.Errorf("the catalog's %s: %v", name, err)
+			}
+		}
 	}
 }
