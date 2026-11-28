@@ -387,7 +387,7 @@ func TestAgentOverridesGlowTintShiftsSkinTowardGivenColor(t *testing.T) {
 func TestWorkTintIsTheScreensHueOverTheSkin(t *testing.T) {
 	channel := func(skin, tool uint8) uint8 { return uint8((82*int(skin) + 18*int(tool) + 50) / 100) }
 	for _, skin := range officeLooks().Skins {
-		for _, th := range theme.All {
+		for _, th := range theme.All() {
 			for _, kind := range []agent.ToolKind{agent.ToolEdit, agent.ToolBash, agent.ToolOther} {
 				tool := th.ToolGlow.ForKind(kind)
 				want := pix.RGB{R: channel(skin.R, tool.R), G: channel(skin.G, tool.G), B: channel(skin.B, tool.B)}
@@ -401,13 +401,13 @@ func TestWorkTintIsTheScreensHueOverTheSkin(t *testing.T) {
 
 func glowsAs(t *testing.T, what string, s *agent.Slot, want *pix.RGB) {
 	t.Helper()
-	if got := WorkGlow(s, &theme.All[0].ToolGlow); !agent.EqPtr(got, want) {
+	if got := WorkGlow(s, &theme.All()[0].ToolGlow); !agent.EqPtr(got, want) {
 		t.Errorf("%s glows %v, want %v", what, got, want)
 	}
 }
 
 func TestKindDerivationReproducesTheStringParseTintForRepresentativeDisplays(t *testing.T) {
-	glow := &theme.All[0].ToolGlow
+	glow := &theme.All()[0].ToolGlow
 	running := func(d *agent.ToolDetail) *agent.Slot {
 		use := &agent.ToolUse{Kind: agent.ToolKindFromDetail(d)}
 		if d != nil {
@@ -438,7 +438,7 @@ func TestKindDerivationReproducesTheStringParseTintForRepresentativeDisplays(t *
 }
 
 func TestWorkGlowTintIsNoneUnlessRunning(t *testing.T) {
-	glow := &theme.All[0].ToolGlow
+	glow := &theme.All()[0].ToolGlow
 	slot := func(a agent.Activity) *agent.Slot { return makeSlot(idOf("/g.jsonl"), a) }
 	glowsAs(t, "an edit", slot(agent.RunningActivity(&agent.ToolUse{Kind: agent.ToolEdit})), &glow.Edit)
 	glowsAs(t, "an open turn between items", slot(agent.RunningActivity(nil)), &glow.Default)
@@ -516,7 +516,7 @@ func TestReadingALookChangesNoSlot(t *testing.T) {
 	for i, cwd := range []string{"/work/App", "", "/w/ΟΔΟΣ\x07"} {
 		s := makeSlotCwd("/"+strconv.Itoa(i), cwd, false)
 		before := s.Clone()
-		_, _, _ = OverridesOf(s, officeLooks()), OutfitSeed(s), WorkGlow(s, &theme.All[0].ToolGlow)
+		_, _, _ = OverridesOf(s, officeLooks()), OutfitSeed(s), WorkGlow(s, &theme.All()[0].ToolGlow)
 		if !s.Equal(before) {
 			t.Errorf("%q: %+v, was %+v", cwd, s, before)
 		}

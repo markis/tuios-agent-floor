@@ -130,7 +130,7 @@ func TestTheScanlineKeepsSteppingPastAU16Phase(t *testing.T) {
 func TestADeskScreenGlowsOnlyForASeatedToolUserFacingNorth(t *testing.T) {
 	id := idOf("/t.jsonl")
 	editing := agent.RunningActivity(&agent.ToolUse{Kind: agent.ToolEdit})
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		for _, c := range []struct {
 			name   string
 			state  agent.Activity
@@ -415,7 +415,7 @@ func TestADeskFrontIsItsDeskCutDown(t *testing.T) {
 
 func TestTheDeskPropsDrawTheKeysTheThemeRecolors(t *testing.T) {
 	pack := bundled(t)
-	over := art.DeskPropOverrides(theme.All[0])
+	over := art.DeskPropOverrides(theme.All()[0])
 	for p, keys := range map[art.Piece][]rune{art.DeskCup: {'V', '%'}, art.TokenTower: {'¤', '!'}, art.TokenSheet: {'¤'}} {
 		for _, key := range keys {
 			if _, ok := over[key]; !ok {

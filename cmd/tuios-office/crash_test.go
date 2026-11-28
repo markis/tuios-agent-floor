@@ -124,6 +124,8 @@ func TestMain(m *testing.M) {
 		beStalled()
 	case "a parent":
 		beAParent()
+	case brokenTheme:
+		beTheDockAndTheOpen()
 	default:
 		beTheProgram(how)
 	}

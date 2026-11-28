@@ -80,10 +80,10 @@ func TestTheOfficeThemeLoads(t *testing.T) {
 	if w.Name != "office" || w.Base != "" || w.Layout != "office" {
 		t.Errorf("name %q, base %q, layout %q; want office, none, office", w.Name, w.Base, w.Layout)
 	}
-	if !reflect.DeepEqual(w.Variants, theme.All) {
+	if !reflect.DeepEqual(w.Variants, theme.All()) {
 		t.Errorf("the variants are not theme.All, in its order")
 	}
-	for _, want := range theme.All {
+	for _, want := range theme.All() {
 		if got, ok := w.Variant(want.Name); !ok || got.Name != want.Name {
 			t.Errorf("Variant(%q) = %v, %t", want.Name, got, ok)
 		}

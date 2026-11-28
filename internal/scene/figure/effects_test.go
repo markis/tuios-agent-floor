@@ -80,7 +80,7 @@ func TestASleepersZIsItsOwn(t *testing.T) {
 			at := in.at(rigNow.Add(time.Duration(step) * 125 * time.Millisecond))
 			p := onlyOne(t, at)
 			phase := remainderOf(at.Beat.MS(), uint64(id)%cycleMS, cycleMS)
-			want := []Effect{{Kind: SleepZ, At: p.TopLeft, Phase: phase, Ink: theme.All[0].Effects.SleepZ}}
+			want := []Effect{{Kind: SleepZ, At: p.TopLeft, Phase: phase, Ink: theme.All()[0].Effects.SleepZ}}
 			if phase >= riseMS {
 				want = nil
 			}

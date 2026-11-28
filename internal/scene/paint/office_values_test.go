@@ -110,7 +110,7 @@ func theDialIsTodays(t *testing.T, d *world.Dial) {
 	if !reflect.DeepEqual(d.Rows, paint.ClockDial) {
 		t.Errorf("the dial is %q, want %q", d.Rows, paint.ClockDial)
 	}
-	th := theme.All[0]
+	th := theme.All()[0]
 	octants := [8][2]int{{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}}
 	octant := func(turn float32) [2]int { return octants[int(math.Round(float64(turn*8)))%8] }
 	cx, cy := len(d.Rows[0])/2, len(d.Rows)/2

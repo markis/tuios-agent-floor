@@ -2,10 +2,11 @@
 // pixel with no footer, to set beside the reference images by eye: empty, or with
 // the first agents of the cast pixtuoid's snapshot tool draws.
 //
-//	snap --cols 168 --rows 59 --theme dracula --layout open-floor --at 2026-01-02T17:00:00Z --agents 6 --busy 0.5 out.png
+//	snap --cols 168 --rows 59 --theme office/dracula --layout open-floor --at 2026-01-02T17:00:00Z --agents 6 --busy 0.5 out.png
 package main
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"tuios-office/internal/busy"
+	"tuios-office/internal/config"
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
@@ -57,8 +59,9 @@ func run(args []string) error {
 	fs := flag.NewFlagSet("snap", flag.ContinueOnError)
 	cols := fs.Int("cols", 168, "terminal columns")
 	rows := fs.Int("rows", 59, "terminal rows, the footer's included")
-	themeName := fs.String("theme", "normal", "theme name")
-	layoutName := fs.String("layout", "", "built-in layout name: "+strings.Join(blueprint.Names(), ", ")+" (default: office)")
+	themeName := fs.String("theme", config.DefaultTheme, "theme and variant: "+strings.Join(config.ThemeNames(), ", ")+
+		"; a theme alone is its first variant, and today's names (dracula) are the office's")
+	layoutName := fs.String("layout", "", "built-in layout name: "+strings.Join(blueprint.Names(), ", ")+" (default: the theme's)")
 	at := fs.String("at", "2026-01-02T10:00:00Z", "instant, RFC 3339")
 	agents := fs.Int("agents", 0, "how many of the snapshot tool's sample agents sit in it")
 	load := fs.Float64("busy", -1, "the CPU's share, 0..1, over the last ten minutes: its clouds; none by default")
@@ -71,9 +74,9 @@ func run(args []string) error {
 	if err := checkCounts(*agents, *load); err != nil {
 		return err
 	}
-	th := theme.ByName(*themeName)
-	if th == nil {
-		return fmt.Errorf("%w %q", errTheme, *themeName)
+	chosen, ok := config.ParseTheme(*themeName)
+	if !ok {
+		return fmt.Errorf("%w %q, choose one of: %s", errTheme, *themeName, strings.Join(config.ThemeNames(), ", "))
 	}
 	if err := checkLayout(fs, *layoutName); err != nil {
 		return err
@@ -82,16 +85,17 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("reading -at: %w", err)
 	}
-	w, err := loadWorld(*layoutName)
+	d, err := loadWorld(chosen, *layoutName)
 	if err != nil {
 		return err
 	}
+	w := d.world
 	// Two scene pixels to a terminal row, and the footer takes the last row.
 	in := &scene.Input{
 		Viewport: layout.Full(*cols, 2*(*rows-1)),
-		Layout:   *layoutName,
+		Layout:   d.layout,
 		World:    w,
-		Theme:    th,
+		Theme:    d.colors,
 		Timing:   clock.Full.Timing(now),
 		Settled:  true,
 		Scale:    1,
@@ -156,18 +160,32 @@ func checkLayout(fs *flag.FlagSet, name string) error {
 	return nil
 }
 
-// loadWorld is the theme office, which the frame is drawn from, its pack the
-// one the layouts are resolved against, once the layout called name has been
-// checked against that pack (blueprint.Check). The colors are --theme's.
-func loadWorld(name string) (*world.World, error) {
-	w, err := world.Load("office")
-	if err == nil {
-		err = blueprint.Check(w.Pack, name)
-	}
+// drawing is what the frame is drawn as: a theme, loaded, the variant of it
+// whose colors it is in, and the layout it is laid out by.
+type drawing struct {
+	world  *world.World
+	colors *theme.Theme
+	layout string
+}
+
+// loadWorld is the theme chosen, which the frame is drawn from, its pack the
+// one the layouts are resolved against, in the variant chosen, else its first;
+// laid out by the layout called name, else the theme's own, once that has been
+// checked against the pack (blueprint.Check).
+func loadWorld(chosen config.Theme, name string) (drawing, error) {
+	w, err := world.Load(chosen.Name)
 	if err != nil {
-		return nil, err
+		return drawing{}, err
 	}
-	return w, nil
+	colors, ok := chosen.Of(w)
+	if !ok {
+		return drawing{}, fmt.Errorf("%w %q: theme %s has no such variant", errTheme, chosen.String(), w.Name)
+	}
+	name = cmp.Or(name, w.Layout)
+	if err := blueprint.Check(w.Pack, name); err != nil {
+		return drawing{}, err
+	}
+	return drawing{world: w, colors: colors, layout: name}, nil
 }
 
 // cpuAt is forty closed slices at share, the last ending at end truncated to the
