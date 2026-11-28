@@ -242,6 +242,38 @@ func TestACapIsNoPartOfTheFile(t *testing.T) {
 	}
 }
 
+// The comments Write is given open the file, each a line after "# ", before its
+// own, and the size cap and the read-back hold them with the rest: one that
+// just fits is written, one byte more is refused, and so is one holding a
+// control character, which would end its line.
+func TestWriteOpensTheFileWithItsComments(t *testing.T) {
+	f := liftedAt(t)
+	text, err := Write("gen", f, "first", "second, # and all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(text, "# first\n# second, # and all\n# gen: a floor written") {
+		t.Errorf("the file opens %q", text[:min(len(text), 80)])
+	}
+	plain, err := Write("gen", f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fits := strings.Repeat("x", maxFileSize-len(plain)-len("# \n"))
+	if text, err := Write("gen", f, fits); err != nil || len(text) != maxFileSize {
+		t.Errorf("a comment that just fits: %d bytes, error %v; want %d bytes", len(text), err, maxFileSize)
+	}
+	for _, c := range []struct{ name, comment, want string }{
+		{"a comment a byte too long", fits + "x", "KiB"},
+		{"a comment holding a newline", "one\n@desks drawn", "control character"},
+		{"a comment holding a tab", "one\ttwo", "control character"},
+	} {
+		if text, err := Write("gen", f, c.comment); err == nil || text != "" || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %d bytes, error %v; want an error naming %s", c.name, len(text), err, c.want)
+		}
+	}
+}
+
 // liftedAt is today's floor 0 at 226x148, lifted.
 func liftedAt(t *testing.T) *layout.Floor {
 	t.Helper()

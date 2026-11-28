@@ -22,7 +22,7 @@ import (
 	"tuios-office/internal/scene/layout"
 )
 
-// floors is how many floors today's office has looks for: floors 0 to 9.
+// floors is how many floors layoutgen writes today's office of: floors 0 to 9.
 const floors = 10
 
 var (
@@ -63,11 +63,13 @@ func run(args []string, stdout io.Writer) error {
 	if !ok {
 		return fmt.Errorf("%dx%d %w", *cols, *rows, errTooSmall)
 	}
-	text, err := blueprint.Write(*name, layout.Lift(s))
+	// The heading is one of Write's comments, so its size cap and read-back
+	// cover it too.
+	heading := fmt.Sprintf("Today's office, floor %d, at %d by %d terminal cells: written by cmd/layoutgen.", *floor, *cols, *rows)
+	text, err := blueprint.Write(*name, layout.Lift(s), heading)
 	if err != nil {
 		return err
 	}
-	text = fmt.Sprintf("# Today's office, floor %d, at %d by %d terminal cells: written by cmd/layoutgen.\n", *floor, *cols, *rows) + text
 	out := fs.Arg(0)
 	//nolint:gosec // a layout file anyone may read, at the path the caller asked for
 	if werr := os.WriteFile(out, []byte(text), 0o644); werr != nil {
