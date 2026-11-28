@@ -12,6 +12,10 @@
 
 @layout office-standard
 @fallback office-standard-2
+# The three reference panes (100x78, 168x116 and 226x148 pixels) have drawings of their own, exact there.
+@exact 100x55 office-standard-ref-100x78
+@exact 168x82 office-standard-ref-168x116
+@exact 226x104 office-standard-ref-226x148
 @lane lane 10%
 @pieces numbered
 @apron

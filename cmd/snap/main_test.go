@@ -169,3 +169,20 @@ func TestSnapDrawsALayout(t *testing.T) {
 		t.Error("--layout \"\" accepted")
 	}
 }
+
+// The layout office is today's office drawn as files, exact at 168x59 cells (the
+// reference pane): the frame is today's, pixel for pixel.
+func TestSnapDrawsTheOfficeLayoutAsTodaysAtTheReferencePane(t *testing.T) {
+	plain := written(t, "--cols", "168", "--rows", "59")
+	chosen := written(t, "--cols", "168", "--rows", "59", "--layout", "office")
+	if plain.W() != chosen.W() || plain.H() != chosen.H() {
+		t.Fatalf("--layout office drew %dx%d; today's is %dx%d", chosen.W(), chosen.H(), plain.W(), plain.H())
+	}
+	for y := range plain.H() {
+		for x := range plain.W() {
+			if plain.At(x, y) != chosen.At(x, y) {
+				t.Fatalf("--layout office differs from today's office at (%d,%d)", x, y)
+			}
+		}
+	}
+}

@@ -1,0 +1,65 @@
+package scene
+
+import (
+	"testing"
+
+	"tuios-office/internal/refimg"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/pix"
+)
+
+// The layout "office" is today's office drawn as files. Floor 0 of it is exact
+// at the three reference panes, so the reference images, which draw floor 0,
+// hold over it as they do over today's office.
+
+// renderedOffice is r drawn under the layout "office" at the size of its image.
+func renderedOffice(t *testing.T, e *Engine, r reference) (Frame, *Input, *pix.Buffer) {
+	t.Helper()
+	want, err := refimg.Load(refimg.Path(r.name + ".png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := r.input(want.W(), want.H())
+	in.Layout = "office"
+	f, ok := e.Render(in)
+	if !ok {
+		t.Fatalf("%s: %dx%d too small for the office", r.name, want.W(), want.H())
+	}
+	return f, in, want
+}
+
+func TestTheReferenceImagesHoldOverTheOfficeFiles(t *testing.T) {
+	e := testEngine(t)
+	for _, r := range references {
+		t.Run(r.name, func(t *testing.T) {
+			f, in, want := renderedOffice(t, e, r)
+			rep := refimg.Compare(f.Pixels, want, referenceMask(t, e, in), 0)
+			if rep.Share() != 1 {
+				t.Errorf("share %.6f (%d of %d); worst %v", rep.Share(), rep.Within, rep.Compared, rep.Worst)
+			}
+			today, _ := e.Render(r.input(want.W(), want.H()))
+			if diffs := layout.Differences(today.Layout, f.Layout); diffs != nil {
+				t.Errorf("the office's scene differs from today's in %d ways, the first %s", len(diffs), diffs[0].Part)
+			}
+		})
+	}
+}
+
+// liveOfficeMinutes is how long the lived-in test of the office files lives:
+// ten simulated minutes, three under -short.
+func liveOfficeMinutes() int {
+	if testing.Short() {
+		return 3
+	}
+	return 10
+}
+
+func TestAnOfficeIsLivedInOverTheFiles(t *testing.T) {
+	panes := []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148)}
+	for floor := range 5 {
+		for _, v := range panes {
+			run := liveLayout(t, "office", floor, v, liveOfficeMinutes())
+			t.Logf("floor %d %v: %d seated, %d stops rested at, %d bubbles", floor, v, len(run.seated), len(run.rested), len(run.chats))
+		}
+	}
+}

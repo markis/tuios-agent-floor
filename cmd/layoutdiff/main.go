@@ -22,13 +22,18 @@ import (
 
 var errUsage = errors.New("usage: layoutdiff [--full] [--out file.md]")
 
-// measured is what the command measures: each layout against the floors of
-// today's office it serves. For now open-floor against floor 0, a smoke test.
+// measured is what the command measures: each office file against the floor of
+// today's office it draws. open-floor is left out: it is a different office by
+// design, not today's drawn as a file.
 var measured = []struct {
 	name   string
 	floors []int
 }{
-	{"open-floor", []int{0}},
+	{"office-standard", []int{0}},
+	{"office-senior", []int{1}},
+	{"office-open-plan", []int{2}},
+	{"office-lounge", []int{3}},
+	{"office-dense", []int{4}},
 }
 
 func main() {
@@ -64,11 +69,31 @@ func run(args []string, stdout io.Writer) error {
 		}
 		return nil
 	}
+	text += keptFrom(*out)
 	//nolint:gosec // a document anyone may read, at the path the caller asked for
 	if err := os.WriteFile(*out, []byte(text), 0o644); err != nil {
 		return fmt.Errorf("writing the document: %w", err)
 	}
 	return nil
+}
+
+// handWritten is the line above the part of the document a person writes. The
+// command measures everything above it, and keeps everything from it down, so
+// writing the numbers again leaves the prose alone.
+const handWritten = "<!-- hand-written: layoutdiff keeps this line and everything below it -->"
+
+// keptFrom is what path holds from the handWritten line down, the line
+// included and a newline before it; empty where path holds no such line.
+func keptFrom(path string) string {
+	old, err := os.ReadFile(path) //nolint:gosec // the path the caller asked the document written to
+	if err != nil {
+		return ""
+	}
+	_, kept, found := strings.Cut(string(old), handWritten)
+	if !found {
+		return ""
+	}
+	return handWritten + kept
 }
 
 // method says how the numbers were taken.

@@ -22,7 +22,7 @@ tuios-office --layout NAME
 
 A layout file makes every floor alike. The built-in office varies from floor to floor, with different furniture on each; a layout draws one office and every floor shows it, with only the agents differing.
 
-The flag wins over the config file. With neither, you get today's office, the one the program has always drawn. The program has one layout built in besides it, `open-floor`, described below.
+The flag wins over the config file. With neither, you get today's office, the one the program has always drawn. The program has two layouts built in besides it: `open-floor`, described below, and `office`, which is today's office drawn as files (see "The `office` layout").
 
 A layout name the program doesn't have is not ignored quietly. In the config file, it gives a warning that names the value and lists the layouts there are, and the office is drawn as if the key were not there. On the command line, it is an error that lists the layouts, and `--layout ""` is an error too. To look at a layout without running the office, the snapshot tool takes the same flag and writes a picture:
 
@@ -729,6 +729,14 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 - `@frame takes columns or rows, then <panel>:<weight> or <panel>:<percent>% for each panel`: the first word is `columns` or `rows`.
 
 A file that parses can still be refused when it is stretched to a pane, for the reasons under "What the floor refuses". The test described in the next section stretches each built-in layout to many sizes, so run it after every change.
+
+## The `office` layout
+
+`office` is today's office drawn as layout files, chosen like any other (`layout = "office"` or `--layout office`). Unlike a file of one office that every floor shows, it gives each floor the office file of the variant today's office gives that floor: floors 0 to 4 take `office-standard`, `office-senior`, `office-open-plan`, `office-lounge` and `office-dense`, and every other floor, negative ones too, takes what today's table gives it (`layout.VariantName`). It has no file of its own, so `Named("office")` finds none, and it needs a pane as small as the smallest of the five does.
+
+Each of those five is a chain of drawings joined by `@fallback`, each exact at the pane it was drawn at and following today's office as the pane changes with the marks described under "Following the pane as today's office does". `office-standard` also names three drawings of floor 0 with `@exact`, for the floor boxes of the 100x78, 168x116 and 226x148 reference panes, so floor 0 of `office` is today's office exactly there, and the reference images hold over it. The numbered fallbacks (`office-standard-2` and so on) and the exact drawings are loadable but not listed among the names you can choose.
+
+Elsewhere `office` is close to today's office and not the same: some desk rows stand a row off, the lamp beside the couch can be a few columns off, and pieces dealt by today's seeded shuffle stay where they were drawn. `docs/office-files-differences.md` measures this and lists what stays different by design. With no layout chosen, the office is still today's, drawn by the program, not by files.
 
 ## Starting from today's office
 
