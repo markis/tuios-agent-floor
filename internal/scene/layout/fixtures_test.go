@@ -125,8 +125,8 @@ func censusGrid(tb testing.TB) []censusScene {
 	}
 	var out []censusScene
 	step := stride(censusGridStep, 3*censusGridStep)
-	for w := minLayoutW; w <= widest; w += step {
-		for h := minLayoutH; h <= tallest; h += step {
+	for w := minLayoutW(); w <= widest; w += step {
+		for h := minLayoutH(); h <= tallest; h += step {
 			for _, seed := range seeds {
 				s, ok := Compute(Full(w, h), nil, seed)
 				if !ok {
@@ -969,8 +969,8 @@ func TestThePantryMatKeepsToThePantrysColumns(t *testing.T) {
 		tallest = max(tallest, sz.H)
 	}
 	met := 0
-	for w := minLayoutW; w < minLayoutW+censusGridStep; w++ {
-		for h := minLayoutH; h <= tallest; h += stride(1, 5) {
+	for w := minLayoutW(); w < minLayoutW()+censusGridStep; w++ {
+		for h := minLayoutH(); h <= tallest; h += stride(1, 5) {
 			for seed := range uint64(censusSeeds) {
 				s, ok := Compute(Full(w, h), nil, seed)
 				if !ok {
@@ -1083,7 +1083,7 @@ func expectPlaced(t *testing.T, f *Fixture, p art.Piece, at Point, pivot Pivot) 
 // short office stands its wall at the minimum.
 func TestTheWallsMinimumHoldsItsTallestPieceWithNoRowToSpare(t *testing.T) {
 	clocks := 0
-	for _, w := range []int{minLayoutW, 96} {
+	for _, w := range []int{minLayoutW(), 96} {
 		s := mustCompute(t, Full(w, 60), nil, 0)
 		if s.TopMargin != minWallDepth {
 			t.Errorf("%d: the wall stands at %d, not its minimum %d", w, s.TopMargin, minWallDepth)

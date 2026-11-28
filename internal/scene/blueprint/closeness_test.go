@@ -27,6 +27,12 @@ func todaysAsAFile(t *testing.T, v layout.Viewport, floor int, change func(*layo
 	return built, true
 }
 
+// todaysOffice is today's office of floor on v, the yardstick a layout is
+// measured against.
+func todaysOffice(v layout.Viewport, floor int) (*layout.Scene, bool) {
+	return layout.Compute(v, nil, layout.FloorSeed(floor))
+}
+
 // somePanes is a few panes where today's office lays out, the golden ones.
 func somePanes() []layout.Viewport { return layouttest.ShortPanes()[:9] }
 
@@ -40,7 +46,7 @@ func sum(c *Closeness) int {
 
 func TestTodaysOfficeIsIdenticalToItself(t *testing.T) {
 	same := func(v layout.Viewport, floor int) (*layout.Scene, bool) { return todaysAsAFile(t, v, floor, nil) }
-	c := measure(same, "itself", []int{0}, somePanes())
+	c := measure(same, todaysOffice, "itself", []int{0}, somePanes())
 	if c.Panes == 0 || c.Identical != c.Panes {
 		t.Fatalf("Identical %d of %d panes: %+v", c.Identical, c.Panes, c)
 	}
@@ -103,7 +109,7 @@ func TestClosenessCountsWhatDiffers(t *testing.T) {
 			}
 			return s, ok
 		}
-		c := measure(drop, "drop", []int{0}, somePanes())
+		c := measure(drop, todaysOffice, "drop", []int{0}, somePanes())
 		if c.Panes == 0 || c.FirstPart["desk count"] != c.Panes {
 			t.Fatalf("desk count %d of %d panes: %+v", c.FirstPart["desk count"], c.Panes, c)
 		}
@@ -138,7 +144,7 @@ func TestClosenessCountsDesksInAnotherOrder(t *testing.T) {
 	if one.n == one.of {
 		t.Fatal("premise: no pane has two desks")
 	}
-	c := measure(todaysWith(swap(0, 1)), "swap 0 1", []int{0}, somePanes())
+	c := measure(todaysWith(swap(0, 1)), todaysOffice, "swap 0 1", []int{0}, somePanes())
 	if c.DeskCountSame != c.Panes || c.DeskPlacesSame != c.Panes || c.StopsSame != c.Panes {
 		t.Errorf("the first two desks swapped: count, places and stops must stay today's: %+v", c)
 	}
@@ -151,7 +157,7 @@ func TestClosenessCountsDesksInAnotherOrder(t *testing.T) {
 	if seven.n == seven.of {
 		t.Fatal("premise: no pane has eight desks")
 	}
-	c = measure(todaysWith(swap(6, 7)), "swap 6 7", []int{0}, somePanes())
+	c = measure(todaysWith(swap(6, 7)), todaysOffice, "swap 6 7", []int{0}, somePanes())
 	if c.FirstSeatsSame != c.Panes || c.DesksSame != fewer {
 		t.Errorf("the seventh and eighth desks swapped: first seats today's on %d of %d, desks on %d; want all and %d",
 			c.FirstSeatsSame, c.Panes, c.DesksSame, fewer)
@@ -169,7 +175,7 @@ func TestClosenessCountsStopsApartFromFurniture(t *testing.T) {
 			"lost":     func(s *layout.Scene) { s.Waypoints = s.Waypoints[:max(len(s.Waypoints)-1, 0)] },
 			"repeated": func(s *layout.Scene) { s.Waypoints = append(s.Waypoints, s.Waypoints[:min(len(s.Waypoints), 1)]...) },
 		} {
-			c := measure(todaysWith(change), name, []int{0}, somePanes())
+			c := measure(todaysWith(change), todaysOffice, name, []int{0}, somePanes())
 			if c.StopsDiffer != c.Panes-bare || c.FurnitureOnly != 0 || c.StopsSame != bare || c.Identical != bare {
 				t.Errorf("a stop %s: stops differ on %d of %d panes, furniture only on %d, stops today's on %d, identical on %d; "+
 					"want all but the %d with no stop, 0, %[6]d and %[6]d",
@@ -186,7 +192,7 @@ func TestClosenessCountsStopsApartFromFurniture(t *testing.T) {
 				s.Waypoints[0].Pos.X++
 			}
 		}
-		c := measure(todaysWith(moved), "moved", []int{0}, somePanes())
+		c := measure(todaysWith(moved), todaysOffice, "moved", []int{0}, somePanes())
 		if c.FurnitureOnly != c.Panes-bare || c.StopsSame != c.Panes || c.StopsDiffer != 0 {
 			t.Errorf("a stop moved is furniture only, its stops today's: %+v", c)
 		}
@@ -204,7 +210,7 @@ func testAMovedPlant(t *testing.T) {
 			}
 		})
 	}
-	c := measure(move, "plant", []int{0}, somePanes())
+	c := measure(move, todaysOffice, "plant", []int{0}, somePanes())
 	if c.Panes == 0 || c.FurnitureOnly == 0 {
 		t.Fatalf("no pane differs in furniture only: %+v", c)
 	}
@@ -224,7 +230,7 @@ func TestClosenessCountsWhatIsUnbuilt(t *testing.T) {
 			}
 			return todaysAsAFile(t, v, floor, nil)
 		}
-		c := measure(half, "half", []int{0}, panes)
+		c := measure(half, todaysOffice, "half", []int{0}, panes)
 		if c.Unbuilt != c.Panes/2 || c.Unbuilt == 0 {
 			t.Errorf("Unbuilt %d of %d panes", c.Unbuilt, c.Panes)
 		}
@@ -241,7 +247,7 @@ func TestAPaneWhereTodaysOfficeDoesNotLayOutIsNotCompared(t *testing.T) {
 	called := 0
 	spy := func(_ layout.Viewport, _ int) (*layout.Scene, bool) { called++; return nil, false }
 	tiny := []layout.Viewport{layout.Full(5, 5)}
-	c := measure(spy, "spy", []int{0}, tiny)
+	c := measure(spy, todaysOffice, "spy", []int{0}, tiny)
 	if c.Panes != 0 || called != 0 {
 		t.Errorf("Panes %d, scene asked %d times, want 0 and 0", c.Panes, called)
 	}
@@ -282,7 +288,7 @@ func TestTheFirstPartIsTheFirstNonFurnitureOne(t *testing.T) {
 }
 
 func TestOpenFloorIsMeasured(t *testing.T) {
-	c := Measure("open-floor", []int{0}, layouttest.ShortPanes())
+	c := Measure("open-floor", []int{0}, layouttest.ShortPanes(), todaysOffice)
 	if c.Panes == 0 {
 		t.Fatal("no pane compared")
 	}

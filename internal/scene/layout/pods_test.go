@@ -24,10 +24,10 @@ func TestMinBandWIsThePlacersOwnFirstDeskBoundary(t *testing.T) {
 		w, h  int
 		seats bool
 	}{
-		{deskBandMinW, 200, true},
-		{deskBandMinW - 1, 200, false},
-		{200, deskBandMinH, true},
-		{200, deskBandMinH - 1, false},
+		{deskBandMinW(), 200, true},
+		{deskBandMinW() - 1, 200, false},
+		{200, deskBandMinH(), true},
+		{200, deskBandMinH() - 1, false},
 	} {
 		// The forced single pod of a narrow band (both counts floor at 1).
 		desks := computePodDesks(nil, bareGrid(Bounds{5, 5, c.w, c.h}, 1, 1))
@@ -51,7 +51,7 @@ func TestNoInterPodBandRowIsGroundADeskBlocks(t *testing.T) {
 	}
 	for _, b := range bands {
 		for _, d := range desks {
-			g0, g1 := d.At.Y, d.At.Y+DeskGroundH
+			g0, g1 := d.At.Y, d.At.Y+DeskGroundH()
 			if b.Start < g1 && b.End > g0 {
 				t.Errorf("band %v overlaps desk %v's ground rows %d..%d", b, d, g0, g1)
 			}

@@ -92,6 +92,18 @@ func TestNoLayoutChosenStillBuildsWhereverTodaysOfficeDid(t *testing.T) {
 - [ ] **Step 6: Run** `go build ./... && go test -short ./... && golangci-lint run ./...`.
 - [ ] **Step 7: Commit** `refactor: today's office code leaves the program and stays as the test yardstick`
 
+**As built (2026-11-28): no move. `Compute` stays in package `layout`, out of the program by the linker, and tests guard that.** Step 1's map showed the move does not pay:
+- `Compute` and its placement code read 54 unexported names of `layout` that `Build`, the `Scene` readers, `Lift` or `VariantName` also use: `doorOf`, `connectedReach`, `topMarginOf`, `catalogEntry`, `centered`, `boxed`, the mask and wall helpers, and the variant type with its table. A `today` package would need every one of them exported.
+- An internal test of `layout` cannot import a package that imports `layout`. So the 20 test files of `layout` that build `Compute`'s scenes to test `Build`, `Lift`, `Differences` and the digest (the golden records and the lift sweep among them) would have to be rewritten as external tests.
+
+After Task 1 the linker already left `Compute` out of the program. Only values computed as the package started (`minLayoutW`/`H`, `seatDX`, `DeskGroundW`/`H`, `deskBandMinW`/`H`, `compactCounter`) still pulled some of its code in, through `seatsADesk` and `sofaSeatDX`. The owner's coordinator ruled for that route (option B). As built:
+- those values are computed on use, with behaviour unchanged (`TestTodaysSmallestOfficeIsWhatItWas`; the golden records are byte-identical);
+- `blueprint.Measure` takes the yardstick as a function, which `cmd/layoutdiff` and the tests pass;
+- `TestOnlyTheTestsAndToolsNameTodaysOffice` and `TestNothingInLayoutCallsTodaysOffice` scan the source;
+- `TestTheProgramLinksNoneOfTodaysOffice` builds `cmd/tuios-office` and `cmd/snap` and checks with `go tool nm` that neither links `Compute`'s code.
+
+`cmd/layoutgen` and `cmd/layoutdiff` read `layout.Compute` as before. There is no `layout/today` package, so Step 3's `go list -deps` check is the symbol check.
+
 ---
 
 ### Task 3: The golden files and reference images run over the files

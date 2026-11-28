@@ -65,23 +65,29 @@ type Closeness struct {
 	WalkableAgree float64
 }
 
-// Measure compares the layout called name with layout.Compute for floors,
-// over panes, in one pass. A floor-pane is compared only where today's office
-// lays out; where the layout then gives none it is Unbuilt and nothing else.
-func Measure(name string, floors []int, panes []layout.Viewport) Closeness {
+// Yardstick is the office a layout is measured against, floor's on v; false
+// where it lays out none. It is today's office (layout.Compute, seeded by the
+// floor), which cmd/layoutdiff and the tests pass in: the program measures
+// nothing, so it does not link today's office.
+type Yardstick func(v layout.Viewport, floor int) (*layout.Scene, bool)
+
+// Measure compares the layout called name with today's office for floors, over
+// panes, in one pass. A floor-pane is compared only where today's office lays
+// out; where the layout then gives none it is Unbuilt and nothing else.
+func Measure(name string, floors []int, panes []layout.Viewport, today Yardstick) Closeness {
 	return measure(func(v layout.Viewport, floor int) (*layout.Scene, bool) {
 		return Scene(name, v, floor, nil)
-	}, name, floors, panes)
+	}, today, name, floors, panes)
 }
 
 // measure is Measure with the layout's office given as a function, the seam
 // the tests use.
-func measure(scene func(v layout.Viewport, floor int) (*layout.Scene, bool), name string, floors []int, panes []layout.Viewport) Closeness {
+func measure(scene, todays Yardstick, name string, floors []int, panes []layout.Viewport) Closeness {
 	c := Closeness{Layout: name, Floors: slices.Clone(floors), FirstPart: map[string]int{}}
 	var built, agree, cells, deskSum int
 	for _, floor := range floors {
 		for _, v := range panes {
-			today, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+			today, ok := todays(v, floor)
 			if !ok {
 				continue
 			}

@@ -65,7 +65,7 @@ func run(args []string, stdout io.Writer) error {
 	}
 	var cs []blueprint.Closeness
 	for _, m := range measured {
-		cs = append(cs, blueprint.Measure(m.name, m.floors, panes))
+		cs = append(cs, blueprint.Measure(m.name, m.floors, panes, todaysOffice))
 	}
 	large := measureLarge()
 	lead, err := summary(cs, large)
@@ -182,6 +182,12 @@ func (c largeCell) String() string {
 	return fmt.Sprintf("%d of %d (%+d)", c.files, c.today, c.files-c.today)
 }
 
+// todaysOffice is today's office of floor on v (layout.Compute, seeded by the
+// floor), the yardstick every layout is measured against.
+func todaysOffice(v layout.Viewport, floor int) (*layout.Scene, bool) {
+	return layout.Compute(v, nil, layout.FloorSeed(floor))
+}
+
 // measureLarge is a cell for each of largePanes, a row a pane and a column a
 // measured layout.
 func measureLarge() [][]largeCell {
@@ -191,7 +197,7 @@ func measureLarge() [][]largeCell {
 		for _, m := range measured {
 			var c largeCell
 			floor := m.floors[0]
-			if today, ok := layout.Compute(v, nil, layout.FloorSeed(floor)); ok {
+			if today, ok := todaysOffice(v, floor); ok {
 				c.today, c.todayOK = len(today.HomeDesks), true
 				if got, ok := blueprint.Scene(m.name, v, floor, nil); ok {
 					c.files, c.filesOK = len(got.HomeDesks), true

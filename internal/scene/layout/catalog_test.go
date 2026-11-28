@@ -507,8 +507,8 @@ func TestDefIsTheCatalogs(t *testing.T) {
 }
 
 func TestTheSeatsAreTheCatalogs(t *testing.T) {
-	if seatDX != [3]int{-6, 0, 6} {
-		t.Errorf("seatDX = %v, want [-6 0 6]", seatDX)
+	if seatDX() != [3]int{-6, 0, 6} {
+		t.Errorf("seatDX() = %v, want [-6 0 6]", seatDX())
 	}
 
 	island, stands := placeKitchenIsland(Bounds{0, 40, 60, 60}, largeCounter)
@@ -556,8 +556,8 @@ func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
 		t.Errorf("lounge seats %v, want %v", lounge.Seats, want)
 	}
 	for i, seat := range lounge.Seats {
-		if seat.DX != seatDX[i] {
-			t.Errorf("lounge seat %d at dx %d, the sofas' seatDX %d", i, seat.DX, seatDX[i])
+		if seat.DX != seatDX()[i] {
+			t.Errorf("lounge seat %d at dx %d, the sofas' seatDX() %d", i, seat.DX, seatDX()[i])
 		}
 	}
 }

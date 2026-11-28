@@ -1,7 +1,12 @@
 package layout
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -48,12 +53,12 @@ func TestComputeIsDeterministic(t *testing.T) {
 }
 
 func TestMinSizeIsTheSmallestViewportThatLaysOut(t *testing.T) {
-	if got := MinSize(); got != (Size{minLayoutW, minLayoutH}) {
+	if got := MinSize(); got != (Size{minLayoutW(), minLayoutH()}) {
 		t.Errorf("got %v", got)
 	}
 	// The width floor must hold the door clear of the neon sign.
-	if minLayoutW < NeonDoorWallW {
-		t.Errorf("least width %d under the neon and door's %d", minLayoutW, NeonDoorWallW)
+	if minLayoutW() < NeonDoorWallW {
+		t.Errorf("least width %d under the neon and door's %d", minLayoutW(), NeonDoorWallW)
 	}
 }
 
@@ -106,7 +111,7 @@ func TestTheLoungeIsKeptIffItsEastGroundReachesNoFurtherThanTheThreshold(t *test
 	h := 160
 	for seed := range uint64(sweepSeeds) {
 		var scan []row
-		for w := minLayoutW; w <= narrowBandMaxW; w++ {
+		for w := minLayoutW(); w <= narrowBandMaxW; w++ {
 			l := mustCompute(t, Full(w, h), nil, seed)
 			inner, _ := Full(w, h).Inner()
 			plan := newFloorPlan(inner, h, seed)
@@ -156,7 +161,7 @@ func TestTheCouchsEastGroundIsTheColumnPastItsStampedSeats(t *testing.T) {
 	couch := Point{60, 50}
 	obs := bareObstacles(160, 96)
 	obs.topMargin = 20
-	for _, dx := range seatDX {
+	for _, dx := range seatDX() {
 		obs.waypoints = append(obs.waypoints, Waypoint{Pos: Point{couch.X + dx, couch.Y}, Piece: catalogEntry(CatalogName(Couch))})
 	}
 	mask := buildWalkableMask(&obs)
@@ -206,10 +211,10 @@ func TestADegradedDenseFloorReadsTheStandardColumnPercent(t *testing.T) {
 // Neither floor carries a SAFETY MARGIN: it catches a floor set too HIGH, which
 // on the width axis nothing else can.
 func TestNeitherFloorCarriesASafetyMargin(t *testing.T) {
-	if under := minLayoutW - 1; bandW(under, widestMidXPct()) >= deskBandMinW && under >= NeonDoorWallW {
+	if under := minLayoutW() - 1; bandW(under, widestMidXPct()) >= deskBandMinW() && under >= NeonDoorWallW {
 		t.Errorf("the width floor is not tight: %d px still clears the band and the neon", under)
 	}
-	if under := minLayoutH - 1; seatsADesk(Bounds{H: under}, under) {
+	if under := minLayoutH() - 1; seatsADesk(Bounds{H: under}, under) {
 		t.Errorf("the height floor is not tight: %d px still seats a desk", under)
 	}
 }
@@ -312,5 +317,65 @@ func TestATopInsetChangeKeepsTheFloorWhereItStands(t *testing.T) {
 func TestTheOpenPlanGoldensSeedIsTheOpenPlan(t *testing.T) {
 	if got := floorVariantOf(11); got != floorOpenPlan {
 		t.Errorf("got variant %d", got)
+	}
+}
+
+// Today's smallest office is what it was before its gate was solved on each call
+// rather than as the package starts: 55 by 45 pixels, and on every bare pane up
+// to past the sweep's largest the gate lets through exactly those at least that
+// large.
+func TestTodaysSmallestOfficeIsWhatItWas(t *testing.T) {
+	if got := MinSize(); got != (Size{55, 45}) {
+		t.Errorf("MinSize() = %v; it was 55x45", got)
+	}
+	for w := 1; w <= 330; w++ {
+		for h := 1; h <= 230; h++ {
+			if _, ok := officeArea(Full(w, h)); ok != (w >= 55 && h >= 45) {
+				t.Errorf("%dx%d: the gate says %v; it said %v", w, h, ok, !ok)
+			}
+		}
+	}
+}
+
+// todaysEntries are today's office's entry points, which compute.go declares:
+// the office itself and the smallest pane it lays out on.
+var todaysEntries = map[string]bool{"Compute": true, "MinSize": true}
+
+// No non-test file of layout calls today's office: Build, Lift and Differences
+// take the floor or scene they work on from their caller, so nothing the program
+// runs lays today's office out. compute.go only declares the two. No file is
+// exempt as today's own: nothing in layout needs to call them, and most files
+// that hold today's placement code (compute.go, pods.go, rooms.go, walls.go,
+// mask.go) hold code the program runs too.
+func TestNothingInLayoutCallsTodaysOffice(t *testing.T) {
+	paths, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared := 0
+	for _, p := range paths {
+		if strings.HasSuffix(p, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), p, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		decls := map[*ast.Ident]bool{}
+		for _, d := range f.Decls {
+			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil && todaysEntries[fn.Name.Name] {
+				decls[fn.Name] = true
+				declared++
+			}
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			if id, ok := n.(*ast.Ident); ok && todaysEntries[id.Name] && !decls[id] {
+				t.Errorf("%s names %s, today's office", p, id.Name)
+			}
+			return true
+		})
+	}
+	if declared != len(todaysEntries) {
+		t.Fatalf("premise: found %d of the declarations of %v", declared, todaysEntries)
 	}
 }

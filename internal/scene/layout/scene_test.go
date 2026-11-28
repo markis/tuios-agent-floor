@@ -281,13 +281,13 @@ func TestNoneFillsDesksPastTheOldCapOnALargeBuffer(t *testing.T) {
 }
 
 func TestComputeReturnsNoneAtExactBoundary(t *testing.T) {
-	if _, ok := Compute(Full(minLayoutW-1, minLayoutH), new(1), 0); ok {
+	if _, ok := Compute(Full(minLayoutW()-1, minLayoutH()), new(1), 0); ok {
 		t.Error("one pixel below the least width must not lay out")
 	}
-	if _, ok := Compute(Full(minLayoutW, minLayoutH-1), new(1), 0); ok {
+	if _, ok := Compute(Full(minLayoutW(), minLayoutH()-1), new(1), 0); ok {
 		t.Error("one pixel below the least height must not lay out")
 	}
-	if _, ok := Compute(Full(minLayoutW, minLayoutH), new(1), 0); !ok {
+	if _, ok := Compute(Full(minLayoutW(), minLayoutH()), new(1), 0); !ok {
 		t.Error("exactly at the boundary must lay out")
 	}
 }
@@ -297,7 +297,7 @@ func TestComputeReturnsNoneAtExactBoundary(t *testing.T) {
 // top or a bottom one shortens the band, the top margin being a share of the
 // whole canvas.
 func TestAnInsetOnAnyEdgeRefusesTheBareMinimum(t *testing.T) {
-	size := Size{minLayoutW, minLayoutH}
+	size := Size{minLayoutW(), minLayoutH()}
 	if _, ok := Compute(Viewport{Size: size}, new(1), 0); !ok {
 		t.Error("the bare minimum lays out")
 	}
@@ -328,18 +328,18 @@ func TestInsetsThatMeetLeaveNoInnerArea(t *testing.T) {
 func TestEveryFloorVariantSeatsADeskAtTheMinimumLayoutSize(t *testing.T) {
 	narrowest, shortest := u16Max, u16Max
 	for seed := range uint64(64) {
-		l := mustCompute(t, Full(minLayoutW, minLayoutH), nil, seed)
+		l := mustCompute(t, Full(minLayoutW(), minLayoutH()), nil, seed)
 		if len(l.HomeDesks) == 0 {
 			t.Errorf("seed %d: the minimum lays out an office with no desk to seat anyone", seed)
 		}
 		narrowest = min(narrowest, l.CubicleBand.W)
 		shortest = min(shortest, l.CubicleBand.H)
 	}
-	if narrowest < deskBandMinW {
-		t.Errorf("the width floor leaves a band narrower (%d) than one desk needs (%d)", narrowest, deskBandMinW)
+	if narrowest < deskBandMinW() {
+		t.Errorf("the width floor leaves a band narrower (%d) than one desk needs (%d)", narrowest, deskBandMinW())
 	}
-	if shortest != deskBandMinH {
-		t.Errorf("the height floor overshoots: the band is taller (%d) than one desk needs (%d)", shortest, deskBandMinH)
+	if shortest != deskBandMinH() {
+		t.Errorf("the height floor overshoots: the band is taller (%d) than one desk needs (%d)", shortest, deskBandMinH())
 	}
 }
 
@@ -706,7 +706,7 @@ func TestPodGridFillsEveryDeskRowThatFits(t *testing.T) {
 				lowest = max(lowest, d.At.Y)
 			}
 			nextRowY := lowest + DeskH + InterPodAisleY
-			deskYMax := l.CubicleBand.Bottom() - DeskGroundH
+			deskYMax := l.CubicleBand.Bottom() - DeskGroundH()
 			if nextRowY <= deskYMax {
 				t.Errorf("%dx%d: a whole desk row fits below the grid (%d <= %d)", w, h, nextRowY, deskYMax)
 			}

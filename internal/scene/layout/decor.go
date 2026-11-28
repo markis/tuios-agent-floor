@@ -258,16 +258,16 @@ func DeskFurnitureDef() FurnitureDef { return Def(Desk) }
 // DeskGroundW is the desk's blocked-GROUND width: the full sprite width (side
 // cabinets included), read from the ONE table row so the pod grid's band-edge
 // clamps price the honest ground, not the DeskW slot width.
-var DeskGroundW = DeskFurnitureDef().Footprint.W
+func DeskGroundW() int { return DeskFurnitureDef().Footprint.W }
 
 // DeskGroundH is the desk's blocked-GROUND SOUTH edge from its NW corner,
 // deliberately NOT the footprint height: GroundEnd anchors the shallow
 // footprint strip to the sprite BASE, so its south edge sits the full visual
 // height below the corner.
-var DeskGroundH = func() int {
+func DeskGroundH() int {
 	d := DeskFurnitureDef()
 	return d.GroundY.Offset(d.Visual.H, d.Footprint.H) + d.Footprint.H
-}()
+}
 
 // WalkingYOff is the vertical offset baked into the walking and waypoint
 // sprite top-left (p.y - WalkingYOff): the standing sprite height.
