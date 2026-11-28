@@ -14,41 +14,45 @@ const openPlanOffice = "office-open-plan"
 // openPlanDrawings is each drawing of the chain, in its order, and the pane, in
 // pixels, today's office was written at for it. The widths are where today's
 // floor 2 gains its second, third and fourth desk column (and the smallest
-// pane's 55). Where the left column is 21 wide or more (from 117 pixels) it
-// holds the pantry counter, and from three desk rows (88 pixels tall) a phone
-// booth stands after the counter in today's order of stops, between two stops
-// in the left column; no two panels of a file can write that order, so no
-// drawing is exact there. The drawings that tile their pods across (120 wide)
-// are therefore drawn below 88 pixels tall, and every taller drawing is 93 wide
-// or less. The heights are the smallest pane's (one desk row), the second desk
-// row's, the third's (the first height whose pods can tile down below the
-// window strip) and the first above where the fourth begins, below the printer.
+// pane's 55); the widest, 120, tiles its pods across. The heights are the
+// smallest pane's (one desk row), the second desk row's (57), the third's
+// (88), the first above the fourth's (121) and 166, where the sixth begins and
+// the printer and the vending machine are in. Each is written with
+// cmd/layoutgen --px or blueprint.Write, and numbers its pieces across its two
+// panels (@pieces numbered), which lets a drawing that holds both the pantry
+// counter and a pod-decor stop be exact where it was drawn.
 var openPlanDrawings = []struct {
 	name string
 	w, h int
 }{
-	{"office-open-plan", 93, 121},
-	{"office-open-plan-2", 57, 121},
-	{"office-open-plan-3", 55, 121},
-	{"office-open-plan-4", 93, 89},
-	{"office-open-plan-5", 57, 89},
-	{"office-open-plan-6", 55, 89},
-	{"office-open-plan-7", 120, 57},
-	{"office-open-plan-8", 93, 57},
-	{"office-open-plan-9", 57, 57},
-	{"office-open-plan-10", 55, 57},
-	{"office-open-plan-11", 120, 45},
-	{"office-open-plan-12", 93, 45},
-	{"office-open-plan-13", 57, 45},
-	{"office-open-plan-14", 55, 45},
+	{"office-open-plan", 120, 166},
+	{"office-open-plan-2", 93, 166},
+	{"office-open-plan-3", 57, 166},
+	{"office-open-plan-4", 55, 166},
+	{"office-open-plan-5", 120, 121},
+	{"office-open-plan-6", 93, 121},
+	{"office-open-plan-7", 57, 121},
+	{"office-open-plan-8", 55, 121},
+	{"office-open-plan-9", 120, 88},
+	{"office-open-plan-10", 93, 88},
+	{"office-open-plan-11", 57, 88},
+	{"office-open-plan-12", 55, 88},
+	{"office-open-plan-13", 120, 57},
+	{"office-open-plan-14", 93, 57},
+	{"office-open-plan-15", 57, 57},
+	{"office-open-plan-16", 55, 57},
+	{"office-open-plan-17", 120, 45},
+	{"office-open-plan-18", 93, 45},
+	{"office-open-plan-19", 57, 45},
+	{"office-open-plan-20", 55, 45},
 }
 
 // The closeness the open-plan office reached on floor 2 over the short sweep
 // (layouttest.ShortPanes), on 2026-11-28. A higher number is welcome: raise
 // the constant with it.
 const (
-	openPlanSameDeskCount        = 57 // of 131 floor-panes, today's desk count
-	openPlanIdenticalOrFurniture = 3  // identical, or different only in furniture
+	openPlanSameDeskCount        = 130 // of 131 floor-panes, today's desk count
+	openPlanIdenticalOrFurniture = 3   // identical, or different only in furniture
 )
 
 func TestTheOpenPlanOfficeBuildsWhereverTodaysDoes(t *testing.T) {
