@@ -28,6 +28,7 @@ var (
 	errNoExact      = errors.New("which is no layout")
 	errExactLeaf    = errors.New("which is no leaf: an @exact drawing has no @exact or @fallback of its own")
 	errExactLarge   = errors.New("is larger than the floor box it is named for")
+	errOfficeName   = errors.New("the name office is taken: it gives each floor its variant's office file")
 )
 
 // set is every built-in layout, by name. Every fallback names one of them, and
@@ -60,11 +61,14 @@ var bundled = sync.OnceValues(func() (set, error) {
 })
 
 // load parses files, each layout's text by its name, and checks the layouts
-// together: every fallback names a layout, no fallbacks make a ring, and every
-// @exact names a layout with no @exact or @fallback of its own whose smallest
-// floor is no larger than the floor box it is named for. The files are parsed
-// in name order, so the same broken one is reported first.
+// together: none is called Office, every fallback names a layout, no fallbacks
+// make a ring, and every @exact names a layout with no @exact or @fallback of
+// its own whose smallest floor is no larger than the floor box it is named for.
+// The files are parsed in name order, so the same broken one is reported first.
 func load(files map[string]string) (set, error) {
+	if _, ok := files[Office]; ok {
+		return set{}, fmt.Errorf("layout %s: %w", Office, errOfficeName)
+	}
 	s := set{names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files))}
 	for _, name := range s.names {
 		f, err := Parse(name, files[name])

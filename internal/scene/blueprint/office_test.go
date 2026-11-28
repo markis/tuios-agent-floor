@@ -54,7 +54,7 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 			continue
 		}
 		// The files were drawn at floors 0 to 4. There the variant's file is exact at its
-		// drawn pane; on the floors that repeat the looks, today's seeded shuffle of
+		// drawn pane; on the other floors, which take the same five looks, today's seeded shuffle of
 		// furniture differs, and nothing else may: the desks, lane, zones and walls
 		// agree, which no other variant's file would give.
 		diffs := layout.Differences(today, got)
@@ -139,23 +139,35 @@ func TestTheOfficesMinSizeIsTheSmallestOfTheFive(t *testing.T) {
 
 // The ratchet: how close each variant's office file is to today's floor of
 // that variant, over the short sweep, against what testdata/office-closeness.golden
-// recorded. Unbuilt must stay 0, identical and furniture-only must not fall, the worst
-// desk delta must not grow. A better number passes and says to update the file.
+// recorded. Unbuilt must stay 0; identical, identical or furniture only, and
+// identical, furniture only or stops differing (the desks, lane, zones, walls and
+// lamps today's) must not fall; the worst desk delta must not grow; and the panes
+// with today's desk count, today's desk places, every desk today's, today's first
+// six seats and today's stops must not fall. A better number passes and says to
+// update the file.
 type officeRecord struct {
-	floor                    int
-	panes, unbuilt           int
-	identical, furnitureOnly int
-	worstDesk                int
+	floor                                 int
+	panes, unbuilt                        int
+	identical, furnitureOnly, stopsDiffer int
+	worstDesk                             int
+	deskCountSame, deskPlacesSame         int
+	desksSame, firstSeatsSame, stopsSame  int
 }
 
+const officeRecordFormat = "floor %d panes %d unbuilt %d identical %d furniture-only %d stops-differ %d worst-desk %d " +
+	"desk-count-same %d desk-places-same %d desks-same %d first-seats-same %d stops-same %d"
+
 func (r officeRecord) String() string {
-	return fmt.Sprintf("floor %d panes %d unbuilt %d identical %d furniture-only %d worst-desk %d",
-		r.floor, r.panes, r.unbuilt, r.identical, r.furnitureOnly, r.worstDesk)
+	return fmt.Sprintf(officeRecordFormat, r.floor, r.panes, r.unbuilt, r.identical, r.furnitureOnly, r.stopsDiffer, r.worstDesk,
+		r.deskCountSame, r.deskPlacesSame, r.desksSame, r.firstSeatsSame, r.stopsSame)
 }
 
 func measuredOffice(floor int, panes []layout.Viewport) officeRecord {
 	c := Measure("office", []int{floor}, panes)
-	return officeRecord{floor, c.Panes, c.Unbuilt, c.Identical, c.FurnitureOnly, c.DeskDelta.Worst}
+	return officeRecord{
+		floor, c.Panes, c.Unbuilt, c.Identical, c.FurnitureOnly, c.StopsDiffer, c.DeskDelta.Worst,
+		c.DeskCountSame, c.DeskPlacesSame, c.DesksSame, c.FirstSeatsSame, c.StopsSame,
+	}
 }
 
 // readOfficeGolden is the records of text, one a line that is not a comment.
@@ -167,8 +179,8 @@ func readOfficeGolden(t *testing.T, text string) []officeRecord {
 			continue
 		}
 		var r officeRecord
-		if _, err := fmt.Sscanf(line, "floor %d panes %d unbuilt %d identical %d furniture-only %d worst-desk %d",
-			&r.floor, &r.panes, &r.unbuilt, &r.identical, &r.furnitureOnly, &r.worstDesk); err != nil {
+		if _, err := fmt.Sscanf(line, officeRecordFormat, &r.floor, &r.panes, &r.unbuilt, &r.identical, &r.furnitureOnly, &r.stopsDiffer,
+			&r.worstDesk, &r.deskCountSame, &r.deskPlacesSame, &r.desksSame, &r.firstSeatsSame, &r.stopsSame); err != nil {
 			t.Fatalf("%s: %q: %v", officeGolden, line, err)
 		}
 		want = append(want, r)
@@ -177,7 +189,7 @@ func readOfficeGolden(t *testing.T, text string) []officeRecord {
 }
 
 // against reports what got has lost against want, and whether it has gained anything.
-func (r officeRecord) against(want officeRecord) ([]string, bool) {
+func (r *officeRecord) against(want *officeRecord) ([]string, bool) {
 	var lost []string
 	if r.panes != want.panes {
 		lost = append(lost, fmt.Sprintf("%d floor-panes compared; the record has %d: the sweep changed", r.panes, want.panes))
@@ -185,17 +197,26 @@ func (r officeRecord) against(want officeRecord) ([]string, bool) {
 	if r.unbuilt != 0 {
 		lost = append(lost, fmt.Sprintf("office gives no office on %d of %d floor-panes", r.unbuilt, r.panes))
 	}
-	if r.identical < want.identical {
-		lost = append(lost, fmt.Sprintf("identical on %d floor-panes; it was %d", r.identical, want.identical))
+	gained := false
+	held := func(what string, got, was int) {
+		if got < was {
+			lost = append(lost, fmt.Sprintf("%s on %d floor-panes; it was %d", what, got, was))
+		}
+		gained = gained || got > was
 	}
-	near, wasNear := r.identical+r.furnitureOnly, want.identical+want.furnitureOnly
-	if near < wasNear {
-		lost = append(lost, fmt.Sprintf("identical or furniture-only on %d; it was %d", near, wasNear))
-	}
+	held("identical", r.identical, want.identical)
+	held("identical or furniture-only", r.identical+r.furnitureOnly, want.identical+want.furnitureOnly)
+	held("identical, furniture-only or stops-differ (the desks, lane, zones, walls and lamps today's)",
+		r.identical+r.furnitureOnly+r.stopsDiffer, want.identical+want.furnitureOnly+want.stopsDiffer)
+	held("today's desk count", r.deskCountSame, want.deskCountSame)
+	held("the desks at today's places", r.deskPlacesSame, want.deskPlacesSame)
+	held("every desk today's, in today's order", r.desksSame, want.desksSame)
+	held("the first six seats today's", r.firstSeatsSame, want.firstSeatsSame)
+	held("the stops today's", r.stopsSame, want.stopsSame)
 	if abs(r.worstDesk) > abs(want.worstDesk) {
 		lost = append(lost, fmt.Sprintf("worst desk delta %+d; it was %+d", r.worstDesk, want.worstDesk))
 	}
-	gained := r.identical > want.identical || near > wasNear || abs(r.worstDesk) < abs(want.worstDesk)
+	gained = gained || abs(r.worstDesk) < abs(want.worstDesk)
 	return lost, gained
 }
 
@@ -226,14 +247,48 @@ func TestTheOfficeFilesAreNoFurtherFromTodaysOffice(t *testing.T) {
 		t.Fatalf("%s holds %d floors; want %d", officeGolden, len(want), len(got))
 	}
 	better := false
-	for i, g := range got {
-		lost, gained := g.against(want[i])
+	for i := range got {
+		lost, gained := got[i].against(&want[i])
 		for _, l := range lost {
-			t.Errorf("floor %d: %s", g.floor, l)
+			t.Errorf("floor %d: %s", got[i].floor, l)
 		}
 		better = better || gained
 	}
 	if better {
 		t.Logf("closer than recorded; update %s with -update-closeness", officeGolden)
+	}
+}
+
+func TestTheRatchetHoldsEveryMeasureItRecords(t *testing.T) {
+	was := officeRecord{
+		floor: 0, panes: 131, identical: 5, furnitureOnly: 3, stopsDiffer: 5, worstDesk: -6,
+		deskCountSame: 128, deskPlacesSame: 70, desksSame: 50, firstSeatsSame: 52, stopsSame: 60,
+	}
+	if lost, gained := was.against(&was); lost != nil || gained {
+		t.Errorf("the record against itself: lost %v, gained %t", lost, gained)
+	}
+	for name, change := range map[string]func(*officeRecord){
+		"a pane less identical":          func(r *officeRecord) { r.identical--; r.furnitureOnly++ },
+		"furniture only lost to stops":   func(r *officeRecord) { r.furnitureOnly--; r.stopsDiffer++ },
+		"stops differing lost to a desk": func(r *officeRecord) { r.stopsDiffer-- },
+		"a desk count lost":              func(r *officeRecord) { r.deskCountSame-- },
+		"a pane's desk places lost":      func(r *officeRecord) { r.deskPlacesSame-- },
+		"a pane's desks lost":            func(r *officeRecord) { r.desksSame-- },
+		"a pane's first seats lost":      func(r *officeRecord) { r.firstSeatsSame-- },
+		"a pane's stops lost":            func(r *officeRecord) { r.stopsSame-- },
+		"a worse desk delta":             func(r *officeRecord) { r.worstDesk-- },
+		"a pane unbuilt":                 func(r *officeRecord) { r.unbuilt++ },
+		"another sweep":                  func(r *officeRecord) { r.panes++ },
+	} {
+		got := was
+		change(&got)
+		if lost, _ := got.against(&was); lost == nil {
+			t.Errorf("%s: the ratchet did not hold", name)
+		}
+	}
+	better := was
+	better.stopsSame++
+	if lost, gained := better.against(&was); lost != nil || !gained {
+		t.Errorf("a pane's stops gained: lost %v, gained %t; want nothing lost and a gain", lost, gained)
 	}
 }

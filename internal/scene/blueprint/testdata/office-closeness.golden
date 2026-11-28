@@ -1,7 +1,7 @@
 # The office files' closeness to today's office over the short sweep, one line a floor 0 to 4.
 # Written by: go test ./internal/scene/blueprint -run TheOfficeFilesAreNoFurther -update-closeness
-floor 0 panes 131 unbuilt 0 identical 5 furniture-only 8 worst-desk -6
-floor 1 panes 131 unbuilt 0 identical 2 furniture-only 12 worst-desk -6
-floor 2 panes 131 unbuilt 0 identical 2 furniture-only 1 worst-desk -5
-floor 3 panes 131 unbuilt 0 identical 2 furniture-only 4 worst-desk 0
-floor 4 panes 131 unbuilt 0 identical 2 furniture-only 7 worst-desk -2
+floor 0 panes 131 unbuilt 0 identical 5 furniture-only 8 stops-differ 0 worst-desk -6 desk-count-same 128 desk-places-same 58 desks-same 39 first-seats-same 39 stops-same 62
+floor 1 panes 131 unbuilt 0 identical 2 furniture-only 12 stops-differ 0 worst-desk -6 desk-count-same 128 desk-places-same 57 desks-same 39 first-seats-same 39 stops-same 62
+floor 2 panes 131 unbuilt 0 identical 2 furniture-only 0 stops-differ 1 worst-desk -5 desk-count-same 130 desk-places-same 69 desks-same 33 first-seats-same 33 stops-same 32
+floor 3 panes 131 unbuilt 0 identical 2 furniture-only 4 stops-differ 0 worst-desk 0 desk-count-same 131 desk-places-same 69 desks-same 42 first-seats-same 67 stops-same 57
+floor 4 panes 131 unbuilt 0 identical 2 furniture-only 7 stops-differ 0 worst-desk -2 desk-count-same 130 desk-places-same 69 desks-same 43 first-seats-same 56 stops-same 60

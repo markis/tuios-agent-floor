@@ -1158,7 +1158,7 @@ func (p *parser) checkLaneShare() error {
 	if p.file.LaneShare == 0 {
 		return nil
 	}
-	if p.file.Frame.Rows && len(p.panels) > 1 {
+	if p.file.Frame.Rows {
 		return atLine(p.seen[dirLane], errLaneStacked)
 	}
 	lane := laneCharOf(&p.file)
