@@ -1,6 +1,7 @@
 # Layout files: offices as data
 
 Status: draft for the owner's review, 2026-11-27.
+Outcome: see "Outcome, 2026-11-28" at the end. Stages 1 to 3 are built as designed; stage 4 ended at its proof and a choice for the owner.
 Branch: `layout-files`, from `main` at 7051b2c.
 
 ## Intent
@@ -609,3 +610,53 @@ This is a sketch. The package split is the builder's call.
   differently at thresholds (a meeting room fitting its trio at width 30, two
   meeting rooms at height 80, the roomy band at 60). The sweep must cross every
   threshold the code names.
+
+## Outcome, 2026-11-28
+
+This section is written after the work, and nothing above it was changed except the status line under the title. It says what was built, what stage 4 proved and measured, why stage 4 as written cannot be met, and the choice that is left.
+
+### What was built
+
+Stages 1, 2, 3A, 3B and 4A are built. Each has a plan and notes under `docs/superpowers/plans/`.
+
+- **Stage 1, the furniture catalog** (`2026-11-27-layout-files-1-catalog.md` and its notes): furniture definitions live in the catalog, and the painter draws a catalog piece by its traits.
+- **Stage 2, the floor contract** (`2026-11-27-layout-files-2-contract.md` and its notes): wander zones, the lane, chat groups, light emitters and waypoint roles are general fields on `Scene`.
+- **Stage 3A, the builder** (`2026-11-27-layout-files-3a-build.md` and its notes): `layout.Build` makes an office from a plain `Floor`.
+- **Stage 3B, the layout file** (`2026-11-27-layout-files-3b-file.md` and its notes): a `.layout` file describes an office. `layout = "name"` in the config or `--layout NAME` chooses a built-in layout, and one ships, `open-floor`. With none chosen the office is today's, unchanged. The guide is `docs/LAYOUTS.md`.
+- **Stage 4A, parity** (`2026-11-28-layout-files-4a-parity.md`, its notes, and `2026-11-28-layout-files-4a-gaps.md`): `layout.Lift` turns one of today's floors, as `layout.Compute` lays it out, into a plain `Floor`. `blueprint.Write` and `cmd/layoutgen` write a `Floor` as a layout file.
+
+### What stage 4A proved
+
+Lifted and built back, a floor of today's office is the same office in everything the rest of the program reads, on all 12,290 floors tested: ten floors at panes up to 400 by 300 pixels, panes with insets, and desk caps. It paints identical frames on the sampled floors. `blueprint.Write` writes today's office at one pane size as a layout file that reads back as exactly the same floor, tested on 3,060 floors. So today's office at any one pane size is a layout file.
+
+### What the measurement found
+
+The 4A notes (sections 3 and 4) measure how today's office changes with the pane. The zones and the desk grid follow exact formulas: the zones are exact on all 608 panes of every floor, and so is the desk lattice. The pieces do not. Across pane sizes each floor shows 83 to 136 different sets of pieces present (floor 0: 131, 1: 111, 2: 86, 3: 83, 4: 136). Pieces appear at their own width and height thresholds. Some give way and later reappear, and many slide to a clear spot. Plants and the decor in the aisles between pods are dealt by a seeded shuffle that differs by floor.
+
+A file made of fixed, stretch and tile marks cannot reproduce the left column's percent, the half pods, the pieces that appear, give way or slide, or anything seeded. This is a finding of the measurement and of working through the resolver's rules by hand. Some of the entries in the notes' section 4 were worked by hand and not run.
+
+Stage 4 as written asks for five stretching files that match today's office exactly at the three reference panes and closely elsewhere, with `Compute` removed and no general expression language. That cannot be met. One stretching file with fixed features cannot be exact at three unrelated pane sizes, and matching everywhere would mean re-implementing today's layout rules as a rule language, which the design rules out.
+
+### Three ways forward
+
+The owner has not chosen. Two independent reviews recommended the first.
+
+| Way | What it gives | What it costs | What it gives up |
+|---|---|---|---|
+| 1. Today's office stays procedural. File layouts are for new offices. Optionally, today's office is delivered through `Lift` and `Build`, so there is one builder. | Today's office exactly as it is. The file format stays as it is. The optional part leaves one way to build an office. | Little for the main part. The optional part adds a `Lift` and `Build` step to every office made by `Compute`. | Today's office is not a layout file that follows the pane. `Compute` stays. |
+| 2. Five stretching files that are recognisably today's office, with `Compute` removed. | Today's office as files, and `Compute` gone. | Format additions: at least percent splits between panels, a cut mark inside a tile, a per-piece minimum pane size, desk numbering per tile copy, a floor-to-layout table and a seeded pick. | Exactness: the files differ from today's office at most sizes. |
+| 3. Placement rules that match `Compute` everywhere: slide clear of a set, gives way, nearest free spot, clamps, percent with a minimum, conditions, seeded scatter. | An exact match at every size, with `Compute` removable. | A rule language that restates `Compute`'s rules, and a sweep to check it. | The design's rule that there is no expression language. |
+
+### Where the repository stands
+
+The owner has not chosen. Until then the repository is in state 1 without its optional part: `Compute` makes today's office directly, exactly as before, and nothing was removed.
+
+### Decided along the way, departing from the design above
+
+- **The grid's row and the apron (`@apron`).** The grids start at the carpet apron, 4 rows above the floor, because today's fish tank, coat rack and lounge seat ground reach onto it, and clipping them changed the desk approaches on 2,896 floors.
+- **Placement lines (`@place`).** A piece or desk is placed as if its character stood in a cell of a furniture layer, in the order written, because a lifted floor's pieces are in today's roster order and grids alone would have made files over the 256 KiB cap.
+- **The desk order directive (`@desks drawn|written`).** Desks are numbered by position or in the order written, because today's desks are numbered pod by pod, which no position order gives.
+- **The comparison of fixtures by what the painter draws.** `layout.Differences` judges which fixtures could paint over one another by `layout.PaintBox`, not by every field, so differences the painter never reads (fixture list order, facing and others, listed in the gaps file) are not differences.
+- **Panels share the floor by weight and do not nest.** A frame gives each panel a weight from 1 to 9, and a frame's panels are not themselves frames.
+- **The placement features of the design's table are not built.** Of the table under "Placement features", the format has `optional` and `@fallback` and none of the others (position within a region, `beside`, `if`, `alt`, `slide`, `gives_way_to`, `pick`, `scatter`, `@span`). Option 2 or 3 would build some of them.
+- **A layout is the same on every floor.** A file has no per-floor variation, so the floor-to-layout table and the seeded pick of the design's stage 4 do not exist.

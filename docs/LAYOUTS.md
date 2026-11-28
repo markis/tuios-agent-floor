@@ -589,6 +589,18 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 
 A file that parses can still be refused when it is stretched to a pane, for the reasons under "What the floor refuses". The test described in the next section stretches each built-in layout to many sizes, so run it after every change.
 
+## Starting from today's office
+
+`go run ./cmd/layoutgen` writes today's office at one pane size as a layout file. It takes `--floor` (0 to 9, default 0), `--cols` (terminal columns, default 168), `--rows` (terminal rows, the footer's included, default 59) and `--name` (the layout's name, default `floor-N-CxR`), and one argument, the file to write. For floor 0 on a 168 by 59 pane:
+
+```
+go run ./cmd/layoutgen --floor 0 --cols 168 --rows 59 floor-0-168x59.layout
+```
+
+It prints one line with the pane size in pixels, the number of desks and the number of lines. The layout's name is the file's name without `.layout`, so name the file after the layout.
+
+The file is exact at that pane: it builds the same office as today's, desk for desk and piece for piece. On a larger pane it only grows, at its east and south edges, because every column and row is fixed except the last of each. It is a starting point to edit, not a layout that follows today's office as the pane changes: today's office adds, removes and moves pieces at sizes a layout file has no marks for, and a file written at one size does not.
+
 ## Adding a layout
 
 1. Write the file as `assets/layouts/<name>.layout`. The name is lowercase letters, digits and `-`, and the file's `@layout` line repeats it.

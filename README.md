@@ -31,6 +31,8 @@ With no layout chosen the office is the one it has always drawn. One other layou
 
 A layout is a text file you draw as a grid of characters. `docs/LAYOUTS.md` is the guide to writing one.
 
+`go run ./cmd/layoutgen` writes today's office at one pane size as a layout file to start from; the guide's "Starting from today's office" section says how. The file is exact at that pane and only grows beyond it. With no layout chosen, the office is the built-in one, which changes its arrangement with the pane's size in ways a layout file doesn't.
+
 ## In tuios
 
 Build the binary where your `PATH` finds it:
