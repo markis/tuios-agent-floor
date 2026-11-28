@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"maps"
 	"math/rand/v2"
+	"path"
 	"reflect"
 	"regexp"
 	"slices"
@@ -27,54 +28,89 @@ import (
 	"tuios-office/internal/scene/world"
 )
 
-// The office theme's files, which these tests copy and edit.
+// The office theme's files, and the study room's, which builds on it: what
+// these tests copy and edit.
 const (
-	officeDir   = "themes/office"
-	themeFile   = officeDir + "/theme.toml"
-	packFile    = officeDir + "/pack.toml"
-	variantFile = officeDir + "/variants/normal.toml"
+	officeDir    = "themes/office"
+	themeFile    = officeDir + "/theme.toml"
+	packFile     = officeDir + "/pack.toml"
+	variantFile  = officeDir + "/variants/normal.toml"
+	studyDir     = "themes/study-room"
+	studyTheme   = studyDir + "/theme.toml"
+	studyPack    = studyDir + "/pack.toml"
+	studyVariant = studyDir + "/variants/day.toml"
 )
 
 // officeCopy is a copy of the embedded office theme.
 func officeCopy(tb testing.TB) fstest.MapFS {
 	tb.Helper()
+	return themesCopy(tb, officeDir)
+}
+
+// themesCopy is a copy of the embedded themes in dirs.
+func themesCopy(tb testing.TB, dirs ...string) fstest.MapFS {
+	tb.Helper()
 	fsys := fstest.MapFS{}
-	err := fs.WalkDir(assets.FS, officeDir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		b, err := fs.ReadFile(assets.FS, p)
+	for _, dir := range dirs {
+		err := fs.WalkDir(assets.FS, dir, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			b, err := fs.ReadFile(assets.FS, p)
+			if err != nil {
+				return err
+			}
+			fsys[p] = &fstest.MapFile{Data: b}
+			return nil
+		})
 		if err != nil {
-			return err
+			tb.Fatal(err)
 		}
-		fsys[p] = &fstest.MapFile{Data: b}
-		return nil
-	})
-	if err != nil {
-		tb.Fatal(err)
 	}
 	return fsys
 }
 
-// The office's own pack, loaded once, and its manifest.
+// The office's own pack and the study room's over it, each loaded once, and
+// their manifests.
 var (
 	officePack     = sync.OnceValues(func() (*art.Pack, error) { return art.LoadPack(assets.FS, officeDir) })
 	officeManifest = sync.OnceValues(func() ([]byte, error) { return fs.ReadFile(assets.FS, packFile) })
+	studyRoomPack  = sync.OnceValues(func() (*art.Pack, error) {
+		office, err := officePack()
+		if err != nil {
+			return nil, err
+		}
+		return art.LoadPackOver(office, assets.FS, studyDir)
+	})
+	studyManifest = sync.OnceValues(func() ([]byte, error) { return fs.ReadFile(assets.FS, studyPack) })
 )
 
-// packOf is the pack in dir of fsys over base: the office's own, loaded once,
-// where its manifest is the office's, else loaded afresh. Each pack an office
-// checks and draws stays in the layouts' caches, so hundreds of loads of the
-// same manifest would keep hundreds of copies.
+// packOf is the pack in dir of fsys over base: the office's own, or the study
+// room's over it, each loaded once, where its manifest (and its base) is the
+// embedded one's, else loaded afresh. Each pack an office checks and draws
+// stays in the layouts' caches, so hundreds of loads of the same manifest
+// would keep hundreds of copies.
 func packOf(base *art.Pack, fsys fs.FS, dir string) (*art.Pack, error) {
 	mine, err := fs.ReadFile(fsys, dir+"/pack.toml")
 	if err != nil {
 		return nil, err
 	}
-	if office, err := officeManifest(); err == nil && base == nil && dir == officeDir && bytes.Equal(mine, office) {
-		return officePack()
+	office, oerr := officePack()
+	switch {
+	case oerr != nil:
+		return nil, oerr
+	case dir == officeDir && base == nil && same(mine, officeManifest):
+		return office, nil
+	case dir == studyDir && base == office && same(mine, studyManifest):
+		return studyRoomPack()
 	}
 	return art.LoadPackOver(base, fsys, dir)
+}
+
+// same reports whether src is the embedded manifest that embedded reads.
+func same(src []byte, embedded func() ([]byte, error)) bool {
+	b, err := embedded()
+	return err == nil && bytes.Equal(src, b)
 }
 
 // smallPane is the pane every theme here is drawn at: 100 by 40 cells, the
@@ -314,30 +350,37 @@ func roomSpan(t *testing.T, src string) [2]int {
 }
 
 // No theme that loads panics as it is drawn. Seeded edits of the office's
-// theme.toml, of its pack's [room] and of its default variant, each of one to
+// theme.toml, of its pack's [room] and of its default variant, and of the
+// study room's theme.toml, pack.toml and default variant, each of one to
 // three numbers or colors, numbers at and past the ends of the ranges the
 // files use; each edit that loads, and that blueprint.Check lets the office
 // start with, is drawn: one frame at the small pane, still or live, at an
 // hour of the day, in one of its variants. Each file's edits run beside the
 // others', each from its own seed.
 func TestNoThemeThatLoadsPanicsAsItIsDrawn(t *testing.T) {
-	// Edits of [room] load a pack each, which blueprint.Check reads every
+	// Edits of a pack load a pack each, which blueprint.Check reads every
 	// layout against: those cost the most.
 	t.Parallel()
-	edits := map[string]int{themeFile: 3000, packFile: 1000, variantFile: 2000}
-	if testing.Short() {
-		edits = map[string]int{themeFile: 200, packFile: 50, variantFile: 100}
+	edits := map[string]int{
+		themeFile: 3000, packFile: 1000, variantFile: 2000,
+		studyTheme: 1000, studyPack: 300, studyVariant: 1000,
 	}
-	base := officeCopy(t)
+	if testing.Short() {
+		edits = map[string]int{
+			themeFile: 200, packFile: 50, variantFile: 100,
+			studyTheme: 60, studyPack: 15, studyVariant: 40,
+		}
+	}
+	base := themesCopy(t, officeDir, studyDir)
 	packSrc := string(base[packFile].Data)
 	room := roomSpan(t, packSrc)
-	for seed, file := range []string{themeFile, packFile, variantFile} {
+	for seed, file := range []string{themeFile, packFile, variantFile, studyTheme, studyPack, studyVariant} {
 		t.Run(file, func(t *testing.T) {
 			t.Parallel()
 			src := string(base[file].Data)
 			edit := func(rng *rand.Rand, n int) edited {
 				switch file {
-				case themeFile:
+				case themeFile, studyTheme, studyPack:
 					return renumber(rng, src, 0, len(src), n)
 				case packFile:
 					return renumber(rng, src, room[0], room[1], n)
@@ -352,6 +395,14 @@ func TestNoThemeThatLoadsPanicsAsItIsDrawn(t *testing.T) {
 			}
 		})
 	}
+}
+
+// themeOf is the theme.toml of the theme that holds file.
+func themeOf(file string) string {
+	if strings.HasPrefix(file, studyDir+"/") {
+		return studyTheme
+	}
+	return themeFile
 }
 
 // tally is how many edits loaded, and how many of those were drawn.
@@ -369,13 +420,13 @@ func drawEdits(t *testing.T, base fstest.MapFS, file string, n int, rng *rand.Ra
 		hour, live, pick := hours[rng.IntN(len(hours))], rng.IntN(2) == 0, rng.IntN(64)
 		fsys := maps.Clone(base)
 		fsys[file] = &fstest.MapFile{Data: []byte(e.src)}
-		w, err := world.LoadFrom(fsys, "office", packOf)
+		w, err := world.LoadFrom(fsys, path.Base(path.Dir(themeOf(file))), packOf)
 		if err != nil {
 			continue
 		}
 		got.loaded++
 		th := w.Variants[pick%len(w.Variants)]
-		if file == variantFile {
+		if file == variantFile || file == studyVariant {
 			th = w.Variants[0]
 		}
 		said, ok := drawOnce(w, th, hour, live)
