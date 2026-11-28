@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 )
 
@@ -66,4 +67,44 @@ func TestThePlantsSettleBlindToThePantrysCounter(t *testing.T) {
 		}
 	}
 	t.Fatalf("premise: no corridor flower among %v", s.Plants)
+}
+
+// The plants step around every stop but the pantry counter, large or small,
+// whatever size the room gives it. No floor of today's office has a plant
+// within a clearance of the large counter, so its pin is on the stops the
+// plants clear rather than on a plant.
+func TestThePlantsStepAroundEveryStopButEitherCounter(t *testing.T) {
+	for _, c := range []struct {
+		size    Size
+		counter string
+	}{{Size{226, 150}, "pantry_counter"}, {Size{75, 80}, "pantry_counter_small"}} {
+		s := mustCompute(t, Full(c.size.W, c.size.H), nil, FloorSeed(0))
+		var want []Waypoint
+		for _, w := range s.Waypoints {
+			if w.Piece.Name != c.counter {
+				want = append(want, w)
+			}
+		}
+		if len(want) != len(s.Waypoints)-1 {
+			t.Fatalf("premise: %v floor 0 has one %s, not %d", c.size, c.counter, len(s.Waypoints)-len(want))
+		}
+		if got := plantClearedStops(s.Waypoints); !slices.Equal(got, want) {
+			t.Errorf("%v: the plants clear %v, want every stop but the %s", c.size, pieceNames(got), c.counter)
+		}
+	}
+	stops := []Waypoint{
+		{Piece: catalogEntry("pantry_counter")}, {Piece: catalogEntry("printer")}, {Piece: catalogEntry("pantry_counter_small")},
+	}
+	if got := plantClearedStops(stops); len(got) != 1 || got[0].Piece.Name != "printer" {
+		t.Errorf("both counters among the stops: the plants clear %v, want the printer alone", pieceNames(got))
+	}
+}
+
+// pieceNames is each stop's piece's name, in order.
+func pieceNames(stops []Waypoint) []string {
+	names := make([]string, 0, len(stops))
+	for _, w := range stops {
+		names = append(names, w.Piece.Name)
+	}
+	return names
 }

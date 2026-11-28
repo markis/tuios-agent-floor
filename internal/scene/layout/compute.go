@@ -422,7 +422,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 
 	// Settle the plants only now, AFTER every waypoint exists.
 	singletons := plantObstacleRects(fishTank, floorLamp, sideTable, kitchenIsland, plan.meetingRooms)
-	plants := settlePlants(candidates, deskArt, plantClearedStops(waypoints, plan), singletons, plan, floorSeed)
+	plants := settlePlants(candidates, deskArt, plantClearedStops(waypoints), singletons, plan, floorSeed)
 
 	pieces := wallPieces(roomWalls, doorways, plan.topMargin)
 	buildMask := func(plants []PlantItem, wallDecor []WallDecorItem) *Mask {
@@ -535,14 +535,12 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 }
 
 // plantClearedStops is the stops a scatter plant steps around: every one but
-// the pantry's counter. The plants settle blind to the counter, and every
-// floor's plants stand where that puts them.
-func plantClearedStops(waypoints []Waypoint, plan *floorPlan) []Waypoint {
-	if plan.pantry == nil {
-		return waypoints
-	}
-	counter := pantryCounterEntry(plan.pantryCounterSize.W)
-	return slices.DeleteFunc(slices.Clone(waypoints), func(w Waypoint) bool { return w.Piece.Name == counter })
+// the pantry counter, large or small. The plants settle blind to the counter,
+// and every floor's plants stand where that puts them.
+func plantClearedStops(waypoints []Waypoint) []Waypoint {
+	return slices.DeleteFunc(slices.Clone(waypoints), func(w Waypoint) bool {
+		return w.Piece.Name == CatalogName(Pantry) || w.Piece.Name == pantryCounterSmallEntry
+	})
 }
 
 // deskRoutable reports whether the seat of the desk at desk, facing facing, has

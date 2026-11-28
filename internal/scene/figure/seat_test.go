@@ -362,7 +362,7 @@ func TestASeatedFootCellSettlesOnTheRenderTopLeft(t *testing.T) {
 			met[name] = true
 		}
 		// The desk's seat is both where its walk ends and where its sitter draws
-		// from, so it has nothing to compare here; TestSeatedFootCell
+		// from, so it has nothing to compare here; TestDeskWalkAnchorAndSeatRow
 		// (internal/scene/layout/decor_test.go) holds the desk's case.
 	}
 	for _, name := range []string{"couch_seat", "meeting_sofa_seat", "meeting_chair", "pantry_counter", "vending_machine"} {

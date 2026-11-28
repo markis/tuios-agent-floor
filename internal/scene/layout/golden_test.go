@@ -13,16 +13,23 @@ import (
 	"tuios-office/internal/scene/art"
 )
 
-// The record: floors.golden holds one SHA-256 of digest per viewport and floor.
+// The records: floors.golden holds one SHA-256 of digest per viewport and floor
+// for a few chosen viewports; floors-sweep.golden one SHA-256 per viewport, over
+// its ten floors' digests, for a grid of viewports across the sizes an office
+// lays out at.
 //
-// On a mismatch the failing floor's full digest is written to a fresh directory
-// (named in the failure, kept after the test). To get the other side, check out
-// the commit before the change and run this test with FLOORS_DIGEST_DIR=<dir>:
-// it then writes every floor's full digest into <dir>, one file per viewport
-// and floor, whether or not it matches. Diff the two directories.
-var update = flag.Bool("update", false, "rewrite testdata/floors.golden")
+// On a mismatch the failing floor's (or viewport's) full digest is written to a
+// fresh directory (named in the failure, kept after the test). To get the other
+// side, check out the commit before the change and run the tests with
+// FLOORS_DIGEST_DIR=<dir>: they then write every floor's full digest into <dir>,
+// one file per viewport and floor, the sweep's in a directory per viewport
+// under <dir>/sweep, whether or not it matches. Diff the two directories.
+var update = flag.Bool("update", false, "rewrite the golden records in testdata")
 
-const goldenPath = "testdata/floors.golden"
+const (
+	goldenPath      = "testdata/floors.golden"
+	sweepGoldenPath = "testdata/floors-sweep.golden"
+)
 
 // goldenViewports is the pane sizes the record covers.
 var goldenViewports = []Viewport{
@@ -36,6 +43,39 @@ var goldenViewports = []Viewport{
 }
 
 const goldenFloors = 10
+
+// The sweep's grid: every sweepStepW-th width from MinSize's to sweepMaxW,
+// crossed with every sweepStepH-th height from MinSize's to sweepMaxH. The width
+// step is prime to the pod grid's 52 px column stride, so the widths meet the
+// pod columns at every phase.
+const (
+	sweepStepW, sweepMaxW = 7, 320
+	sweepStepH, sweepMaxH = 9, 220
+)
+
+// sweepExtras are sizes off the grid the sweep holds too: floors whose corridor
+// flower's spot lies within a plant's clearance of the pantry counter, which the
+// plants settle blind to.
+var sweepExtras = []Size{{75, 80}, {96, 45}}
+
+// sweepViewports is the sweep's viewports: the grid, then each extra not on it.
+func sweepViewports() []Viewport {
+	least := MinSize()
+	var vs []Viewport
+	onGrid := map[Size]bool{}
+	for w := least.W; w <= sweepMaxW; w += sweepStepW {
+		for h := least.H; h <= sweepMaxH; h += sweepStepH {
+			vs = append(vs, Full(w, h))
+			onGrid[Size{w, h}] = true
+		}
+	}
+	for _, size := range sweepExtras {
+		if !onGrid[size] {
+			vs = append(vs, Full(size.W, size.H))
+		}
+	}
+	return vs
+}
 
 // digest is everything of s a reader outside layout can see, as text: one fact a
 // line, in a fixed order. It prints nothing that varies between runs (no
@@ -222,7 +262,7 @@ func TestTodaysFloorsAreTheGoldenOnes(t *testing.T) {
 			d := digest(s)
 			digests[key] = d
 			if dir := os.Getenv("FLOORS_DIGEST_DIR"); dir != "" {
-				name := strings.NewReplacer(" ", "_", "{", "", "}", "").Replace(key) + ".txt"
+				name := fileKey(key) + ".txt"
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(d), 0o644); err != nil {
 					t.Fatalf("writing %s: %v", name, err)
 				}
@@ -230,21 +270,63 @@ func TestTodaysFloorsAreTheGoldenOnes(t *testing.T) {
 			lines = append(lines, fmt.Sprintf("%s %x", key, sha256.Sum256([]byte(d))))
 		}
 	}
-	got := strings.Join(lines, "\n") + "\n"
+	checkGolden(t, goldenPath, lines, digests)
+}
 
+func TestTodaysFloorsAcrossTheSweepAreTheGoldenOnes(t *testing.T) {
+	viewports := sweepViewports()
+	lines := make([]string, 0, len(viewports))
+	digests := map[string]string{}
+	for _, v := range viewports {
+		key := fmt.Sprint(v)
+		var all strings.Builder
+		for floor := range goldenFloors {
+			d := "none\n"
+			if s, ok := Compute(v, nil, FloorSeed(floor)); ok {
+				d = digest(s)
+			}
+			fmt.Fprintf(&all, "floor %d\n%s", floor, d)
+			if dir := os.Getenv("FLOORS_DIGEST_DIR"); dir != "" {
+				sub := filepath.Join(dir, "sweep", fileKey(key))
+				if err := os.MkdirAll(sub, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				name := filepath.Join(sub, fmt.Sprintf("floor_%d.txt", floor))
+				if err := os.WriteFile(name, []byte(d), 0o644); err != nil {
+					t.Fatalf("writing %s: %v", name, err)
+				}
+			}
+		}
+		digests[key] = all.String()
+		lines = append(lines, fmt.Sprintf("%s %x", key, sha256.Sum256([]byte(all.String()))))
+	}
+	checkGolden(t, sweepGoldenPath, lines, digests)
+}
+
+// fileKey is a record key fit to name a file: "{{75 80} {0 0 0 0}} floor 3" is
+// "75_80_0_0_0_0_floor_3".
+func fileKey(key string) string {
+	return strings.NewReplacer(" ", "_", "{", "", "}", "").Replace(key)
+}
+
+// checkGolden holds lines, one "<key> <hash>" each, to the record at path, or
+// rewrites the record under -update. digests is the full digest behind each key.
+func checkGolden(t *testing.T, path string, lines []string, digests map[string]string) {
+	t.Helper()
+	got := strings.Join(lines, "\n") + "\n"
 	if *update {
-		if err := os.WriteFile(goldenPath, []byte(got), 0o644); err != nil {
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return
 	}
-	raw, err := os.ReadFile(goldenPath)
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("no golden record (run with -update to write it): %v", err)
+		t.Fatalf("no golden record %s (run with -update to write it): %v", path, err)
 	}
 	want := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
 	if len(want) != len(lines) {
-		t.Fatalf("golden has %d lines, today's floors give %d", len(want), len(lines))
+		t.Fatalf("%s has %d lines, today's floors give %d", path, len(want), len(lines))
 	}
 	for i, l := range lines {
 		if l == want[i] {
@@ -273,7 +355,8 @@ func reportMismatch(t *testing.T, n int, got, want, key string, digests map[stri
 		}
 	}
 	msg += "to diff against the other side: check out the commit before the change and run this test with " +
-		"FLOORS_DIGEST_DIR=<dir> (an existing directory); it writes every floor's digest there"
+		"FLOORS_DIGEST_DIR=<dir> (an existing directory); it writes every floor's digest there, " +
+		"the sweep's in a directory per viewport under <dir>/sweep"
 	t.Error(msg)
 }
 
