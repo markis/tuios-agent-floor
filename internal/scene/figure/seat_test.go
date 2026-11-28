@@ -328,8 +328,8 @@ func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 		{"printer", art.South, art.Standing, false},
 	} {
 		w := layout.Waypoint{Pos: pos, Facing: c.facing, Piece: catalog[c.name]}
-		piece, flip := waypointSeat(officeRoom(), &w).spriteFor(art.Seated)
-		if piece != c.piece || flip != c.flip {
+		pose, flip := waypointSeat(officeRoom(), &w).spriteFor(poseSeated)
+		if piece := officePiece(pose); piece != c.piece || flip != c.flip {
 			t.Errorf("%s facing %d: %v flipped %v, want %v flipped %v", c.name, c.facing, piece, flip, c.piece, c.flip)
 		}
 	}
@@ -395,8 +395,8 @@ func TestTheSettleViewMatchesTheSeatedViewForEverySeat(t *testing.T) {
 		default:
 			t.Errorf("%s has a foot cell", name)
 		}
-		piece, _ := want.spriteFor(art.Seated)
-		if back, _ := want.settleWalk(); back != (piece == art.BackCouch) {
+		piece, _ := want.spriteFor(poseSeated)
+		if back, _ := want.settleWalk(); back != (piece == poseBackCouch) {
 			t.Errorf("%s: settles from behind %v, sits as %v", name, back, piece)
 		}
 		if foot != w.Pos {
