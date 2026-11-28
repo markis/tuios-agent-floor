@@ -1,0 +1,29 @@
+# Wren, an apprentice wizard: tall and slim; a sapphire robe and pointed hat, pale-blue trim, chestnut hair, peach skin.
+# typing, 8x11, 2 frames: typing, facing us: frame 0 the west hand forward, frame 1 the east, as typing_0 and typing_1.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ĝ Ĝ Ĝ Ť Ť ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ .
+. . . . . . Ŝ .
+@frame 1
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ĝ Ĝ Ĝ Ť Ť ĝ ĝ ĝ
+. Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ŝ . . . . . .

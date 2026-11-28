@@ -1,0 +1,15 @@
+# Jun, an alchemist's apprentice: of middle height and sturdy; a leather apron over a cream shirt, brass goggles in spiky ginger hair, fair skin.
+# side_seated, 8x10, 1 frame: seated in profile, facing east (mirrored for west).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.side 4 2
+. . Ḣ . Ḣ . Ḣ .
+. Ḣ Â Â Â Â Æ Ä
+. Ḣ Ḣ Ḣ Ś Ś Ś .
+. Ḣ Ḣ Ś Ś e Ś .
+. Ḣ Ḣ Ś Ś Ś m .
+. . n Ś Ś n . .
+. . Ṫ Ģ Ģ Ģ Ś .
+. . Ṫ Ģ Ģ Ģ Ś .
+. . Ṫ Ģ Ģ ģ ģ .
+. . Â Â Â Â Â .

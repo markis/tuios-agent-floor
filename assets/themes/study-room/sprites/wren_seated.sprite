@@ -1,0 +1,15 @@
+# Wren, an apprentice wizard: tall and slim; a sapphire robe and pointed hat, pale-blue trim, chestnut hair, peach skin.
+# seated, 8x10, 1 frame: seated, facing us: the desk pose of a south-facing seat.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ĝ Ĝ Ĝ Ť Ť ĝ ĝ ĝ
+. Ŝ Ĝ Ť Ť ĝ Ŝ .

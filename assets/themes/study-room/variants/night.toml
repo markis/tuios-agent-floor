@@ -1,0 +1,125 @@
+# The study room by night: a deep blue sky and the deep blue the room sinks
+# into after dark (night_tint), a violet dusk over an ember horizon, candle
+# amber from every lamp and candle, and candle-gold ink on the carved sign. The
+# tool glow, appliance and source colours are the office's normal variant's.
+display_name = "Study Room (night)"
+kind = "dark"
+
+[surface]
+wall = "#3c3852"           # plaster under moonlight
+wall_trim = "#1e1420"
+carpet_base = "#5a4034"
+carpet_light = "#6e5242"
+carpet_dark = "#2a1c1c"
+window_frame = "#2e1c1c"
+bg_fallback = "#0a0c1c"
+
+[office]
+room_wall_trim_light = "#5a4048"
+room_wall_trim_dark = "#1a1018"
+runner_base = "#5a1828"
+runner_stripe = "#b08830"
+runner_edge = "#2a0c14"
+neon_panel_bg = "#1e1018"
+building_dark = "#0e1024"
+building_light = "#2a2c4c"
+city_lit_windows = ["#ffb347", "#ffd27a", "#ff9a3a"]
+city_dark_window = "#141628"
+clock_rim = "#c09038"
+clock_face = "#e8d6a8"
+clock_hand = "#1a1010"
+shadow = "#0c0a18"
+
+[lighting]
+day_sky_a = "#9ab0cc"      # even noon reads cool in this variant
+day_sky_b = "#5a7aa8"
+night_sky_a = "#1c2a5c"    # the horizon
+night_sky_b = "#0a1030"    # the zenith: deep blue
+twilight_a = "#d0704a"     # dusk at the horizon: ember
+twilight_b = "#4a3478"     # dusk at the zenith: violet
+sun_spill = "#e8b878"
+floor_lamp_halo = "#ffb347" # candle amber
+desk_lamp = "#ffb347"
+night_tint = "#0a0e26"     # the deep blue the room sinks into
+sun_core = "#ffe0a0"
+moon_core = "#dce4ff"
+
+[furniture]
+wood_top = "#6a4628"
+wood_trim = "#3a2214"
+rug_field = "#7c1c2c"
+rug_trim = "#3a0c16"
+rug_accent = "#c09030"
+magazine = "#2a4aa8"
+magazine_trim = "#18285c"
+chair_trim = "#2a1810"
+coffee_cup = "#e8dcc0"
+coffee_cup_shadow = "#a89060"
+tank_water = "#1e4a5c"
+tank_water_line = "#6aa8b8"
+tank_fish = "#e0862f"
+tank_fish_alt = "#d94f1f"
+tank_plant = "#2a6a2a"
+paper = "#e0cc98"
+paper_shade = "#a8945c"
+
+[effects]
+monitor_frame_lit = "#b4c8c8"
+monitor_idle = "#487091"
+sleep_z = "#8a90c8"
+coffee_steam = "#c8c8e0"
+walking_dust = "#6a5a70"
+requires_action_bubble = "#ffb347"
+
+[ui]
+label_running = "#7ee07e"
+label_ok = "#7ee07e"
+label_requires_action = "#ffd84a"
+label_warn = "#ffb347"
+label_idle = "#a8a8c8"
+label_exiting = "#6a6a88"
+tooltip_bg = "#10142a"
+tooltip_title = "#f4e0a8"
+tooltip_text = "#d0d0e8"
+tooltip_dim = "#9aa2c0"    # light enough to read on the carved sign at noon
+neon_brand = "#ffb347"     # candle-gold ink on the carved sign
+neon_star = "#c8a0ff"
+neon_alert = "#ff6a4a"
+
+[tool_glow]
+edit = "#64a0ff"
+read = "#50dcf0"
+bash = "#f0aa50"
+agent = "#c88cff"
+grep = "#b4dc78"
+default = "#8cf0aa"
+
+[appliance]
+vending_body = "#323741"
+vending_panel = "#b43c3c"
+vending_drinks = ["#dc3232", "#32a032", "#3250c8", "#dcb428"]
+vending_trim = "#b4aa64"
+vending_dark = "#282a30"
+printer_body = "#dcdce1"
+printer_top = "#3c3c44"
+printer_glass = "#82b4c8"
+printer_paper = "#f5f5f0"
+printer_tray = "#b4b4b9"
+coats = ["#8c1c2c", "#243c90", "#cbb070"]
+
+[source]
+claude_code = "#c86e12"
+codex = "#1e80c0"
+reasonix = "#9c3cc0"
+antigravity = "#2e9e4a"
+codewhale = "#14b8b0"
+opencode = "#d83a3a"
+copilot = "#e0609c"
+cursor = "#96a0af"
+openclaw = "#ffaa30"
+hermes = "#6858e0"
+omp = "#8ac832"
+grok = "#30d0e8"
+kimi = "#c446fe"
+dsh = "#4d6bfe"
+jcode = "#60c080"

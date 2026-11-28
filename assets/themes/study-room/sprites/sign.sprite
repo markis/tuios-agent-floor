@@ -1,0 +1,15 @@
+# The study room's sign: a carved walnut board, 30x8, the neon panel's size.
+# A one-pixel bevel, lit oak along its top and west, shaded along its east and
+# foot, with gold pins at its corners. Inside it, columns 1-28 and rows 1-6 are
+# one flat field of walnut in the bevel's shadow (Ȃ), darker than the darkest
+# walnut so the board's text stands off it at noon: the board's text box, which
+# the room's text is written over, as it is over the neon panel's dark interior.
+@frame 0
+. σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ .
+Ä Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ ä
+O Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ D
+O Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ D
+O Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ D
+O Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ D
+Ä Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ Ȃ ä
+. d d d d d d d d d d d d d d d d d d d d d d d d d d d d .

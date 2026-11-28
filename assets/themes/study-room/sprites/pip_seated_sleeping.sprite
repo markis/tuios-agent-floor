@@ -1,0 +1,15 @@
+# Pip, a herbalist: short and round; a teal vest over a cream shirt, a mustard scarf, round spectacles, golden pigtails, golden skin.
+# seated_sleeping, 8x10, 1 frame: asleep, head down on folded arms.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 4 2
+. . . . . . . .
+. . Ḩ Ḩ Ḩ Ḩ . .
+ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ ḩ
+. Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ .
+Ş Ñ Ḩ Ḩ Ḩ Ḩ Ñ Ş
+Ñ Ñ Ş Ş Ş Ş Ñ Ñ
+Ḡ Ḡ Ṱ Ṱ Ṱ Ṱ ḡ ḡ
+Ñ Ḡ Ḡ Ḡ Ḡ Ḡ ḡ Ñ
+Á Á Ḡ Ḡ Ḡ ḡ Á Á
+. . . . . . . .

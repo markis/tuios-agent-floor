@@ -1,0 +1,15 @@
+# Ivy, a druid student: of middle height and slim; an emerald cloak over an oatmeal tunic, a leaf crown, a long auburn braid, olive skin.
+# seated_back, 8x10, 1 frame: seated with the back to us: the desk pose of a north-facing seat.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ
+Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ ȟ
+. Ȟ Ȟ Ȟ Ȟ Ȟ ȟ .
+. n ȟ Ȟ Ȟ ȟ n .
+. Ġ Ġ Ġ Ȟ ġ ġ .
+Ġ Ġ Ġ Ġ Ȟ ġ ġ ġ
+Ġ Ġ Ġ Ġ Φ ġ ġ ġ
+. Š Ġ Ġ Ġ ġ Š .

@@ -1,0 +1,115 @@
+# Bram, a squire in training: short and broad; a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+# walking, 8x12, 8 frames: walking toward us, eight frames: 0 the east foot strikes, 2 the west lifts, 4 the west strikes, 6 the east lifts.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ṣ
+Ŧ Ğ Ğ Ä Ä ğ ğ Ŧ
+Ṣ Â Â Ä Â Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. ; ; . . ; ; ;
+@frame 1
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ṣ Ğ Ğ Ä Ä ğ ğ Ṣ
+. Â Â Ä Â Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. ; ; . . ; ; .
+@frame 2
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ṣ Ğ Ğ Ä Ä ğ ğ Ṣ
+. Â Â Ä Â Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. . . . . ; ; .
+@frame 3
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ṣ Ğ Ğ Ä Ä ğ ğ Ṣ
+. Â Â Ä Â Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. ; ; . . ; ; .
+@frame 4
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ṣ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ŧ Ğ Ğ Ä Ä ğ ğ Ŧ
+. Â Â Ä Â Â Â Ṣ
+. Ŧ Ŧ . . Ŧ Ŧ .
+; ; ; . . ; ; .
+@frame 5
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ṣ Ğ Ğ Ä Ä ğ ğ Ṣ
+. Â Â Ä Â Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. ; ; . . ; ; .
+@frame 6
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ṣ Ğ Ğ Ä Ä ğ ğ Ṣ
+. Â Â Ä Â Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. ; ; . . . . .
+@frame 7
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ṣ Ğ Ğ Ä Ä ğ ğ Ṣ
+. Â Â Ä Â Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. ; ; . . ; ; .

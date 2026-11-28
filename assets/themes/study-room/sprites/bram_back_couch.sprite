@@ -1,0 +1,14 @@
+# Bram, a squire in training: short and broad; a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+# back_couch, 8x9, 1 frame: sitting on a couch, facing away from us.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ħ Ħ Ħ Ħ Ħ .
+Ṣ Ħ Ħ Ħ Ħ Ħ ħ Ṣ
+. Ħ Ħ Ħ Ħ Ħ ħ .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ğ Ğ Ğ ğ ğ Ŧ
+. Ğ Ğ Ğ Ğ ğ ğ .

@@ -1,0 +1,15 @@
+# Sable, a scholar: tall and slender; a slate gown with white bands, a black square cap with a gold tassel, long white hair, deep brown skin.
+# seated_back, 8x10, 1 frame: seated with the back to us: the desk pose of a north-facing seat.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ḧ Ḧ Ḧ Ḧ Ḧ Ä
+Ḧ Ḧ Ḧ Ḧ Ḧ Ḧ Ḧ ḧ
+Ḧ Ḧ Ḧ Ḧ Ḧ Ḧ ḧ ḧ
+Ḧ ḧ Ḧ Ḧ Ḧ Ḧ ḧ ḧ
+Ǵ Ḧ Ḧ Ḧ Ḧ Ḧ ḧ ǵ
+Ǵ Ǵ Ḧ Ḧ Ḧ ḧ ǵ ǵ
+Ǵ Ǵ Ǵ Ǵ Ǵ ǵ ǵ ǵ
+. Ṩ Ǵ Ǵ Ǵ ǵ Ṩ .

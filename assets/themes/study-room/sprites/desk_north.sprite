@@ -1,0 +1,20 @@
+# The study desk whose sitter has their back to us, 14x11, today's desk_north's
+# size: four books between brass bookends along its far edge, where the monitor
+# stood, an open book in front of the sitter, the reading lamp on the east.
+#
+# It keeps today's marks: the cup at (11,6) and the paper tower at (2,6). The
+# lamp's bulb (9) is at (12,4), where today's is.
+@frame 0
+@mark cup 11 6
+@mark tower 2 6
+. . . . . . . . . . . . . .
+. . . . ç . ö . . . . . . .
+. . . ä ç Ñ ö é é ä . . é É
+O O O Ä ç ñ ö é é Ä O O é É
+D D D D D D D D D D D D 9 ä
+D D D D Ñ Ñ ñ Ñ Ñ D D D ä Ä
+D D D D Ñ $ ñ $ Ñ D D D D D
+D D D D D D D D D D D D D D
+σ σ σ σ σ σ σ σ σ σ σ σ σ σ
+d ψ . . . . . . . . . . ψ d
+d ψ . . . . . . . . . . ψ d

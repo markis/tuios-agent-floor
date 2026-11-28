@@ -1,0 +1,334 @@
+# The study-room theme: a library's study room, around one long wooden table,
+# in the warm colours of a storybook, with seven students of a storybook school
+# of magic at its desks. It builds on the office theme: the glass walls and the
+# furniture's colours are the office's, and so is every piece of the pack this
+# theme's pack.toml does not draw anew. Its own are a plank floor, a
+# wainscoted wall, arched leaded windows onto a sky with no city, an oak door,
+# a carved sign, a brass clock, the light with no screens in it, the study desk
+# and its wooden chair, the characters, and two colour variants.
+# internal/scene/world reads it.
+#
+# A part is a table under [parts]: kind names how it is drawn, and the kind's
+# values sit beside it, every one required. A part's sprite is a piece or a
+# [sprites] art of the pack. A colour of the variant is named by its table and
+# key, as a variant file writes it ("ui.neon_brand").
+
+base = "office"
+layout = "study-room"
+# The variants in picker order; the first is the default.
+variants = ["day", "night"]
+
+# Honey oak planks, laid from the floor's top-left both ways.
+[parts.floor]
+kind = "tiles"
+sprite = "planks"
+
+# Plaster over a walnut wainscot: the tile's foot on the band's, repeated along
+# it, its plaster rows repeated upward for a taller band.
+[parts.wall]
+kind = "tiles"
+sprite = "wainscot"
+
+# An arched, leaded-glass frame over each window, stretched to fit it; the glass
+# shows the view.
+[parts.window]
+kind = "sprite"
+sprite = "arched_window"
+
+# The view through the windows: the office's sky, its washes, stars, sun and
+# moon, with no city and no clouds (outside/sky.go, sky/tones.go,
+# outside/stars.go, outside/disc.go).
+[parts.view]
+kind = "sky"
+sky_bands = 4
+blaze_min = 0.05
+blaze_share = 0.35
+blaze = "#ffa03c"
+blaze_lean = [0.4, 0.25, 0.1]
+sun_tint = "#fff6e0"
+horizon_at = 0.7
+night_ground_dim = 0.45
+daylight_ground_lift = 0.22
+object_wash_share = 0.55
+star_min = 0.15
+ground_tint_share = 0.15
+twilight_share = 0.5
+# A star is one cell in star_sparsity; its twinkle cycle is base plus up to
+# span-1 beats, and it shines star_twinkle_shown of star_twinkle_phases phases.
+star_color = "#ffffff"
+star_alpha_max = 0.55
+star_sparsity = 47
+star_cycle_base_beats = 16
+star_cycle_span_beats = 24
+star_twinkle_shown = 7
+star_twinkle_phases = 10
+disc_radius = 5.0
+glow_radius = 3.0
+glow_alpha = 0.55
+horizon_frac = 0.55
+arc_rise_frac = 0.80
+min_disc_vis = 0.08
+horizon_fade = 0.1
+moon_shadow = "#1e2234"
+
+[parts.view.ground_tints]
+clear = "#fffcf0"
+rain = "#bec8dc"
+storm = "#8c91a5"
+snow = "#dce6fa"
+fog = "#e4e5e9"
+overcast = "#d2d2d7"
+windy = "#f8f8f5"
+smog = "#d7c8a5"
+
+# A carved walnut board, the neon panel's size: the board's brand is written
+# on it in the variant's neon_brand, and in its neon_alert while someone waits.
+[parts.sign]
+kind = "sprite"
+sprite = "carved_sign"
+ink = "ui.neon_brand"
+alert_ink = "ui.neon_alert"
+
+# An oak door in an arched frame, where the office's elevator stands.
+[parts.door]
+kind = "elevator"
+sprite = "oak_door"
+
+# A brass clock face, with today's hands from its middle in the variant's
+# clock hand.
+[parts.clock]
+kind = "sprite-hands"
+sprite = "brass_clock"
+hand = "office.clock_hand"
+hour_reach = 1
+minute_reach = 2
+diagonal_minute_reach = 1
+
+# The lamps, halos, spill and dither, the contact shadows and how a vacant
+# floor dims: the office's, but that no desk has a screen to glow on standby,
+# whose glass cells are books on the study desk (light/lights.go ScreenIdle).
+[parts.light]
+kind = "falloff"
+floor_lamp_radius = 11
+desk_lamp_radius = 5
+floor_lamp_gain = 0.55
+desk_lamp_max = 0.42
+screen_idle_max = 0.0
+monitor_halo_intensity = 0.8
+monitor_halo_w = 5
+monitor_halo_h = 2
+monitor_halo_share = 0.4
+spill_sill = 0.32
+spill_depth = 12
+spill_max_widen = 3
+spill_slant_max = 0.7
+bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+falloff_tones = 3
+seam = 0.3
+noon_shadow = 0.5
+night_shadow_loss = 0.3
+contact_reach = 1
+contact_flatten = 3
+contact_half_h_min = 2
+contact_half_h_max = 3
+vacancy_min_level = 0.10
+vacancy_debounce_ms = 5000
+vacancy_ease_tau_ms = 800.0
+
+# The agents: seven characters, handed out in the order the agents arrive, the
+# first agent the first character. A subagent wears its parent's character,
+# with its team's cap. Past the seventh, the agents wear the characters again in
+# a recolour set: the eighth to the fourteenth in the first, the fifteenth to
+# the twenty-first in the second, then the first again.
+[figures]
+kind = "characters"
+aliases = {}
+# Each character's garment, second colour and hair, character by character;
+# their shades are ramps of them (pack.toml), so a recolour re-derives them.
+# Skin, eyes, outline, gold and leather are never recoloured.
+recolour_keys = [
+  "Ĝ", "Ť", "Ĥ",  # wren
+  "Ğ", "Ŧ", "Ħ",  # bram
+  "Ġ", "Ț", "Ȟ",  # ivy
+  "Ģ", "Ṫ", "Ḣ",  # jun
+  "Ǧ", "Ṭ", "Ḥ",  # odo
+  "Ǵ", "Ṯ", "Ḧ",  # sable
+  "Ḡ", "Ṱ", "Ḩ",  # pip
+]
+# One colour for each key, in recolour_keys' order.
+recolour_sets = [
+  [
+    "#2f7a4a", "#e8d890", "#2a1e18",  # wren
+    "#3050b8", "#8a7a5a", "#7a3020",  # bram
+    "#6a3a8a", "#d0dcb0", "#e8c870",  # ivy
+    "#4a5a7a", "#f0d8d0", "#3a2414",  # jun
+    "#2a8a8a", "#2a3458", "#c8602c",  # odo
+    "#6a2034", "#1c2440", "#b8bcc8",  # sable
+    "#c04a6a", "#8ac0e8", "#7c4524",  # pip
+  ],
+  [
+    "#b0303a", "#ece8e0", "#e8c060",  # wren
+    "#2a8a4a", "#4a5060", "#5a3418",  # bram
+    "#a8502a", "#f0e6cc", "#241a14",  # ivy
+    "#6a6a2a", "#d8e4f0", "#e8e0c8",  # jun
+    "#c8962a", "#2a4a30", "#1e1814",  # odo
+    "#2a4a3a", "#3a1420", "#c8b8d8",  # sable
+    "#2a3a7a", "#c4303c", "#e2702c",  # pip
+  ],
+]
+# A subagent's cap, one ink for its whole team. The inks stand off every
+# character's headwear and hair, which a cap sits on, in their own colours and
+# in each recolour set: the office's blue would vanish into the wizard's hat,
+# its yellow into golden hair, and its green into the leaf crown.
+cap_inks = [
+  "#ececec", # off-white
+  "#3ad0e0", # cyan
+  "#f060b0", # pink
+  "#b4e03c", # lime
+]
+
+# Wren, an apprentice wizard: a sapphire robe and a pointed hat with a gold buckle, pale-blue trim, chestnut hair, peach skin.
+[[figures.characters]]
+name = "wren"
+
+[figures.characters.poses]
+seated = "wren_seated"
+typing = "wren_typing"
+standing = "wren_standing"
+walking = "wren_walking"
+walking_back = "wren_walking_back"
+seated_sleeping = "wren_seated_sleeping"
+seated_sleeping_alt = "wren_seated_sleeping_alt"
+holding_coffee = "wren_holding_coffee"
+back_couch = "wren_back_couch"
+walking_coffee = "wren_walking_coffee"
+side_seated = "wren_side_seated"
+seated_back = "wren_seated_back"
+typing_back = "wren_typing_back"
+
+# Bram, a squire in training: a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+[[figures.characters]]
+name = "bram"
+
+[figures.characters.poses]
+seated = "bram_seated"
+typing = "bram_typing"
+standing = "bram_standing"
+walking = "bram_walking"
+walking_back = "bram_walking_back"
+seated_sleeping = "bram_seated_sleeping"
+seated_sleeping_alt = "bram_seated_sleeping_alt"
+holding_coffee = "bram_holding_coffee"
+back_couch = "bram_back_couch"
+walking_coffee = "bram_walking_coffee"
+side_seated = "bram_side_seated"
+seated_back = "bram_seated_back"
+typing_back = "bram_typing_back"
+
+# Ivy, a druid student: an emerald cloak over an oatmeal tunic, a crown of leaves, a long auburn braid, olive skin.
+[[figures.characters]]
+name = "ivy"
+
+[figures.characters.poses]
+seated = "ivy_seated"
+typing = "ivy_typing"
+standing = "ivy_standing"
+walking = "ivy_walking"
+walking_back = "ivy_walking_back"
+seated_sleeping = "ivy_seated_sleeping"
+seated_sleeping_alt = "ivy_seated_sleeping_alt"
+holding_coffee = "ivy_holding_coffee"
+back_couch = "ivy_back_couch"
+walking_coffee = "ivy_walking_coffee"
+side_seated = "ivy_side_seated"
+seated_back = "ivy_seated_back"
+typing_back = "ivy_typing_back"
+
+# Jun, an alchemist's apprentice: a leather apron over a cream shirt, brass goggles in spiky ginger hair, fair skin.
+[[figures.characters]]
+name = "jun"
+
+[figures.characters.poses]
+seated = "jun_seated"
+typing = "jun_typing"
+standing = "jun_standing"
+walking = "jun_walking"
+walking_back = "jun_walking_back"
+seated_sleeping = "jun_seated_sleeping"
+seated_sleeping_alt = "jun_seated_sleeping_alt"
+holding_coffee = "jun_holding_coffee"
+back_couch = "jun_back_couch"
+walking_coffee = "jun_walking_coffee"
+side_seated = "jun_side_seated"
+seated_back = "jun_seated_back"
+typing_back = "jun_typing_back"
+
+# Odo, a bard: an amethyst doublet with gold buttons and a white ruff, a plum beret with a white feather, plum hose, dark brown curls, light brown skin.
+[[figures.characters]]
+name = "odo"
+
+[figures.characters.poses]
+seated = "odo_seated"
+typing = "odo_typing"
+standing = "odo_standing"
+walking = "odo_walking"
+walking_back = "odo_walking_back"
+seated_sleeping = "odo_seated_sleeping"
+seated_sleeping_alt = "odo_seated_sleeping_alt"
+holding_coffee = "odo_holding_coffee"
+back_couch = "odo_back_couch"
+walking_coffee = "odo_walking_coffee"
+side_seated = "odo_side_seated"
+seated_back = "odo_seated_back"
+typing_back = "odo_typing_back"
+
+# Sable, a scholar: a slate gown with white bands, a black square cap with a gold tassel, long white hair, deep brown skin.
+[[figures.characters]]
+name = "sable"
+
+[figures.characters.poses]
+seated = "sable_seated"
+typing = "sable_typing"
+standing = "sable_standing"
+walking = "sable_walking"
+walking_back = "sable_walking_back"
+seated_sleeping = "sable_seated_sleeping"
+seated_sleeping_alt = "sable_seated_sleeping_alt"
+holding_coffee = "sable_holding_coffee"
+back_couch = "sable_back_couch"
+walking_coffee = "sable_walking_coffee"
+side_seated = "sable_side_seated"
+seated_back = "sable_seated_back"
+typing_back = "sable_typing_back"
+
+# Pip, a herbalist: a teal vest over a cream shirt, a mustard scarf, round spectacles, golden pigtails, golden skin.
+[[figures.characters]]
+name = "pip"
+
+[figures.characters.poses]
+seated = "pip_seated"
+typing = "pip_typing"
+standing = "pip_standing"
+walking = "pip_walking"
+walking_back = "pip_walking_back"
+seated_sleeping = "pip_seated_sleeping"
+seated_sleeping_alt = "pip_seated_sleeping_alt"
+holding_coffee = "pip_holding_coffee"
+back_couch = "pip_back_couch"
+walking_coffee = "pip_walking_coffee"
+side_seated = "pip_side_seated"
+seated_back = "pip_seated_back"
+typing_back = "pip_typing_back"
+
+# The live signals. There are no screens and no paper towers, so no screen
+# glows, no halo, no face tint and no token tower; the carved sign takes the
+# alert ink while someone waits, and does not dim. The lamps dim when the room
+# is empty.
+[signals]
+monitor_glow = false
+idle_dim = true
+halo = false
+face_tint = false
+token_tower = false
+neon_alert = true
+neon_dim = false

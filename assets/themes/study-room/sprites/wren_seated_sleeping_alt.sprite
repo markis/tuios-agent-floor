@@ -1,0 +1,15 @@
+# Wren, an apprentice wizard: tall and slim; a sapphire robe and pointed hat, pale-blue trim, chestnut hair, peach skin.
+# seated_sleeping_alt, 8x10, 1 frame: asleep, slumped to the east.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 5 3
+. . . . . . . .
+. . . . . . . .
+. . . . Ĝ Ĝ . .
+. . . Ĝ Ä ĝ ĝ .
+. . . Ĝ Ĝ Ĝ ĝ .
+. . Ĝ Ĥ Ĥ Ĥ ĝ .
+. Ĝ Ĝ Ĝ Ĝ ĝ ĝ .
+Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ ĝ
+Ť Ť Ĝ Ĝ Ĝ ĝ Ť Ť
+. . . . . . . .

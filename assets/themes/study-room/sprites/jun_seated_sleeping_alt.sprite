@@ -1,0 +1,15 @@
+# Jun, an alchemist's apprentice: of middle height and sturdy; a leather apron over a cream shirt, brass goggles in spiky ginger hair, fair skin.
+# seated_sleeping_alt, 8x10, 1 frame: asleep, slumped to the east.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 5 3
+. . . . . . . .
+. . . . . . . .
+. . . . Ḣ Ḣ . .
+. . . Ḣ Ḣ ḣ Ḣ .
+. . . Â Â Â Â .
+. . Ṫ Ḣ Ḣ Ḣ Ṫ .
+. Ṫ Ģ Ṫ Ṫ Ģ Ṫ .
+Ṫ Ṫ Ṫ Ģ Ģ Ṫ Ṫ Ṫ
+Â Â Ṫ Ṫ Ṫ Ṫ Â Â
+. . . . . . . .

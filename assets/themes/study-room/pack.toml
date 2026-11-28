@@ -1,0 +1,506 @@
+# The study-room theme's pack, built on the office's (art.LoadPackOver): every
+# piece, sprite, catalog entry and room key it does not name here is the
+# office's. Its frame files are in sprites/; a file it names that sprites/ lacks
+# is read from the office's.
+#
+# It adds palette keys, never redefines one of the office's, and draws in the
+# office's own keys besides: its woods (O, D, d, σ, ψ), walnut (À, Á, Â), gold
+# (Ä, ä), parchment (Ñ, ñ), wrought iron (Î, î), emerald (É, é), the shaded
+# crimson (ç) and sapphire (ö), the teal potion (Æ), print ($), near-black (κ),
+# the figure's outline n, eyes e and mouth m, shoe leather (;), leaf (Φ, l),
+# off-white w, the cup V, the desk bulb 9, and the clock's pin з.
+
+[palette]
+# --- the room
+"Ƥ" = "#a68a62"   # plaster
+"ƥ" = "#8f7552"   # plaster, shaded: its flecks, and the shadow under the chair rail
+"Ƒ" = "#a26e3c"   # a floor plank's face, the lighter of two
+"ƒ" = "#8e5e32"   # a floor plank's face, the darker
+"ƌ" = "#6e4624"   # the seam between rows of planks, and a dark plank's grain
+"Ȃ" = "#2a1408"   # the carved sign's field: walnut in the shadow of its bevel
+"Ȱ" = "#f2e4bc"   # the brass clock's cream face
+
+# --- skin, one key a tone; no character's recolour touches it
+"Ś" = "#f7d6b6"   # fair (Jun)
+"Ŝ" = "#efbb93"   # peach (Wren)
+"Ş" = "#d9a272"   # golden (Pip)
+"Š" = "#c08856"   # olive (Ivy)
+"Ṡ" = "#9e6942"   # light brown (Odo)
+"Ṣ" = "#7d4e2d"   # brown (Bram)
+"Ṩ" = "#5f3a23"   # deep brown (Sable)
+
+# --- each character's garment (G), second colour (T) and hair (H): the keys a
+# recolour changes for the agents past the seventh. Their shades are ramps
+# (below), so a recolour re-derives them.
+"Ĝ" = "#3b5bd0"   # Wren: sapphire robe and hat
+"Ť" = "#a8c8f0"   # Wren: pale-blue trim
+"Ĥ" = "#7c4524"   # Wren: chestnut hair
+"Ğ" = "#c4303c"   # Bram: crimson tabard
+"Ŧ" = "#727a8c"   # Bram: grey mail
+"Ħ" = "#2c211b"   # Bram: black hair
+"Ġ" = "#2f9a55"   # Ivy: emerald cloak
+"Ț" = "#e4d4a6"   # Ivy: oatmeal tunic
+"Ȟ" = "#8a3020"   # Ivy: auburn hair
+"Ģ" = "#9a6234"   # Jun: leather apron
+"Ṫ" = "#f2e6cc"   # Jun: cream shirt
+"Ḣ" = "#e2702c"   # Jun: ginger hair
+"Ǧ" = "#8c4cc4"   # Odo: amethyst doublet
+"Ṭ" = "#53295f"   # Odo: plum beret and hose
+"Ḥ" = "#4a2c18"   # Odo: dark brown curls
+"Ǵ" = "#3d4260"   # Sable: slate gown
+"Ṯ" = "#1f1f29"   # Sable: black square cap
+"Ḧ" = "#ece6da"   # Sable: white hair
+"Ḡ" = "#2a9a96"   # Pip: teal vest
+"Ṱ" = "#e2a422"   # Pip: mustard scarf
+"Ḩ" = "#f2c650"   # Pip: golden hair
+
+[ramps]
+"ĝ" = { of = "Ĝ", level = -2 }   # Wren's robe, shaded
+"ĥ" = { of = "Ĥ", level = -2 }   # Wren's hair, shaded
+"ğ" = { of = "Ğ", level = -2 }   # Bram's tabard, shaded
+"ħ" = { of = "Ħ", level = -2 }   # Bram's hair, shaded
+"ġ" = { of = "Ġ", level = -2 }   # Ivy's cloak, shaded
+"ȟ" = { of = "Ȟ", level = -2 }   # Ivy's hair, shaded
+"ģ" = { of = "Ģ", level = -2 }   # Jun's apron, shaded
+"ḣ" = { of = "Ḣ", level = -2 }   # Jun's hair, shaded
+"ǧ" = { of = "Ǧ", level = -2 }   # Odo's doublet, shaded
+"ḥ" = { of = "Ḥ", level = -2 }   # Odo's curls, shaded
+"ǵ" = { of = "Ǵ", level = -2 }   # Sable's gown, shaded
+"ḧ" = { of = "Ḧ", level = -2 }   # Sable's hair, shaded
+"ḡ" = { of = "Ḡ", level = -2 }   # Pip's vest, shaded
+"ḩ" = { of = "Ḩ", level = -2 }   # Pip's hair, shaded
+
+# The study desk and its wooden chair, at the office's sizes and marks: the
+# layouts seat agents at them as at the office's.
+[animations.desk]
+frames   = ["desk.sprite"]
+frame_ms = 600
+
+# The desk of a north-facing seat.
+[animations.desk_north]
+frames   = ["desk_north.sprite"]
+frame_ms = 600
+
+# What of `desk` stands nearer the viewer than its sitter's props: its lamp.
+[animations.desk_front]
+frames   = ["desk_front.sprite"]
+frame_ms = 600
+
+[animations.desk_chair]
+frames   = ["desk_chair.sprite"]
+frame_ms = 600
+
+# The room's art, which theme.toml's parts name: the floor's and the wall's
+# tiles, the window's frame, the door, the sign and the clock's face.
+[sprites.planks]
+frames   = ["floor.sprite"]
+frame_ms = 600
+
+[sprites.wainscot]
+frames   = ["wall.sprite"]
+frame_ms = 600
+
+[sprites.arched_window]
+frames   = ["window.sprite"]
+frame_ms = 600
+
+# Closed, half open and open, picked by the walkers as the elevator's are.
+[sprites.oak_door]
+frames   = ["door.sprite"]
+frame_ms = 999999
+
+[sprites.carved_sign]
+frames   = ["sign.sprite"]
+frame_ms = 600
+
+[sprites.brass_clock]
+frames   = ["wall_clock.sprite"]
+frame_ms = 600
+
+# The seven characters (theme.toml's [figures]), each in the office figure's
+# 13 poses at its sizes, frame times, strides and head marks: one file a pose,
+# named <character>_<pose>.sprite, with all its frames.
+[sprites.wren_seated]
+frames   = ["wren_seated.sprite"]
+frame_ms = 600
+
+[sprites.wren_typing]
+frames   = ["wren_typing.sprite"]
+frame_ms = 125
+
+[sprites.wren_standing]
+frames   = ["wren_standing.sprite"]
+frame_ms = 600
+
+[sprites.wren_walking]
+frames   = ["wren_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.wren_walking_back]
+frames   = ["wren_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.wren_seated_sleeping]
+frames   = ["wren_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.wren_seated_sleeping_alt]
+frames   = ["wren_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.wren_holding_coffee]
+frames   = ["wren_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.wren_back_couch]
+frames   = ["wren_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.wren_walking_coffee]
+frames   = ["wren_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.wren_side_seated]
+frames   = ["wren_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.wren_seated_back]
+frames   = ["wren_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.wren_typing_back]
+frames   = ["wren_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.bram_seated]
+frames   = ["bram_seated.sprite"]
+frame_ms = 600
+
+[sprites.bram_typing]
+frames   = ["bram_typing.sprite"]
+frame_ms = 125
+
+[sprites.bram_standing]
+frames   = ["bram_standing.sprite"]
+frame_ms = 600
+
+[sprites.bram_walking]
+frames   = ["bram_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.bram_walking_back]
+frames   = ["bram_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.bram_seated_sleeping]
+frames   = ["bram_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.bram_seated_sleeping_alt]
+frames   = ["bram_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.bram_holding_coffee]
+frames   = ["bram_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.bram_back_couch]
+frames   = ["bram_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.bram_walking_coffee]
+frames   = ["bram_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.bram_side_seated]
+frames   = ["bram_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.bram_seated_back]
+frames   = ["bram_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.bram_typing_back]
+frames   = ["bram_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.ivy_seated]
+frames   = ["ivy_seated.sprite"]
+frame_ms = 600
+
+[sprites.ivy_typing]
+frames   = ["ivy_typing.sprite"]
+frame_ms = 125
+
+[sprites.ivy_standing]
+frames   = ["ivy_standing.sprite"]
+frame_ms = 600
+
+[sprites.ivy_walking]
+frames   = ["ivy_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.ivy_walking_back]
+frames   = ["ivy_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.ivy_seated_sleeping]
+frames   = ["ivy_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.ivy_seated_sleeping_alt]
+frames   = ["ivy_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.ivy_holding_coffee]
+frames   = ["ivy_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.ivy_back_couch]
+frames   = ["ivy_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.ivy_walking_coffee]
+frames   = ["ivy_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.ivy_side_seated]
+frames   = ["ivy_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.ivy_seated_back]
+frames   = ["ivy_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.ivy_typing_back]
+frames   = ["ivy_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.jun_seated]
+frames   = ["jun_seated.sprite"]
+frame_ms = 600
+
+[sprites.jun_typing]
+frames   = ["jun_typing.sprite"]
+frame_ms = 125
+
+[sprites.jun_standing]
+frames   = ["jun_standing.sprite"]
+frame_ms = 600
+
+[sprites.jun_walking]
+frames   = ["jun_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jun_walking_back]
+frames   = ["jun_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jun_seated_sleeping]
+frames   = ["jun_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.jun_seated_sleeping_alt]
+frames   = ["jun_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.jun_holding_coffee]
+frames   = ["jun_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.jun_back_couch]
+frames   = ["jun_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.jun_walking_coffee]
+frames   = ["jun_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jun_side_seated]
+frames   = ["jun_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.jun_seated_back]
+frames   = ["jun_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.jun_typing_back]
+frames   = ["jun_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.odo_seated]
+frames   = ["odo_seated.sprite"]
+frame_ms = 600
+
+[sprites.odo_typing]
+frames   = ["odo_typing.sprite"]
+frame_ms = 125
+
+[sprites.odo_standing]
+frames   = ["odo_standing.sprite"]
+frame_ms = 600
+
+[sprites.odo_walking]
+frames   = ["odo_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.odo_walking_back]
+frames   = ["odo_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.odo_seated_sleeping]
+frames   = ["odo_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.odo_seated_sleeping_alt]
+frames   = ["odo_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.odo_holding_coffee]
+frames   = ["odo_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.odo_back_couch]
+frames   = ["odo_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.odo_walking_coffee]
+frames   = ["odo_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.odo_side_seated]
+frames   = ["odo_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.odo_seated_back]
+frames   = ["odo_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.odo_typing_back]
+frames   = ["odo_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.sable_seated]
+frames   = ["sable_seated.sprite"]
+frame_ms = 600
+
+[sprites.sable_typing]
+frames   = ["sable_typing.sprite"]
+frame_ms = 125
+
+[sprites.sable_standing]
+frames   = ["sable_standing.sprite"]
+frame_ms = 600
+
+[sprites.sable_walking]
+frames   = ["sable_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.sable_walking_back]
+frames   = ["sable_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.sable_seated_sleeping]
+frames   = ["sable_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.sable_seated_sleeping_alt]
+frames   = ["sable_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.sable_holding_coffee]
+frames   = ["sable_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.sable_back_couch]
+frames   = ["sable_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.sable_walking_coffee]
+frames   = ["sable_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.sable_side_seated]
+frames   = ["sable_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.sable_seated_back]
+frames   = ["sable_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.sable_typing_back]
+frames   = ["sable_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.pip_seated]
+frames   = ["pip_seated.sprite"]
+frame_ms = 600
+
+[sprites.pip_typing]
+frames   = ["pip_typing.sprite"]
+frame_ms = 125
+
+[sprites.pip_standing]
+frames   = ["pip_standing.sprite"]
+frame_ms = 600
+
+[sprites.pip_walking]
+frames   = ["pip_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pip_walking_back]
+frames   = ["pip_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pip_seated_sleeping]
+frames   = ["pip_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.pip_seated_sleeping_alt]
+frames   = ["pip_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.pip_holding_coffee]
+frames   = ["pip_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.pip_back_couch]
+frames   = ["pip_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.pip_walking_coffee]
+frames   = ["pip_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pip_side_seated]
+frames   = ["pip_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.pip_seated_back]
+frames   = ["pip_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.pip_typing_back]
+frames   = ["pip_typing_back.sprite"]
+frame_ms = 125

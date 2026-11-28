@@ -1,0 +1,15 @@
+# Bram, a squire in training: short and broad; a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+# seated_sleeping_alt, 8x10, 1 frame: asleep, slumped to the east.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 5 3
+. . . . . . . .
+. . . . . . . .
+. . . . Ħ Ħ . .
+. . . n Ħ Ħ n .
+. . . Ħ Ħ Ħ Ħ .
+. . Ŧ Ħ Ħ Ħ Ŧ .
+. Ŧ Ğ Ğ Ğ ğ Ŧ .
+Ŧ Ğ Ğ Ğ Ğ ğ ğ Ŧ
+Ŧ Ŧ Ğ Ğ Ğ ğ Ŧ Ŧ
+. . . . . . . .

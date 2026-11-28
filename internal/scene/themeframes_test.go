@@ -150,10 +150,10 @@ func TestEveryVariantDrawsTodaysFrames(t *testing.T) {
 	}
 	slices.Sort(keys)
 	if *updateThemeFrames {
-		recordThemeFrames(t, keys, got)
+		recordFrames(t, themeFramesGolden, keys, got)
 		return
 	}
-	want := readThemeGolden(t)
+	want := readGolden(t, themeFramesGolden, "-update-theme-frames")
 	dir := os.Getenv("THEME_FRAMES_DIR")
 	for _, k := range keys {
 		w, ok := want[k]
@@ -206,32 +206,36 @@ type themeNet struct {
 	frames map[string]*pix.Buffer
 }
 
-func recordThemeFrames(t *testing.T, keys []string, got map[string]string) {
+// recordFrames writes the hash got has of each of keys to the golden file
+// golden, a line each.
+func recordFrames(t *testing.T, golden string, keys []string, got map[string]string) {
 	t.Helper()
 	var sb strings.Builder
 	for _, k := range keys {
 		sb.WriteString(k + " " + got[k] + "\n")
 	}
-	if err := os.MkdirAll(filepath.Dir(themeFramesGolden), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Dir(golden), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(themeFramesGolden, []byte(sb.String()), 0o600); err != nil {
+	if err := os.WriteFile(golden, []byte(sb.String()), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("recorded %d frames in %s", len(keys), themeFramesGolden)
+	t.Logf("recorded %d frames in %s", len(keys), golden)
 }
 
-func readThemeGolden(t *testing.T) map[string]string {
+// readGolden is the hash of each frame the golden file golden records, by
+// its key; record names the flag that records it.
+func readGolden(t *testing.T, golden, record string) map[string]string {
 	t.Helper()
-	raw, err := os.ReadFile(themeFramesGolden)
+	raw, err := os.ReadFile(golden)
 	if err != nil {
-		t.Fatalf("the golden is missing (record it with -update-theme-frames): %v", err)
+		t.Fatalf("the golden is missing (record it with %s): %v", record, err)
 	}
 	want := map[string]string{}
 	for i, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
 		k, v, ok := strings.CutLast(line, " ")
 		if !ok {
-			t.Fatalf("%s:%d: not '<variant> <cols>x<rows> <moment> <hex>': %q", themeFramesGolden, i+1, line)
+			t.Fatalf("%s:%d: not '<variant> <cols>x<rows> <moment> <hex>': %q", golden, i+1, line)
 		}
 		want[k] = v
 	}

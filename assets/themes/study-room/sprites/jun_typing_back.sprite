@@ -1,0 +1,29 @@
+# Jun, an alchemist's apprentice: of middle height and sturdy; a leather apron over a cream shirt, brass goggles in spiky ginger hair, fair skin.
+# typing_back, 8x11, 2 frames: typing with the back to us, the hands as typing's.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+. Ḣ . Ḣ Ḣ . Ḣ .
+Ḣ Â Â Â Â Â Â Ḣ
+Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ
+Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ ḣ
+. Ḣ Ḣ Ḣ Ḣ Ḣ ḣ .
+. n ḣ Ḣ Ḣ ḣ n .
+. Ṫ Ģ Ṫ Ṫ Ģ Ṫ .
+Ṫ Ṫ Ģ Ṫ Ṫ Ģ Ṫ Ṫ
+Ś Ṫ Ṫ Ģ Ģ Ṫ Ṫ Ś
+Ś Ṫ Ṫ Ģ Ģ Ṫ Ṫ .
+. . . . . . Ś .
+@frame 1
+@mark head.back 4 2
+. Ḣ . Ḣ Ḣ . Ḣ .
+Ḣ Â Â Â Â Â Â Ḣ
+Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ
+Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ ḣ
+. Ḣ Ḣ Ḣ Ḣ Ḣ ḣ .
+. n ḣ Ḣ Ḣ ḣ n .
+. Ṫ Ģ Ṫ Ṫ Ģ Ṫ .
+Ṫ Ṫ Ģ Ṫ Ṫ Ģ Ṫ Ṫ
+Ś Ṫ Ṫ Ģ Ģ Ṫ Ṫ Ś
+. Ṫ Ṫ Ģ Ģ Ṫ Ṫ Ś
+. Ś . . . . . .

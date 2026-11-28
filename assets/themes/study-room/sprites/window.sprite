@@ -1,0 +1,30 @@
+# The study room's window: an arched, leaded-glass frame, 22x17, today's
+# narrowest window wide. A walnut frame, lit on its west and shaded on its east,
+# round-arched over rows 0-6; wrought-iron cames, two upright and three across,
+# the lowest at the arch's springing line. Every glass cell is transparent, so
+# the view shows through.
+#
+# It stretches by repeating the cells its marks name: column 10 (glass under the
+# arch's top, crossed by no upright came) to widen it, row 8 (a row of panes
+# crossed by no came) to make it taller. A window shorter than 17 rows drops
+# rows from row 8 down: down to 12 rows, a row of panes and the came under it.
+@frame 0
+@mark stretch_x 10 8
+@mark stretch_y 10 8
+. . . . . . . À À À À Á Á Á Á . . . . . . .
+. . . . . À À Î . . . . . . Î Á Á . . . . .
+. . . À À . . Î . . . . . . Î . . Á Á . . .
+. . À . . . . Î . . . . . . Î . . . . Á . .
+. À . . . . . Î . . . . . . Î . . . . . Á .
+. À . . . . . Î . . . . . . Î . . . . . Á .
+À Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Î Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À . . . . . . Î . . . . . . Î . . . . . . Â
+À À À À À À À À À À À Á Á Á Á Á Á Á Á Á Á Â

@@ -1,0 +1,29 @@
+# Odo, a bard: tall and slim; an amethyst doublet with gold buttons and a white ruff, a plum beret with a white feather, plum hose, dark curls, light brown skin.
+# typing_back, 8x11, 2 frames: typing with the back to us, the hands as typing's.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ .
+. . . . . . Ṡ .
+@frame 1
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+. Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+. Ṡ . . . . . .

@@ -1,0 +1,115 @@
+# Odo, a bard: tall and slim; an amethyst doublet with gold buttons and a white ruff, a plum beret with a white feather, plum hose, dark curls, light brown skin.
+# walking_back, 8x12, 8 frames: walking away from us, the same eight steps as walking.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ . Ṭ Ṭ Ṭ Ṭ . .
+. . Ṭ . . Ṭ . .
+. . ; . . ; ; .
+@frame 1
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+. . Ṭ Ṭ Ṭ Ṭ . .
+. . Ṭ . . Ṭ . .
+. . ; . . ; . .
+@frame 2
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+. . Ṭ Ṭ Ṭ Ṭ . .
+. . Ṭ . . Ṭ . .
+. . . . . ; . .
+@frame 3
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+. . Ṭ Ṭ Ṭ Ṭ . .
+. . Ṭ . . Ṭ . .
+. . ; . . ; . .
+@frame 4
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+. . Ṭ Ṭ Ṭ Ṭ . Ṡ
+. . Ṭ . . Ṭ . .
+. ; ; . . ; . .
+@frame 5
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+. . Ṭ Ṭ Ṭ Ṭ . .
+. . Ṭ . . Ṭ . .
+. . ; . . ; . .
+@frame 6
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+. . Ṭ Ṭ Ṭ Ṭ . .
+. . Ṭ . . Ṭ . .
+. . ; . . . . .
+@frame 7
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. n ḥ Ḥ Ḥ ḥ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṡ Ǧ Ǧ Ǧ Ǧ ǧ ǧ Ṡ
+. . Ṭ Ṭ Ṭ Ṭ . .
+. . Ṭ . . Ṭ . .
+. . ; . . ; . .

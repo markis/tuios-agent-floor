@@ -1,0 +1,115 @@
+# Wren, an apprentice wizard: tall and slim; a sapphire robe and pointed hat, pale-blue trim, chestnut hair, peach skin.
+# walking, 8x12, 8 frames: walking toward us, eight frames: 0 the east foot strikes, 2 the west lifts, 4 the west strikes, 6 the east lifts.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ Ŝ
+Ĝ Ĝ Ĝ Ť Ť ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. ; . . . . ; ;
+@frame 1
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. ; . . . . ; .
+@frame 2
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. . . . . . ; .
+@frame 3
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. ; . . . . ; .
+@frame 4
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ŝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ĝ Ĝ Ĝ Ť Ť ĝ ĝ ĝ
+. Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ť Ť Ť Ť Ť Ť .
+; ; . . . . ; .
+@frame 5
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. ; . . . . ; .
+@frame 6
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. ; . . . . . .
+@frame 7
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ŝ Ĝ Ĝ Ť Ť ĝ ĝ Ŝ
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. ; . . . . ; .

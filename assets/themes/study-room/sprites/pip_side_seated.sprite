@@ -1,0 +1,15 @@
+# Pip, a herbalist: short and round; a teal vest over a cream shirt, a mustard scarf, round spectacles, golden pigtails, golden skin.
+# side_seated, 8x10, 1 frame: seated in profile, facing east (mirrored for west).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.side 4 2
+. . . . . . . .
+. . n Ḩ Ḩ Ḩ n .
+. Ḩ Ḩ Ḩ Ḩ Ḩ Ş .
+Ḩ Ḩ Ḩ Ş Ş w Ş .
+ḩ . Ḩ Ş Ş Ş m .
+. . . n Ş Ş n .
+. . Ṱ Ṱ Ṱ Ṱ Ş .
+. . Ḡ Ñ Ñ Ñ Ş .
+. . Ḡ Ñ Ñ ḡ ḡ .
+. . Á Á Á Á Á .

@@ -1,0 +1,22 @@
+# The study room's wall: plaster above a dark walnut wainscot, 16x14, seamless
+# when repeated along the wall. Its last row sits on the band's foot. Rows 0-5
+# are plaster, repeated upward for a taller band (the repeat_y mark names the
+# last of them), row 6 the plaster in the chair rail's shadow, row 7 the lit
+# chair rail, row 8 its shadow, rows 9-12 the wainscot's rail and two raised
+# panels, row 13 the skirting, where the trim row falls.
+@frame 0
+@mark repeat_y 0 5
+Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ
+Ƥ Ƥ Ƥ ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ
+Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ ƥ Ƥ Ƥ Ƥ Ƥ
+Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ
+Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ
+Ƥ ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ Ƥ ƥ Ƥ
+ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ ƥ
+À À À À À À À À À À À À À À À À
+Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â
+Á Á Á Á Á Á Á Á Á Á Á Á Á Á Á Á
+Á À À À À À Â Á Á À À À À À Â Á
+Á À Á Á Á Á Â Á Á À Á Á Á Á Â Á
+Á À Â Â Â Â Â Á Á À Â Â Â Â Â Á
+Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â

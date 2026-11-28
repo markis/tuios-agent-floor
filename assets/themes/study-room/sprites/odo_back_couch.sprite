@@ -1,0 +1,14 @@
+# Odo, a bard: tall and slim; an amethyst doublet with gold buttons and a white ruff, a plum beret with a white feather, plum hose, dark curls, light brown skin.
+# back_couch, 8x9, 1 frame: sitting on a couch, facing away from us.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ Ḥ ḥ
+. Ḥ Ḥ Ḥ Ḥ Ḥ ḥ .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+. Ǧ Ǧ Ǧ Ǧ ǧ ǧ .

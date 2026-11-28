@@ -1,0 +1,17 @@
+# Odo, a bard: tall and slim; an amethyst doublet with gold buttons and a white ruff, a plum beret with a white feather, plum hose, dark curls, light brown skin.
+# holding_coffee, 8x12, 1 frame: standing with a cup held in both hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+w . . . . . . .
+. w Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ḥ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ
+Ḥ Ṡ e Ṡ Ṡ e Ṡ .
+Ḥ Ṡ Ṡ Ṡ m Ṡ Ṡ .
+. n Ṡ Ṡ Ṡ Ṡ n .
+. w w w w w w .
+Ǧ Ǧ Ǧ Ä Ǧ Ǧ ǧ ǧ
+Ṡ Ǧ V V V V ǧ Ṡ
+. . Ṭ V V Ṭ . .
+. . Ṭ . . Ṭ . .
+. . ; . . ; . .
