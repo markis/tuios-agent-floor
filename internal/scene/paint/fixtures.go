@@ -105,7 +105,7 @@ func paintDesk(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 		art.Blit(ctx.Pack.Piece(art.DeskFront).FrameAt(0), top.X, top.Y, buf)
 	}
 	l := ctx.Lights.Desks[f.Desk]
-	paintLight(buf, l.Lamp, ctx.Theme.Lighting.DeskLamp)
+	paintLight(buf, &ctx.Parts.Light, l.Lamp, ctx.Theme.Lighting.DeskLamp)
 	room := ctx.Scene.Room()
 	paintScreenIdle(buf, room, top, ctx.Theme.Effects.MonitorIdle, l.ScreenIdle)
 	if props.Screen != nil {

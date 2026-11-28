@@ -30,9 +30,10 @@ func paintBand(buf *pix.Buffer, bandH int, m *sky.Moment, th *theme.Theme) {
 
 // spill is the sun's spill below a window at x, from row 0, leaning slant.
 func spill(x int, slant float32) light.Emitter {
+	fall := worldtest.Office().Parts.Light.Falloff
 	return light.Emitter{
 		Kind:     light.WindowSpill,
-		Light:    light.Spill{X: x, W: officeRoom().WindowW, Slant: slant},
+		Light:    light.Spill{X: x, W: officeRoom().WindowW, Slant: slant, Depth: fall.SpillDepth, Widen: fall.SpillMaxWiden},
 		Strength: 0.32,
 	}
 }
@@ -50,8 +51,9 @@ func TestShortBufferClampsSpillAndWindowWithoutPanic(t *testing.T) {
 	m := sky.Resolve(sky.At(timing, sky.Clear), th, &parts.View, &parts.Light, 0, timing)
 	paintBand(buf, bandH, &m, th)
 	e := spill(0, 0)
-	e.Light = light.Spill{W: officeRoom().WindowW, Top: bandH}
-	paintLight(buf, e, th.Lighting.SunSpill)
+	fall := worldtest.Office().Parts.Light.Falloff
+	e.Light = light.Spill{W: officeRoom().WindowW, Top: bandH, Depth: fall.SpillDepth, Widen: fall.SpillMaxWiden}
+	paintLight(buf, &worldtest.Office().Parts.Light, e, th.Lighting.SunSpill)
 	if buf.At(0, 0) == fill {
 		t.Error("the wall band should still paint in the in-bounds rows")
 	}
@@ -183,11 +185,12 @@ func TestTheWindowsShowTheOutsideTheyAreGiven(t *testing.T) {
 func TestASpillLeaningOffTheLeftEdgeIsClipped(t *testing.T) {
 	fill := pix.RGB{R: 20, G: 20, B: 24}
 	const windowX = 1
-	bufW := windowX + officeRoom().WindowW + light.SpillDepth
-	buf := pix.NewBuffer(bufW, light.SpillDepth, fill)
+	depth := worldtest.Office().Parts.Light.Falloff.SpillDepth
+	bufW := windowX + officeRoom().WindowW + depth
+	buf := pix.NewBuffer(bufW, depth, fill)
 	// One column left per row: every row past the first leans off the edge.
-	paintLight(buf, spill(windowX, -1), normal().Lighting.SunSpill)
-	for dy := range light.SpillDepth {
+	paintLight(buf, &worldtest.Office().Parts.Light, spill(windowX, -1), normal().Lighting.SunSpill)
+	for dy := range depth {
 		widen := min(dy/2, 3)
 		span := layout.Span{Start: windowX - dy - widen, End: windowX - dy + officeRoom().WindowW + widen}
 		for x := range bufW {
@@ -282,9 +285,10 @@ var plainWall = pix.RGB{R: 90, G: 90, B: 90}
 
 // glow is a neon halo around the panel, thrown at strength.
 func glow(panel layout.Bounds, strength float32) light.Emitter {
+	reach := worldtest.Office().Parts.Sign.Neon.HaloRadius
 	return light.Emitter{
 		Kind:     light.NeonGlow,
-		Light:    light.Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: light.NeonHaloRadius},
+		Light:    light.Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: reach},
 		Strength: strength,
 	}
 }
@@ -295,14 +299,16 @@ func litWall(levels light.NeonLevels) (*pix.Buffer, neonLook) {
 	look := neonLookOf(levels, normal())
 	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
 	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
-	paintLight(buf, glow(panel, litStrength), look.halo)
+	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, litStrength), look.halo)
 	return buf, look
 }
 
 // halo is a monitor's halo centered on (x, y), over an edit.
 func halo(x, y int) light.Emitter {
+	fall := worldtest.Office().Parts.Light.Falloff
+	patch := light.Patch{Center: layout.Point{X: x, Y: y}, W: fall.MonitorHaloW, H: fall.MonitorHaloH, Share: fall.MonitorHaloShare}
 	return light.Emitter{
-		Kind: light.MonitorHalo, Light: light.Patch{Center: layout.Point{X: x, Y: y}}, Strength: 0.8,
+		Kind: light.MonitorHalo, Light: patch, Strength: 0.8,
 		Hue: theme.ByName("cyberpunk").ToolGlow.Edit,
 	}
 }
@@ -311,7 +317,7 @@ func TestCeilingHaloPaintedOnDarkTheme(t *testing.T) {
 	buf := pix.NewBuffer(160, 90, black)
 	first, second := halo(50, 10), halo(80, 40)
 	second.Hue = pix.RGB{B: 200}
-	paintMonitorHalos(buf, theme.ByName("cyberpunk"), []light.Emitter{first, second})
+	paintMonitorHalos(buf, &worldtest.Office().Parts.Light, theme.ByName("cyberpunk"), []light.Emitter{first, second})
 	if got, want := buf.At(50, 10), pix.Blend(black, first.Hue, 0.32); got != want {
 		t.Errorf("the center of a halo is %v, want %v", got, want)
 	}
@@ -322,7 +328,7 @@ func TestCeilingHaloPaintedOnDarkTheme(t *testing.T) {
 
 func TestCeilingHaloSkippedOnLightTheme(t *testing.T) {
 	buf := pix.NewBuffer(160, 90, black)
-	paintMonitorHalos(buf, normal(), []light.Emitter{halo(50, 10)})
+	paintMonitorHalos(buf, &worldtest.Office().Parts.Light, normal(), []light.Emitter{halo(50, 10)})
 	if _, ok := paintedBox(buf, black); ok {
 		t.Error("a halo on a light theme")
 	}
@@ -331,7 +337,7 @@ func TestCeilingHaloSkippedOnLightTheme(t *testing.T) {
 // Off-edge must clip, not panic.
 func TestCeilingHaloNearEdgeDoesNotPanic(t *testing.T) {
 	buf := pix.NewBuffer(6, 4, black)
-	paintMonitorHalos(buf, theme.ByName("cyberpunk"), []light.Emitter{halo(5, 0)})
+	paintMonitorHalos(buf, &worldtest.Office().Parts.Light, theme.ByName("cyberpunk"), []light.Emitter{halo(5, 0)})
 	if buf.At(5, 0) == black {
 		t.Error("the in-bounds part of a halo paints nothing")
 	}
@@ -389,7 +395,7 @@ func TestTheHaloLightsTheWallBesideTheTubeAndStopsAtItsRadius(t *testing.T) {
 	if buf.At(panelAt-1, midY) == plainWall {
 		t.Error("the wall next to the tube is unlit")
 	}
-	if buf.At(panelAt-light.NeonHaloRadius, midY) != plainWall {
+	if buf.At(panelAt-worldtest.Office().Parts.Sign.Neon.HaloRadius, midY) != plainWall {
 		t.Error("the halo reaches its radius")
 	}
 	// A 4x4 tile's worth of the reach, beside the tube and near its edge: the
@@ -430,7 +436,7 @@ func TestAHaloPaintsNoMoreTonesThanItsRampHas(t *testing.T) {
 func TestAnUnpoweredHaloLeavesTheWallAlone(t *testing.T) {
 	buf := pix.NewBuffer(60, 40, plainWall)
 	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
-	paintLight(buf, glow(panel, 0), neonLookOf(light.NeonVacant, normal()).halo)
+	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, 0), neonLookOf(light.NeonVacant, normal()).halo)
 	if _, ok := paintedBox(buf, plainWall); ok {
 		t.Error("a halo of no strength paints")
 	}
@@ -442,7 +448,7 @@ func TestNeonPanelOffEdgeDoesNotPanic(t *testing.T) {
 	look := neonLookOf(light.NeonAlert, normal())
 	panel := layout.Bounds{X: 8, Y: 8, W: 6, H: 5}
 	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
-	paintLight(buf, glow(panel, litStrength), look.halo)
+	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, litStrength), look.halo)
 	if buf.At(8, 8) == black {
 		t.Error("the in-bounds frame paints nothing")
 	}
@@ -452,13 +458,13 @@ func TestNeonPanelOffEdgeDoesNotPanic(t *testing.T) {
 // none; past the buffer's edge it is clipped.
 func TestAShadowPaintsOnlyAtStrength(t *testing.T) {
 	shadow, fill := normal().Office.Shadow, pix.RGB{R: 30, G: 30, B: 30}
-	depths := light.ContactShadows([]layout.Bounds{{X: 5, Y: 10, W: 10, H: 1}, {X: 15, Y: 18, W: 10, H: 1}})
+	depths := light.ContactShadows(&worldtest.Office().Parts.Light, []layout.Bounds{{X: 5, Y: 10, W: 10, H: 1}, {X: 15, Y: 18, W: 10, H: 1}})
 	buf := pix.NewBuffer(20, 20, fill)
-	paintShadows(buf, depths, 0, shadow)
+	paintShadows(buf, &worldtest.Office().Parts.Light, depths, 0, shadow)
 	if _, ok := paintedBox(buf, fill); ok {
 		t.Error("a shadow of no strength paints")
 	}
-	paintShadows(buf, depths, 0.9, shadow)
+	paintShadows(buf, &worldtest.Office().Parts.Light, depths, 0.9, shadow)
 	if buf.At(10, 10) == fill {
 		t.Error("no shadow under the solid's middle")
 	}
@@ -485,7 +491,7 @@ func TestEveryLightPaintsOnlyInsideItsBounds(t *testing.T) {
 	for _, e := range emitters {
 		e.Strength = 1
 		buf := pix.NewBuffer(s.BufW, s.BufH, plainWall)
-		paintLight(buf, e, white)
+		paintLight(buf, &worldtest.Office().Parts.Light, e, white)
 		got, ok := paintedBox(buf, plainWall)
 		b := e.Bounds()
 		if !ok {

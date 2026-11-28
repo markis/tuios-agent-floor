@@ -12,30 +12,6 @@ import (
 	"tuios-office/internal/scene/pix"
 )
 
-const (
-	// FloorLampRadius is the floor lamp's halo: a room-corner fixture, so much
-	// wider than a desk lamp's pool.
-	FloorLampRadius = 11
-	// DeskLampRadius keeps a desk lamp's diameter under the desk's width: a
-	// larger pool washes the neighboring workstations.
-	DeskLampRadius = 5
-	// NeonHaloRadius is how far the neon halo reaches past its panel.
-	NeonHaloRadius = 7
-	// SpillDepth is how far below its window the sun's spill reaches, in rows.
-	SpillDepth = 12
-
-	// spillMaxWiden is the most the spill widens past the window on either side.
-	spillMaxWiden = 3
-
-	// monitorHaloW and monitorHaloH are a monitor halo's footprint.
-	monitorHaloW, monitorHaloH = 5, 2
-	// monitorHaloShare is the share of its level the halo's center gets.
-	monitorHaloShare float32 = 0.4
-	// monitorHaloReach is the Manhattan distance from the halo's center to its far
-	// corners, where it has faded out.
-	monitorHaloReach float32 = monitorHaloW/2 + monitorHaloH - 1
-)
-
 // EmitterKind is what an emitter is, for the painter choosing its color.
 type EmitterKind int
 
@@ -72,17 +48,23 @@ type Glow struct {
 	W, H, Reach int
 }
 
-// Spill lies below a W-wide window at X, from row Top down SpillDepth rows:
-// fading linearly, widening by a column every two rows, and leaning Slant
-// columns per row.
+// Spill lies below a W-wide window at X, from row Top down Depth rows: fading
+// linearly, widening by a column every two rows up to Widen on either side, and
+// leaning Slant columns per row.
 type Spill struct {
-	X, W, Top int
-	Slant     float32
+	X, W, Top    int
+	Slant        float32
+	Depth, Widen int
 }
 
-// Patch is the 5 by 2 cells whose lower row holds Center in its middle, falling off
-// by Manhattan distance from it; the center gets a fixed share of the strength.
-type Patch struct{ Center layout.Point }
+// Patch is the W by H cells whose lower row holds Center in its middle, falling
+// off by Manhattan distance from it to nothing at its far corners; the center
+// gets Share of the strength.
+type Patch struct {
+	Center layout.Point
+	W, H   int
+	Share  float32
+}
 
 // Emitter is one light in the room this frame.
 type Emitter struct {
@@ -153,42 +135,41 @@ func (g Glow) level(strength float32, x, y int) float32 {
 
 func (s Spill) bounds() layout.Bounds {
 	minX, maxX := math.MaxInt, math.MinInt
-	for dy := range SpillDepth {
-		r := spillRow(s.X, s.W, s.Slant, dy)
+	for dy := range s.Depth {
+		r := s.row(dy)
 		minX, maxX = min(minX, r.Start), max(maxX, r.End)
 	}
 	minX = max(minX, 0)
-	return layout.Bounds{X: minX, Y: s.Top, W: max(maxX, 0) - minX, H: SpillDepth}
+	return layout.Bounds{X: minX, Y: s.Top, W: max(maxX, 0) - minX, H: s.Depth}
 }
 
 func (s Spill) peak(strength float32) float32 { return strength }
 
 func (s Spill) level(strength float32, x, y int) float32 {
 	dy := y - s.Top
-	if dy < 0 || dy >= SpillDepth {
+	if dy < 0 || dy >= s.Depth {
 		return 0
 	}
-	if !spillRow(s.X, s.W, s.Slant, dy).Contains(x) {
+	if !s.row(dy).Contains(x) {
 		return 0
 	}
-	return strength * (1 - float32(dy)/SpillDepth)
+	return strength * (1 - float32(dy)/float32(s.Depth))
 }
 
-// spillRow is the columns row dy of a spill spans, unclipped: the window's own
-// columns leaning slant per row and widening by one every two rows up to
-// spillMaxWiden.
-func spillRow(x, w int, slant float32, dy int) layout.Span {
-	widen := min(dy/2, spillMaxWiden)
-	base := x + int(math.Round(float64(slant*float32(dy))))
-	return layout.Span{Start: base - widen, End: base + w + widen}
+// row is the columns its row dy spans, unclipped: the window's own columns
+// leaning Slant per row and widening by one every two rows up to Widen.
+func (s Spill) row(dy int) layout.Span {
+	widen := min(dy/2, s.Widen)
+	base := s.X + int(math.Round(float64(s.Slant*float32(dy))))
+	return layout.Span{Start: base - widen, End: base + s.W + widen}
 }
 
 func (p Patch) bounds() layout.Bounds {
-	y0 := max(p.Center.Y-(monitorHaloH-1), 0)
-	return layout.Bounds{X: max(p.Center.X-monitorHaloW/2, 0), Y: y0, W: monitorHaloW, H: p.Center.Y + 1 - y0}
+	y0 := max(p.Center.Y-(p.H-1), 0)
+	return layout.Bounds{X: max(p.Center.X-p.W/2, 0), Y: y0, W: p.W, H: p.Center.Y + 1 - y0}
 }
 
-func (p Patch) peak(strength float32) float32 { return strength * monitorHaloShare }
+func (p Patch) peak(strength float32) float32 { return strength * p.Share }
 
 func (p Patch) level(strength float32, x, y int) float32 {
 	b := p.bounds()
@@ -197,9 +178,13 @@ func (p Patch) level(strength float32, x, y int) float32 {
 	}
 	// From the middle of the box, which at the canvas's west edge is not the center's
 	// own column.
-	dx, dy := x-b.X-monitorHaloW/2, p.Center.Y-y
-	dist := float32(max(dx, -dx)+dy) / monitorHaloReach
-	return min(max(float32(strength*max(1-dist, 0))*monitorHaloShare, 0), 1)
+	dx, dy := x-b.X-p.W/2, p.Center.Y-y
+	dist := float32(max(dx, -dx)+dy) / p.reach()
+	return min(max(float32(strength*max(1-dist, 0))*p.Share, 0), 1)
 }
+
+// reach is the Manhattan distance from its center to its far corners, where it
+// has faded out: at least one, so that a patch of one cell is all center.
+func (p Patch) reach() float32 { return float32(max(p.W/2+p.H-1, 1)) }
 
 func sqrt32(x float32) float32 { return float32(math.Sqrt(float64(x))) }

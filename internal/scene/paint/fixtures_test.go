@@ -25,7 +25,9 @@ func alone(tb testing.TB, th *theme.Theme, ms int64, lights *light.Lights) *Cont
 	tb.Helper()
 	timing := clock.Full.Timing(atMS(ms))
 	pack := testPack(tb)
-	return &Context{Scene: (&layout.Scene{}).WithPack(pack), Pack: pack, Theme: th, Lights: *lights, Timing: timing}
+	return &Context{
+		Scene: (&layout.Scene{}).WithPack(pack), Pack: pack, Theme: th, Parts: &worldtest.Office().Parts, Lights: *lights, Timing: timing,
+	}
 }
 
 // The classic queues every fixture the roster yields, at the roster's depth and
@@ -297,11 +299,11 @@ func deskAt(p layout.Point, f art.Facing) *layout.Fixture {
 // screen at indoor.
 func deskLights(tb testing.TB, p layout.Point, f art.Facing, indoor float32) *light.Lights {
 	tb.Helper()
-	bulb := testPack(tb).BulbOffset(f)
+	bulb, lit := testPack(tb).BulbOffset(f), &worldtest.Office().Parts.Light
 	lamp := light.Emitter{Kind: light.DeskLamp, Light: light.Halo{
-		Center: layout.Point{X: p.X + bulb.X, Y: p.Y + bulb.Y}, Radius: light.DeskLampRadius, Share: 0.42,
+		Center: layout.Point{X: p.X + bulb.X, Y: p.Y + bulb.Y}, Radius: lit.Falloff.DeskLampRadius, Share: lit.Falloff.DeskLampMax,
 	}, Strength: indoor}
-	return &light.Lights{Desks: []light.DeskLights{{Lamp: lamp, ScreenIdle: light.ScreenIdle(f, 1, indoor)}}}
+	return &light.Lights{Desks: []light.DeskLights{{Lamp: lamp, ScreenIdle: light.ScreenIdle(lit, f, 1, indoor)}}}
 }
 
 // An unlit desk is its art standing a bezel above its row, its front over it
@@ -332,7 +334,7 @@ func TestTheLampPoolLightsTheDeskFront(t *testing.T) {
 	const top = 29
 	want := pix.NewBuffer(120, 80, blank)
 	art.Blit(desk, p.X, top, want)
-	paintLight(want, lights.Desks[0].Lamp, normal().Lighting.DeskLamp)
+	paintLight(want, &worldtest.Office().Parts.Light, lights.Desks[0].Lamp, normal().Lighting.DeskLamp)
 	pooled := 0
 	for y := range front.H() {
 		for x := range front.W() {

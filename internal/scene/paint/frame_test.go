@@ -91,7 +91,7 @@ func litOffice(tb testing.TB, s *layout.Scene, th *theme.Theme, now time.Time, w
 	in.Beat = timing.Beat
 	parts := &worldtest.Office().Parts
 	in.Light, in.Sign, in.Signals = &parts.Light, &parts.Sign, &worldtest.Office().Signals
-	return &Context{Scene: s, Pack: pack, Theme: th, Moment: m, Lights: light.Of(s, &m, pack, in), Timing: timing}
+	return &Context{Scene: s, Pack: pack, Theme: th, Parts: parts, Moment: m, Lights: light.Of(s, &m, pack, in), Timing: timing}
 }
 
 func painted(ctx *Context) *pix.Buffer {
@@ -286,7 +286,7 @@ func TestTheNeonHaloIsLaidLastInItsOwnColour(t *testing.T) {
 	lit, dark := painted(ctx), painted(&off)
 
 	want := dark.Clone()
-	paintLight(want, ctx.Lights.Neon, neonLookOf(light.NeonRunning, ctx.Theme).halo)
+	paintLight(want, &worldtest.Office().Parts.Light, ctx.Lights.Neon, neonLookOf(light.NeonRunning, ctx.Theme).halo)
 	expectEqual(t, "the halo over the halo-off frame", lit, want)
 
 	// It changes pixels of a fixture the foreground painted, or one laid under the
@@ -334,7 +334,7 @@ func TestAMonitorHaloLiesUnderWhatStands(t *testing.T) {
 		}
 		over, stands := without.Clone(), standing(plain)
 		for _, h := range lit.Lights.MonitorHalos {
-			paintLight(over, h, h.Hue)
+			paintLight(over, &worldtest.Office().Parts.Light, h, h.Hue)
 		}
 		bare, hidden := 0, 0
 		for i, c := range with.Pix() {
