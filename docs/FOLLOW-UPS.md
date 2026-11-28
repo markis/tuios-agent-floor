@@ -12,6 +12,36 @@ The themes stages' notes files hold the reviewers' minor findings: `docs/superpo
 - **The study room's light settings are a full copy of the office's,** to change one value (`screen_idle_max = 0`). Later changes to the office's light won't reach it. Per-key inheritance of parts would fix it.
 - **The palette is at 228 of the 256 keys a frame can index** once the study room's keys are added. A third theme with its own art may need per-theme palettes.
 
+## A stale refresh timer can crash the office as tuios goes away (found 2026-11-28)
+
+`lost()` in `internal/tuios/source.go` stops the refresh timer without draining a value it has already fired, and drops the connection; the loop then serves the stale value on its next look at the timers and calls `reread` with the nil client, and `Client.Call` (`internal/tuios/client.go`, whose first statement locks the client's mutex) panics. The window is narrow: an event marks the lists stale, the timer fires, and the stream's error arrives in the same instant; the loop takes the error first, and the fired timer is the only thing ready until the retry's backoff, 250 ms away. The panic is caught by the source's guard and ends the office with a crash report, where the design has it retry invisibly ("tuios went away — retrying"). An office that runs for days reconnects often — every daemon restart or upgrade — so the moment will come; no test interleaves the two, and the race detector cannot, for it is a race of logic, not of data. A fix would drain the timer in `lost()` (`if !l.refresh.Stop() { select { case <-l.refresh.C: default: } }`), and make `reread` a no-op while there is no client, so the rule does not rest on the timer's.
+
+## The footer counts its width in characters, not cells (found 2026-11-28)
+
+`cols` in `internal/scene/footer/footer.go` counts runes and `clip` cuts by them, but a running tool's token (`toolToken` in `internal/scene/tally/tools.go`) comes from the wire and can hold wide characters: `編集` counts 2 and takes 4 cells. `fit` then picks a tier and a tail that do not truly fit, and the writer in `internal/tui`, which is true to cells, clips the key hints at the row's end; nothing lands past the last column. The comment says the reference counts short as well, so fixing it means choosing against fidelity: `cols` and `clip` would count `text.Cells`. `TestTheIconGlyphsTheFooterWritesAreSingleColumn` covers the footer's fixed glyphs only, not a tool's token.
+
+## The yardstick guard's symbol list is kept by hand (found 2026-11-28)
+
+`TestTheProgramLinksNoneOfTodaysOffice` (`internal/scene/linked_test.go`) holds the program and snap to a hand-maintained list of twenty-four `layout.*` symbols, with the premise that `layout.Build` links and the two source scans beside it. Nothing holds the list complete: a new Compute-only helper called from `Build` would link into the program and pass every guard, its name on no list. A fix would tie the list to the compute source — a test that the list is every function only today's office reaches — or assert that the `layout.*` symbols the program links are a subset of what `Build`'s call graph reaches.
+
+## The fourth at a shareable spot stands on the first (found 2026-11-28)
+
+`rankOffsetX` (`internal/scene/figure/seat.go`) steps the second arrival east and the third west, and gives the fourth and every later one no offset, so the fourth draws exactly on top of the first. Only exclusive pieces are claim-guarded, and several bundled stops are shareable (the water cooler, the vending machine, the printer), so four idle agents on one floor can all pick the same stop. The comment cites the reference (`anchors.rs:121-131`), so it may be the reference's own behaviour; worth checking whether pixtuoid caps a shareable stop's occupancy somewhere this port missed.
+
+## Small findings of the 2026-11-28 review (found 2026-11-28)
+
+- **A badge's name can be cut through its suffix,** where the cell budget is no more than the suffix's own: `Nameplate.Fit` (`internal/scene/text/nameplate.go`) falls back to cutting the whole name, against its own contract ("a suffix cut short tells nothing"). Unreachable at today's budgets, 13 and 34 cells against a suffix of 5; the fix cuts the label and drops the tail.
+- **A wall piece's art is never bounded vertically,** where `checkStanding` (`internal/scene/layout/floor.go`) checks only the columns in the `OnWall` branch, while `checkBand` refuses a band piece hung too high. Unreachable with today's catalog; the fix mirrors `checkBand`'s `bandTop`.
+- **The fake daemon subscribes a connection it refuses,** `internal/tuios/tuiostest/daemon.go`: the connection is registered as a subscriber before its `subscribe` is dispatched, so a refused one still receives events, which the real daemon does not deliver. A test that pinned "no events after a refused subscribe" would pass against the fake wrongly.
+- **The subscribe handshake never checks the reply's id,** `internal/tuios/stream.go`, where every other exchange does (`internal/tuios/client.go`); it silently accepts a reply that is not its ack.
+- **A warning shorter than seven characters panics a test,** `internal/tuios/jump_test.go`: `w[:7]` after only a check for empty; `strings.HasPrefix` is the safe form.
+- **`walk.Floor.Step` dereferences a nil scene,** `internal/scene/walk/floor.go`: the engine always guards it, but the exported method's doc does not say that it must.
+- **`docs/LAYOUTS.md` hangs a wall piece on "the wall's lowest row"** where the code (and the reference, and the reference PNGs) hangs it four rows lower, on the apron. The sentence deserves a caveat.
+
+## The tree still carries a merged agent's worktree (found 2026-11-28)
+
+`.claude/worktrees/agent-abbc58672a5821a8d` is left from the agent whose study-room layout was merged (`aef130a`); its branch is merged, it is untracked but not ignored, and it shows in `git status` and in every search of the tree. `git worktree remove` would clean it, and adding `.claude/` to `.gitignore` would keep the next one out. `.config/mise.toml` (a gopls tool declaration) is untracked and unmentioned too: either commit it or ignore it.
+
 ## Two overlaps the give-way rule can't fix (found 2026-11-28)
 
 The rule in `723f8e5` drops an optional piece whose footprint overlaps a piece that stays, which fixed the plant inside the printer on 1,008 floor-panes of the sweep. Two overlaps remain in the office files, and each needs a choice:
