@@ -84,13 +84,14 @@ var legacySeats = []legacySeat{
 	{"study_tea_cart", art.West, false, false, false, art.HoldingCoffee, false},
 }
 
-// checkLegacySeat checks that s shows its occupant as want does.
+// checkLegacySeat checks that s shows its occupant as want does, in the piece
+// the office theme draws the pose in.
 func checkLegacySeat(t *testing.T, s seat, want legacySeat) {
 	t.Helper()
-	piece, flip := s.spriteFor(art.Seated)
+	pose, flip := s.spriteFor(poseSeated)
 	got := legacySeat{
 		name: want.name, facing: want.facing,
-		seated: s.seatedFurniture(), back: s.back(), sideFlip: s.sideFlip(), piece: piece, flip: flip,
+		seated: s.seatedFurniture(), back: s.back(), sideFlip: s.sideFlip(), piece: officePiece(pose), flip: flip,
 	}
 	if got != want {
 		t.Errorf("%s facing %d: %+v, want %+v", want.name, want.facing, got, want)
@@ -128,7 +129,7 @@ func TestAPoseTheOfficeCannotSeatPanicsNamingIt(t *testing.T) {
 			t.Errorf("spriteFor panicked with %v, want a message naming throne and lying", r)
 		}
 	}()
-	s.spriteFor(art.Seated)
+	s.spriteFor(poseSeated)
 }
 
 // officeRoom is the office theme's room, which the bundled pack holds and the

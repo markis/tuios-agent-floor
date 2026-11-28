@@ -48,17 +48,17 @@ func dweller(in *Input, s *agent.Slot, desk, waypoint, rank int) Placement {
 	w := &in.Scene.Waypoints[waypoint]
 	st := waypointSeat(in.Scene.Room(), w)
 	st.pos = in.Scene.Stand(w, in.Scene.HomeDesks[desk].At) // the seat, or beside the furniture
-	piece, flip := st.spriteFor(art.Seated)
+	pose, flip := st.spriteFor(poseSeated)
 	top := st.renderTopLeft()
 	top.X = max(top.X+rankOffsetX(st.room, w.Piece, rank), 0)
-	return away(in, s, desk, piece, flip, top, st.sortRow())
+	return away(in, s, desk, in.piece(pose), flip, top, st.sortRow())
 }
 
 // ambler is s standing at spot, where it ambled to (sim/mod.rs:1047-1071).
 func ambler(in *Input, s *agent.Slot, desk int, spot layout.Point) Placement {
 	room := in.Scene.Room()
 	top := seatTopLeft(room, spot)
-	return away(in, s, desk, art.Standing, false, top, top.Y+room.WalkingYOff)
+	return away(in, s, desk, in.piece(poseStanding), false, top, top.Y+room.WalkingYOff)
 }
 
 // away is s standing or sitting still as piece, unmoving, its frame fitted
@@ -72,7 +72,7 @@ func away(in *Input, s *agent.Slot, desk int, piece art.Piece, flip bool, top la
 		LabelAnchor: layout.Point{X: fitted.X + f.W()/2, Y: fitted.Y},
 		TopLeft:     layout.Point{X: fitted.X, Y: max(fitted.Y-breath(s.ID, in.Beat), 0)},
 	}
-	if e, ok := capOn(in.Pack, s, piece, 0, p.TopLeft, flip); ok {
+	if e, ok := capOn(in, s, piece, 0, p.TopLeft, flip); ok {
 		p.Effects = []Effect{e}
 	}
 	return p

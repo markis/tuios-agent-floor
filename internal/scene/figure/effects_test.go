@@ -14,6 +14,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 const (
@@ -104,6 +105,7 @@ func TestASleepersZIsItsOwn(t *testing.T) {
 // mark. No desk mirrors who sits at it, so no cap is mirrored here.
 func TestACapSitsOnTheBaseHeadsBrowInEveryFrame(t *testing.T) {
 	pack := bundled(t)
+	in := &Input{Pack: pack, Figures: &worldtest.Office().Figures}
 	lead := idOf("/brow/lead.jsonl")
 	line, _ := pack.Palette().Get(outline)
 	child := makeSlot(idOf("/brow/child.jsonl"), agent.IdleActivity())
@@ -114,14 +116,14 @@ func TestACapSitsOnTheBaseHeadsBrowInEveryFrame(t *testing.T) {
 				t.Fatalf("%s frame %d marks no head", p.Name(), i)
 			}
 			child.ParentID = nil
-			if e, worn := capOn(pack, child, p, i, effectAt, false); worn {
+			if e, worn := capOn(in, child, p, i, effectAt, false); worn {
 				t.Errorf("%s frame %d: a lead wears %+v", p.Name(), i, e)
 			}
 			child.ParentID = &lead
-			e, worn := capOn(pack, child, p, i, effectAt, false)
+			e, worn := capOn(in, child, p, i, effectAt, false)
 			want := Effect{
 				Kind: SubagentCap, At: layout.Point{X: effectAt.X + head.X, Y: effectAt.Y + head.Y},
-				Ink: CapInk(lead), Line: line.C, View: view,
+				Ink: CapInk(lead, officeLooks()), Line: line.C, View: view,
 			}
 			if !worn || e != want {
 				t.Errorf("%s frame %d: %+v, %v, want %+v", p.Name(), i, e, worn, want)
@@ -132,7 +134,7 @@ func TestACapSitsOnTheBaseHeadsBrowInEveryFrame(t *testing.T) {
 		t.Errorf("the line is %s", hexOf(line.C))
 	}
 	for _, p := range []art.Piece{art.Desk, art.CatSit} {
-		if e, worn := capOn(pack, child, p, 0, effectAt, false); worn {
+		if e, worn := capOn(in, child, p, 0, effectAt, false); worn {
 			t.Errorf("%s marks no head and wears %+v", p.Name(), e)
 		}
 	}
@@ -188,13 +190,13 @@ func TestATeamSharesItsCapInkAndTeamsCanDiffer(t *testing.T) {
 	}
 	lead, first := idOf("/team/lead.jsonl"), idOf("/team/child-0.jsonl")
 	var sibling agent.ID
-	for n := 1; n < 64 && (sibling == 0 || CapInk(sibling) == CapInk(first)); n++ {
+	for n := 1; n < 64 && (sibling == 0 || CapInk(sibling, officeLooks()) == CapInk(first, officeLooks())); n++ {
 		sibling = idOf(fmt.Sprintf("/team/child-%d.jsonl", n))
 	}
-	if CapInk(sibling) == CapInk(first) {
+	if CapInk(sibling, officeLooks()) == CapInk(first, officeLooks()) {
 		t.Fatal("two children whose own ids pick different inks")
 	}
-	if inkOn(first, lead) != inkOn(sibling, lead) || inkOn(first, lead) != CapInk(lead) {
+	if inkOn(first, lead) != inkOn(sibling, lead) || inkOn(first, lead) != CapInk(lead, officeLooks()) {
 		t.Error("siblings wear different inks")
 	}
 	inks := map[pix.RGB]bool{}
@@ -321,7 +323,7 @@ func TestAZStaysOnTheCanvas(t *testing.T) {
 // The cap as it is seen from each side: # its ink, % a step of shade, o its line,
 // which runs over it and beside it but never under its brow, the last row here.
 func TestACapsLook(t *testing.T) {
-	ink, line := CapInk(1), pix.RGB{R: 0x16, G: 0x12, B: 0x1a}
+	ink, line := CapInk(1, officeLooks()), pix.RGB{R: 0x16, G: 0x12, B: 0x1a}
 	inks := map[pix.RGB]rune{ink: '#', ink.Ramp(-1): '%', line: 'o'}
 	if len(inks) != 3 {
 		t.Fatal("the inks must differ")
