@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -350,6 +351,27 @@ func TestOneDoorOnBothFacesOfAWallIsOneDoor(t *testing.T) {
 	}
 	if len(runs) != 2 || runs[1].Start-runs[0].End != doorGap {
 		t.Errorf("row 60 holds %+v, want two runs either side of one doorway", runs)
+	}
+}
+
+func TestTheFloorBoxIsTheFloorCheckFinds(t *testing.T) {
+	// The plain floor's pane: the floor runs from row 27 to the pane's foot.
+	if box, ok := FloorBox(Full(120, 90)); !ok || box != (Bounds{0, 27, 120, 63}) {
+		t.Errorf("FloorBox(Full(120, 90)) = %+v, %v, want {0 27 120 63}, true", box, ok)
+	}
+	// Under insets the box starts at the inner area's west edge.
+	framed := Viewport{Size: Size{226, 150}, Insets: Insets{Top: 2, Right: 3, Bottom: 2, Left: 3}}
+	top := topMarginOf(150, 2)
+	if box, ok := FloorBox(framed); !ok || box != (Bounds{3, top, 220, 148 - top}) {
+		t.Errorf("FloorBox(%+v) = %+v, %v, want {3 %d 220 %d}, true", framed, box, ok, top, 148-top)
+	}
+	// Where Check finds no office on the pane, there is no box.
+	for _, v := range []Viewport{Full(0, 0), Full(20, 90), Full(120, 20), {Size: Size{120, 90}, Insets: Insets{Left: 120}}} {
+		_, ok := FloorBox(v)
+		err := (&Floor{Viewport: v}).Check()
+		if ok || !errors.Is(err, errFloorViewport) {
+			t.Errorf("%+v: FloorBox ok %v, Check %v; want no box, as Check finds no office", v, ok, err)
+		}
 	}
 }
 
