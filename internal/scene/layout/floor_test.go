@@ -152,7 +152,7 @@ func wrongFloors() []wrongFloor {
 	return []wrongFloor{
 		{"no pack", func(f *Floor) { f.Pack = nil }, []string{"no pack"}},
 		{"a pack lacking an entry the office lays out", func(f *Floor) { f.Pack = officePackWithout("desk") }, []string{
-			"pack: desk", "every office lays out",
+			"pack: desk", "a furniture kind's entry", "Build reads every kind's, placed or not",
 		}},
 		// Its entries are like the office pack's, and are not them.
 		{"another pack", func(f *Floor) { f.Pack = anotherOfficePack() }, []string{"piece 0 lounge_couch", "not the catalog's own entry"}},

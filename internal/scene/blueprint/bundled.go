@@ -39,23 +39,35 @@ var (
 
 // set is every built-in layout, parsed against one pack, by name. Every
 // fallback names one of them, and no fallbacks make a ring; every @exact names
-// one of them that is a leaf and fits its floor box (load). A layout that names
-// an entry the pack's catalog lacks is in lacks, not files: a fallback or an
-// @exact may name it, and it lays out nothing with that pack (Check).
+// one of them that is a leaf (load). A layout that fails against the pack is
+// set aside, in aside, not files: one that names an entry the pack's catalog
+// lacks, that does not parse against the pack in any other way (the room, and
+// its entries' traits and seats, are the theme's), or one of whose @exact
+// drawings is larger, in the pack's room, than the floor box it is named for.
+// A fallback or an @exact may name it, and a layout whose chain holds it lays
+// out nothing with that pack (Check); the others lay out as they would.
 type set struct {
 	pack  *art.Pack // the pack they are parsed against, in whose room they lay out
 	names []string  // sorted
 	files map[string]*File
-	// lacks is, for each layout that names an entry the pack lacks, the first
-	// such entry it names, by the layout's name.
-	lacks map[string]string
+	// aside is, for each layout set aside, by its name, what Check says of it:
+	// the layout, and the entry the pack lacks or the fault and its line.
+	aside map[string]error
 }
 
 // has reports whether name is a layout of s, whether or not it lays out with
 // s's pack.
 func (s set) has(name string) bool {
-	_, lacking := s.lacks[name]
-	return s.files[name] != nil || lacking
+	return s.files[name] != nil || s.aside[name] != nil
+}
+
+// asideError is what Check says of the layout called name, set aside because
+// err, its fault against the pack of theme, keeps it from laying out.
+func asideError(name, theme string, err error) error {
+	if lack, ok := errors.AsType[*lackError](err); ok {
+		return fmt.Errorf("layout %s uses piece %s, which theme %s %w", name, lack.entry, theme, errThemeLacks)
+	}
+	return fmt.Errorf("layout %s does not lay out with theme %s: %w", name, theme, err)
 }
 
 // sets is the built-in layouts parsed against each pack they have been asked
@@ -118,28 +130,27 @@ func embedded() (map[string]string, error) {
 // load parses files, each layout's text by its name, against pack, and checks
 // the layouts together: none is called Office, every fallback names a layout,
 // no fallbacks make a ring, and every @exact names a layout with no @exact or
-// @fallback of its own whose smallest floor is no larger than the floor box it
-// is named for. The files are parsed in name order, so the same broken one is
-// reported first. A file that names an entry pack's catalog lacks is no error
-// here: it is kept aside, unread past that entry, for Check to refuse, and the
-// layouts that fall back to it or name it in an @exact are not checked against
-// it.
+// @fallback of its own. Those are faults of the set, whatever the pack, and
+// load fails on the first. A file that fails against pack is no error here: it
+// is set aside, with its fault, for Check to refuse the layouts whose chains
+// hold it, and the layouts that fall back to it or name it in an @exact are not
+// checked against it. A file fails against pack where it does not parse with
+// pack, unread past its first fault, or where an @exact of its names a drawing
+// whose smallest floor, in pack's room, is larger than the floor box the line
+// names. The files are parsed in name order, so the same broken one is reported
+// first.
 func load(files map[string]string, pack *art.Pack) (set, error) {
 	if _, ok := files[Office]; ok {
 		return set{}, fmt.Errorf("layout %s: %w", Office, errOfficeName)
 	}
-	s := set{pack: pack, names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files)), lacks: map[string]string{}}
+	s := set{pack: pack, names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files)), aside: map[string]error{}}
 	for _, name := range s.names {
 		f, err := parse(name, files[name], pack)
-		var lack *lackError
-		switch {
-		case errors.As(err, &lack):
-			s.lacks[name] = lack.entry
-		case err != nil:
-			return set{}, fmt.Errorf("layout %s: %w", name, err)
-		default:
-			s.files[name] = f
+		if err != nil {
+			s.aside[name] = asideError(name, pack.Theme(), err)
+			continue
 		}
+		s.files[name] = f
 	}
 	for _, name := range s.names {
 		if f := s.files[name]; f != nil && f.Fallback != "" && !s.has(f.Fallback) {
@@ -151,28 +162,51 @@ func load(files map[string]string, pack *art.Pack) (set, error) {
 			return set{}, fmt.Errorf("%w: %s", errFallbackRing, strings.Join(ring, " -> "))
 		}
 	}
+	if err := s.checkExacts(); err != nil {
+		return set{}, err
+	}
+	return s, nil
+}
+
+// checkExacts checks every @exact line of s's files: an error where one names
+// no layout or no leaf, and a file one of whose lines names a drawing larger
+// than its floor box, in the pack's room, set aside. Each file is checked
+// against the others as parsed, and only then are those set aside, so none is
+// checked against a file another check set aside.
+func (s set) checkExacts() error {
+	tooLarge := map[string]error{}
 	for _, name := range s.names {
 		f := s.files[name]
 		if f == nil {
 			continue
 		}
 		for _, e := range f.Exacts {
-			if err := s.exactFault(e); err != nil {
-				return set{}, fmt.Errorf("layout %s: %w", name, &LineError{Line: e.Line, Err: err})
+			err := s.exactFault(e)
+			switch {
+			case errors.Is(err, errExactLarge):
+				if tooLarge[name] == nil {
+					tooLarge[name] = asideError(name, s.pack.Theme(), &LineError{Line: e.Line, Err: err})
+				}
+			case err != nil:
+				return fmt.Errorf("layout %s: %w", name, &LineError{Line: e.Line, Err: err})
 			}
 		}
 	}
-	return s, nil
+	for name, err := range tooLarge {
+		delete(s.files, name)
+		s.aside[name] = err
+	}
+	return nil
 }
 
 // exactFault is what is wrong with e, an @exact line: the layout it names is
 // none of s, or has an @exact or a @fallback of its own, or its smallest floor
-// is larger than e's floor box.
+// is larger than e's floor box (errExactLarge, a fault against s's pack).
 func (s set) exactFault(e Exact) error {
 	t := s.files[e.Layout]
 	switch {
 	case t == nil && s.has(e.Layout):
-		return nil // it names an entry the pack lacks: Check refuses it, and Scene passes it by
+		return nil // it is set aside: Check refuses it, and Scene passes it by
 	case t == nil:
 		return fmt.Errorf("@exact %dx%d names %q, %w", e.Size.W, e.Size.H, e.Layout, errNoExact)
 	case len(t.Exacts) > 0 || t.Fallback != "":
@@ -186,7 +220,7 @@ func (s set) exactFault(e Exact) error {
 
 // ringFrom is the ring of fallbacks that name leads into, as the names from
 // where it closes round to where it closes again (b, c, b), or nil. A layout
-// that names an entry the pack lacks ends the chain: its fallback is not read.
+// set aside ends the chain: its fallback is not read.
 func (s set) ringFrom(name string) []string {
 	var path []string
 	for name != "" {
@@ -282,7 +316,7 @@ func listed(files []string, parts map[string]bool) []string {
 
 // Named is the built-in layout file called name, any of them, listed or not,
 // parsed against pack: its entries are pack's. "office" has no file of its own,
-// so it is none, and so is a layout that names an entry pack lacks.
+// so it is none, and so is a layout set aside against pack (Check).
 func Named(pack *art.Pack, name string) (*File, bool) {
 	s, err := bundled(pack)
 	if err != nil {
@@ -293,28 +327,38 @@ func Named(pack *art.Pack, name string) (*File, bool) {
 }
 
 // Load parses every built-in layout against pack and checks them together,
-// once for each pack: an error where one is broken. A layout that names an entry
-// pack lacks is no error of Load's, as the others lay out without it (Check).
-// The functions that read the layouts load them on first use whether or not it
-// was called, and find none where they don't load.
+// once for each pack: an error where the set is broken, whatever the pack, as
+// where a fallback names no layout. A layout that fails against pack, naming an
+// entry it lacks or not parsing in its room or with its entries, is set aside
+// and is no error of Load's, as the others lay out without it (Check). The
+// functions that read the layouts load them on first use whether or not it was
+// called, and find none where they don't load.
 func Load(pack *art.Pack) error {
 	_, err := bundled(pack)
 	return err
 }
 
 // Check is what keeps the layout called name from laying out with pack, the
-// pack of the theme in use, or nil: the built-in layouts don't load against it;
+// pack of the theme in use, or nil: the built-in layouts don't load as a set;
 // name is no built-in layout; a file of name's, or of the drawings and the
-// fallbacks it tries, names a piece pack's catalog lacks, the first such file
-// and the first such piece in it; or the catalog lacks an entry every office
-// lays out. "" and "office" are the five office files'. The office checks the
-// layout it is given as it starts, so a layout of pieces the theme has none of
-// is refused then, with the piece and the theme named, and no frame meets it.
+// fallbacks it tries, was set aside against pack, the first such file with its
+// fault (a piece pack's catalog lacks, or what does not parse with pack, and
+// its line); or the catalog lacks a furniture kind's entry, which every office
+// is built with. A file set aside in another layout's chain is no fault of
+// name's. "" and "office" are the five office files'. The office checks the
+// layout it is given as it starts, so a layout of pieces the theme has none of,
+// or that doesn't suit the theme's room, is refused then, with the file and the
+// theme named, and no frame meets it.
 func Check(pack *art.Pack, name string) error {
 	s, err := bundled(pack)
 	if err != nil {
 		return fmt.Errorf("loading the built-in layouts: %w", err)
 	}
+	return s.check(name)
+}
+
+// check is Check of the layouts of s, against s's pack.
+func (s set) check(name string) error {
 	heads := []string{name}
 	if name == "" || name == Office {
 		heads = officeFiles()
@@ -323,29 +367,23 @@ func Check(pack *art.Pack, name string) error {
 		if !s.has(head) {
 			return fmt.Errorf("layout %q %w", name, errNoSuchLayout)
 		}
-		if err := s.lackIn(head, pack.Theme()); err != nil {
+		if err := s.asideIn(head); err != nil {
 			return err
 		}
 	}
-	if entry, ok := layout.LackedEntry(pack); ok {
-		return fmt.Errorf("theme %s %w %s, which every office lays out", pack.Theme(), errThemeLacks, entry)
+	if entry, ok := layout.LackedEntry(s.pack); ok {
+		return fmt.Errorf("theme %s %w %s, a furniture kind: an office is built with every kind's entry, "+
+			"whether its layout places the piece or not", s.pack.Theme(), errThemeLacks, entry)
 	}
 	return nil
 }
 
-// lackIn is the error that names the first layout of name's chain that names
-// an entry the pack lacks, and the entry, where there is one; theme is the
-// pack's. The chain is the layout, the drawings its @exact lines name, then its
-// fallback, and so on.
-func (s set) lackIn(name, theme string) error {
-	lacking := func(file string) error {
-		if entry, ok := s.lacks[file]; ok {
-			return fmt.Errorf("layout %s uses piece %s, which theme %s %w", file, entry, theme, errThemeLacks)
-		}
-		return nil
-	}
+// asideIn is what Check says of the first layout of name's chain that was set
+// aside, where there is one. The chain is the layout, the drawings its @exact
+// lines name, then its fallback, and so on.
+func (s set) asideIn(name string) error {
 	for name != "" {
-		if err := lacking(name); err != nil {
+		if err := s.aside[name]; err != nil {
 			return err
 		}
 		f := s.files[name]
@@ -353,7 +391,7 @@ func (s set) lackIn(name, theme string) error {
 			return nil
 		}
 		for _, e := range f.Exacts {
-			if err := lacking(e.Layout); err != nil {
+			if err := s.aside[e.Layout]; err != nil {
 				return err
 			}
 		}
@@ -368,8 +406,10 @@ func (s set) lackIn(name, theme string) error {
 // chosen, and the built-in layout's for any other name. Where v's floor box is
 // one a layout's @exact line names, that drawing is tried first. Where the
 // layout doesn't fit v, or Build refuses it, the layout's fallback is tried, and
-// its fallback in turn. False where none fits, and where a layout of the chain
-// names an entry pack lacks (Check). Any other built-in layout lays out every
+// its fallback in turn; a drawing set aside against pack is passed by. False
+// where none fits before the chain reaches a layout set aside against pack,
+// which ends it (Check refuses a layout whose chain holds one). Any other
+// built-in layout lays out every
 // floor alike, so only "office" reads floor. maxDesks caps the desks; nil seats
 // every desk the office has.
 func Scene(pack *art.Pack, name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Scene, bool) {
@@ -426,10 +466,14 @@ func built(f *File, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
 // for "", which is no layout chosen, and for a file the smallest of its own and
 // its fallbacks'. Where none of those is the smallest on both axes it is the
 // least of them on each, a size under which none of them fits. False for a name
-// no layout has, and for a layout that names an entry pack lacks.
+// no layout has, for a layout set aside against pack, and where pack lacks a
+// furniture kind's entry, as no office is built with it at any size (Check).
 func MinSize(pack *art.Pack, name string) (layout.Viewport, bool) {
 	s, err := bundled(pack)
 	if err != nil {
+		return layout.Viewport{}, false
+	}
+	if _, lacked := layout.LackedEntry(pack); lacked {
 		return layout.Viewport{}, false
 	}
 	heads := []string{name}
@@ -460,8 +504,8 @@ func (s set) minSizeOf(names []string) layout.Size {
 
 // minSize is MinSize for a layout of s: the least, on each axis, of the panes
 // that hold the smallest floors of name and of its fallbacks, as far as one
-// that names an entry the pack lacks. It is the zero Size where name is none of
-// s's files.
+// set aside against the pack. It is the zero Size where name is none of s's
+// files.
 func (s set) minSize(name string) layout.Size {
 	var least layout.Size
 	for first := true; name != ""; first = false {
