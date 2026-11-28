@@ -67,6 +67,9 @@ func wrongFloors() []wrongFloor {
 	return []wrongFloor{
 		{"no desks", func(f *Floor) { f.Desks = nil }, []string{"desk"}},
 		{"a desk outside the floor", func(f *Floor) { f.Desks[0].At = Point{500, 500} }, []string{"desk 0"}},
+		{"a desk facing east", func(f *Floor) { f.Desks[1].Facing = art.East }, []string{"desk 1", "east", "a desk faces north or south"}},
+		{"a desk facing west", func(f *Floor) { f.Desks[2].Facing = art.West }, []string{"desk 2", "west"}},
+		{"a desk facing 9", func(f *Floor) { f.Desks[0].Facing = art.Facing(9) }, []string{"desk 0", "facing 9"}},
 		{"a nil piece", func(f *Floor) { f.Pieces[2].Piece = nil }, []string{"piece 2"}},
 		{"the printer on the window wall", func(f *Floor) { f.Pieces[1].At.Y = 2 }, []string{"printer"}},
 		// Its 8 rows from 16 to 23, all on the apron above the floor's first, 27.

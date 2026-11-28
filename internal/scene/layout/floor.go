@@ -85,6 +85,7 @@ var (
 	errFloorFacing     = errors.New("a stop or a piece with seats faces north, south, east or west; " +
 		"any other piece south, or north too where its entry has flip_back")
 	errFloorDesk       = errors.New("a desk is seated through Desks, not placed as a piece")
+	errFloorDeskFacing = errors.New("a desk faces north or south: the guard and the seat's approach know no other")
 	errFloorPose       = errors.New("is none of the poses an agent rests in: sit, side, stand, stand_side, hold_coffee")
 	errFloorRegionName = errors.New("region needs a name no other region has")
 	errFloorRegionBox  = errors.New("region box is empty")
@@ -141,6 +142,9 @@ func (f *Floor) checkDesks(floor Bounds) error {
 	for i, d := range f.Desks {
 		if box := boxed(d.At, visual); !floor.hasInside(box) {
 			return fmt.Errorf("desk %d at (%d,%d): %w", i, d.At.X, d.At.Y, errFloorOutside)
+		}
+		if d.Facing != art.North && d.Facing != art.South {
+			return fmt.Errorf("desk %d at (%d,%d): %s is no way it can face; %w", i, d.At.X, d.At.Y, facingName(d.Facing), errFloorDeskFacing)
 		}
 	}
 	return nil
