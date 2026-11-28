@@ -105,6 +105,17 @@ func wrongFloors() []wrongFloor {
 			f.Regions = append(f.Regions, Region{Name: "upper", Bounds: Bounds{0, 66, 120, 12}})
 			f.Walls = []WallEdge{{Region: "upper", Side: art.South, Doors: []int{30}}, {Region: "lane", Side: art.North, Doors: []int{70}}}
 		}, []string{"upper", "lane", "2 doors", "one door a wall"}},
+		{"three walls on one run, two doors between them", func(f *Floor) {
+			f.Regions = append(f.Regions,
+				Region{Name: "a", Bounds: Bounds{0, 50, 120, 10}},
+				Region{Name: "b", Bounds: Bounds{0, 60, 120, 10}},
+				Region{Name: "c", Bounds: Bounds{0, 60, 120, 18}})
+			f.Walls = []WallEdge{
+				{Region: "a", Side: art.South},
+				{Region: "b", Side: art.North, Doors: []int{30}},
+				{Region: "c", Side: art.North, Doors: []int{70}},
+			}
+		}, []string{`"b" north`, `"c" north`, "2 doors", "one door a wall"}},
 		{"a wall on no side", func(f *Floor) {
 			f.Walls = []WallEdge{{Region: "lane", Side: art.Facing(7)}}
 		}, []string{"lane", "7", "north, south, east or west"}},
@@ -127,6 +138,30 @@ func TestWhatIsWrongWithAFloorNamesIt(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestOneDoorOnBothFacesOfAWallIsOneDoor(t *testing.T) {
+	f := plainFloor(t)
+	f.Regions = append(f.Regions,
+		Region{Name: "a", Bounds: Bounds{0, 50, 120, 10}},
+		Region{Name: "b", Bounds: Bounds{0, 60, 120, 10}})
+	f.Walls = []WallEdge{{Region: "a", Side: art.South, Doors: []int{50}}, {Region: "b", Side: art.North, Doors: []int{50}}}
+	if err := f.Check(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Build(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var runs []WallPiece
+	for _, p := range s.WallPieces {
+		if p.Axis == Horizontal && p.Line == 60 {
+			runs = append(runs, p)
+		}
+	}
+	if len(runs) != 2 || runs[1].Start-runs[0].End != doorGap {
+		t.Errorf("row 60 holds %+v, want two runs either side of one doorway", runs)
 	}
 }
 

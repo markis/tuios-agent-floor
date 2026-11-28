@@ -52,14 +52,14 @@ func TestAPlainFloorBuilds(t *testing.T) {
 			c.BufW, c.BufH, c.Inner, c.TopMargin, c.Door, c.DoorThreshold)
 	}
 
-	// The couch faces North, so its seats are the catalog's turned half a turn:
-	// the catalog gives them for a couch facing South.
+	// The couch faces North, as today's lounge does: its seats are the catalog's
+	// turned half a turn, then taken west to east.
 	seat, printer := catalogPiece(t, "couch_seat"), catalogPiece(t, "printer")
 	couch, at := f.Pieces[0].At, f.Pieces[1].At
 	want := []Waypoint{
-		{Pos: Point{couch.X + 6, couch.Y}, Facing: art.South, Piece: seat},
-		{Pos: couch, Facing: art.South, Piece: seat},
-		{Pos: Point{couch.X - 6, couch.Y}, Facing: art.South, Piece: seat},
+		{Pos: Point{couch.X - 6, couch.Y}, Facing: art.North, Piece: seat},
+		{Pos: couch, Facing: art.North, Piece: seat},
+		{Pos: Point{couch.X + 6, couch.Y}, Facing: art.North, Piece: seat},
 		{Pos: at, Facing: art.South, Piece: printer},
 	}
 	if !slices.Equal(s.Waypoints, want) {
@@ -93,6 +93,10 @@ func wantAllInReach(t *testing.T, s *Scene) {
 		if seat := DeskWalkAnchorFacing(d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
 			t.Errorf("desk %d at %v: no approach to its seat %v", i, d.At, seat)
 		}
+		// The guard's own question: the South seat, where a North desk retreats.
+		if !deskRoutable(d.At, art.South, s.Inner, s.Walkable, s.Reachable) {
+			t.Errorf("desk %d at %v: its South seat is not routable", i, d.At)
+		}
 	}
 }
 
@@ -109,13 +113,65 @@ func TestACouchFacingSouthKeepsTheCatalogsSeats(t *testing.T) {
 	}
 	seat := catalogPiece(t, "couch_seat")
 	want := []Waypoint{
-		{Pos: Point{couch.X - 6, couch.Y}, Facing: art.North, Piece: seat},
-		{Pos: couch, Facing: art.North, Piece: seat},
-		{Pos: Point{couch.X + 6, couch.Y}, Facing: art.North, Piece: seat},
+		{Pos: Point{couch.X - 6, couch.Y}, Facing: art.South, Piece: seat},
+		{Pos: couch, Facing: art.South, Piece: seat},
+		{Pos: Point{couch.X + 6, couch.Y}, Facing: art.South, Piece: seat},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("couch seats %v, want %v", got, want)
 	}
+}
+
+// seatsOn is the waypoints of s resting at the entry called name, in order.
+func seatsOn(s *Scene, name string) []Waypoint {
+	var seats []Waypoint
+	for _, w := range s.Waypoints {
+		if w.Piece.Name == name {
+			seats = append(seats, w)
+		}
+	}
+	return seats
+}
+
+func TestASofasSeatsTurnWithItsBody(t *testing.T) {
+	seat := catalogPiece(t, "meeting_sofa_seat")
+	for _, facing := range []art.Facing{art.North, art.South} {
+		f := plainFloor(t)
+		f.Pieces[0].Piece = catalogPiece(t, "meeting_sofa")
+		f.Pieces[0].Facing = facing
+		at := f.Pieces[0].At
+		// West to east whichever way it faces: a North sofa is Compute's lower
+		// meeting sofa, its sitters facing the table north of it.
+		want := []Waypoint{
+			{Pos: Point{at.X - 6, at.Y}, Facing: facing, Piece: seat},
+			{Pos: at, Facing: facing, Piece: seat},
+			{Pos: Point{at.X + 6, at.Y}, Facing: facing, Piece: seat},
+		}
+		if got := seatsOn(mustBuild(t, f), "meeting_sofa_seat"); !slices.Equal(got, want) {
+			t.Errorf("a sofa facing %v: seats %v, want %v", facing, got, want)
+		}
+	}
+}
+
+func TestASeatWithNoSideToWalkUpFromIsSkipped(t *testing.T) {
+	f := plainFloor(t)
+	// The couch between the desks and the lane, a box all round it past the 14
+	// rows and columns a seat's approach scans: no seat has a side to walk up
+	// from, and no walkable cell is cut off.
+	f.Pieces[0].At = Point{60, 66}
+	f.Blocked = []Bounds{{40, 52, 41, 29}}
+	s := mustBuild(t, f)
+	seats := seatsOn(s, "couch_seat")
+	if len(seats) != 3 {
+		t.Fatalf("%d couch seats, want 3 still waypoints", len(seats))
+	}
+	origin := s.HomeDesks[0].At
+	for _, w := range seats {
+		if got := s.Approach(&w, origin); got != w.Pos {
+			t.Errorf("seat %v: approach %v, want the seat itself, the sign to skip it", w.Pos, got)
+		}
+	}
+	wantAllInReach(t, s)
 }
 
 func TestMaxDesksCutsTheDesks(t *testing.T) {

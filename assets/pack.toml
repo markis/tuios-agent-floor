@@ -1061,9 +1061,9 @@ ground = ["center", "center"]
 traits = ["plant_repel", "flip_back"]
 seat = "couch_seat"
 seats = [
-  { dx = -6, dy = 0, facing = "north" },
-  { dx = 0, dy = 0, facing = "north" },
-  { dx = 6, dy = 0, facing = "north" },
+  { dx = -6, dy = 0, facing = "south" },
+  { dx = 0, dy = 0, facing = "south" },
+  { dx = 6, dy = 0, facing = "south" },
 ]
 
 [furniture.meeting_table]

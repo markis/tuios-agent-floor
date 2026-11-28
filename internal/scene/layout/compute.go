@@ -714,8 +714,8 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 	}
 	if lounge != nil {
 		couchSeat := seatEntryOf(loungeCouchEntry)
-		for _, seat := range catalogEntry(loungeCouchEntry).Seats {
-			// SEATED facing: the sitter looks NORTH at the window.
+		// The couch faces North, its sitters looking at the window.
+		for _, seat := range turnedSeats(catalogEntry(loungeCouchEntry).Seats, art.North) {
 			stop(Point{max(lounge.CouchCenter.X+seat.DX, 0), lounge.CouchCenter.Y}, couchSeat, seat.Facing)
 		}
 	}
