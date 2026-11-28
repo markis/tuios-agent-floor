@@ -366,12 +366,8 @@ type fixtureGap struct{ kind, entry, want, got string }
 //     own, nearest first; else of the same entry in the same columns, nearest
 //     first (a piece on the wall hung at another row); else of the same box
 //     whatever its entry, where "Furniture" differs.
-//   - "<Field>": a field of a matched pair that differs, among those
-//     Differences compares; "(paint does not read it here)" where paint ignores
-//     that field for both (paintReads).
-//   - "order": a matched fixture off the longest run of matched fixtures both
-//     lists hold in one order. Order alone is seen only where it changes what
-//     paints over what, which the next three say.
+//   - "<Field>": a field of a matched pair that differs, among those the
+//     painter reads of either (PainterReads), which Differences compares.
 //   - "paint order: overlapping fixtures": two matched fixtures whose art
 //     overlaps, which paint draws in the other order.
 //   - "paint order: a fixture and a wall band": a matched fixture whose art
@@ -399,24 +395,8 @@ func fixtureGaps(want, got []Fixture, walls []WallPiece) []fixtureGap {
 			out = append(out, fixtureGap{"extra", fixtureName(&got[j]), "none", fmt.Sprintf("%d at %v", j, got[j].Visual)})
 		}
 	}
-	out = append(out, orderGaps(want, got, pairs)...)
 	out = append(out, paintOrderGaps(want, got, pairs, walls)...)
 	return out
-}
-
-// fixtureName is the entry f draws, or the engine's own kind.
-func fixtureName(f *Fixture) string {
-	switch {
-	case f.Furniture != "":
-		return f.Furniture
-	case f.Kind == FixtureDoor:
-		return "door"
-	case f.Kind == FixtureNeonSign:
-		return "neon sign"
-	case f.Kind == FixtureClock:
-		return "clock"
-	}
-	return fmt.Sprintf("kind %d", f.Kind)
 }
 
 // matchFixtures is, for each of want, the index of the fixture of got it
@@ -462,108 +442,18 @@ func grown(b Bounds) Bounds { return Bounds{b.X, b.Y, max(b.W, 1), max(b.H, 1)} 
 func boxMiddle(b Bounds) Point { return Point{b.X + b.W/2, b.Y + b.H/2} }
 
 // fieldDiffs is each field of the matched pair w, g that differs among those
-// Differences compares (fixtureDiff): every exported field but Station, Room,
-// Item, Seat and FacesAway; Kind only where either is a desk, door, neon sign
-// or clock; Waypoint only where either's entry is busy.
+// the painter reads of either (PainterReads), as Differences compares them.
 func fieldDiffs(w, g *Fixture) []Difference {
 	fw, fg := fixtureFields(w), fixtureFields(g)
-	kind := kindsThePainterReads[w.Kind] || kindsThePainterReads[g.Kind]
-	busy := isBusy(w.Furniture) || isBusy(g.Furniture)
 	out := make([]Difference, 0, len(fw))
 	for i := range fw {
 		name := fw[i].name
-		switch {
-		case name == "Station", name == "Room", name == "Item", name == "Seat", name == "FacesAway":
-			continue
-		case name == "Kind" && !kind, name == "Waypoint" && !busy:
-			continue
-		case fw[i].text == fg[i].text:
+		if fw[i].text == fg[i].text || !PainterReads(w, name) && !PainterReads(g, name) {
 			continue
 		}
-		part := name
-		if !paintReads(w, name) && !paintReads(g, name) {
-			part += " (paint does not read it here)"
-		}
-		out = append(out, Difference{part, name + "=" + fw[i].text, name + "=" + fg[i].text})
+		out = append(out, Difference{name, name + "=" + fw[i].text, name + "=" + fg[i].text})
 	}
 	return out
-}
-
-// paintReads reports whether paint reads field of f (internal/scene/paint,
-// fixtures.go and piece.go): Facing only of a desk and a meeting chair's
-// painter; Piece only of the door, a steaming entry (the spout) and an entry
-// with neither sprite nor painter; HasPiece never (it reads the entry's); At
-// and Pivot only of a catalog piece that pins its art by them (pinsByAt).
-// Every other field it reads.
-func paintReads(f *Fixture, field string) bool {
-	e := art.BundledFurniture()[f.Furniture]
-	switch field {
-	case "HasPiece":
-		return false
-	case "Facing":
-		return f.Kind == FixtureDesk || e != nil && e.Painter == "meeting_chair"
-	case "Piece":
-		return f.Kind == FixtureDoor || e != nil && (e.Has(art.TraitSteam) || !e.HasPiece && e.Painter == "")
-	case "At", "Pivot":
-		return e != nil && pinsByAt(f, e, field)
-	}
-	return true
-}
-
-// pinsByAt reports whether paint reads field, At or Pivot, of f, a fixture of
-// entry e: a painter reads At only where it pins the art by it (the side
-// table, the kitchen island, the fish tank) and Pivot never; a sprite reads
-// Pivot to choose how to pin, and At where that is centered or flipped, its
-// box's corner otherwise.
-func pinsByAt(f *Fixture, e *art.Furniture, field string) bool {
-	if e.Painter != "" {
-		return field == "At" && slices.Contains([]string{"side_table", "kitchen_island", "fish_tank"}, e.Painter)
-	}
-	return field == "Pivot" || f.Pivot == PivotCenter || f.Flipped
-}
-
-// orderGaps is each matched fixture out of today's order (see fixtureGaps).
-func orderGaps(want, got []Fixture, pairs []int) []fixtureGap {
-	// at is the matched fixtures of want, by their index in want, in got's order.
-	byGot := make([]int, len(got))
-	for j := range byGot {
-		byGot[j] = -1
-	}
-	for i, j := range pairs {
-		if j >= 0 {
-			byGot[j] = i
-		}
-	}
-	var at []int
-	for _, i := range byGot {
-		if i >= 0 {
-			at = append(at, i)
-		}
-	}
-	var out []fixtureGap
-	keep := longestRising(at)
-	for k, i := range at {
-		if !keep[k] {
-			out = append(out, fixtureGap{
-				"order", fixtureName(&want[i]), fmt.Sprintf("%d of %d", i, len(want)), fmt.Sprintf("%d of %d", pairs[i], len(got)),
-			})
-		}
-	}
-	return out
-}
-
-// paintsFirst reports whether paint draws a, fixture i of an office, before b,
-// fixture j of it (internal/scene/paint: queueFixtures, sortDrawables): the
-// backdrops first in roster order, then the rest by sort row, a fixture under
-// the figures before one over them, then in roster order.
-func paintsFirst(a *Fixture, i int, b *Fixture, j int) bool {
-	if a.Backdrop != b.Backdrop {
-		return a.Backdrop
-	}
-	if a.Backdrop {
-		return i < j
-	}
-	return cmp.Or(cmp.Compare(a.SortRow, b.SortRow), cmp.Compare(a.Tie, b.Tie), cmp.Compare(i, j)) < 0
 }
 
 // figureOverFrom is the first row a figure standing on it is drawn over f
@@ -607,8 +497,8 @@ func overlapGaps(want, got []Fixture, pairs []int, x int) []fixtureGap {
 		if gy < 0 || !wx.Visual.Overlaps(want[y].Visual) && !bx.Visual.Overlaps(got[gy].Visual) {
 			continue
 		}
-		first := paintsFirst(wx, x, &want[y], y)
-		if first == paintsFirst(bx, gx, &got[gy], gy) {
+		first := paintsBefore(wx, x, &want[y], y)
+		if first == paintsBefore(bx, gx, &got[gy], gy) {
 			continue
 		}
 		over, under := fixtureName(wx), fixtureName(&want[y])
@@ -666,36 +556,4 @@ func figureGap(w, b *Fixture) (fixtureGap, bool) {
 			w.Visual, w.SortRow, w.Backdrop, w.Tie, lo, hi-1, figureOverFrom(w)),
 		fmt.Sprintf("row %d, backdrop %t, tie %d: from row %d", b.SortRow, b.Backdrop, b.Tie, figureOverFrom(b)),
 	}, true
-}
-
-// drawnOver says which of two fixtures of an office paint draws over the other.
-func drawnOver(a *Fixture, i int, b *Fixture, j int) string {
-	if paintsFirst(a, i, b, j) {
-		a, i, b, j = b, j, a, i
-	}
-	return fmt.Sprintf("%s (%d, row %d) over %s (%d, row %d)", fixtureName(a), i, a.SortRow, fixtureName(b), j, b.SortRow)
-}
-
-// longestRising marks a longest strictly rising run of xs, not necessarily
-// adjacent: the fixtures that keep their order.
-func longestRising(xs []int) []bool {
-	n := len(xs)
-	length, prev := make([]int, n), make([]int, n)
-	best := -1
-	for i := range n {
-		length[i], prev[i] = 1, -1
-		for j := range i {
-			if xs[j] < xs[i] && length[j]+1 > length[i] {
-				length[i], prev[i] = length[j]+1, j
-			}
-		}
-		if best < 0 || length[i] > length[best] {
-			best = i
-		}
-	}
-	keep := make([]bool, n)
-	for i := best; i >= 0; i = prev[i] {
-		keep[i] = true
-	}
-	return keep
 }

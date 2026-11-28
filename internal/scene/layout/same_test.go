@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -79,10 +80,15 @@ func TestDifferencesCopeWithHalfBuiltScenes(t *testing.T) {
 	}
 }
 
-// mutation is one change to a scene and the Part a Difference must name for it.
+// mutation is one change to a scene and the Part a Difference must name for it,
+// "" for a change Differences must not see. Where count is above 0, it is how
+// many differences the change gives. Where both is set, it is done to both
+// scenes first, so the change starts from a scene both share.
 type mutation struct {
 	name   string
 	part   string
+	count  int
+	both   func(*Scene)
 	mutate func(*Scene)
 }
 
@@ -126,95 +132,151 @@ func reachWithACellOut(r *ReachSet) *ReachSet {
 	return &ReachSet{grid: grid, origin: r.origin}
 }
 
-// fixtureFieldMutations is one mutation for every exported field of Fixture:
-// the five Differences leaves out must name nothing; Kind is compared on a desk
-// and Waypoint on a busy fixture; every other field, on any.
+// fixtureFieldMutations is mutations of every exported field of Fixture, two a
+// field: on a fixture the painter reads it of (PainterReads), which Differences
+// must name, and on one it does not, which it must not; the third fixture, a
+// doormat, where it is either, else the first catalog piece that is (the
+// engine's are matched by their kind). The five fields it never reads, and
+// HasPiece, have no first; Kind is read of a desk, Waypoint of a busy piece,
+// Facing of a desk, Piece of a steaming counter and At of a piece pinned by its
+// middle. A moved box or another entry leaves the fixture matching none on
+// either side: two differences.
 func fixtureFieldMutations(t *testing.T) []mutation {
 	t.Helper()
-	base := computedFloor(t)
-	index := func(match func(f *Fixture) bool) int {
-		fixtures := base.Fixtures()
-		for i := range fixtures {
-			if match(&fixtures[i]) {
-				return i
-			}
-		}
-		t.Fatal("no fixture of the kind wanted")
-		return 0
-	}
-	desk := index(func(f *Fixture) bool { return f.Kind == FixtureDesk })
-	busy := index(func(f *Fixture) bool { return isBusy(f.Furniture) })
+	fixtures := computedFloor(t).Fixtures()
 	var out []mutation
 	for _, field := range reflect.VisibleFields(reflect.TypeFor[Fixture]()) {
 		if !field.IsExported() {
 			continue
 		}
-		name, i, part := field.Name, 3, "fixture 3"
-		switch {
-		case fixtureFieldsLeftOut[name]:
-			part = ""
-		case name == "Kind":
-			i = desk
-		case name == "Waypoint":
-			i = busy
-		}
-		if part != "" {
-			part = fmt.Sprintf("fixture %d", i)
-		}
-		out = append(out, mutation{"fixture field " + name, part, withFixtures(func(fs []Fixture) {
-			f := reflect.ValueOf(&fs[i]).Elem().FieldByName(name)
-			if name == "Kind" {
-				f.SetInt(int64(FixtureLoungeRug))
-				return
+		name := field.Name
+		for _, read := range []bool{true, false} {
+			i := 3
+			if PainterReads(&fixtures[i], name) != read {
+				i = slices.IndexFunc(fixtures, func(f Fixture) bool { return f.Furniture != "" && PainterReads(&f, name) == read })
 			}
-			bumped(f)
-		})})
+			if i < 0 {
+				continue
+			}
+			m := mutation{name: fmt.Sprintf("fixture field %s, read %t", name, read), count: 1}
+			if read {
+				m.part = fmt.Sprintf("fixture %d", i)
+			}
+			if name == "Visual" || name == "Furniture" {
+				m.count = 2
+			}
+			m.mutate = withFixtures(func(fs []Fixture) {
+				f := reflect.ValueOf(&fs[i]).Elem().FieldByName(name)
+				if name == "Kind" {
+					f.SetInt(int64(FixtureLoungeRug))
+					return
+				}
+				bumped(f)
+			})
+			out = append(out, m)
+		}
 	}
 	return out
 }
 
+// couchBesideTable is the index of the lounge couch among fixtures, which
+// today's roster lists straight before its side table; it panics where there is
+// no such couch.
+func couchBesideTable(fixtures []Fixture) int {
+	couch := slices.IndexFunc(fixtures, func(f Fixture) bool { return f.Furniture == loungeCouchEntry })
+	if couch < 0 || couch+1 >= len(fixtures) || fixtures[couch+1].Furniture != CatalogName(LoungeSideTable) {
+		panic("no lounge couch with its side table after it")
+	}
+	return couch
+}
+
+// orderMutations are changes to the fixtures' order. Two fixtures swapped are
+// another office where they overlap and tie, as the painter then draws them in
+// list order, and two backdrops swapped are; two that do not overlap, swapped,
+// are the same office. On computedFloor the couch and its side table are
+// fixtures 59 and 60, side by side, both sorting on row 51; the pantry's mat and
+// the island's are backdrops 4 and 5.
+func orderMutations() []mutation {
+	swap := func(list []Fixture) {
+		c := couchBesideTable(list)
+		s := c + 1
+		list[c], list[s] = list[s], list[c]
+	}
+	// overlapping moves the side table onto the couch, on its row and tie.
+	overlapping := func(list []Fixture) {
+		c := couchBesideTable(list)
+		s := c + 1
+		couch := list[c].Visual
+		list[s].Visual = Bounds{couch.X + 2, couch.Y + 1, list[s].Visual.W, list[s].Visual.H}
+		list[s].SortRow, list[s].Tie = list[c].SortRow, list[c].Tie
+	}
+	backdrops := func(list []Fixture) {
+		if !list[4].Backdrop || !list[5].Backdrop {
+			panic("fixtures 4 and 5 are no backdrops")
+		}
+		list[4], list[5] = list[5], list[4]
+	}
+	return []mutation{
+		{
+			name: "two fixtures that overlap and tie, swapped", part: "paint order of fixtures 59 and 60", count: 1,
+			both: withFixtures(overlapping), mutate: withFixtures(swap),
+		},
+		{name: "two fixtures that do not overlap, swapped", mutate: withFixtures(swap)},
+		{name: "two backdrops swapped", part: "paint order of fixtures 4 and 5", count: 1, mutate: withFixtures(backdrops)},
+	}
+}
+
 func scalarMutations() []mutation {
 	return []mutation{
-		{"BufW", "BufW", func(s *Scene) { s.BufW++ }},
-		{"BufH", "BufH", func(s *Scene) { s.BufH++ }},
-		{"Inner", "Inner", func(s *Scene) { s.Inner.W++ }},
-		{"TopMargin", "TopMargin", func(s *Scene) { s.TopMargin++ }},
-		{"Door", "Door", func(s *Scene) { s.Door.X++ }},
-		{"DoorThreshold", "DoorThreshold", func(s *Scene) { s.DoorThreshold.X++ }},
-		{"the lane", "Lane", func(s *Scene) { s.Lane.X++ }},
+		{name: "BufW", part: "BufW", mutate: func(s *Scene) { s.BufW++ }},
+		{name: "BufH", part: "BufH", mutate: func(s *Scene) { s.BufH++ }},
+		{name: "Inner", part: "Inner", mutate: func(s *Scene) { s.Inner.W++ }},
+		{name: "TopMargin", part: "TopMargin", mutate: func(s *Scene) { s.TopMargin++ }},
+		{name: "Door", part: "Door", mutate: func(s *Scene) { s.Door.X++ }},
+		{name: "DoorThreshold", part: "DoorThreshold", mutate: func(s *Scene) { s.DoorThreshold.X++ }},
+		{name: "the lane", part: "Lane", mutate: func(s *Scene) { s.Lane.X++ }},
 	}
 }
 
 func sceneMutations() []mutation {
 	return []mutation{
-		{"a desk moved", "desk 0", func(s *Scene) { s.HomeDesks[0].At.X++ }},
-		{"a desk turned", "desk 0", func(s *Scene) {
+		{name: "a desk moved", part: "desk 0", mutate: func(s *Scene) { s.HomeDesks[0].At.X++ }},
+		{name: "a desk turned", part: "desk 0", mutate: func(s *Scene) {
 			if s.HomeDesks[0].Facing == art.South {
 				s.HomeDesks[0].Facing = art.North
 			} else {
 				s.HomeDesks[0].Facing = art.South
 			}
 		}},
-		{"a waypoint moved", "waypoint 0", func(s *Scene) { s.Waypoints[0].Pos.X++ }},
-		{"a waypoint's piece swapped", "waypoint 0", func(s *Scene) { s.Waypoints[0].Piece = otherPiece(s, 0) }},
-		{"a waypoint's group", "waypoint 0", func(s *Scene) { s.Waypoints[0].Group++ }},
-		{"a wander weight", "wander zone 0", func(s *Scene) { s.WanderZones[0].Weight++ }},
-		{"a lamp", "lamp 0", func(s *Scene) { s.Lamps[0].X++ }},
-		{"a wall piece's run", "wall piece 0", func(s *Scene) { s.WallPieces[0].End++ }},
-		{"a mask cell", "mask", func(s *Scene) { s.Walkable = maskWithCellFlipped(s.Walkable, 40, 60) }},
-		{"the reach set alone", "reach set", func(s *Scene) { s.Reachable = reachWithACellOut(s.Reachable) }},
-		{"the routing graph alone", "routing graph", func(s *Scene) { s.Walkable = sameOpenOtherRouted(s.Walkable) }},
-		{"two fixtures swapped", "fixture 3", withFixtures(func(fs []Fixture) { fs[3], fs[4] = fs[4], fs[3] })},
-		{"a fixture removed", "fixture count", func(s *Scene) { s.built = slices.Delete(s.Fixtures(), 3, 4) }},
+		{name: "a waypoint moved", part: "waypoint 0", mutate: func(s *Scene) { s.Waypoints[0].Pos.X++ }},
+		{name: "a waypoint's piece swapped", part: "waypoint 0", mutate: func(s *Scene) { s.Waypoints[0].Piece = otherPiece(s, 0) }},
+		{name: "a waypoint's group", part: "waypoint 0", mutate: func(s *Scene) { s.Waypoints[0].Group++ }},
+		{name: "a wander weight", part: "wander zone 0", mutate: func(s *Scene) { s.WanderZones[0].Weight++ }},
+		{name: "a lamp", part: "lamp 0", mutate: func(s *Scene) { s.Lamps[0].X++ }},
+		{name: "a wall piece's run", part: "wall piece 0", mutate: func(s *Scene) { s.WallPieces[0].End++ }},
+		{name: "a mask cell", part: "mask", mutate: func(s *Scene) { s.Walkable = maskWithCellFlipped(s.Walkable, 40, 60) }},
+		{name: "the reach set alone", part: "reach set", mutate: func(s *Scene) { s.Reachable = reachWithACellOut(s.Reachable) }},
+		{name: "the routing graph alone", part: "routing graph", mutate: func(s *Scene) { s.Walkable = sameOpenOtherRouted(s.Walkable) }},
+		{name: "a fixture removed", part: "fixture 3", count: 2, mutate: func(s *Scene) { s.built = slices.Delete(s.Fixtures(), 3, 4) }},
+		{name: "a fixture added", part: "extra fixture 99", count: 2, mutate: func(s *Scene) {
+			s.built = append(s.Fixtures(), s.Fixtures()[60])
+		}},
 	}
 }
 
 func TestADifferenceIsNamed(t *testing.T) {
-	cases := slices.Concat(scalarMutations(), sceneMutations(), fixtureFieldMutations(t))
+	cases := slices.Concat(scalarMutations(), sceneMutations(), orderMutations(), fixtureFieldMutations(t))
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			base, mutated := computedFloor(t), computedFloor(t)
+			if c.both != nil {
+				c.both(base)
+				c.both(mutated)
+			}
 			c.mutate(mutated)
+			if digest(base) == digest(mutated) {
+				t.Fatal("the digest does not see this change, so the case proves nothing")
+			}
 			d := Differences(base, mutated)
 			parts := make([]string, len(d))
 			for i := range d {
@@ -223,16 +285,12 @@ func TestADifferenceIsNamed(t *testing.T) {
 			switch {
 			case c.part == "":
 				if d != nil {
-					t.Errorf("a field nothing outside layout reads is compared: %v", d)
+					t.Errorf("a change the painter draws nothing of is compared: %v", d)
 				}
-				return
 			case !slices.Contains(parts, c.part):
-				t.Fatalf("no difference names %q: %v", c.part, d)
-			case strings.HasPrefix(c.name, "fixture field") && len(d) != 1:
-				t.Errorf("want one difference, got %v", d)
-			}
-			if digest(base) == digest(mutated) {
-				t.Error("the digest does not see this change, so the case proves nothing")
+				t.Errorf("no difference names %q: %v", c.part, d)
+			case c.count > 0 && len(d) != c.count:
+				t.Errorf("want %d differences, got %v", c.count, d)
 			}
 		})
 	}
@@ -251,28 +309,53 @@ func maskWithCellFlipped(m *Mask, x, y int) *Mask {
 	return b.Freeze()
 }
 
+// Every field the painter reads of no fixture, and every field of a fixture it
+// does not read of that one, changed on every fixture at once, leaves the same
+// office; so does the order of fixtures that neither overlap nor are backdrops.
 func TestWhatTheComparisonIgnoresIsIgnored(t *testing.T) {
 	a, b := computedFloor(t), computedFloor(t)
 	fa, fb := a.Fixtures(), b.Fixtures()
+	changed := map[string]int{}
 	for i := range fb {
-		fb[i].Room++
-		fb[i].Item++
-		fb[i].Seat++
-		fb[i].Station++
-		fb[i].FacesAway = !fb[i].FacesAway
-		if !kindsThePainterReads[fb[i].Kind] {
-			fb[i].Kind = FixtureLoungeRug
+		f := &fb[i]
+		f.Room++
+		f.Item++
+		f.Seat++
+		f.Station++
+		f.FacesAway = !f.FacesAway
+		f.HasPiece = !f.HasPiece
+		if !PainterReads(f, "Kind") {
+			f.Kind = FixtureLoungeRug
 			if fa[i].Kind == FixtureLoungeRug {
-				fb[i].Kind = FixtureLoungeCouch
+				f.Kind = FixtureLoungeCouch
 			}
 		}
-		if !isBusy(fb[i].Furniture) {
-			fb[i].Waypoint += 7
+		for field, change := range map[string]func(){
+			"Waypoint": func() { f.Waypoint += 7 },
+			"Facing":   func() { f.Facing = (f.Facing + 1) % 4 },
+			"Piece":    func() { f.Piece = (f.Piece + 1) % art.Piece(5) },
+			"At":       func() { f.At = Point{f.At.X + 3, f.At.Y - 2} },
+		} {
+			if !PainterReads(&fa[i], field) {
+				change()
+				changed[field]++
+			}
 		}
 	}
+	// The desk chairs, last and side by side, overlap none of each other.
+	chairs := slices.IndexFunc(fa, func(f Fixture) bool { return f.Kind == FixtureDeskChair })
+	if chairs < 0 || slices.ContainsFunc(fa[chairs:], func(f Fixture) bool { return f.Kind != FixtureDeskChair }) {
+		t.Fatal("premise: the desk chairs come last")
+	}
+	slices.Reverse(fb[chairs:])
 	b.built = fb
+	for _, field := range []string{"Waypoint", "Facing", "Piece", "At"} {
+		if changed[field] == 0 {
+			t.Errorf("premise: no fixture's %s goes unread, so none was changed", field)
+		}
+	}
 	if d := Differences(a, b); d != nil {
-		t.Errorf("fields nothing outside layout reads are compared: %v", d[:min(len(d), 5)])
+		t.Errorf("what the painter draws nothing of is compared: %v", d[:min(len(d), 5)])
 	}
 	fb[0].Kind = FixtureDoor
 	if fa[0].Kind != FixtureDoor && len(Differences(a, b)) == 0 {
@@ -376,7 +459,11 @@ func declaresKind(d *ast.GenDecl) bool {
 	return false
 }
 
-// fixtureFieldsLeftOut are the Fixture fields Differences does not compare.
+// fixtureFieldsLeftOut are the Fixture fields Differences compares of no
+// fixture and the scan holds every reader outside layout off. HasPiece is
+// compared of none either, but the painter names an entry's HasPiece, which a
+// scan by name cannot tell from a fixture's; the paint package's test holds it
+// to the pixels instead.
 var fixtureFieldsLeftOut = map[string]bool{"Station": true, "Room": true, "Item": true, "Seat": true, "FacesAway": true}
 
 // kindsComparedOutside are the FixtureKind constants Differences compares and
@@ -525,13 +612,15 @@ func TestTheDigestAndTheComparisonAgree(t *testing.T) {
 			}
 		}
 	}
-	mutations := slices.Concat(scalarMutations(), sceneMutations(), fixtureFieldMutations(t))
-	// check holds: no Difference means equal digests once what is left out is blanked.
+	mutations := slices.Concat(scalarMutations(), sceneMutations(), orderMutations(), fixtureFieldMutations(t))
+	// check holds: no Difference means b's fixtures are a's, reordered without
+	// changing what paints over what, and equal digests once that order and what
+	// is left out are blanked.
 	check := func(what string, a, b *Scene) bool {
 		if d := Differences(a, b); d != nil {
 			return false
 		}
-		blank := blankedLeftOut(a, b)
+		blank := blankedLeftOut(t, what, a, b)
 		if digest(blank[0]) != digest(blank[1]) {
 			t.Fatalf("%s: Differences says the same office, the digests differ", what)
 		}
@@ -549,6 +638,9 @@ func TestTheDigestAndTheComparisonAgree(t *testing.T) {
 		m := mutations[intn(len(mutations))]
 		a, again := pick()
 		b := again()
+		if m.both != nil && (!applied(a, m.both) || !applied(b, m.both)) {
+			continue
+		}
 		if !applied(b, m.mutate) {
 			continue
 		}
@@ -575,26 +667,116 @@ func applied(s *Scene, mutate func(*Scene)) bool {
 	return ok
 }
 
-// blankedLeftOut is copies of a and b whose fixtures say nothing in the fields
-// Differences leaves out: the five, Kind where neither is a kind the painter
-// reads, Waypoint where neither entry is busy.
-func blankedLeftOut(a, b *Scene) [2]*Scene {
+// blankedLeftOut is copies of a and b, which Differences finds the same office,
+// whose fixtures say nothing of what it leaves out: b's in a's order, each with
+// the one of a it matches (matchedIn), and of each pair the fields the painter
+// reads of neither (PainterReads) zero. It fails t where b's fixtures are no
+// reordering of a's, or where the reordering changes what paints over what
+// (wantSamePaintOrder).
+func blankedLeftOut(t *testing.T, what string, a, b *Scene) [2]*Scene {
+	t.Helper()
 	ca, cb := *a, *b
 	fa, fb := a.Fixtures(), b.Fixtures()
-	for i := range min(len(fa), len(fb)) {
-		x, y := &fa[i], &fb[i]
-		for _, f := range []*Fixture{x, y} {
-			f.Station, f.Room, f.Item, f.Seat, f.FacesAway = 0, 0, 0, 0, false
+	match := matchedIn(t, what, fa, fb)
+	wantSamePaintOrder(t, what, fa, fb, match)
+	ordered := make([]Fixture, len(fb))
+	fields := reflect.VisibleFields(reflect.TypeFor[Fixture]())
+	for i, j := range match {
+		ordered[i] = fb[j]
+		// Which fields go unread is asked of the fixtures as they are, before any
+		// is zeroed: a zeroed Kind is a desk's.
+		var unread []reflect.StructField
+		for _, field := range fields {
+			if field.IsExported() && !PainterReads(&fa[i], field.Name) && !PainterReads(&ordered[i], field.Name) {
+				unread = append(unread, field)
+			}
 		}
-		if !kindsThePainterReads[x.Kind] && !kindsThePainterReads[y.Kind] {
-			x.Kind, y.Kind = 0, 0
-		}
-		if !isBusy(x.Furniture) && !isBusy(y.Furniture) {
-			x.Waypoint, y.Waypoint = 0, 0
+		x, y := reflect.ValueOf(&fa[i]).Elem(), reflect.ValueOf(&ordered[i]).Elem()
+		for _, field := range unread {
+			x.FieldByIndex(field.Index).SetZero()
+			y.FieldByIndex(field.Index).SetZero()
 		}
 	}
-	ca.built, cb.built = fa, fb
+	ca.built, cb.built = fa, ordered
 	return [2]*Scene{&ca, &cb}
+}
+
+// matchedIn is, for each of fa, the index of the fixture of fb it matches: the
+// first not yet matched of its entry, or the engine's of its kind, over its box.
+// It fails t where one of fa matches none or fb holds more.
+func matchedIn(t *testing.T, what string, fa, fb []Fixture) []int {
+	t.Helper()
+	if len(fa) != len(fb) {
+		t.Fatalf("%s: Differences says the same office, with %d fixtures and %d", what, len(fa), len(fb))
+	}
+	match := make([]int, len(fa))
+	taken := make([]bool, len(fb))
+	for i := range fa {
+		x := &fa[i]
+		match[i] = -1
+		for j := range fb {
+			if y := &fb[j]; !taken[j] && y.Furniture == x.Furniture && (x.Furniture != "" || y.Kind == x.Kind) && y.Visual == x.Visual {
+				match[i] = j
+				break
+			}
+		}
+		if match[i] < 0 {
+			t.Fatalf("%s: Differences says the same office, and fixture %d %s over %v matches none", what, i, fixtureName(x), x.Visual)
+		}
+		taken[match[i]] = true
+	}
+	return match
+}
+
+// wantSamePaintOrder fails t where two fixtures of fa the painter could draw
+// over one another, two backdrops or two others whose boxes overlap, come out of
+// its sort (paintPlaces) in the other order as fb's they match.
+func wantSamePaintOrder(t *testing.T, what string, fa, fb []Fixture, match []int) {
+	t.Helper()
+	pa, pb := paintPlaces(fa), paintPlaces(fb)
+	for i := range fa {
+		for k := i + 1; k < len(fa); k++ {
+			x, y := &fa[i], &fa[k]
+			if x.Backdrop != y.Backdrop || !x.Backdrop && !x.Visual.Overlaps(y.Visual) {
+				continue
+			}
+			if pa[i] < pa[k] != (pb[match[i]] < pb[match[k]]) {
+				t.Fatalf("%s: Differences says the same office, and fixtures %d %s and %d %s paint in the other order",
+					what, i, fixtureName(x), k, fixtureName(y))
+			}
+		}
+	}
+}
+
+// paintPlaces is where the painter paints each of fixtures, by its index: the
+// backdrops first in list order, then the rest stably by sort row, those under
+// the figures before those over them (internal/scene/paint: queueFixtures,
+// sortDrawables).
+func paintPlaces(fixtures []Fixture) []int {
+	order := make([]int, len(fixtures))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(i, k int) int {
+		x, y := &fixtures[i], &fixtures[k]
+		if x.Backdrop || y.Backdrop {
+			return cmp.Compare(boolRank(!x.Backdrop), boolRank(!y.Backdrop))
+		}
+		return cmp.Or(cmp.Compare(x.SortRow, y.SortRow), cmp.Compare(boolRank(x.Tie == FixtureOver), boolRank(y.Tie == FixtureOver)))
+	})
+	at := make([]int, len(fixtures))
+	for place, i := range order {
+		at[i] = place
+	}
+	return at
+}
+
+// boolRank is 1 for true, 0 for false.
+func boolRank(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 func TestMasksOfNoCellsButOtherSizesDiffer(t *testing.T) {

@@ -1,8 +1,10 @@
 package layout
 
 import (
+	"cmp"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"tuios-office/internal/scene/art"
@@ -20,9 +22,18 @@ type Difference struct {
 var maxDifferences = 200
 
 // Differences is every way b differs from a in what a reader outside layout
-// can see, in a fixed order; nil where they are the same office. It compares
-// what digest prints, except the fixture fields nothing outside layout reads
-// (see sameFixture), and copes with a half-built scene.
+// can see, in a fixed order; nil where they are the same office. It copes with
+// a half-built scene.
+//
+// It compares what digest prints, but for the fixtures, which it holds to what
+// the painter draws, their only reader. They are a set: each fixture of a is
+// matched to one of b of its catalog entry over the same art box (the engine's
+// own, with no entry, of its kind), and one of either that matches none is a
+// difference. A matched pair differs in a field the painter reads of either
+// (PainterReads). Across the set, two fixtures the painter could draw over one
+// another must come in one order in both: the backdrops, which it paints in
+// list order, and any two others whose art boxes overlap, which it paints by
+// sort row, then tie, then list order (paintsBefore).
 func Differences(a, b *Scene) []Difference {
 	c := &comparison{}
 	switch {
@@ -287,11 +298,125 @@ func (c *comparison) fixtures(a, b *Scene) {
 		c.force("fixtures", unreadable(ra.problem), unreadable(rb.problem))
 		return
 	}
-	n := c.length("fixture count", len(fa), len(fb))
-	for i := range n {
-		d := fixtureDiff(&fa[i], &fb[i])
+	c.length("fixture count", len(fa), len(fb))
+	pairs := pairFixtures(fa, fb)
+	matched := make([]bool, len(fb))
+	for i, j := range pairs {
+		if j < 0 {
+			c.force(fmt.Sprintf("fixture %d", i), fixtureSummary(&fa[i]), unmatched)
+			continue
+		}
+		matched[j] = true
+		d := fixtureDiff(&fa[i], &fb[j])
 		c.add(fmt.Sprintf("fixture %d", i), d.want, d.got)
 	}
+	for j := range fb {
+		if !matched[j] {
+			c.force(fmt.Sprintf("extra fixture %d", j), unmatched, fixtureSummary(&fb[j]))
+		}
+	}
+	c.paintOrder(fa, fb, pairs)
+}
+
+// unmatched is what a fixture that matches none is matched to.
+const unmatched = "no fixture of its entry over its box"
+
+// fixtureSummary is what a fixture is matched by: its entry, or the engine's
+// kind, and its art box.
+func fixtureSummary(f *Fixture) string { return fmt.Sprintf("%s over %v", fixtureName(f), f.Visual) }
+
+// fixtureName is the entry f draws, or the engine's own kind.
+func fixtureName(f *Fixture) string {
+	switch {
+	case f.Furniture != "":
+		return f.Furniture
+	case f.Kind == FixtureDoor:
+		return "door"
+	case f.Kind == FixtureNeonSign:
+		return "neon sign"
+	case f.Kind == FixtureClock:
+		return "clock"
+	}
+	return fmt.Sprintf("kind %d", f.Kind)
+}
+
+// fixtureKey is what matches two fixtures: one name (fixtureName) and one box.
+type fixtureKey struct {
+	name string
+	box  Bounds
+}
+
+// pairFixtures is, for each of a, the index of the fixture of b it matches, or
+// -1: the first of b not yet matched of its name over its box.
+func pairFixtures(a, b []Fixture) []int {
+	free := map[fixtureKey][]int{}
+	for j := range b {
+		k := fixtureKey{fixtureName(&b[j]), b[j].Visual}
+		free[k] = append(free[k], j)
+	}
+	pairs := make([]int, len(a))
+	for i := range a {
+		k := fixtureKey{fixtureName(&a[i]), a[i].Visual}
+		pairs[i] = -1
+		if js := free[k]; len(js) > 0 {
+			pairs[i], free[k] = js[0], js[1:]
+		}
+	}
+	return pairs
+}
+
+// paintOrder notes each two matched fixtures the painter could draw over one
+// another that come in the other order in b: two backdrops, or two others
+// whose art boxes overlap. A pair whose Backdrop differs is a difference of
+// its own, and a backdrop and another paint in one order in both.
+func (c *comparison) paintOrder(fa, fb []Fixture, pairs []int) {
+	for i, j := range pairs {
+		if j < 0 || fa[i].Backdrop != fb[j].Backdrop {
+			continue
+		}
+		for k := i + 1; k < len(fa); k++ {
+			l := pairs[k]
+			x, y := &fa[i], &fa[k]
+			if l < 0 || y.Backdrop != fb[l].Backdrop || x.Backdrop != y.Backdrop || !x.Backdrop && !x.Visual.Overlaps(y.Visual) {
+				continue
+			}
+			if paintsBefore(x, i, y, k) != paintsBefore(&fb[j], j, &fb[l], l) {
+				c.force(fmt.Sprintf("paint order of fixtures %d and %d", i, k), drawnOver(x, i, y, k), drawnOver(&fb[j], j, &fb[l], l))
+			}
+		}
+	}
+}
+
+// paintsBefore reports whether the painter draws a, fixture i of an office,
+// before b, fixture k of it (internal/scene/paint: queueFixtures,
+// sortDrawables): the backdrops first, in list order, then the rest by sort
+// row, a fixture under the figures before one over them, then in list order.
+func paintsBefore(a *Fixture, i int, b *Fixture, k int) bool {
+	if a.Backdrop != b.Backdrop {
+		return a.Backdrop
+	}
+	if a.Backdrop {
+		return i < k
+	}
+	return cmp.Or(cmp.Compare(a.SortRow, b.SortRow), cmp.Compare(overFigures(a), overFigures(b)), cmp.Compare(i, k)) < 0
+}
+
+// overFigures is 1 for a fixture the painter draws over the figures it ties
+// with, 0 for one it draws under them.
+func overFigures(f *Fixture) int {
+	if f.Tie == FixtureOver {
+		return 1
+	}
+	return 0
+}
+
+// drawnOver says which of two fixtures of an office the painter draws over the
+// other.
+func drawnOver(a *Fixture, i int, b *Fixture, k int) string {
+	if paintsBefore(a, i, b, k) {
+		a, i, b, k = b, k, a, i
+	}
+	return fmt.Sprintf("fixture %d %s (row %d) over fixture %d %s (row %d)", i, fixtureName(a), a.SortRow, k, fixtureName(b), b.SortRow)
 }
 
 func unreadable(problem string) string {
@@ -341,32 +466,82 @@ func readFixtures(s *Scene) fixtureList {
 	return fixtureList{out, problem}
 }
 
-// kindsThePainterReads are the fixture kinds something outside layout tells
-// apart; no other kind is compared.
+// kindsThePainterReads are the fixture kinds the painter tells apart: it draws
+// each its own way, and every other kind by its catalog entry.
 var kindsThePainterReads = map[FixtureKind]bool{FixtureDesk: true, FixtureDoor: true, FixtureNeonSign: true, FixtureClock: true}
 
+// PainterReads reports whether the painter may read field, the name of one of
+// Fixture's exported fields, of f (internal/scene/paint: frame.go, fixtures.go,
+// piece.go); Differences compares a field of two matched fixtures only where it
+// does of either. It never reads Station, Room, Item, Seat, FacesAway or
+// HasPiece (it asks the entry whether it has a sprite). It reads Kind of a
+// desk, the door, the neon sign and the clock, which it draws each its own way,
+// and Waypoint of a busy entry, whose stop it asks. It reads Facing of a desk
+// and of the meeting chair's painter; Piece of the door, a steaming entry (the
+// spout) and an entry with neither sprite nor painter; At of a sprite pinned by
+// its middle or flipped and of the side table's, island's and fish tank's
+// painters. Every other field it may read. A test in package paint holds each
+// field this calls unread to the painter's pixels.
+func PainterReads(f *Fixture, field string) bool {
+	switch field {
+	case "Station", "Room", "Item", "Seat", "FacesAway", "HasPiece":
+		return false
+	case "Kind":
+		return kindsThePainterReads[f.Kind]
+	case "Waypoint":
+		return isBusy(f.Furniture)
+	case fieldFacing, fieldPiece, fieldAt:
+		return drawnFrom(f, field)
+	}
+	return true
+}
+
+// The Fixture fields the painter reads of some fixtures and not of others, by
+// how it draws them (drawnFrom).
+const (
+	fieldFacing = "Facing"
+	fieldPiece  = "Piece"
+	fieldAt     = "At"
+)
+
+// drawnFrom reports whether the painter reads field, Facing, Piece or At, of
+// f: by its kind where it draws the kind its own way, else by its entry's art.
+// It reads all three of a fixture whose entry the catalog lacks, which it
+// cannot draw.
+func drawnFrom(f *Fixture, field string) bool {
+	switch f.Kind { //nolint:exhaustive // every other kind is drawn by its entry, below
+	case FixtureDesk:
+		return field == fieldFacing
+	case FixtureDoor:
+		return field == fieldPiece
+	case FixtureNeonSign, FixtureClock:
+		return false
+	}
+	e := art.BundledFurniture()[f.Furniture]
+	switch {
+	case e == nil:
+		return true
+	case e.Painter != "":
+		return field == fieldFacing && e.Painter == "meeting_chair" ||
+			field == fieldAt && slices.Contains([]string{"side_table", "kitchen_island", "fish_tank"}, e.Painter)
+	case field == fieldFacing:
+		return false
+	case field == fieldPiece:
+		return e.Has(art.TraitSteam) || !e.HasPiece
+	}
+	return f.Pivot == PivotCenter || f.Flipped
+}
+
 // fixtureDiff is the fields of the two fixtures that differ, each as name=value,
-// among those a reader outside layout uses: all but Kind, Station, Room, Item,
-// Seat and FacesAway; Kind where either is a kind the painter reads; Waypoint
-// where either's catalog entry is busy. Two equal fixtures give an empty verdict.
+// among those the painter reads of either (PainterReads). Two equal fixtures
+// give an empty verdict.
 func fixtureDiff(x, y *Fixture) verdict {
 	fx, fy := fixtureFields(x), fixtureFields(y)
-	busy := isBusy(x.Furniture) || isBusy(y.Furniture)
-	kind := kindsThePainterReads[x.Kind] || kindsThePainterReads[y.Kind]
 	var wants, gots []string
 	for i := range fx {
 		name := fx[i].name
-		switch name {
-		case "Station", "Room", "Item", "Seat", "FacesAway":
+		if !PainterReads(x, name) && !PainterReads(y, name) {
 			continue
-		case "Kind":
-			if !kind {
-				continue
-			}
-		case "Waypoint":
-			if !busy {
-				continue
-			}
 		}
 		if fx[i].text != fy[i].text {
 			wants = append(wants, name+"="+fx[i].text)
