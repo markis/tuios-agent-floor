@@ -91,21 +91,14 @@ func liftedAsAPiece(f *Fixture) bool {
 }
 
 // drawsAs reports whether p, standing on a floor whose first row is topMargin,
-// is the piece today's fixture f draws: its entry, its art's box. A piece on
-// the wall is held to its columns only: OnWall stands it on the wall's foot,
-// which is not where today's notice board hangs (the measuring test counts
-// that).
+// is the piece today's fixture f draws: its entry, its art's box.
 func drawsAs(p Placed, topMargin int, f *Fixture) bool {
 	if p.Piece == nil || p.Piece.Name != f.Furniture {
 		return false
 	}
 	hung := p
 	hung.At = p.standsAt(topMargin)
-	box := hung.visualBox()
-	if p.OnWall {
-		return box.X == f.Visual.X && box.W == f.Visual.W
-	}
-	return box == f.Visual
+	return hung.visualBox() == f.Visual
 }
 
 func TestALiftedFloorHasTodaysDesksAndPieces(t *testing.T) {

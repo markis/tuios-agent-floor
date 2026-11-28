@@ -34,9 +34,9 @@ func meetingRegion(i int) string { return fmt.Sprintf("%s%d", meetingPrefix, i) 
 // entry's pivot (today's counter and coat rack are pinned elsewhere; their art
 // lands in the same box), in today's roster order but for the stops, which keep
 // the order of today's waypoints. The lounge couch sorts south of its sitters,
-// at its art's south row. A notice board hangs on the wall's foot, the
-// only place OnWall knows. The plants and the wall decor that stands on the
-// floor drop in the order Compute's ladder drops them. The regions are the lane,
+// at its art's south row. A notice board hangs on the band. The plants and the
+// wall decor that stands on the floor drop in the order Compute's ladder drops
+// them. The regions are the lane,
 // each wander zone with its weight (the strip standing in for a missing room is
 // a region of its own over the same box) and each meeting room, which gathers.
 // The walls are each room's, as deriveRoomWalls asks for them. The finishes are
@@ -212,8 +212,7 @@ func (l *pieceList) stations(s *Scene) {
 }
 
 // wallDecor adds the wall decor of s but the exit sign, which is the engine's,
-// then each meeting room's notice board, which hangs on the wall's foot: the
-// only place OnWall knows.
+// then each meeting room's notice board, which hangs on the band.
 func (l *pieceList) wallDecor(s *Scene) {
 	for _, d := range s.WallDecor {
 		if d.Kind == WallExitSign {
@@ -229,7 +228,7 @@ func (l *pieceList) wallDecor(s *Scene) {
 	}
 	for i := range s.MeetingRooms {
 		if b, ok := s.noticeBoardRect(i); ok {
-			l.add(noticeBoardEntry, Point{b.X, b.Y}, art.South).OnWall = true
+			l.add(noticeBoardEntry, Point{b.X, b.Y}, art.South).OnBand = true
 		}
 	}
 }

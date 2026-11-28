@@ -189,6 +189,45 @@ func wrongFloors() []wrongFloor {
 			"piece 1 printer", "sorts at its art's south row under its sitters, and nobody sits on it",
 		}},
 		{"a plant sorting south of its sitters", func(f *Floor) { f.Pieces[2].SortSouth = true }, []string{"piece 2 plant", "nobody sits on it"}},
+		{"a notice board on the band and on the wall", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["notice_board"], At: Point{90, 0}, Facing: art.South, OnWall: true, OnBand: true})
+		}, []string{"piece 3 notice_board", "hangs on the wall or on the band, not both"}},
+		{"a printer on the band", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["printer"], At: Point{60, 0}, Facing: art.South, OnBand: true})
+		}, []string{"piece 3 printer", "a stop or a body hangs on no band"}},
+		{"a couch on the band", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["lounge_couch"], At: Point{70, 0}, Facing: art.North, OnBand: true})
+		}, []string{"piece 3 lounge_couch", "a stop or a body hangs on no band"}},
+		{"a notice board on the band off the wall's columns", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["notice_board"], At: Point{500, 0}, Facing: art.South, OnBand: true})
+		}, []string{"piece 3 notice_board", "500", "outside the floor"}},
+		// 8 wide from column 115, it runs past the inner area's last, 119.
+		{"a notice board on the band across the wall's east end", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["notice_board"], At: Point{115, 0}, Facing: art.South, OnBand: true})
+		}, []string{"piece 3 notice_board", "115", "outside the floor"}},
+	}
+}
+
+// A piece on the band hangs its art's foot noticeBoardSill rows above the band's
+// last row; a band too short to hold the art below the canvas's first row holds
+// none. The shortest band a pane has holds every piece Check lets hang, so the
+// rule is held here and not through Check.
+func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
+	// The least top margin, under no inset: a band 16 rows deep.
+	const top = minWallDepth
+	if y, ok := bandTop(top, 14); y != 0 || !ok {
+		t.Errorf("a piece 14 tall on the shortest band hangs from row %d (%t), want row 0", y, ok)
+	}
+	if y, ok := bandTop(top, 15); ok {
+		t.Errorf("a piece 15 tall hangs on the shortest band, from row %d", y)
+	}
+	for name, e := range art.BundledFurniture() {
+		if len(e.Seats) > 0 || e.DwellMS != ([2]int{}) {
+			continue
+		}
+		if _, ok := bandTop(top, e.Visual.Y); !ok {
+			t.Errorf("%s, %d tall, does not fit the shortest band: Check now refuses it there", name, e.Visual.Y)
+		}
 	}
 }
 
