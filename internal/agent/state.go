@@ -238,6 +238,10 @@ type Slot struct {
 	LastEventAt time.Time
 	// CreatedAt is when the slot was first created.
 	CreatedAt time.Time
+	// Seq is the slot's place in the order the office first saw its agent: it
+	// grows with each new slot (Scene.NextSeq), follows tuios's row order within
+	// one read, and a slot keeps it for as long as it lives.
+	Seq uint64
 	// ArrivedAt anchors the entry walk, set as the slot takes a desk; nil seats
 	// it at its desk from its first frame.
 	ArrivedAt *time.Time
@@ -312,7 +316,7 @@ func (s *Slot) Equal(o *Slot) bool {
 
 // sameIdentity compares what says which session a slot is and where it runs.
 func (s *Slot) sameIdentity(o *Slot) bool {
-	return s.ID == o.ID && s.Source == o.Source &&
+	return s.ID == o.ID && s.Seq == o.Seq && s.Source == o.Source &&
 		s.Cwd == o.Cwd && s.Host == o.Host && s.UnknownCwd == o.UnknownCwd && s.Label == o.Label &&
 		EqPtr(s.ParentID, o.ParentID)
 }
@@ -333,6 +337,17 @@ type Scene struct {
 	Caps [MaxFloors]int
 	// Today is the day's count; nil while the day has none.
 	Today *Today
+	// Arrivals counts the slots ever created here: the next Slot.Seq.
+	Arrivals uint64
+}
+
+// NextSeq is the Seq for a slot being created: 0, then one more each time. It
+// counts for the life of the scene, not of a slot, so a slot deleted and made
+// again is a new arrival.
+func (s *Scene) NextSeq() uint64 {
+	n := s.Arrivals
+	s.Arrivals++
+	return n
 }
 
 // NewScene is an empty scene with the given per-floor desk capacities.
@@ -373,7 +388,7 @@ func (s *Scene) Clone() *Scene {
 	if s == nil {
 		return nil
 	}
-	c := &Scene{Agents: make(map[ID]*Slot, len(s.Agents)), Caps: s.Caps, Today: ClonePtr(s.Today)}
+	c := &Scene{Agents: make(map[ID]*Slot, len(s.Agents)), Caps: s.Caps, Today: ClonePtr(s.Today), Arrivals: s.Arrivals}
 	for id, sl := range s.Agents {
 		c.Agents[id] = sl.Clone()
 	}
@@ -386,7 +401,7 @@ func (s *Scene) Equal(o *Scene) bool {
 	if s == nil || o == nil {
 		return s == o
 	}
-	if s.Caps != o.Caps || len(s.Agents) != len(o.Agents) || !EqPtr(s.Today, o.Today) {
+	if s.Caps != o.Caps || s.Arrivals != o.Arrivals || len(s.Agents) != len(o.Agents) || !EqPtr(s.Today, o.Today) {
 		return false
 	}
 	for id, a := range s.Agents {

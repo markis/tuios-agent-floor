@@ -2,6 +2,7 @@ package tuios
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -505,5 +506,95 @@ func TestMergeShowsAMachinesRows(t *testing.T) {
 	}
 	if s.Agents[HostPaneID("buildbox", "w8")] != nil || s.Agents[PaneID("w9")] != nil || len(s.Agents) != 1 {
 		t.Errorf("slots %+v, want buildbox's w9 alone", s.Agents)
+	}
+}
+
+func TestAgentsSeenInOneReadAreNumberedInRowOrder(t *testing.T) {
+	s := scene()
+	// Ids hash in no particular order, so only the row order can give 0..n. The
+	// second row has a subagent, which is numbered right after it.
+	rows := []AgentRow{row("w9", "idle", 1), row("w2", "idle", 2), row("w5", "idle", 3), row("w1", "idle", 4)}
+	rows[1].SubagentList = []SubagentRow{{ID: "s1", State: "running"}}
+	host := []AgentRow{row("h1", "idle", 5)}
+	Merge(s, &Lists{Agents: rows, Hosts: []HostAgents{{Host: "box", Agents: host}}}, nil, t0)
+	want := []struct {
+		id  agent.ID
+		seq uint64
+	}{
+		{PaneID("w9"), 0},
+		{PaneID("w2"), 1},
+		{SubagentID("w2", "s1"), 2},
+		{PaneID("w5"), 3},
+		{PaneID("w1"), 4},
+		{HostPaneID("box", "h1"), 5},
+	}
+	for _, w := range want {
+		if sl := s.Agents[w.id]; sl == nil || sl.Seq != w.seq {
+			t.Errorf("slot %v: got %+v, want seq %d", w.id, sl, w.seq)
+		}
+	}
+	// A later read continues the count, and an agent already seen keeps its number.
+	more := slices.Concat(rows, []AgentRow{row("w7", "idle", 6)})
+	Merge(s, &Lists{Agents: more, Hosts: []HostAgents{{Host: "box", Agents: host}}}, nil, t0.Add(time.Second))
+	if sl := s.Agents[PaneID("w7")]; sl == nil || sl.Seq != 6 {
+		t.Errorf("w7: %+v, want seq 6", sl)
+	}
+	if s.Agents[PaneID("w9")].Seq != 0 || s.Agents[HostPaneID("box", "h1")].Seq != 5 {
+		t.Error("an agent seen again changed its Seq")
+	}
+}
+
+func TestAPaneBackWithinTheGraceKeepsItsSlot(t *testing.T) {
+	s := scene()
+	a, b := row("a", "idle", 1), row("b", "idle", 2)
+	Merge(s, &Lists{Agents: []AgentRow{a, b}}, nil, t0)
+	sb := s.Agents[PaneID("b")]
+	desk := agent.FloorDesk{Floor: 0, Index: 1}
+	sb.Desk = &desk
+	arrived := t0
+	sb.ArrivedAt = &arrived
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, t0.Add(time.Second))
+	if sb.ExitingAt == nil {
+		t.Fatal("b should be leaving")
+	}
+	panes := Merge(s, &Lists{Agents: []AgentRow{a, b}}, nil, t0.Add(2*time.Second))
+	if s.Agents[PaneID("b")] != sb {
+		t.Fatal("b got a new slot")
+	}
+	if sb.ExitingAt != nil || sb.Seq != 1 || !sb.CreatedAt.Equal(t0) || sb.Desk == nil || *sb.Desk != desk ||
+		sb.ArrivedAt == nil || !sb.ArrivedAt.Equal(arrived) {
+		t.Errorf("b after coming back: %+v", sb)
+	}
+	if _, ok := panes[PaneID("b")]; !ok {
+		t.Error("b is staying again, so Merge must list its pane")
+	}
+	// A subagent listed running again after a done is back too.
+	a.SubagentList = []SubagentRow{{ID: "s", State: "running"}}
+	Merge(s, &Lists{Agents: []AgentRow{a, b}}, nil, t0.Add(3*time.Second))
+	sid := SubagentID("a", "s")
+	seq := s.Agents[sid].Seq
+	a.SubagentList = []SubagentRow{{ID: "s", State: "done"}}
+	Merge(s, &Lists{Agents: []AgentRow{a, b}}, nil, t0.Add(4*time.Second))
+	if s.Agents[sid].ExitingAt == nil {
+		t.Fatal("the subagent should be leaving")
+	}
+	a.SubagentList = []SubagentRow{{ID: "s", State: "running"}}
+	Merge(s, &Lists{Agents: []AgentRow{a, b}}, nil, t0.Add(5*time.Second))
+	if sl := s.Agents[sid]; sl == nil || sl.ExitingAt != nil || sl.Seq != seq {
+		t.Errorf("subagent after coming back: %+v", sl)
+	}
+}
+
+func TestAPaneBackAfterTheGraceIsANewArrival(t *testing.T) {
+	s := scene()
+	a, b := row("a", "idle", 1), row("b", "idle", 2)
+	Merge(s, &Lists{Agents: []AgentRow{a, b}}, nil, t0)
+	gone := t0.Add(time.Second)
+	Merge(s, &Lists{Agents: []AgentRow{a}}, nil, gone)
+	back := gone.Add(agent.ExitGrace)
+	Merge(s, &Lists{Agents: []AgentRow{a, b}}, nil, back)
+	sb := s.Agents[PaneID("b")]
+	if sb == nil || sb.ExitingAt != nil || !sb.CreatedAt.Equal(back) || sb.Seq != 2 || sb.Desk != nil {
+		t.Errorf("b after the grace: %+v, want a new slot with Seq 2", sb)
 	}
 }
