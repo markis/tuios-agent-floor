@@ -75,6 +75,7 @@ func Build(f *Floor) (*Scene, error) {
 	if reach == nil {
 		return nil, seal.err(desks, inner, len(ranks) > 0)
 	}
+	kept = clearOfTheWall(kept, topMargin)
 
 	demoteWalledNorthDesks(desks, inner, mask, reach)
 	s := &Scene{
@@ -144,6 +145,29 @@ func (f *Floor) clearOfTheSign(inner Bounds, topMargin int, door Point) []Placed
 		hung.At = p.standsAt(topMargin)
 		box := hung.visualBox()
 		return slices.ContainsFunc(covered, func(c Bounds) bool { return c.Overlaps(box) })
+	})
+}
+
+// clearOfTheWall is pieces but each on the band whose art, with a column clear
+// each side, would cross the art of a piece kept on the wall, dropped, as
+// today's notice boards keep clear of its wall decor (takenFromBoards). A piece
+// on the band stands on no floor, so dropping it opens and closes no way.
+func clearOfTheWall(pieces []Placed, topMargin int) []Placed {
+	var wall []Bounds
+	for _, p := range pieces {
+		if p.OnWall {
+			hung := p
+			hung.At = p.standsAt(topMargin)
+			wall = append(wall, hung.visualBox())
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(pieces), func(p Placed) bool {
+		if !p.OnBand {
+			return false
+		}
+		hung := p
+		hung.At = p.standsAt(topMargin)
+		return slices.ContainsFunc(wall, hung.visualBox().Widened(noticeBoardGap).Overlaps)
 	})
 }
 
