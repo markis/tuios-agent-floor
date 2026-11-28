@@ -136,7 +136,7 @@ Stage 1 is on the branch `themes-1` (plan: `docs/superpowers/plans/2026-11-28-th
   - a sign whose stutter flashes faster than the photosensitive allow;
   - figures recoloured by keys the pack's palette lacks.
 - **Every part is a kind with its values.** The office's are the computed kinds, with today's values: floor `speckle`, wall `band`, window `frame`, view `city-sky`, sign `neon`, door `elevator`, clock `dial`, light `falloff`, glass `see-through`, and furniture and figures `recolour`.
-- **The painters, the layout builder and the engine read the theme.** The painters read their parts and the variant through the per-frame inputs. `layout` and `blueprint` take the theme's pack, with its catalog and its `art.Room`. No colour, sprite or size of the room is chosen in code any more; two keys are left (below).
+- **The painters, the layout builder and the engine read the theme.** The painters read their parts and the variant through the per-frame inputs. `layout` and `blueprint` take the theme's pack, with its catalog and its `art.Room`. The room's colours, its sprites and its sizes are the theme's, with the exceptions listed under "What is still chosen in code" (below): three palette keys, one colour, and the desk art's and the figures' effects' own values.
 - **Each of the seven live signals is gated** at the one place that makes it, and the `office` theme keeps them all.
 - **Choosing works as this design says.**
   - `theme = "office/dracula"` in the config and `--theme office/dracula` choose a theme and a variant. A bare old name such as `dracula` is `office/dracula`. An unknown name warns in the config and falls back, and is an error on the command line.
@@ -167,6 +167,17 @@ Stage 1 is on the branch `themes-1` (plan: `docs/superpowers/plans/2026-11-28-th
   - the art part kinds (tiles, sprite frames, a sprite sign and clock face);
   - the `characters` figures kind, with arrival order;
   - the `study-room` theme, with its variants and its own records.
-- **Two keys are still constants in code:** `art.DeskBulbKey` and `art.ClockFaceKey`. The theme's `desk_bulb_key` and `clock_face_key` are parsed, but nothing reads them. The pack is parsed before the parts, and it finds its bulbs and its clock face by the constants.
+- **What is still chosen in code.** Stage 1 did not move these into theme data. A theme such as stage 2's study room cannot change them from its files.
+  - Three palette keys:
+    - `art.DeskBulbKey` and `art.ClockFaceKey`. The theme's `desk_bulb_key` and `clock_face_key` are parsed, but nothing reads them: the pack is parsed before the parts, and it finds its bulbs and its clock face by the constants.
+    - `outlineKey` (`figure/effects.go`), the pack key a cap's outline is read from.
+  - One colour: `white` (`paint/figures.go`), the anchor a lit screen lifts toward. The sign's white is theme data (`Neon.White`).
+  - The desk screen's rows, in `paint`: the glass rows (`screenGlassRowStart` and `screenGlassRowEnd`), the casing rows and the chin row. The screen's columns are room data; its rows are not.
+  - The steam over a cup: its alpha floor, its share, its rise, and its sideways steps.
+  - The figures' effects: the dust's two columns (`dustEastCol`, `dustWestCol`, columns of an 8-wide sprite, while the sprite's width is room data) and its alpha; the sleep z's rise, rest, peak and offsets; the cap's glyphs and shade level; the breath's period.
+  - The light's shape: the row a monitor's halo sits on, and the spill's one column every two rows. A rule keyed on the variant: monitor halos are painted on the dark variants only.
+  - The glass's edge-on lift (`PaneLift+1`), and the token tower's tiers.
+  - The built-in computations, which are the kinds' own and not values: the cloud model, the sky's clock, and the shapes of the built-in furniture painters (eleven painters a catalog entry names; a theme can replace one with a sprite, not reshape it).
+  - No painter yet reads a part's `kind` to choose what to draw: each part has one kind in stage 1.
 - **The furniture's recolour keys are not checked against the pack's palette at load:** the cup, the paper and the appliances. The figures' keys are checked.
 - **Pets are not theme data yet.** Nothing draws a pet so far.
