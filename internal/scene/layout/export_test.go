@@ -20,3 +20,9 @@ func SouthSeatRoutable(s *Scene, d HomeDesk) bool {
 // Digest is digest(s), the golden records' text of s, which layouttest.Digest
 // copies for the tests of other packages and is held to.
 func Digest(s *Scene) string { return digest(s) }
+
+// GoldenPanes is the golden record's viewports, which layouttest's panes restate.
+func GoldenPanes() []Viewport { return goldenViewports }
+
+// SweepPanes is the sweep's viewports, which layouttest's panes restate.
+func SweepPanes() []Viewport { return sweepViewports() }
