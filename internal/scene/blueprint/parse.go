@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/layout"
 )
 
 // maxFileSize is the most a layout file holds, in bytes.
@@ -26,10 +27,16 @@ const (
 	dirCols     = "@cols"
 	dirLayer    = "@layer"
 	dirFrame    = "@frame"
+	dirDesks    = "@desks"
+	dirApron    = "@apron"
+	dirPlace    = "@place"
 )
 
 // once is the directives a file gives once at most.
-var once = []string{dirLayout, dirLane, dirFallback, dirFrame, dirLegend}
+var once = []string{dirLayout, dirLane, dirFallback, dirFrame, dirLegend, dirDesks, dirApron}
+
+// inPanel is the directives that belong to the open panel and leave it open.
+var inPanel = []string{dirCols, dirLayer, dirPlace}
 
 // usage is what each directive takes after its name.
 var usage = map[string]string{
@@ -42,7 +49,33 @@ var usage = map[string]string{
 	dirCols:     "its marks",
 	dirLayer:    "regions or furniture",
 	dirFrame:    "columns or rows, then <panel>:<weight> for each panel",
+	dirDesks:    "drawn or layers",
+	dirApron:    "nothing",
+	dirPlace:    "a legend character, a column and a row",
 }
+
+// The ways @desks numbers the desks: by where they stand, or as the furniture
+// is written.
+const (
+	desksDrawn  = "drawn"
+	desksLayers = "layers"
+)
+
+// apronRows is how many rows of carpet apron lie between the wall band and the
+// floor's first row: a file with @apron draws them first.
+const apronRows = layout.WallBandToTopMargin
+
+// The words a piece's or a finish's meaning may add.
+const (
+	wordOptional  = "optional"
+	wordWall      = "wall"
+	wordBand      = "band"
+	wordSortSouth = "sort-south"
+	wordSorted    = "sorted"
+)
+
+// maxLead is the most rows north of its top row a sorted finish sorts at.
+const maxLead = 99
 
 // The kinds of layer.
 const (
@@ -63,8 +96,9 @@ var meaningWords = []string{wordFloor, wordBlocked, wordRegion, wordFinish}
 // facings is each facing word's facing: a piece's in the legend, a wall's side.
 var facings = map[string]art.Facing{"north": art.North, "south": art.South, "east": art.East, "west": art.West}
 
-// kindNames names the meanings a furniture layer can't hold.
-var kindNames = map[MeaningKind]string{Blocked: "blocked floor", Region: "a region", Finish: "a finish"}
+// kindNames names each meaning that is no piece, for the errors of a furniture
+// layer or a @place that holds one.
+var kindNames = map[MeaningKind]string{Floor: "floor", Blocked: "blocked floor", Region: "a region", Finish: "a finish"}
 
 // What a LineError's Err can be.
 var (
@@ -83,20 +117,24 @@ var (
 	errHashChar      = fmt.Errorf("'#' starts a comment and can't be a legend character; %w", errLegendChar)
 	errCharTwice     = errors.New("is given twice")
 	errNoEntry       = errors.New("the catalog has no entry")
-	errFacing        = errors.New("is not a facing (north, south, east or west), optional <rank> or wall")
-	errPieceWords    = errors.New("a piece is <entry> [north|south|east|west] [optional <rank>] [wall], each once")
+	errFacing        = errors.New("is not a facing (north, south, east or west), optional <rank>, wall, band or sort-south")
+	errPieceWords    = errors.New("a piece is <entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south], each once")
 	errRank          = errors.New("optional takes a rank from 1 to 9")
 	errRegionWords   = errors.New("a region is region <name> [gather] [wander <share>]")
 	errShare         = errors.New("wander takes a share from 1 to 1000")
-	errFinishWords   = errors.New("a finish is finish <entry>")
+	errFinishWords   = errors.New("a finish is finish <entry> [sorted [<lead>]]")
+	errLead          = fmt.Errorf("sorted takes a lead from 0 to %d", maxLead)
 	errNotArea       = errors.New("has no area trait")
 	errRegionTwice   = errors.New("two regions are called")
 	errDeskFacing    = errors.New("a desk faces north or south")
-	errDeskMarks     = errors.New("a desk is neither wall nor optional")
+	errDeskMarks     = errors.New("a desk is not wall, band, optional or sort-south")
 	errBareSeat      = errors.New("is a seat, placed through its body")
 	errAreaPiece     = errors.New("is an area, drawn over a box, so the legend gives it as finish <entry>")
 	errDecorFacing   = errors.New("faces south, or north too where its entry has flip_back: it has no seats and no dwell")
 	errWallStop      = errors.New("is a stop or has seats, so it can't hang on the wall: its rests would be above the floor")
+	errBandStop      = errors.New("is a stop or has seats, so it can't hang on the band: agents rest on the floor")
+	errBandWall      = errors.New("hangs on the wall or on the band, not both")
+	errSortSouth     = errors.New("sorts south of its sitters, and nobody sits on it")
 	errNoLane        = errors.New("the file has no @lane")
 	errNoRegion      = errors.New("names no region")
 	errSide          = errors.New("is not north, south, east or west")
@@ -106,7 +144,7 @@ var (
 	errColsTwice     = errors.New("@cols comes once a panel")
 	errNoCols        = errors.New("has no @cols before its layers")
 	errNoRegions     = errors.New("has no regions layer")
-	errNoFurniture   = errors.New("has no furniture layer")
+	errNoFurniture   = errors.New("has no furniture layer and no @place")
 	errNoRows        = errors.New("has no rows")
 	errMark          = errors.New("is not '=', '1'-'9' or 't'")
 	errNoStretch     = errors.New("have no stretch mark")
@@ -119,6 +157,11 @@ var (
 	errPieceInRegion = errors.New("is a piece, which a regions layer can't hold")
 	errNotFurniture  = errors.New("which only a regions layer holds")
 	errWallRow       = errors.New("hangs on the wall, so it stands in the furniture layer's first row")
+	errBandRow       = errors.New("hangs on the band, so it stands in the furniture layer's first row")
+	errPlaceKind     = errors.New("@place places a piece or a desk")
+	errPlaceCell     = errors.New("is outside the panel's")
+	errApronShort    = fmt.Errorf("needs more than the apron's %d rows", apronRows)
+	errApronMarks    = fmt.Errorf("first %d rows are the apron's, fixed", apronRows)
 	errRegionShape   = errors.New("is not one filled rectangle")
 	errUndrawn       = errors.New("is in the legend and no grid draws it")
 	errWeight        = errors.New("needs a weight from 1 to 9: <panel>:<weight>")
@@ -229,18 +272,15 @@ func args(n int, directive string) error {
 	return atLine(n, fmt.Errorf("%s %w %s", directive, errArgs, usage[directive]))
 }
 
-// directive reads line n, a directive. Any but @cols and @layer closes the
-// panel and the legend.
+// directive reads line n, a directive. Any but @cols, @layer and @place closes
+// the panel, and any closes the legend.
 func (p *parser) directive(n int, line string) error {
 	fields := strings.Fields(line)
 	word, rest := fields[0], fields[1:]
-	if slices.Contains(once, word) {
-		if _, twice := p.seen[word]; twice {
-			return atLine(n, fmt.Errorf("%s %w", word, errTwice))
-		}
-		p.seen[word] = n
+	if err := p.onlyOnce(n, word); err != nil {
+		return err
 	}
-	if word != dirCols && word != dirLayer {
+	if !slices.Contains(inPanel, word) {
 		p.open, p.legend = nil, false
 	}
 	switch word {
@@ -263,8 +303,28 @@ func (p *parser) directive(n int, line string) error {
 		return p.layer(n, rest)
 	case dirFrame:
 		return p.frame(n, rest)
+	case dirDesks:
+		return p.desks(n, rest)
+	case dirApron:
+		p.file.Apron = true
+		return none(n, word, rest)
+	case dirPlace:
+		return p.place(n, rest)
 	}
 	return atLine(n, fmt.Errorf("%w %q", errDirective, word))
+}
+
+// onlyOnce records that word, a directive given once at most, is on line n, or
+// says it is given twice.
+func (p *parser) onlyOnce(n int, word string) error {
+	if !slices.Contains(once, word) {
+		return nil
+	}
+	if _, twice := p.seen[word]; twice {
+		return atLine(n, fmt.Errorf("%s %w", word, errTwice))
+	}
+	p.seen[word] = n
+	return nil
 }
 
 // none checks that directive, on line n, is given nothing.
@@ -413,6 +473,38 @@ func (p *parser) layer(n int, rest []string) error {
 	}
 	p.open.Layers = append(p.open.Layers, Grid{Furniture: rest[0] == layerFurniture})
 	p.grid = &grid{p: p.open, layer: len(p.open.Layers) - 1, line: n}
+	return nil
+}
+
+// desks reads `@desks drawn|layers`, how the desks are numbered.
+func (p *parser) desks(n int, rest []string) error {
+	if len(rest) != 1 || (rest[0] != desksDrawn && rest[0] != desksLayers) {
+		return args(n, dirDesks)
+	}
+	p.file.DesksAsWritten = rest[0] == desksLayers
+	return nil
+}
+
+// place reads `@place <char> <col> <row>`, a piece or a desk placed in the open
+// panel, once it has its @cols. What the character means, and that the cell
+// is in the panel, is checked once the panel's rows are read.
+func (p *parser) place(n int, rest []string) error {
+	if p.open == nil {
+		return atLine(n, fmt.Errorf("@place %w", errOutsidePanel))
+	}
+	if p.open.Cols == nil {
+		return atLine(p.open.line, fmt.Errorf("panel %s %w", p.open.Name, errNoCols))
+	}
+	if len(rest) != 3 || utf8.RuneCountInString(rest[0]) != 1 {
+		return args(n, dirPlace)
+	}
+	col, okCol := number(rest[1], 0, maxSide)
+	row, okRow := number(rest[2], 0, maxSide)
+	if !okCol || !okRow {
+		return args(n, dirPlace)
+	}
+	c, _ := utf8.DecodeRuneInString(rest[0])
+	p.open.Places = append(p.open.Places, Place{Char: c, Col: col, Row: row, After: len(p.open.Layers), Line: n + 1})
 	return nil
 }
 
@@ -622,9 +714,9 @@ func regionOf(words []string) (Meaning, error) {
 	return m, nil
 }
 
-// finishOf reads `<entry>`, an entry with the area trait.
+// finishOf reads `<entry> [sorted [<lead>]]`, an entry with the area trait.
 func finishOf(words []string) (Meaning, error) {
-	if len(words) != 1 {
+	if len(words) == 0 || len(words) > 3 || (len(words) > 1 && words[1] != wordSorted) {
 		return Meaning{}, errFinishWords
 	}
 	e := art.BundledFurniture()[words[0]]
@@ -634,11 +726,20 @@ func finishOf(words []string) (Meaning, error) {
 	if !e.Has(art.TraitArea) {
 		return Meaning{}, fmt.Errorf("finish %s %w", e.Name, errNotArea)
 	}
-	return Meaning{Kind: Finish, Entry: e}, nil
+	m := Meaning{Kind: Finish, Entry: e, Sorted: len(words) > 1}
+	if len(words) == 3 {
+		lead, ok := number(words[2], 0, maxLead)
+		if !ok {
+			return Meaning{}, errLead
+		}
+		m.Lead = lead
+	}
+	return m, nil
 }
 
-// pieceOf reads `<entry> [north|south|east|west] [optional <rank>] [wall]`,
-// a piece the floor can place, facing South where no facing is given.
+// pieceOf reads `<entry> [north|south|east|west] [optional <rank>] [wall]
+// [band] [sort-south]`, a piece the floor can place, facing South where no
+// facing is given.
 func pieceOf(words []string) (Meaning, error) {
 	e := art.BundledFurniture()[words[0]]
 	if e == nil {
@@ -646,13 +747,15 @@ func pieceOf(words []string) (Meaning, error) {
 	}
 	m := Meaning{Kind: Piece, Entry: e, Facing: art.South, Desk: e.Has(art.TraitDesk)}
 	faced := false
+	flags := map[string]*bool{wordWall: &m.OnWall, wordBand: &m.OnBand, wordSortSouth: &m.SortSouth}
 	for i := 1; i < len(words); i++ {
 		w := words[i]
 		facing, isFacing := facings[w]
+		flag := flags[w]
 		switch {
 		case isFacing && !faced:
 			m.Facing, faced = facing, true
-		case w == "optional" && m.Optional == 0:
+		case w == wordOptional && m.Optional == 0:
 			if i+1 == len(words) {
 				return Meaning{}, errRank
 			}
@@ -662,24 +765,28 @@ func pieceOf(words []string) (Meaning, error) {
 				return Meaning{}, errRank
 			}
 			m.Optional = rank
-		case w == "wall" && !m.OnWall:
-			m.OnWall = true
-		case isFacing || w == "optional" || w == "wall":
+		case flag != nil && !*flag:
+			*flag = true
+		case isFacing || w == wordOptional || flag != nil:
 			return Meaning{}, errPieceWords
 		default:
 			return Meaning{}, fmt.Errorf("%q %w", w, errFacing)
 		}
 	}
-	return m, pieceFault(m)
+	if err := pieceFault(&m); err != nil {
+		return Meaning{}, err
+	}
+	return m, nil
 }
 
 // pieceFault is why the floor could never place m, a piece, wherever it stood:
-// a desk facing east or west, or hung on the wall or optional; an area, which
-// placed as a piece has no box to draw over and shows nothing; a seat placed
-// apart from its body; decor facing a way it has no art for; a stop or a body
-// on the wall, its rests above the floor. Floor.Check refuses each but the
-// area, which it lets stand as nothing.
-func pieceFault(m Meaning) error {
+// a desk facing east or west, or hung on the wall or the band, optional or
+// sorting south; an area, which placed as a piece has no box to draw over and
+// shows nothing; a seat placed apart from its body; decor facing a way it has
+// no art for; a stop or a body on the wall or the band, its rests off the
+// floor; a piece on both; a piece nobody sits on sorting south of its sitters.
+// Floor.Check refuses each but the area, which it lets stand as nothing.
+func pieceFault(m *Meaning) error {
 	if m.Desk {
 		return deskFault(m)
 	}
@@ -693,19 +800,37 @@ func pieceFault(m Meaning) error {
 		return fmt.Errorf("%s %w", e.Name, errBareSeat)
 	case !rests && m.Facing != art.South && (m.Facing != art.North || !e.Has(art.TraitFlipBack)):
 		return fmt.Errorf("%s %w", e.Name, errDecorFacing)
+	case m.SortSouth && !layout.SitsOn(e):
+		return fmt.Errorf("%s %w", e.Name, errSortSouth)
+	}
+	if err := hangingFault(m, rests); err != nil {
+		return fmt.Errorf("%s %w", e.Name, err)
+	}
+	return nil
+}
+
+// hangingFault is why m, a piece, can't hang as its legend says: a stop or a
+// body (rests) on the wall or the band, its rests off the floor, or a piece on
+// both.
+func hangingFault(m *Meaning, rests bool) error {
+	switch {
 	case rests && m.OnWall:
-		return fmt.Errorf("%s %w", e.Name, errWallStop)
+		return errWallStop
+	case m.OnWall && m.OnBand:
+		return errBandWall
+	case rests && m.OnBand:
+		return errBandStop
 	}
 	return nil
 }
 
 // deskFault is why the floor could never seat m, a desk: it faces east or
-// west, or hangs on the wall, or may drop.
-func deskFault(m Meaning) error {
+// west, hangs on the wall or the band, may drop, or sorts south.
+func deskFault(m *Meaning) error {
 	switch {
 	case m.Facing != art.North && m.Facing != art.South:
 		return errDeskFacing
-	case m.OnWall || m.Optional != 0:
+	case m.OnWall || m.OnBand || m.Optional != 0 || m.SortSouth:
 		return errDeskMarks
 	}
 	return nil
@@ -733,6 +858,9 @@ func (p *parser) finish() (*File, error) {
 	if err := p.checkFrame(whole); err != nil {
 		return nil, err
 	}
+	if err := p.checkApron(); err != nil {
+		return nil, err
+	}
 	if err := p.checkDrawn(); err != nil {
 		return nil, err
 	}
@@ -740,9 +868,9 @@ func (p *parser) finish() (*File, error) {
 	return &f, nil
 }
 
-// checkDrawn finds a legend character no grid draws: a piece, a region or a
-// finish the file names and never places. Floor and blocked floor are the
-// format's own, and a file need not use them.
+// checkDrawn finds a legend character no grid draws and no @place places: a
+// piece, a region or a finish the file names and never places. Floor and
+// blocked floor are the format's own, and a file need not use them.
 func (p *parser) checkDrawn() error {
 	drawn := map[rune]bool{}
 	for _, pn := range p.panels {
@@ -754,6 +882,9 @@ func (p *parser) checkDrawn() error {
 					}
 				}
 			}
+		}
+		for _, pl := range pn.Places {
+			drawn[pl.Char] = true
 		}
 	}
 	for i, c := range p.file.Order {
@@ -782,9 +913,9 @@ func (p *parser) checkLegendNames(whole int) error {
 	return nil
 }
 
-// checkPanel finds what is wrong with pn as a whole: no @cols, no regions or
-// no furniture layer, a cell its layer can't hold, a region that is not one
-// filled rectangle.
+// checkPanel finds what is wrong with pn as a whole: no @cols, no regions
+// layer, no furniture layer and no @place, a cell its layer can't hold, a
+// @place that can't stand, a region that is not one filled rectangle.
 func (p *parser) checkPanel(pn *panel) error {
 	if pn.Cols == nil {
 		return atLine(pn.line, fmt.Errorf("panel %s %w", pn.Name, errNoCols))
@@ -792,7 +923,7 @@ func (p *parser) checkPanel(pn *panel) error {
 	if !slices.ContainsFunc(pn.Layers, func(g Grid) bool { return !g.Furniture }) {
 		return atLine(pn.line, fmt.Errorf("panel %s %w", pn.Name, errNoRegions))
 	}
-	if !slices.ContainsFunc(pn.Layers, func(g Grid) bool { return g.Furniture }) {
+	if !slices.ContainsFunc(pn.Layers, func(g Grid) bool { return g.Furniture }) && len(pn.Places) == 0 {
 		return atLine(pn.line, fmt.Errorf("panel %s %w", pn.Name, errNoFurniture))
 	}
 	for _, g := range pn.Layers {
@@ -804,12 +935,74 @@ func (p *parser) checkPanel(pn *panel) error {
 			}
 		}
 	}
+	for _, pl := range pn.Places {
+		if err := p.placeFault(pn, pl); err != nil {
+			return &LineError{Line: pl.Line, Err: err}
+		}
+	}
 	return p.checkRegions(pn)
+}
+
+// placeFault is what is wrong with pl, a @place of pn: its character in no
+// legend line, or no piece or desk; its cell outside the panel's drawn grid; a
+// piece on the wall or the band below its first row.
+func (p *parser) placeFault(pn *panel, pl Place) error {
+	m, ok := p.file.Legend[pl.Char]
+	switch {
+	case !ok:
+		return fmt.Errorf("@place %q %w", pl.Char, errNotInLegend)
+	case m.Kind != Piece:
+		return fmt.Errorf("@place %q is %s: %w", pl.Char, kindNames[m.Kind], errPlaceKind)
+	case pl.Col >= len(pn.Cols) || pl.Row >= len(pn.Rows):
+		return fmt.Errorf("@place %q at column %d, row %d %w %d columns by %d rows",
+			pl.Char, pl.Col, pl.Row, errPlaceCell, len(pn.Cols), len(pn.Rows))
+	}
+	if err := rowFault(&m, pl.Row); err != nil {
+		return fmt.Errorf("@place %q at column %d, row %d %w", pl.Char, pl.Col, pl.Row, err)
+	}
+	return nil
+}
+
+// rowFault is what is wrong with m, a piece hung on the wall or the band, in
+// row r of a panel: hung, it stands in the first row.
+func rowFault(m *Meaning, r int) error {
+	switch {
+	case r == 0:
+	case m.OnWall:
+		return errWallRow
+	case m.OnBand:
+		return errBandRow
+	}
+	return nil
+}
+
+// checkApron finds a panel that, with @apron, can't hold the apron: no more
+// rows than the apron's, or a row of the apron's that is not fixed. Side by
+// side, every panel holds the apron; stacked, the first the frame names.
+func (p *parser) checkApron() error {
+	if !p.file.Apron {
+		return nil
+	}
+	for _, pn := range p.panels {
+		if p.file.Frame.Rows && pn.Name != p.file.Frame.Panels[0] {
+			continue
+		}
+		if len(pn.Rows) <= apronRows {
+			return atLine(pn.line, fmt.Errorf("with @apron, panel %s %w: it has %d", pn.Name, errApronShort, len(pn.Rows)))
+		}
+		for r, m := range pn.Rows[:apronRows] {
+			if m.Kind != Fixed {
+				return &LineError{Line: pn.Layers[0].Line + r, Err: fmt.Errorf("with @apron, panel %s's %w: row %d is %q",
+					pn.Name, errApronMarks, r, markRune(m))}
+			}
+		}
+	}
+	return nil
 }
 
 // cellFault is what is wrong with c in row r of a layer: not in the legend, a
 // piece in a regions layer, anything but floor and pieces in a furniture layer,
-// a wall piece below the first row.
+// a piece on the wall or the band below the first row.
 func (p *parser) cellFault(furniture bool, r int, c rune) error {
 	m, ok := p.file.Legend[c]
 	switch {
@@ -819,10 +1012,8 @@ func (p *parser) cellFault(furniture bool, r int, c rune) error {
 		return errPieceInRegion
 	case furniture && m.Kind != Piece && m.Kind != Floor:
 		return fmt.Errorf("is %s, %w", kindNames[m.Kind], errNotFurniture)
-	case m.OnWall && r > 0:
-		return errWallRow
 	}
-	return nil
+	return rowFault(&m, r)
 }
 
 // box is the cells a region spans in one panel, and the line of the first

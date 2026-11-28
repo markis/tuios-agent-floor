@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 
 	"tuios-office/internal/scene/layout"
@@ -44,10 +45,13 @@ var (
 	errNotFilled  = errors.New("is not one filled rectangle at this size")
 	errTooMany    = fmt.Errorf("the tiles copy over %d desks and pieces", maxPlaced)
 	errTooBlocked = fmt.Errorf("the tiles copy over %d blocked boxes", maxBlocked)
+	errApronShape = fmt.Errorf("with @apron, a panel that holds the apron has more than %d rows, the first %d fixed", apronRows, apronRows)
+	errPlaced     = errors.New("is no piece or desk in a cell of its panel")
 )
 
 // MinSize is the smallest floor box f fits: each panel's drawn size, summed
-// along the frame and the largest across it.
+// along the frame and the largest across it, less the apron's rows, which lie
+// above the floor box, where f draws the apron.
 func (f *File) MinSize() layout.Size {
 	if f == nil {
 		return layout.Size{}
@@ -61,10 +65,14 @@ func (f *File) MinSize() layout.Size {
 		along += w
 		across = max(across, h)
 	}
+	drawn := layout.Size{W: along, H: across}
 	if f.Frame.Rows {
-		return layout.Size{W: across, H: along}
+		drawn = layout.Size{W: across, H: along}
 	}
-	return layout.Size{W: along, H: across}
+	if f.Apron {
+		drawn.H = max(drawn.H-apronRows, 0)
+	}
+	return drawn
 }
 
 // Resolve is f at v: every grid stretched and tiled to fill the floor's box, as a Floor.
@@ -101,7 +109,7 @@ func (f *File) resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) 
 	}
 	fl := &layout.Floor{
 		Viewport: v,
-		Desks:    r.sortedDesks(),
+		Desks:    r.sortedDesks(f.DesksAsWritten),
 		Pieces:   r.sortedPieces(),
 		Regions:  regions,
 		Walls:    f.wallEdges(),
@@ -117,9 +125,9 @@ func (f *File) resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) 
 	return fl, nil
 }
 
-// laid is f's panels laid out in box, the floor's box: an error where box is
-// larger than a floor can be or smaller than MinSize, or where f's frame or
-// one of its panels is malformed.
+// laid is f's panels laid out in box, the floor's box, and above it the apron
+// where f draws it: an error where box is larger than a floor can be or
+// smaller than MinSize, or where f's frame or one of its panels is malformed.
 func (f *File) laid(box layout.Bounds) ([]laidPanel, error) {
 	if box.W > maxSide || box.H > maxSide {
 		return nil, fmt.Errorf("the floor %dx%d %w", box.W, box.H, errTooLarge)
@@ -130,6 +138,9 @@ func (f *File) laid(box layout.Bounds) ([]laidPanel, error) {
 	}
 	if least := f.MinSize(); box.W < least.W || box.H < least.H {
 		return nil, fmt.Errorf("the floor %dx%d %w, %dx%d", box.W, box.H, errTooSmall, least.W, least.H)
+	}
+	if f.Apron {
+		box.Y, box.H = box.Y-apronRows, box.H+apronRows
 	}
 	return f.laidOut(order, box)
 }
@@ -163,8 +174,17 @@ func (f *File) framed() ([]int, error) {
 		if err := f.Panels[k].checkShape(); err != nil {
 			return nil, err
 		}
+		if holds := !fr.Rows || i == 0; f.Apron && holds && !f.Panels[k].holdsTheApron() {
+			return nil, fmt.Errorf("panel %s: %w", f.Panels[k].Name, errApronShape)
+		}
 	}
 	return order, nil
+}
+
+// holdsTheApron reports whether p can hold the apron: it has more rows than the
+// apron's, and the apron's are fixed.
+func (p *Panel) holdsTheApron() bool {
+	return len(p.Rows) > apronRows && !slices.ContainsFunc(p.Rows[:apronRows], func(m Mark) bool { return m.Kind != Fixed })
 }
 
 // checkShape finds a panel with no marks on an axis, or a grid not its size.
@@ -360,13 +380,13 @@ func shareOut(extra int, weights []int) []int {
 }
 
 // laidPanel is a panel in its box of the floor: the box's corner, where its
-// columns and rows land in it, and the count of the file's furniture layers
-// written before its own.
+// columns and rows land in it, and the count of the file's blocks of furniture
+// (a furniture layer or a @place line) written before its own.
 type laidPanel struct {
 	*Panel
 	x, y       int
 	cols, rows axis
-	layers     int
+	blocks     int
 }
 
 // laidOut is each panel in its box, as "How panels share the floor" says:
@@ -389,7 +409,7 @@ func (f *File) laidOut(order []int, box layout.Bounds) ([]laidPanel, error) {
 	for i, k := range order {
 		p := &f.Panels[k]
 		size := p.drawnAlong(stacked) + shares[i]
-		lp := laidPanel{Panel: p, x: box.X + offset, y: box.Y, layers: f.furnitureBefore(k)}
+		lp := laidPanel{Panel: p, x: box.X + offset, y: box.Y, blocks: f.blocksBefore(k)}
 		w, h := size, across
 		if stacked {
 			lp.x, lp.y = box.X, box.Y+offset
@@ -417,11 +437,12 @@ func (p *Panel) drawnAlong(stacked bool) int {
 	return len(p.Cols)
 }
 
-// furnitureBefore is how many furniture layers the panels written before
-// panel k hold.
-func (f *File) furnitureBefore(k int) int {
+// blocksBefore is how many blocks of furniture, furniture layers and @place
+// lines, the panels written before panel k hold.
+func (f *File) blocksBefore(k int) int {
 	n := 0
 	for _, p := range f.Panels[:k] {
+		n += len(p.Places)
 		for _, g := range p.Layers {
 			if g.Furniture {
 				n++
@@ -458,11 +479,18 @@ func (e *extent) bounds() layout.Bounds {
 	return layout.Bounds{X: e.x0, Y: e.y0, W: e.x1 - e.x0, H: e.y1 - e.y0}
 }
 
-// piece is a placed piece and the furniture layer it is drawn in, counted
-// through the file's panels in the order they are written.
+// piece is a placed piece and the block of furniture it is written in, a
+// furniture layer or a @place line, counted through the file's panels in the
+// order they are written.
 type piece struct {
-	layer int
+	block int
 	layout.Placed
+}
+
+// desk is a desk and the block of furniture it is written in.
+type desk struct {
+	block int
+	layout.HomeDesk
 }
 
 // cellRun is a run of columns on the floor, x0 to x1-1.
@@ -475,7 +503,7 @@ type resolver struct {
 	ascii   [128]int  // an ASCII character's index in chars, plus 1; 0 where the legend lacks it
 	other   map[rune]int
 	extents []extent // each character's cells, where it is a region or a finish
-	desks   []layout.HomeDesk
+	desks   []desk
 	pieces  []piece
 	blocked []layout.Bounds
 }
@@ -526,19 +554,33 @@ func (r *resolver) meaningAt(p *laidPanel, row, col int, c rune) (int, error) {
 	return i, nil
 }
 
-// panel gathers what p's grids hold: its desks and pieces, its regions' and
-// finishes' cells, its blocked boxes.
+// panel gathers what p's grids and @place lines hold: its desks and pieces,
+// its regions' and finishes' cells, its blocked boxes. Each furniture layer and
+// each @place line is a block of furniture, counted in the order written: a
+// place before the layers it is written before.
 func (r *resolver) panel(p *laidPanel) error {
 	var regions []*Grid // the regions layers read so far
 	var blocked [][]bool
-	layer := p.layers
-	for i := range p.Layers {
-		g := &p.Layers[i]
-		if g.Furniture {
-			if err := r.furniture(p, g, layer); err != nil {
+	block, placed := p.blocks, 0
+	places := func(upTo int) error {
+		for ; placed < len(p.Places) && p.Places[placed].After <= upTo; placed++ {
+			if err := r.placeLine(p, p.Places[placed], block); err != nil {
 				return err
 			}
-			layer++
+			block++
+		}
+		return nil
+	}
+	for i := range p.Layers {
+		if err := places(i); err != nil {
+			return err
+		}
+		g := &p.Layers[i]
+		if g.Furniture {
+			if err := r.furniture(p, g, block); err != nil {
+				return err
+			}
+			block++
 			continue
 		}
 		var err error
@@ -547,7 +589,23 @@ func (r *resolver) panel(p *laidPanel) error {
 		}
 		regions = append(regions, g)
 	}
+	if err := places(math.MaxInt); err != nil {
+		return err
+	}
 	return r.blockedBoxes(p, blocked)
+}
+
+// placeLine stands the piece or desk pl places in p, as if drawn in its cell of
+// a furniture layer, its block being block.
+func (r *resolver) placeLine(p *laidPanel, pl Place, block int) error {
+	i, err := r.meaningAt(p, pl.Row, pl.Col, pl.Char)
+	if err != nil {
+		return err
+	}
+	if r.meaning[i].Kind != Piece || pl.Col < 0 || pl.Col >= len(p.cols) || pl.Row < 0 || pl.Row >= len(p.rows) {
+		return fmt.Errorf("panel %s: @place %q at column %d, row %d %w", p.Name, pl.Char, pl.Col, pl.Row, errPlaced)
+	}
+	return r.place(&r.meaning[i], block, p, p.cols[pl.Col], p.rows[pl.Row])
 }
 
 // regions gathers a regions layer's cells: each region's and finish's into its
@@ -612,9 +670,9 @@ func (r *resolver) addCells(e *extent, p *laidPanel, rowAt line, c rune, row, c0
 	}
 }
 
-// furniture gathers a furniture layer's desks and pieces, the layer's count
-// being layer.
-func (r *resolver) furniture(p *laidPanel, g *Grid, layer int) error {
+// furniture gathers a furniture layer's desks and pieces, its block being
+// block.
+func (r *resolver) furniture(p *laidPanel, g *Grid, block int) error {
 	for row, cells := range g.Cells {
 		for c0 := 0; c0 < len(cells); {
 			c1 := c0 + 1
@@ -629,7 +687,7 @@ func (r *resolver) furniture(p *laidPanel, g *Grid, layer int) error {
 			case Floor:
 			case Piece:
 				for col := c0; col < c1; col++ {
-					if err := r.place(r.meaning[i], layer, p, p.cols[col], p.rows[row]); err != nil {
+					if err := r.place(&r.meaning[i], block, p, p.cols[col], p.rows[row]); err != nil {
 						return err
 					}
 				}
@@ -646,10 +704,11 @@ func (r *resolver) furniture(p *laidPanel, g *Grid, layer int) error {
 
 // place stands m, anchored where col and row land, in p: at their first copy,
 // or at every copy of a tile it stands in, both ways where it stands in a tile
-// of each; a piece on the wall at the copies of its column alone.
-func (r *resolver) place(m Meaning, layer int, p *laidPanel, col, row line) error {
+// of each; a piece on the wall or the band at the copies of its column alone.
+// block is the block of furniture it is written in.
+func (r *resolver) place(m *Meaning, block int, p *laidPanel, col, row line) error {
 	rows := row.copies
-	if m.OnWall {
+	if m.OnWall || m.OnBand {
 		rows = 1
 	}
 	if col.copies > (maxPlaced-len(r.desks)-len(r.pieces))/rows {
@@ -660,11 +719,14 @@ func (r *resolver) place(m Meaning, layer int, p *laidPanel, col, row line) erro
 		for k := range col.copies {
 			at := layout.Point{X: p.x + col.start + k*col.period, Y: y}
 			if m.Desk {
-				r.desks = append(r.desks, layout.HomeDesk{At: at, Facing: m.Facing})
+				r.desks = append(r.desks, desk{block, layout.HomeDesk{At: at, Facing: m.Facing}})
 				continue
 			}
-			placed := layout.Placed{Piece: m.Entry, At: at, Facing: m.Facing, Optional: m.Optional, OnWall: m.OnWall}
-			r.pieces = append(r.pieces, piece{layer, placed})
+			placed := layout.Placed{
+				Piece: m.Entry, At: at, Facing: m.Facing, Optional: m.Optional,
+				OnWall: m.OnWall, OnBand: m.OnBand, SortSouth: m.SortSouth,
+			}
+			r.pieces = append(r.pieces, piece{block, placed})
 		}
 	}
 	return nil
@@ -735,19 +797,28 @@ func blockedRuns(p *laidPanel, blocked [][]bool) [][]cellRun {
 	return runs
 }
 
-// sortedDesks is the desks top to bottom, then left to right.
-func (r *resolver) sortedDesks() []layout.HomeDesk {
-	slices.SortStableFunc(r.desks, func(a, b layout.HomeDesk) int {
-		return cmp.Or(cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
+// sortedDesks is the desks top to bottom, then left to right; or, as
+// written, by the order of their blocks of furniture first.
+func (r *resolver) sortedDesks(asWritten bool) []layout.HomeDesk {
+	slices.SortStableFunc(r.desks, func(a, b desk) int {
+		block := 0
+		if asWritten {
+			block = cmp.Compare(a.block, b.block)
+		}
+		return cmp.Or(block, cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
 	})
-	return r.desks
+	desks := make([]layout.HomeDesk, len(r.desks))
+	for i, d := range r.desks {
+		desks[i] = d.HomeDesk
+	}
+	return desks
 }
 
-// sortedPieces is the pieces by the order of their furniture layers, then top
-// to bottom, then left to right.
+// sortedPieces is the pieces by the order of their blocks of furniture, then
+// top to bottom, then left to right.
 func (r *resolver) sortedPieces() []layout.Placed {
 	slices.SortStableFunc(r.pieces, func(a, b piece) int {
-		return cmp.Or(cmp.Compare(a.layer, b.layer), cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
+		return cmp.Or(cmp.Compare(a.block, b.block), cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
 	})
 	placed := make([]layout.Placed, len(r.pieces))
 	for i, p := range r.pieces {
@@ -775,9 +846,9 @@ func (r *resolver) boxes() ([]layout.Region, []layout.Finish, error) {
 			regions = append(regions, layout.Region{Name: m.Region, Bounds: e.bounds(), Gather: m.Gather, Wander: m.Wander})
 		case Finish:
 			if err := e.fault(); err != nil {
-				return nil, nil, fmt.Errorf("finish %q, %s, %w", r.chars[i], entryName(m), err)
+				return nil, nil, fmt.Errorf("finish %q, %s, %w", r.chars[i], entryName(&m), err)
 			}
-			finishes = append(finishes, layout.Finish{Piece: m.Entry, Bounds: e.bounds()})
+			finishes = append(finishes, layout.Finish{Piece: m.Entry, Bounds: e.bounds(), Sorted: m.Sorted, Lead: m.Lead})
 		case Floor, Blocked, Piece:
 		}
 	}
@@ -785,7 +856,7 @@ func (r *resolver) boxes() ([]layout.Region, []layout.Finish, error) {
 }
 
 // entryName is m's catalog entry's name, or "no entry".
-func entryName(m Meaning) string {
+func entryName(m *Meaning) string {
 	if m.Entry == nil {
 		return "no entry"
 	}
