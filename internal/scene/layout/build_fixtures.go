@@ -106,7 +106,9 @@ func (s *Scene) exitSign() (Fixture, bool) {
 //
 // It sorts at the row its art's south edge stands on, or where an agent sits on
 // it, at its sitters' row, as today's meeting chairs and sofas do; a seat we see
-// the back of then hides its sitter. It casts a shadow where it stands on the
+// the back of then hides its sitter. One that sorts south (SortSouth) keeps its
+// art's south row and its sitters over it, as today's lounge couch does, flipped
+// all the same where we see its back. It casts a shadow where it stands on the
 // floor, as today's roster has it: anything but an area piece, which lies flat,
 // and a piece hung on the wall with no footprint to reach the floor.
 func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
@@ -119,11 +121,14 @@ func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
 		Kind: FixturePiece, At: at, Pivot: pivot, Visual: boxed(AnchoredTopLeft(pivot, at, size.W, size.H), size),
 		SortRow: SortRowAt(pivot, at, size.H), Piece: e.Piece, HasPiece: e.HasPiece, Furniture: e.Name, Facing: p.Facing,
 	}
-	if sitsOn(e) {
+	if sitsOn(e) && !p.SortSouth {
 		f.SortRow = SeatedSortRow(at)
 	}
 	if p.Facing == art.North && e.Has(art.TraitFlipBack) {
-		f.Flipped, f.Tie = true, FixtureOver
+		f.Flipped = true
+		if !p.SortSouth {
+			f.Tie = FixtureOver
+		}
 	}
 	if len(e.Seats) == 0 && e.DwellMS != ([2]int{}) {
 		f.Waypoint = waypoint

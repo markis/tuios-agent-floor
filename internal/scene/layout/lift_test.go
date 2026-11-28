@@ -172,7 +172,12 @@ func TestALiftedFloorBuildsBackIntoTodaysOffice(t *testing.T) {
 func TestTheLiftMeasureRecordsWhatItFinds(t *testing.T) {
 	m := newLiftMeasure()
 	c := liftCase{Full(226, 150), 0}
-	m.measure(c, computedFloor(t))
+	// Today's couch hiding its sitters, which nothing Lift reads says.
+	hiding := computedFloor(t)
+	withFixtures(func(fs []Fixture) {
+		fs[slices.IndexFunc(fs, func(f Fixture) bool { return f.Furniture == loungeCouchEntry })].Tie = FixtureOver
+	})(hiding)
+	m.measure(c, hiding)
 	refused := computedFloor(t)
 	refused.HomeDesks[0].At.Y = refused.Inner.Bottom() // lifted, the desk lies past the floor
 	m.measure(c, refused)
@@ -183,7 +188,7 @@ func TestTheLiftMeasureRecordsWhatItFinds(t *testing.T) {
 		"- Check: desk # at (#,#): lies outside the floor | floors 1 | first 226x150 floor 0",
 		"- fixture # | floors 1 |",
 		"- Tie | floors 1 |",
-		"    lounge_couch | floors 1 | first 226x150 floor 0 | want Tie=0 | got Tie=1",
+		"    lounge_couch | floors 1 | first 226x150 floor 0 | want Tie=1 | got Tie=0",
 	} {
 		if !strings.Contains(table, want) {
 			t.Errorf("the table lacks %q:\n%s", want, table)

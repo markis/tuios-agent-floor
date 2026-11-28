@@ -24,6 +24,11 @@ type Placed struct {
 	// OnWall hangs the piece on the north wall: At.Y is ignored and its foot
 	// stands on the wall's last row.
 	OnWall bool
+	// SortSouth sorts a piece agents sit on at its art's south row, under the
+	// figures it ties with there, as today's lounge couch does; unset, it sorts
+	// at its sitters' row, over them where we see its back. Only a piece
+	// someone sits on may set it.
+	SortSouth bool
 }
 
 // Region is a named box of the floor.
@@ -104,6 +109,7 @@ var (
 	errFloorFinishBox  = errors.New("finish box is empty: it needs a width and a height")
 	errFloorThreshold  = errors.New("covers the door's threshold")
 	errFloorSeatShared = errors.New("shares a seat cell")
+	errFloorSortSouth  = errors.New("sorts at its art's south row under its sitters, and nobody sits on it")
 )
 
 // Check reports what is wrong with f before anything is built from it: the first
@@ -113,8 +119,9 @@ var (
 // that has one: the viewport; the desks, there being one and the cap seating
 // someone, then desk by desk, each on the floor and facing North or South; the
 // pieces, piece by piece, every rule for one piece before the next (an entry, the
-// catalog's own, no desk, no seat placed alone, where it stands, its facing, its
-// rests' poses, its rests on the floor); the regions, region by region, then
+// catalog's own, no desk, no seat placed alone, where it stands, its facing, a
+// sitter for it to sort south of, its rests' poses, its rests on the floor); the
+// regions, region by region, then
 // the lane; the walls, edge by edge; the finishes, finish by finish; the
 // threshold, under the pieces, then the blocked boxes, then the desks; and last
 // two exclusive rests on one cell, piece by piece.
@@ -203,23 +210,17 @@ func (f *Floor) checkDesks(floor Bounds) error {
 func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 	floor := floorArea(inner, topMargin)
 	for i, p := range f.Pieces {
-		if p.Piece == nil {
-			return fmt.Errorf("piece %d: %w", i, errFloorNilPiece)
-		}
-		if !isCatalogs(p.Piece) {
-			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorNotCatalog)
-		}
-		if p.Piece.Has(art.TraitDesk) {
-			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorDesk)
-		}
-		if e := p.Piece; e.DwellMS != ([2]int{}) && len(e.Seats) == 0 && !e.HasPiece && e.Painter == "" {
-			return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorBareSeat)
+		if err := p.checkEntry(i); err != nil {
+			return err
 		}
 		if err := p.checkStanding(i, inner, topMargin); err != nil {
 			return err
 		}
 		if err := p.checkFacing(i); err != nil {
 			return err
+		}
+		if p.SortSouth && !sitsOn(p.Piece) {
+			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorSortSouth)
 		}
 		if err := checkRests(i, p.Piece); err != nil {
 			return err
@@ -229,6 +230,23 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 				return fmt.Errorf("piece %d %s: rest %d at (%d,%d) %w", i, p.Piece.Name, k, r.Pos.X, r.Pos.Y, errFloorRestOff)
 			}
 		}
+	}
+	return nil
+}
+
+// checkEntry finds what is wrong with p's entry, piece i: none, one not the
+// catalog's own, a desk, or a seat with no art of its own.
+func (p Placed) checkEntry(i int) error {
+	e := p.Piece
+	switch {
+	case e == nil:
+		return fmt.Errorf("piece %d: %w", i, errFloorNilPiece)
+	case !isCatalogs(e):
+		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorNotCatalog)
+	case e.Has(art.TraitDesk):
+		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorDesk)
+	case e.DwellMS != ([2]int{}) && len(e.Seats) == 0 && !e.HasPiece && e.Painter == "":
+		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorBareSeat)
 	}
 	return nil
 }
