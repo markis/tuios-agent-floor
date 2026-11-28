@@ -1,0 +1,331 @@
+// Package world is a theme: the whole world an office is drawn as. A theme is
+// a directory under the embedded themes/: its theme.toml (the layout it uses,
+// the parts the painters draw, the agents' look and the live signals it
+// shows), its pack (pack.toml and sprites/: the art, the furniture catalog and
+// the room's geometry) and its color variants (variants/*.toml). A variant is a
+// theme.Theme, the palette type, so "theme" in that package means one variant's
+// colors; World is the whole.
+//
+// A theme may name a base, and take from it each part, the figures, the
+// signals, the layout and the pack it does not set. Its variants are always
+// its own, so that VariantNames, which parses nothing, lists them.
+package world
+
+import (
+	"fmt"
+	"io/fs"
+	"path"
+	"reflect"
+	"slices"
+	"strings"
+
+	"tuios-office/assets"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/theme"
+)
+
+// World is a theme, loaded: everything an office is drawn from but the
+// agents and the hour. Load makes a new one each call; nothing in it is
+// changed after.
+type World struct {
+	Name, Base string
+	Layout     string         // the layout the theme uses by default
+	Pack       *art.Pack      // the theme's own pack, else its base's
+	Variants   []*theme.Theme // in the theme's order; Variants[0] is the default
+	Parts      Parts
+	Figures    Figures
+	Signals    Signals
+}
+
+// The theme's files, in its directory.
+const (
+	themesDir    = "themes"
+	themeTOML    = "theme.toml"
+	packFile     = "pack.toml"
+	variantsDir  = "variants"
+	variantExt   = ".toml"
+	topParts     = "parts"
+	topFigures   = "figures"
+	topSignals   = "signals"
+	topLayout    = "layout"
+	topBase      = "base"
+	topVariants  = "variants"
+	partsSection = "[parts]"
+)
+
+// Load reads the theme name from the embedded themes, and its bases. It
+// parses afresh each call. A theme file that is wrong is an *Error naming the
+// file and line; a pack's or a variant's names its own.
+func Load(name string) (*World, error) {
+	return (&loader{fsys: assets.FS, pack: art.LoadPack}).load(name)
+}
+
+// Names is every theme's name, in order: each directory under themes/ that
+// holds a theme.toml. It parses nothing, so a theme that does not load is
+// listed.
+func Names() []string { return names(assets.FS) }
+
+// VariantNames is the names of the theme name's variants, in name order (the
+// theme's own order is in its theme.toml, which this does not read): its
+// variants/*.toml. It parses nothing; nil for no theme.
+func VariantNames(name string) []string { return variantNames(assets.FS, name) }
+
+// Variant is w's variant called name.
+func (w *World) Variant(name string) (*theme.Theme, bool) {
+	for _, v := range w.Variants {
+		if v.Name == name {
+			return v, true
+		}
+	}
+	return nil, false
+}
+
+func names(fsys fs.FS) []string {
+	entries, err := fs.ReadDir(fsys, themesDir)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() && plainName(e.Name()) && isFile(fsys, path.Join(themesDir, e.Name(), themeTOML)) {
+			out = append(out, e.Name())
+		}
+	}
+	return out
+}
+
+func variantNames(fsys fs.FS, name string) []string {
+	if !plainName(name) || !isFile(fsys, path.Join(themesDir, name, themeTOML)) {
+		return nil
+	}
+	entries, err := fs.ReadDir(fsys, path.Join(themesDir, name, variantsDir))
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if v, ok := strings.CutSuffix(e.Name(), variantExt); ok && !e.IsDir() && plainName(v) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func isFile(fsys fs.FS, name string) bool {
+	st, err := fs.Stat(fsys, name)
+	return err == nil && !st.IsDir()
+}
+
+// loader reads themes from fsys, each pack through pack.
+type loader struct {
+	fsys fs.FS
+	pack func(fsys fs.FS, dir string) (*art.Pack, error)
+}
+
+func (l *loader) load(name string) (*World, error) {
+	if !plainName(name) || !isFile(l.fsys, path.Join(themesDir, name, themeTOML)) {
+		return nil, fmt.Errorf("theme %q %w", name, errNoTheme)
+	}
+	n, err := l.resolve(name, nil)
+	if err != nil {
+		return nil, err
+	}
+	return n.w, nil
+}
+
+// node is a theme resolved: its world, and the file that set each part (by
+// its key), the figures, the signals and the layout.
+type node struct {
+	w    *World
+	from map[string]*decoder
+}
+
+// resolve loads the theme name, whose own theme.toml is there, below the
+// themes in chain, which are loading it as their base.
+func (l *loader) resolve(name string, chain []string) (*node, error) {
+	dir := path.Join(themesDir, name)
+	file := path.Join(dir, themeTOML)
+	src, err := fs.ReadFile(l.fsys, file)
+	if err != nil {
+		return nil, fmt.Errorf("theme %q %w: %w", name, errNoTheme, err)
+	}
+	tf, err := parseFile(file, string(src))
+	if err != nil {
+		return nil, err
+	}
+	chain = append(slices.Clip(chain), name)
+	var base *node
+	if tf.base != "" {
+		line := tf.d.lineOf("", topBase, 1)
+		if slices.Contains(chain, tf.base) {
+			return nil, tf.d.errf(line, errBaseCycle, "base cycle: %s", strings.Join(append(chain, tf.base), " -> "))
+		}
+		if !isFile(l.fsys, path.Join(themesDir, tf.base, themeTOML)) {
+			return nil, tf.d.errf(line, errNoBase, "base %q is not a theme", tf.base)
+		}
+		if base, err = l.resolve(tf.base, chain); err != nil {
+			return nil, err
+		}
+	}
+	return l.build(name, dir, tf, base)
+}
+
+// build is the theme name, read from tf in dir, over base, or with none.
+func (l *loader) build(name, dir string, tf *themeFile, base *node) (*node, error) {
+	n := &node{w: &World{Name: name, Base: tf.base}, from: map[string]*decoder{}}
+	if err := n.inherit(tf, base); err != nil {
+		return nil, err
+	}
+	pack, err := l.packOf(dir, tf, base)
+	if err != nil {
+		return nil, err
+	}
+	variants, err := l.variantsOf(dir, tf)
+	if err != nil {
+		return nil, err
+	}
+	n.w.Pack, n.w.Variants = pack, variants
+	if err := n.checkArt(); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// inherit sets n's layout, parts, figures and signals: each tf's where it
+// sets it, else base's. A theme with no base must set them all.
+func (n *node) inherit(tf *themeFile, base *node) error {
+	got := reflect.ValueOf(n.w).Elem()
+	mine := reflect.ValueOf(&tf.w).Elem()
+	var theirs reflect.Value
+	if base != nil {
+		theirs = reflect.ValueOf(base.w).Elem()
+	}
+	for _, f := range inherited {
+		dst, src := got.FieldByIndex(f.index), mine.FieldByIndex(f.index)
+		switch {
+		case tf.set[f.key]:
+			dst.Set(src)
+			n.from[f.key] = tf.d
+		case base != nil:
+			dst.Set(theirs.FieldByIndex(f.index))
+			n.from[f.key] = base.from[f.key]
+		case f.part:
+			return tf.d.errf(tf.d.headerOf(topParts, 1), errMissing, "%s is missing %s", partsSection, f.key)
+		default:
+			return tf.d.errf(1, errMissing, "the theme is missing %s", f.key)
+		}
+	}
+	return nil
+}
+
+// field is what a theme inherits from its base whole: its key in theme.toml
+// (a part's within [parts]), its index in World, and whether it is a part.
+type field struct {
+	key   string
+	index []int
+	part  bool
+}
+
+// inherited is every field a theme inherits.
+var inherited = func() []field {
+	w := reflect.TypeFor[World]()
+	byName := func(name string) []int {
+		f, _ := w.FieldByName(name)
+		return f.Index
+	}
+	out := make([]field, 0, 3+len(partKeys))
+	out = append(out,
+		field{key: topLayout, index: byName("Layout")},
+		field{key: topFigures, index: byName("Figures")},
+		field{key: topSignals, index: byName("Signals")},
+	)
+	parts := byName("Parts")
+	for i, key := range partKeys {
+		out = append(out, field{key: key, index: append(slices.Clip(parts), i), part: true})
+	}
+	return out
+}()
+
+// packOf is the theme's pack: its own where it has one, else its base's.
+func (l *loader) packOf(dir string, tf *themeFile, base *node) (*art.Pack, error) {
+	if isFile(l.fsys, path.Join(dir, packFile)) {
+		return l.pack(l.fsys, dir)
+	}
+	if base != nil {
+		return base.w.Pack, nil
+	}
+	return nil, tf.d.errf(1, errNoPack, "%s has no %s and no base", dir, packFile)
+}
+
+// variantsOf is the theme's variants, in its order: each listed in its
+// variants, every one a file of variants/, and every such file listed.
+func (l *loader) variantsOf(dir string, tf *themeFile) ([]*theme.Theme, error) {
+	if tf.variants == nil {
+		return nil, tf.d.errf(1, errMissing, "the theme is missing %s", topVariants)
+	}
+	vdir := path.Join(dir, variantsDir)
+	line := tf.d.lineOf("", topVariants, 1)
+	for _, f := range variantNames(l.fsys, path.Base(dir)) {
+		if !slices.Contains(tf.variants, f) {
+			return nil, tf.d.errf(line, errVariant, "%s/%s%s is not in variants", variantsDir, f, variantExt)
+		}
+	}
+	out := make([]*theme.Theme, 0, len(tf.variants))
+	for _, name := range tf.variants {
+		file := path.Join(vdir, name+variantExt)
+		src, err := fs.ReadFile(l.fsys, file)
+		if err != nil {
+			return nil, tf.d.errf(line, errVariant, "variant %q has no file %s", name, file)
+		}
+		th, err := theme.Parse(name, src)
+		if err != nil {
+			// The variant's error starts with its file's name and line.
+			return nil, fmt.Errorf("%s/%w", vdir, err)
+		}
+		out = append(out, th)
+	}
+	return out, nil
+}
+
+// checkArt refuses a part that names art the pack does not draw, or a dial
+// that does not fit the room's clock.
+func (n *node) checkArt() error {
+	p := n.w.Pack
+	if e := n.w.Parts.Door.Elevator; e != nil && !drawn(p, e.Sprite) {
+		d := n.from["door"]
+		return d.errf(d.lineOf("parts.door", "sprite", d.headerOf("parts.door", 1)), errArt,
+			"[parts.door] sprite %q is no piece or sprite of the pack", e.Sprite)
+	}
+	if dial := n.w.Parts.Clock.Dial; dial != nil {
+		room := p.Room()
+		if len(dial.Rows) != room.ClockH || len(dial.Rows[0]) != room.ClockW {
+			d := n.from["clock"]
+			return d.errf(d.lineOf("parts.clock", "rows", d.headerOf("parts.clock", 1)), errArt,
+				"[parts.clock] rows draw a %dx%d dial, and the pack's room hangs a %dx%d clock",
+				len(dial.Rows[0]), len(dial.Rows), room.ClockW, room.ClockH)
+		}
+	}
+	if r := n.w.Figures.Recolour; r != nil {
+		for _, pose := range PoseNames {
+			if !isPiece(r.Poses[pose]) {
+				d := n.from[topFigures]
+				return d.errf(d.lineOf("figures.poses", pose, d.headerOf(topFigures, 1)), errArt,
+					"[figures.poses] %s is drawn by %q, which is no piece of the pack", pose, r.Poses[pose])
+			}
+		}
+	}
+	return nil
+}
+
+// drawn reports whether name is a piece or a [sprites] art of p.
+func drawn(p *art.Pack, name string) bool { return isPiece(name) || p.Sprite(name) != nil }
+
+// isPiece reports whether name keys a piece, which every pack draws.
+func isPiece(name string) bool {
+	for p := range art.PieceCount {
+		if p.Name() == name {
+			return true
+		}
+	}
+	return false
+}
