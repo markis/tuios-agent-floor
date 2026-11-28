@@ -128,13 +128,13 @@ const (
 	// DesksWritten numbers them in the order the furniture is written, as the
 	// pieces are ordered: block by block, then top to bottom and left to right.
 	DesksWritten
-	// DesksByPod numbers them tile copy by tile copy, in groups: whole pods
-	// first, then the part-pods at the east edge, then the part-row at the
-	// foot. The copies whole on both axes go top to bottom, then left to right
-	// by where each starts; then those partial along the columns alone, top to
-	// bottom; then those partial along the rows, left to right, the one
-	// partial along both last. Within a copy the desks go as written; the
-	// desks in no tile come after all, as written.
+	// DesksByPod numbers them tile copy by tile copy, in two groups: whole pods
+	// and the row at the foot first, then the part-pods at the east edge. The
+	// copies whole along the columns, whole or partial along the rows, go top
+	// to bottom, then left to right by where each starts; then those partial
+	// along the columns, top to bottom, the one partial along both last.
+	// Within a copy the desks go as written; the desks in no tile come after
+	// all, as written.
 	DesksByPod
 )
 

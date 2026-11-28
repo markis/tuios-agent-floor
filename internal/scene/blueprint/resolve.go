@@ -650,15 +650,14 @@ type desk struct {
 }
 
 // podGroup is which of @desks pods' groups a desk is numbered in, in their
-// order: whole pods first, then the part-pods at the east edge, then the
-// part-row at the foot, its corner last; the desks in no tile after all.
+// order: whole pods and the row at the foot first, then the part-pods at the
+// east edge, their corner last; the desks in no tile after all.
 type podGroup int
 
 // The groups of @desks pods.
 const (
-	podWhole    podGroup = iota // a copy whole on both axes
+	podWhole    podGroup = iota // a copy whole along the columns, whole or partial along the rows
 	podEastPart                 // a copy partial along the columns, whole along the rows
-	podFootPart                 // a copy partial along the rows, whole along the columns
 	podCorner                   // a copy partial along both
 	podUntiled                  // no tile on either axis
 )
@@ -671,8 +670,6 @@ func podGroupOf(col, row line, k, j int) podGroup {
 		return podUntiled
 	case eastPart && footPart:
 		return podCorner
-	case footPart:
-		return podFootPart
 	case eastPart:
 		return podEastPart
 	}
@@ -1001,10 +998,9 @@ func blockedRuns(p *laidPanel, blocked [][]bool) [][]cellRun {
 
 // sortedDesks is the desks in order: drawn, top to bottom, then left to
 // right; written, by the order of their blocks of furniture first; by pod,
-// group by group (podGroup), and within a group copy by copy, each copy's
-// desks as written. Whole pods and the part-pods at the east edge go copy by
-// copy top to bottom, then left to right; the part-row at the foot and its
-// corner left to right; the desks in no tile as written.
+// group by group (podGroup), and within a group copy by copy, top to bottom
+// then left to right, each copy's desks as written; the desks in no tile as
+// written.
 func (r *resolver) sortedDesks(order DeskOrder) []layout.HomeDesk {
 	slices.SortStableFunc(r.desks, func(a, b desk) int {
 		drawn := cmp.Or(cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
@@ -1018,8 +1014,6 @@ func (r *resolver) sortedDesks(order DeskOrder) []layout.HomeDesk {
 				return cmp.Compare(a.group, b.group)
 			case a.group == podUntiled:
 				return written
-			case a.group == podFootPart || a.group == podCorner:
-				return cmp.Or(cmp.Compare(a.copyAt.X, b.copyAt.X), cmp.Compare(a.copyAt.Y, b.copyAt.Y), written)
 			}
 			return cmp.Or(cmp.Compare(a.copyAt.Y, b.copyAt.Y), cmp.Compare(a.copyAt.X, b.copyAt.X), written)
 		case DesksDrawn:
