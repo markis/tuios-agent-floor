@@ -8,8 +8,9 @@ import (
 
 // maxPixels is the largest viewport a sweep lays out, past any a painter is asked
 // for: the app clamps a terminal to 1000 by 400 cells, which is 800,000 pixels.
-// Laying out today's office has no bound of its own, so a screen that claims to
-// be larger would take it minutes, or all the memory there is.
+// A screen that claims to be larger is not laid out at all. A layout file bounds
+// only each side of its floor (1024 pixels), and laying a floor out takes time and
+// memory in proportion to its area.
 const maxPixels = 1 << 20
 
 // Capacities is how many desks each floor has on a screen of v, the whole area
@@ -18,7 +19,7 @@ const maxPixels = 1 << 20
 // (blueprint.Scene): 0 where no office fits, and never more than most, where that
 // is above 0.
 //
-// It lays every floor out, about 5 ms at 226x148 and 150 ms at 1000x800, and
+// It lays every floor out, about 10 ms at 226x148 and 150 ms at 1000x800, and
 // keeps none of the layouts: the engine's few are for the floors it draws. It is
 // for a screen's change of size, not for every frame (Sweep).
 func Capacities(v layout.Viewport, most int, name string) [agent.MaxFloors]int {
@@ -39,11 +40,9 @@ func Capacities(v layout.Viewport, most int, name string) [agent.MaxFloors]int {
 	return caps
 }
 
-// drawable reports whether v is a viewport a painter can be asked for. On any
-// other, laying out today's office may panic (an inset below 0 puts the floor
-// outside its own buffer) or not end (a size no screen has), so no layout is
-// asked for there. What is left of its panic is a layout bug, which no viewport
-// is known to reach.
+// drawable reports whether v is a viewport a painter can be asked for: no inset
+// below 0, no side of 0 or less, and no more than maxPixels. No layout is asked
+// for on any other, so it seats no one, whatever a layout would make of it.
 func drawable(v layout.Viewport) bool {
 	in := v.Insets
 	if min(in.Top, in.Right, in.Bottom, in.Left) < 0 || min(v.Size.W, v.Size.H) <= 0 {
