@@ -181,7 +181,7 @@ func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement, bubbles []c
 		names := text.NamesakesOf(maps.Values(ctx.Agents.Agents))
 		for i := range drawn {
 			if s := ctx.Agents.Agents[drawn[i].ID]; s != nil {
-				l.Badges = append(l.Badges, text.NewBadge(drawn[i].LabelAnchor, s, names, in.Theme))
+				l.Badges = append(l.Badges, text.NewBadge(drawn[i].LabelAnchor, s, names, ctx.Scene.Room().BadgeCells(), in.Theme))
 			}
 		}
 	}
@@ -191,7 +191,7 @@ func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement, bubbles []c
 		}
 	}
 	place := placeOf(in)
-	board := text.WallBoard(ctx.Agents, place, in.Timing)
+	board := text.WallBoard(ctx.Agents, place, in.Timing, ctx.Scene.Room().NeonPanelInnerW())
 	l.Signs = text.Signs(&board, ctx.Scene, place, in.Theme)
 	return l
 }

@@ -39,9 +39,10 @@ func Build(f *Floor) (*Scene, error) {
 	if err := f.Check(); err != nil {
 		return nil, err
 	}
+	room := f.Pack.Room()
 	inner, _ := f.Viewport.Inner()
-	topMargin := topMarginOf(f.Viewport.Size.H, inner.Y)
-	dw, _ := doorOf(topMargin, inner)
+	topMargin := topMarginOf(room, f.Viewport.Size.H, inner.Y)
+	dw, _ := doorOf(room, topMargin, inner)
 	threshold := dw.threshold
 
 	desks := f.homeDesks()
@@ -81,7 +82,7 @@ func Build(f *Floor) (*Scene, error) {
 	if reach == nil {
 		return nil, seal.err(f.Pack, desks, inner, len(ranks) > 0)
 	}
-	kept = clearOfTheWall(kept, topMargin)
+	kept = clearOfTheWall(room, kept, topMargin)
 
 	demoteWalledNorthDesks(f.Pack, desks, inner, mask, reach)
 	s := &Scene{
@@ -96,7 +97,7 @@ func Build(f *Floor) (*Scene, error) {
 		Waypoints:     stopsOf(f.Pack, kept, topMargin, f.Regions),
 		WallPieces:    b.walls,
 		WanderZones:   wanderZonesOf(f.Regions, floorArea(inner, topMargin)),
-		Lamps:         lampsOf(kept, topMargin),
+		Lamps:         lampsOf(room, kept, topMargin),
 		Lane:          f.regionBounds()[f.Lane],
 		Walkable:      mask,
 		Reachable:     reach,
@@ -131,7 +132,7 @@ func (f *Floor) resolvedWalls(inner Bounds, topMargin, canvasH int) []WallPiece 
 	}
 	walls, doorways := resolveWalls(requests)
 	reachCanvasEdge(walls, inner, canvasH)
-	return wallPieces(walls, doorways, topMargin)
+	return wallPieces(f.Pack.Room(), walls, doorways, topMargin)
 }
 
 // clearOfTheSign is f's pieces but each on the wall or the band whose art would
@@ -140,7 +141,8 @@ func (f *Floor) resolvedWalls(inner Bounds, topMargin, canvasH int) []WallPiece 
 // (placeWallDecor) for the sign and today's notice boards keep clear of all
 // three. A band too short to hang a piece under the sign drops it.
 func (f *Floor) clearOfTheSign(inner Bounds, topMargin int, door Point) []Placed {
-	covered := []Bounds{neonPanel(inner), DoorRect(door)}
+	room := f.Pack.Room()
+	covered := []Bounds{neonPanel(room, inner), DoorRect(room, door)}
 	if pos, ok := ExitSignPos(f.Pack, door, inner.Y); ok {
 		covered = append(covered, boxed(pos, Def(f.Pack, ExitSign).Visual))
 	}
@@ -149,7 +151,7 @@ func (f *Floor) clearOfTheSign(inner Bounds, topMargin int, door Point) []Placed
 			return false
 		}
 		hung := p
-		hung.At = p.standsAt(topMargin)
+		hung.At = p.standsAt(room, topMargin)
 		box := hung.visualBox()
 		return slices.ContainsFunc(covered, func(c Bounds) bool { return c.Overlaps(box) })
 	})
@@ -159,12 +161,12 @@ func (f *Floor) clearOfTheSign(inner Bounds, topMargin int, door Point) []Placed
 // each side, would cross the art of a piece kept on the wall, dropped, as
 // today's notice boards keep clear of its wall decor (takenFromBoards). A piece
 // on the band stands on no floor, so dropping it opens and closes no way.
-func clearOfTheWall(pieces []Placed, topMargin int) []Placed {
+func clearOfTheWall(room *art.Room, pieces []Placed, topMargin int) []Placed {
 	var wall []Bounds
 	for _, p := range pieces {
 		if p.OnWall {
 			hung := p
-			hung.At = p.standsAt(topMargin)
+			hung.At = p.standsAt(room, topMargin)
 			wall = append(wall, hung.visualBox())
 		}
 	}
@@ -173,8 +175,8 @@ func clearOfTheWall(pieces []Placed, topMargin int) []Placed {
 			return false
 		}
 		hung := p
-		hung.At = p.standsAt(topMargin)
-		return slices.ContainsFunc(wall, hung.visualBox().Widened(noticeBoardGap).Overlaps)
+		hung.At = p.standsAt(room, topMargin)
+		return slices.ContainsFunc(wall, hung.visualBox().Widened(room.NoticeBoardGap).Overlaps)
 	})
 }
 
@@ -234,7 +236,7 @@ func giveWay(pack *art.Pack, pieces []Placed, desks []Point, topMargin int) []Pl
 		if p.OnBand {
 			continue
 		}
-		g, ok := defOf(p.Piece).groundRect(pivotOf(p.Piece), p.standsAt(topMargin))
+		g, ok := defOf(p.Piece).groundRect(pivotOf(p.Piece), p.standsAt(pack.Room(), topMargin))
 		if !ok {
 			continue
 		}

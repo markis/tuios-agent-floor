@@ -459,9 +459,9 @@ func TestTheDoorIsCentredInTheLastWindowSlot(t *testing.T) {
 		if f := fixtureOf(t, s, FixtureDoor); f.Visual != door {
 			t.Errorf("%s: door fixture %v, want %v", at, f.Visual, door)
 		}
-		slots := WindowSlots(s.WallSpan())
+		slots := WindowSlots(officeRoom(), s.WallSpan())
 		if len(slots) == 0 {
-			if door.X != DoorX(s.WallSpan()) {
+			if door.X != DoorX(officeRoom(), s.WallSpan()) {
 				t.Errorf("%s: door x %d", at, door.X)
 			}
 			continue
@@ -502,10 +502,10 @@ func TestTheExitSignHangsCentredOverTheDoorIndicatorBelowTheWindowHead(t *testin
 			if d := west - east; d < -1 || d > 1 {
 				t.Errorf("%s: %v not centered over %v", at, sign, door)
 			}
-			if sign.Bottom() > FloorIndicatorRows(door.Y, s.Inner.Y).Start {
+			if sign.Bottom() > FloorIndicatorRows(officeRoom(), door.Y, s.Inner.Y).Start {
 				t.Errorf("%s: %v not above %v and its floor indicator", at, sign, door)
 			}
-			if sign.Y < WindowRows(s.WallBandH()).Start {
+			if sign.Y < WindowRows(officeRoom(), s.WallBandH()).Start {
 				t.Errorf("%s: %v over the ceiling", at, sign)
 			}
 		}
@@ -568,7 +568,7 @@ func TestTheClockHangsCentredOnAWindowPost(t *testing.T) {
 			}
 		}
 		if clock == nil {
-			if n := len(WindowPosts(s.WallSpan())); n > 1 {
+			if n := len(WindowPosts(officeRoom(), s.WallSpan())); n > 1 {
 				t.Errorf("%s: no clock, though a post stands clear of the neon", at)
 			}
 			continue
@@ -576,7 +576,7 @@ func TestTheClockHangsCentredOnAWindowPost(t *testing.T) {
 		met++
 		center := clock.Visual.X + clock.Visual.W/2
 		onPost := false
-		for _, p := range WindowPosts(s.WallSpan()) {
+		for _, p := range WindowPosts(officeRoom(), s.WallSpan()) {
 			onPost = onPost || (p.Start+p.End)/2 == center
 		}
 		if !onPost {
@@ -1085,10 +1085,10 @@ func TestTheWallsMinimumHoldsItsTallestPieceWithNoRowToSpare(t *testing.T) {
 	clocks := 0
 	for _, w := range []int{minLayoutW(art.Bundled()), 96} {
 		s := mustCompute(t, Full(w, 60), nil, 0)
-		if s.TopMargin != minWallDepth {
-			t.Errorf("%d: the wall stands at %d, not its minimum %d", w, s.TopMargin, minWallDepth)
+		if s.TopMargin != minWallDepth(officeRoom()) {
+			t.Errorf("%d: the wall stands at %d, not its minimum %d", w, s.TopMargin, minWallDepth(officeRoom()))
 		}
-		trim := WallTrimRow(s.WallBandH())
+		trim := WallTrimRow(officeRoom(), s.WallBandH())
 		var hung []Bounds
 		for _, f := range s.Fixtures() {
 			if f.Kind == FixtureNeonSign || f.Kind == FixtureClock {
@@ -1103,12 +1103,12 @@ func TestTheWallsMinimumHoldsItsTallestPieceWithNoRowToSpare(t *testing.T) {
 				t.Errorf("%d: %v reaches the trim row %d", w, p, trim)
 			}
 		}
-		window := WindowRows(s.WallBandH())
+		window := WindowRows(officeRoom(), s.WallBandH())
 		if window.Len() < ElevatorH {
 			t.Errorf("%d: the door's window %v is shorter than the door", w, window)
 		}
 		door := s.DoorRect()
-		indicator := FloorIndicatorRows(door.Y, s.Inner.Y)
+		indicator := FloorIndicatorRows(officeRoom(), door.Y, s.Inner.Y)
 		if indicator.Start < s.Inner.Y || indicator.End > door.Y {
 			t.Errorf("%d: the floor indicator %v leaves the wall over the door at %d", w, indicator, door.Y)
 		}

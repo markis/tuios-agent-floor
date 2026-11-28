@@ -4,6 +4,7 @@ import (
 	"math"
 	"time"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/outside"
@@ -24,15 +25,16 @@ var (
 )
 
 // wall is the north wall as its windows cut it: the columns they tile, the band
-// bandH tall, and the windows it shows.
+// bandH tall, and the windows it shows, in the room whose wall it is.
 type wall struct {
+	room  *art.Room
 	span  layout.Span
 	bandH int
 	bays  []layout.WindowBay
 }
 
 func wallOf(s *layout.Scene) wall {
-	return wall{span: s.WallSpan(), bandH: s.WallBandH(), bays: s.WindowBays()}
+	return wall{room: s.Room(), span: s.WallSpan(), bandH: s.WallBandH(), bays: s.WindowBays()}
 }
 
 // carpet is the carpet's three tones one frame lays.
@@ -77,24 +79,24 @@ func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Th
 			buf.Put(x, y, carpet.at(x, y))
 		}
 	}
-	rows := layout.WindowRows(w.bandH)
-	for _, post := range layout.WindowPosts(w.span) {
+	rows := layout.WindowRows(w.room, w.bandH)
+	for _, post := range layout.WindowPosts(w.room, w.span) {
 		fill(buf, layout.Bounds{X: post.Start, Y: rows.Start, W: post.Len(), H: rows.Len()}, th.Surface.WindowFrame)
 	}
-	fill(buf, layout.Bounds{Y: layout.WallTrimRow(w.bandH), W: buf.W(), H: layout.TrimH}, th.Surface.WallTrim)
+	fill(buf, layout.Bounds{Y: layout.WallTrimRow(w.room, w.bandH), W: buf.W(), H: w.room.TrimH}, th.Surface.WallTrim)
 }
 
 // paintWindows paints the wall's windows: their frames, and on the glass what
 // views show, a view to each window in order. With none, the glass is flat in the
 // sky's zenith color.
 func paintWindows(buf *pix.Buffer, w wall, views []outside.View, tones *sky.Tones, th *theme.Theme) {
-	rows := layout.WindowRows(w.bandH)
+	rows := layout.WindowRows(w.room, w.bandH)
 	for i, bay := range w.bays {
 		size := layout.Size{W: bay.W, H: rows.Len()}
 		for dy := range size.H {
 			for dx := range size.W {
 				x, y := bay.X+dx, rows.Start+dy
-				if layout.WindowFrame(dx, dy, size) {
+				if layout.WindowFrame(w.room, dx, dy, size) {
 					buf.Put(x, y, th.Surface.WindowFrame)
 					continue
 				}
@@ -203,13 +205,13 @@ func neonLookOf(levels light.NeonLevels, th *theme.Theme) neonLook {
 }
 
 // paintNeonPanel paints the neon sign's panel, a flat dark interior inside a lit
-// tube. Its text is the host's.
-func paintNeonPanel(buf *pix.Buffer, panel layout.Bounds, look neonLook) {
+// tube border wide. Its text is the host's.
+func paintNeonPanel(buf *pix.Buffer, panel layout.Bounds, border int, look neonLook) {
 	fill(buf, panel, look.tube)
-	// The border the board's text box is cut by, so the cells left dark are the
-	// cells the text may fill.
-	const b = layout.NeonPanelBorder
-	fill(buf, layout.Bounds{X: panel.X + b, Y: panel.Y + b, W: panel.W - 2*b, H: panel.H - 2*b}, look.interior)
+	// The room's border, which the board's text box is cut by, so the cells left
+	// dark are the cells the text may fill.
+	inside := layout.Bounds{X: panel.X + border, Y: panel.Y + border, W: panel.W - 2*border, H: panel.H - 2*border}
+	fill(buf, inside, look.interior)
 }
 
 // clockDial is the wall clock: R its rim, F its face.

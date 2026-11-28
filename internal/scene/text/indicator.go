@@ -20,8 +20,9 @@ func Indicator(s *layout.Scene, place Place, th *theme.Theme) Run {
 	if place.Index > 0 {
 		down, downInk = Down, th.UI.NeonBrand
 	}
+	cell := s.FloorIndicator()
 	return Run{
-		At:    layout.Point{X: s.Door.X + layout.ElevatorW/2, Y: layout.FloorIndicatorRows(s.Door.Y, s.Inner.Y).Start},
+		At:    layout.Point{X: cell.X + cell.W/2, Y: cell.Y},
 		Align: Center,
 		Spans: []Span{
 			{Icon: up, Ink: upInk},

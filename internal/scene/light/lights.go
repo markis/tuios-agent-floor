@@ -20,9 +20,6 @@ const (
 	ScreenIdleMax float32 = 0.55
 	// monitorHaloIntensity is a monitor halo's level.
 	monitorHaloIntensity float32 = 0.8
-	// monitorHaloDX is the halo's column from the desk's point: the middle of the
-	// screen's glass.
-	monitorHaloDX = (layout.ScreenGlassColStart + layout.ScreenGlassColEnd) / 2
 	// spillSill is the spill's strength at the sill, as a share of the sunlight.
 	spillSill float32 = 0.32
 )
@@ -159,9 +156,11 @@ func ScreenIdle(f art.Facing, darkness, indoor float32) float32 {
 }
 
 // monitorHalos is one halo over each of screens, its center on the row above its
-// desk; none over a desk s lacks. Art whose monitor rises past that row, as the
-// bundled pack's does, stands over it.
+// desk, at the middle of the room's screen glass; none over a desk s lacks. Art
+// whose monitor rises past that row, as the bundled pack's does, stands over it.
 func monitorHalos(s *layout.Scene, screens []Screen) []Emitter {
+	room := s.Room()
+	glassMiddle := (room.ScreenGlassColStart + room.ScreenGlassColEnd) / 2
 	halos := make([]Emitter, 0, len(screens))
 	for _, sc := range screens {
 		if sc.Desk < 0 || sc.Desk >= len(s.HomeDesks) {
@@ -170,7 +169,7 @@ func monitorHalos(s *layout.Scene, screens []Screen) []Emitter {
 		at := s.HomeDesks[sc.Desk].At
 		halos = append(halos, Emitter{
 			Kind:     MonitorHalo,
-			Light:    Patch{Center: layout.Point{X: at.X + monitorHaloDX, Y: max(at.Y-1, 0)}},
+			Light:    Patch{Center: layout.Point{X: at.X + glassMiddle, Y: max(at.Y-1, 0)}},
 			Strength: monitorHaloIntensity,
 			Hue:      sc.Hue,
 		})

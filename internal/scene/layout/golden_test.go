@@ -415,7 +415,7 @@ func TestTheDigestOfAHalfBuiltFloorPrintsEmptySections(t *testing.T) {
 		}
 	}
 
-	empty := &Scene{}
+	empty := (&Scene{}).WithPack(art.Bundled())
 	if got := digest(empty); !strings.Contains(got, "Waypoints 0\n") || !strings.Contains(got, "Fixtures ") {
 		t.Errorf("digest of an empty scene is %q", got)
 	}

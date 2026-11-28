@@ -70,7 +70,7 @@ func TestADwellerIsDrawnOnItsSeat(t *testing.T) {
 	desk0 := s.HomeDesks[0]
 	for i, w := range s.Waypoints {
 		stand := s.Stand(&w, desk0.At)
-		st := waypointSeat(&w)
+		st := waypointSeat(officeRoom(), &w)
 		st.pos = stand
 		p, in := leadAt(t, s, resting(i))
 		wantPiece, wantFlip := st.spriteFor(art.Seated)
@@ -134,12 +134,12 @@ func TestAShareableSpotStepsAside(t *testing.T) {
 		t.Fatalf("shareable waypoint %d, couch %d", shared, seated)
 	}
 	w := &s.Waypoints[shared]
-	st := waypointSeat(w)
+	st := waypointSeat(officeRoom(), w)
 	st.pos = s.Stand(w, s.HomeDesks[0].At)
 	ps := restingTogether(t, s, shared, 3)
 	for r, p := range ps {
 		top := st.renderTopLeft()
-		top.X = max(top.X+rankOffsetX(w.Piece, r), 0)
+		top.X = max(top.X+rankOffsetX(officeRoom(), w.Piece, r), 0)
 		fr := packOf(t).Piece(p.Piece).FrameAt(0)
 		if want := keepInside(top, fr.W(), fr.H(), s.Inner).X; p.TopLeft.X != want {
 			t.Errorf("rank %d: x %d, want %d", r, p.TopLeft.X, want)
@@ -219,9 +219,9 @@ func TestAWalkerSettlingOntoASeatTakesTheSeatsView(t *testing.T) {
 		var sortRow int
 		switch name := w.Piece.Name; {
 		case (name == "couch_seat" || name == "meeting_sofa_seat") && w.Facing == art.North:
-			piece, sortRow = art.WalkingBack, layout.SeatedSortRow(w.Pos)
+			piece, sortRow = art.WalkingBack, layout.SeatedSortRow(officeRoom(), w.Pos)
 		case name == "meeting_chair" && w.Facing == art.West:
-			flip, sortRow = true, layout.SeatedSortRow(w.Pos)
+			flip, sortRow = true, layout.SeatedSortRow(officeRoom(), w.Pos)
 		case name == "island_stand" && w.Facing == art.East:
 			flip, sortRow = true, w.Pos.Y
 		default:

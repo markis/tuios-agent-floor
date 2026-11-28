@@ -61,7 +61,7 @@ func TestStitchVerticalWallConnectsEachJoint(t *testing.T) {
 func TestVerticalWallTopRaiseLandsOnTheBandRow(t *testing.T) {
 	topMargin := 48
 	topWallH := topMargin - WallBandToTopMargin
-	if raise := stitchVerticalWall(topMargin, 90, topMargin, topWallH, nil).Start; raise != WallBandH(topMargin) {
+	if raise := stitchVerticalWall(topMargin, 90, topMargin, topWallH, nil).Start; raise != WallBandH(officeRoom(), topMargin) {
 		t.Errorf("the stitch must raise a band-rooted vertical wall top to the band row: %d", raise)
 	}
 }
@@ -72,7 +72,7 @@ const besideTopMargin = 20
 // footprintBeside is seg's mask footprint beside others, the walls it can
 // stitch to.
 func footprintBeside(seg WallSegment, others []WallSegment) Rect {
-	pieces := wallPieces(append(slices.Clone(others), seg), nil, besideTopMargin)
+	pieces := wallPieces(officeRoom(), append(slices.Clone(others), seg), nil, besideTopMargin)
 	return pieces[len(pieces)-1].footprint()
 }
 

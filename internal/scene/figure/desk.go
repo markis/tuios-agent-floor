@@ -78,7 +78,7 @@ func Desks(in *Input) []DeskProps {
 	}
 	out := make([]DeskProps, len(desks))
 	for i, d := range desks {
-		out[i].Scanline = scanlineColumn(d.At.X, in.Beat)
+		out[i].Scanline = scanlineColumn(in.Scene.Room(), d.At.X, in.Beat)
 		s := occupants[i]
 		if s == nil {
 			continue
@@ -105,11 +105,12 @@ func lit(in *Input, s *agent.Slot) bool {
 	return ok && !pose.Walking && pose.Rest == walk.AtDesk
 }
 
-// scanlineColumn is the column of the glass that the scanline of a desk at column
-// x is on: it sweeps east and wraps, each desk's one on from its west neighbor's.
-func scanlineColumn(x int, beat clock.Beat) int {
-	const glass = layout.ScreenGlassColEnd - layout.ScreenGlassColStart + 1
-	return (int(beat.MS()/scanlineMS%glass) + x) % glass
+// scanlineColumn is the column of room's screen glass that the scanline of a
+// desk at column x is on: it sweeps east and wraps, each desk's one on from its
+// west neighbor's.
+func scanlineColumn(room *art.Room, x int, beat clock.Beat) int {
+	glass := room.ScreenGlassColEnd - room.ScreenGlassColStart + 1
+	return (int(beat.MS()/scanlineMS%uint64(glass)) + x) % glass //nolint:gosec // the pack holds the glass at 1 column or more
 }
 
 // tokenTier is the tier that many tokens reach.

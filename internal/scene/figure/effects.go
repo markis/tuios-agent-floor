@@ -31,8 +31,8 @@ func (k EffectKind) Beneath() bool { return k == WalkingDust }
 // Effect is one thing that rides on a figure this frame.
 type Effect struct {
 	Kind EffectKind
-	// At is the point its cells are drawn from: a cap's brow, or else the top-left
-	// of its figure.
+	// At is the point its cells are drawn from: a cap's brow, a dust's DustAt, or
+	// else the top-left of its figure.
 	At layout.Point
 	// Phase is the ms a z is into its rise, or which foot a dust is under: 0 the
 	// art's east, 1 its west; 0 for the others, which are still.
@@ -76,8 +76,14 @@ const (
 	dustAlpha   = 0.45
 	dustEastCol = 6
 	dustWestCol = 1
-	dustRow     = layout.WalkingYOff
 )
+
+// DustAt is where the dust of a walker drawn from topLeft in room is drawn
+// from: the row under its frame, the walking sprite's height below its top, at
+// the frame's west column.
+func DustAt(room *art.Room, topLeft layout.Point) layout.Point {
+	return layout.Point{X: topLeft.X, Y: topLeft.Y + room.WalkingYOff}
+}
 
 // What a glyph draws in: nothing, its ink's shade, the line around it, or for any
 // other its ink.
@@ -221,7 +227,7 @@ func (e *Effect) Cells() []Cell {
 		if e.Phase != 0 {
 			col = dustWestCol
 		}
-		return e.stamp([]dot{{image.Pt(0, 0), '#'}}, layout.Point{X: e.At.X + col, Y: e.At.Y + dustRow}, dustAlpha)
+		return e.stamp([]dot{{image.Pt(0, 0), '#'}}, layout.Point{X: e.At.X + col, Y: e.At.Y}, dustAlpha)
 	case RequiresActionMark:
 		// its first row is a terminal cell's own
 		return e.stamp(questionDots, layout.Point{X: e.At.X + 2, Y: max(e.At.Y-5, 0) &^ 1}, 1)

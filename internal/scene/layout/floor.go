@@ -24,9 +24,9 @@ type Placed struct {
 	// OnWall hangs the piece on the north wall: At.Y is ignored and its foot
 	// stands on the wall's last row.
 	OnWall bool
-	// OnBand hangs the piece on the window band, its foot noticeBoardSill rows
-	// above the band's last row, as today's notice boards hang: At.Y is
-	// ignored. No stop or body hangs there, nor a piece on the wall.
+	// OnBand hangs the piece on the window band, its foot the room's notice
+	// board sill above the band's last row, as today's notice boards hang: At.Y
+	// is ignored. No stop or body hangs there, nor a piece on the wall.
 	OnBand bool
 	// SortSouth sorts a piece agents sit on at its art's south row, under the
 	// figures it ties with there, as today's lounge couch does; unset, it sorts
@@ -160,7 +160,7 @@ func (f *Floor) Check() error {
 	if name, ok := lackedEntry(f.Pack); ok {
 		return fmt.Errorf("pack: %s %w", name, errFloorPackEntry)
 	}
-	o, err := officeOn(f.Viewport)
+	o, err := officeOn(f.Pack.Room(), f.Viewport)
 	if err != nil {
 		return err
 	}
@@ -205,32 +205,38 @@ type office struct {
 	door      doorway
 }
 
-// officeOn is where an office stands on v, or why v seats none: its insets
-// leave no inner area, or its wall holds no door, or no floor lies below it.
-func officeOn(v Viewport) (office, error) {
+// officeOn is where an office of room stands on v, or why v seats none: its
+// insets leave no inner area, or its wall holds no door, or no floor lies below
+// it.
+func officeOn(room *art.Room, v Viewport) (office, error) {
 	inner, ok := v.Inner()
 	if !ok {
 		return office{}, fmt.Errorf("%w: %dx%d with insets %+v leaves no inner area",
 			errFloorViewport, v.Size.W, v.Size.H, v.Insets)
 	}
-	topMargin := topMarginOf(v.Size.H, inner.Y)
-	dw, ok := doorOf(topMargin, inner)
+	topMargin := topMarginOf(room, v.Size.H, inner.Y)
+	dw, ok := doorOf(room, topMargin, inner)
 	if !ok || topMargin >= inner.Bottom() {
 		return office{}, fmt.Errorf("%w: %dx%d has no floor below its wall", errFloorViewport, v.Size.W, v.Size.H)
 	}
 	return office{inner, topMargin, dw}, nil
 }
 
-// FloorBox is the box a floor's pieces stand in on v: its inner area below the
-// top margin, the floor Check holds a Floor's desks, regions and finishes to.
-// It is false where v seats no office, as Check finds it.
-func FloorBox(v Viewport) (Bounds, bool) {
-	o, err := officeOn(v)
+// FloorBoxIn is the box a floor's pieces stand in on v in room: its inner
+// area below the top margin, the floor Check holds a Floor's desks, regions and
+// finishes to. It is false where v seats no office, as Check finds it.
+func FloorBoxIn(room *art.Room, v Viewport) (Bounds, bool) {
+	o, err := officeOn(room, v)
 	if err != nil {
 		return Bounds{}, false
 	}
 	return floorArea(o.inner, o.topMargin), true
 }
+
+// FloorBox is FloorBoxIn the office theme's room, for the callers that have no
+// pack to read a room from yet. It goes when they do (Task 7b): nothing in
+// layout calls it.
+func FloorBox(v Viewport) (Bounds, bool) { return FloorBoxIn(art.Bundled().Room(), v) }
 
 func (f *Floor) checkDesks(floor Bounds) error {
 	if len(f.Desks) == 0 {
@@ -257,7 +263,7 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 		if err := p.checkEntry(f.Pack, i); err != nil {
 			return err
 		}
-		if err := p.checkStanding(i, inner, topMargin); err != nil {
+		if err := p.checkStanding(f.Pack.Room(), i, inner, topMargin); err != nil {
 			return err
 		}
 		if err := p.checkFacing(i); err != nil {
@@ -316,15 +322,16 @@ func (p Placed) checkFacing(i int) error {
 }
 
 // checkStanding finds what is wrong with where p, piece i, stands in an office
-// whose inner area is inner and whose floor starts on row topMargin. A piece on
-// the wall keeps to the inner area's columns. One on the band does too, and is
-// no stop or body, on no wall, on a band deep enough to hang it (checkBand).
+// of room whose inner area is inner and whose floor starts on row topMargin. A
+// piece on the wall keeps to the inner area's columns. One on the band does
+// too, and is no stop or body, on no wall, on a band deep enough to hang it
+// (checkBand).
 // Any other keeps its art inside the inner area and stands on the floor: the
 // row its art stands on, its south row, is the top margin or below. Its art may
 // reach up onto the apron above, as today's fish tank and floor lamp do.
-func (p Placed) checkStanding(i int, inner Bounds, topMargin int) error {
+func (p Placed) checkStanding(room *art.Room, i int, inner Bounds, topMargin int) error {
 	if p.OnBand {
-		return p.checkBand(i, inner, topMargin)
+		return p.checkBand(room, i, inner, topMargin)
 	}
 	box := p.visualBox()
 	if p.OnWall {
@@ -344,10 +351,10 @@ func (p Placed) checkStanding(i int, inner Bounds, topMargin int) error {
 }
 
 // checkBand finds what is wrong with p, piece i, hung on the band of an office
-// whose inner area is inner and whose floor starts on row topMargin: on the wall
-// too, a stop or a body, its art off the inner area's columns, or a band too
-// short to hang it.
-func (p Placed) checkBand(i int, inner Bounds, topMargin int) error {
+// of room whose inner area is inner and whose floor starts on row topMargin: on
+// the wall too, a stop or a body, its art off the inner area's columns, or a
+// band too short to hang it.
+func (p Placed) checkBand(room *art.Room, i int, inner Bounds, topMargin int) error {
 	e := p.Piece
 	box := p.visualBox()
 	switch {
@@ -358,18 +365,19 @@ func (p Placed) checkBand(i int, inner Bounds, topMargin int) error {
 	case box.X < inner.X || box.Right() > inner.Right():
 		return fmt.Errorf("piece %d %s at column %d: %w", i, e.Name, p.At.X, errFloorOutside)
 	}
-	if y, ok := bandTop(topMargin, e.Visual.Y); !ok {
+	if y, ok := bandTop(room, topMargin, e.Visual.Y); !ok {
 		return fmt.Errorf("piece %d %s, %d tall, from row %d: %w", i, e.Name, e.Visual.Y, y, errFloorBandShort)
 	}
 	return nil
 }
 
 // bandTop is the row the art of a piece h tall hung on the band starts on, on
-// a floor whose first row is topMargin: its foot noticeBoardSill rows above the
-// band's last row, as today's notice boards hang. False where that row would be
-// above the canvas's first, as today hangs no board there.
-func bandTop(topMargin, h int) (int, bool) {
-	y := WallBandH(topMargin) - noticeBoardSill - h
+// a floor of room whose first row is topMargin: its foot the room's notice
+// board sill above the band's last row, as today's notice boards hang. False
+// where that row would be above the canvas's first, as today hangs no board
+// there.
+func bandTop(room *art.Room, topMargin, h int) (int, bool) {
+	y := WallBandH(room, topMargin) - room.NoticeBoardSill - h
 	return y, y >= 0
 }
 
@@ -626,18 +634,18 @@ func (p Placed) paddedGround() (Bounds, bool) {
 	return padded(Bounds{g.TL.X, g.TL.Y, g.Size.W, g.Size.H}, def.Pad), true
 }
 
-// standsAt is where the piece's pivot stands on a floor whose first row is
-// topMargin: At, or for a piece on the wall At's column and the row that puts
+// standsAt is where the piece's pivot stands on a floor of room whose first
+// row is topMargin: At, or for a piece on the wall At's column and the row that puts
 // its art's last row on the wall's, the row above the floor, and for one on the
 // band At's column and the row bandTop hangs its art from.
-func (p Placed) standsAt(topMargin int) Point {
+func (p Placed) standsAt(room *art.Room, topMargin int) Point {
 	if !p.OnWall && !p.OnBand {
 		return p.At
 	}
 	h := p.Piece.Visual.Y
 	y := topMargin - h
 	if p.OnBand {
-		y, _ = bandTop(topMargin, h)
+		y, _ = bandTop(room, topMargin, h)
 	}
 	if pivotOf(p.Piece) == PivotCenter {
 		y += h / 2
@@ -658,7 +666,7 @@ func (p Placed) standsAt(topMargin int) Point {
 // scans out from a waypoint to past its art's half-size: a counter pinned by
 // its corner is visited from beside it, not from on it.
 func (p Placed) rests(pack *art.Pack, topMargin int) []Waypoint {
-	at := p.standsAt(topMargin)
+	at := p.standsAt(pack.Room(), topMargin)
 	if len(p.Piece.Seats) == 0 {
 		if p.Piece.DwellMS == [2]int{} {
 			return nil

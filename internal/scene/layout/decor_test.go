@@ -3,6 +3,7 @@ package layout
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"tuios-office/internal/scene/art"
@@ -356,14 +357,29 @@ func TestSeatCentreNudgeStaysWithinTwoPixelsOfTheDeskMiddle(t *testing.T) {
 	}
 }
 
+// A north-facing seat lies no higher than a walker's sprite top, or its seated
+// sprite's top-left would clamp and land off its chair. The office's room keeps
+// it there, its seat on the walking row, and the pack refuses a room whose
+// seat lies higher.
+func TestANorthSitterLandsOnItsChair(t *testing.T) {
+	if room := officeRoom(); room.DeskWalkYOffBack != room.WalkingYOff {
+		t.Errorf("the office's north seat is %d rows south of its desk, want the walking row, %d",
+			room.DeskWalkYOffBack, room.WalkingYOff)
+	}
+	_, err := officePackWhere(t, "desk_walk_y_off_back = 12 ", "desk_walk_y_off_back = 11 ")
+	if err == nil || !strings.Contains(err.Error(), "desk_walk_y_off_back 11 is less than walking_y_off 12") {
+		t.Errorf("a pack seating a north sitter above its chair loads, or is refused for something else: %v", err)
+	}
+}
+
 func TestDeskWalkAnchorAndSeatRow(t *testing.T) {
 	desk := Point{X: 30, Y: 40}
 	inner := Bounds{X: 0, Y: 0, W: 200, H: 100}
-	if got := DeskSeatRow(desk, art.North); got != 40+WalkingYOff {
+	if got := DeskSeatRow(officeRoom(), desk, art.North); got != 40+WalkingYOff {
 		t.Errorf("north: %d", got)
 	}
 	for _, f := range []art.Facing{art.South, art.East, art.West} {
-		if got := DeskSeatRow(desk, f); got != 40+DeskWalkYOff {
+		if got := DeskSeatRow(officeRoom(), desk, f); got != 40+DeskWalkYOff {
 			t.Errorf("facing %d: %d", f, got)
 		}
 	}
@@ -377,18 +393,18 @@ func TestSeatedFootCell(t *testing.T) {
 	pos := Point{X: 50, Y: 60}
 	piece := func(k FurnitureKind) *art.Furniture { return catalogEntry(art.Bundled(), CatalogName(k)) }
 	for _, k := range []FurnitureKind{Couch, MeetingSofa, MeetingChair} {
-		got, ok := seatedFootCell(piece(k), pos)
+		got, ok := seatedFootCell(officeRoom(), piece(k), pos)
 		if !ok || got != (Point{50, 65}) {
 			t.Errorf("kind %d: %v %v", k, got, ok)
 		}
 	}
-	if got, ok := seatedFootCell(piece(IslandStand), pos); !ok || got != pos {
+	if got, ok := seatedFootCell(officeRoom(), piece(IslandStand), pos); !ok || got != pos {
 		t.Errorf("island stand: %v %v", got, ok)
 	}
-	if _, ok := seatedFootCell(piece(PhoneBooth), pos); ok {
+	if _, ok := seatedFootCell(officeRoom(), piece(PhoneBooth), pos); ok {
 		t.Error("an obstacle has no seated foot cell")
 	}
-	if got := SeatedSortRow(pos); got != 62 {
+	if got := SeatedSortRow(officeRoom(), pos); got != 62 {
 		t.Errorf("seated sort row %d", got)
 	}
 }

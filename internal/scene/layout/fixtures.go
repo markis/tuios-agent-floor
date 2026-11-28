@@ -176,8 +176,6 @@ type Fixture struct {
 func (f *Fixture) TopLeft() Point { return Point{f.Visual.X, f.Visual.Y} }
 
 const (
-	noticeBoardSill = 2 // rows from the board's foot up off the band's trim
-	noticeBoardGap  = 1 // clear columns the board keeps from its neighbors
 	// loungeRugZLead is how far north of the couch center the lounge rug sorts:
 	// under the couch, which then sits on it.
 	loungeRugZLead = 2
@@ -266,7 +264,7 @@ func deskChairFixtures(pack *art.Pack, desks []HomeDesk, inner Bounds) []Fixture
 		}
 		out = append(out, Fixture{
 			Kind: FixtureDeskChair, At: Point{box.X, box.Y}, Pivot: PivotTopLeft, Visual: box,
-			SortRow: DeskSeatRow(d.At, d.Facing), Tie: FixtureOver,
+			SortRow: DeskSeatRow(pack.Room(), d.At, d.Facing), Tie: FixtureOver,
 			Piece: art.DeskChair, HasPiece: true, Furniture: CatalogName(DeskChair), Desk: i, Facing: d.Facing,
 		})
 	}
@@ -288,7 +286,7 @@ func (s *Scene) Fixtures() []Fixture {
 func (s *Scene) signAndClock() []Fixture {
 	out := []Fixture{*backdropFixture(FixtureNeonSign, "", s.BoardPanel())}
 	if at, ok := s.clockPos(); ok {
-		out = append(out, *backdropFixture(FixtureClock, "", boxed(at, clockSize)).drawing(art.WallClock))
+		out = append(out, *backdropFixture(FixtureClock, "", boxed(at, s.clockSize())).drawing(art.WallClock))
 	}
 	return out
 }
@@ -351,7 +349,7 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 			f := &Fixture{
 				Kind: FixtureMeetingSofa, At: sofa, Pivot: PivotCenter,
 				Visual:  centered(sofa, Def(s.pack, MeetingSofaBody).Visual),
-				SortRow: SeatedSortRow(sofa), Room: i, Seat: seat, FacesAway: away,
+				SortRow: SeatedSortRow(s.Room(), sofa), Room: i, Seat: seat, FacesAway: away,
 				Furniture: CatalogName(MeetingSofaBody), Flipped: away && flipsBack(s.pack, MeetingSofaBody),
 			}
 			piece := art.MeetingSofa
@@ -446,7 +444,7 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 			Kind: FixtureMeetingChair, At: wp.Pos, Pivot: PivotCenter,
 			Visual: centered(wp.Pos, Def(s.pack, MeetingChair).Visual),
 			// Its sitter's own row: they sit on it.
-			SortRow: SeatedSortRow(wp.Pos),
+			SortRow: SeatedSortRow(s.Room(), wp.Pos),
 			Piece:   art.MeetingChair, HasPiece: true, Furniture: CatalogName(MeetingChair), Waypoint: i, Facing: wp.Facing,
 		})
 	}
@@ -527,7 +525,7 @@ func (s *Scene) takenFromBoards() []Bounds {
 	}
 	taken = append(taken, s.DoorRect(), s.BoardPanel())
 	if at, ok := s.clockPos(); ok {
-		taken = append(taken, boxed(at, clockSize))
+		taken = append(taken, boxed(at, s.clockSize()))
 	}
 	return taken
 }
@@ -544,13 +542,14 @@ func (s *Scene) noticeBoardRect(room int) (Bounds, bool) {
 	if b.Y > s.TopMargin {
 		return Bounds{}, false
 	}
-	y := s.WallBandH() - (noticeBoardSill + noticeBoard(s.pack).H)
+	office := s.Room()
+	y := s.WallBandH() - (office.NoticeBoardSill + noticeBoard(s.pack).H)
 	if y < 0 {
 		return Bounds{}, false
 	}
 	taken := s.takenFromBoards()
 	free := func(board Bounds) bool {
-		spaced := board.Widened(noticeBoardGap)
+		spaced := board.Widened(office.NoticeBoardGap)
 		return !slices.ContainsFunc(taken, spaced.Overlaps)
 	}
 	lo, hi := b.X+1, max(b.Right()-1, 0)
@@ -585,16 +584,20 @@ func (s *Scene) noticeBoardRect(room int) (Bounds, bool) {
 	return best, found
 }
 
+// clockSize is the room's wall clock's face.
+func (s *Scene) clockSize() Size { return Size{s.Room().ClockW, s.Room().ClockH} }
+
 // clockPos is the wall clock's top-left: centered on the window post nearest the
 // wall's middle that the neon sign leaves clear; false on a wall with none.
 func (s *Scene) clockPos() (Point, bool) {
+	room := s.Room()
 	span := s.WallSpan()
 	middle := (span.Start + span.End) / 2
 	panel := s.BoardPanel()
 	best, bestDist, found := 0, 0, false
-	for _, post := range WindowPosts(span) {
+	for _, post := range WindowPosts(room, span) {
 		center := (post.Start + post.End) / 2
-		if center-clockW/2 < panel.Right() {
+		if center-room.ClockW/2 < panel.Right() {
 			continue
 		}
 		if d := abs(center - middle); !found || d < bestDist {
@@ -604,15 +607,15 @@ func (s *Scene) clockPos() (Point, bool) {
 	if !found {
 		return Point{}, false
 	}
-	return Point{best - clockW/2, s.Inner.Y + clockY}, true
+	return Point{best - room.ClockW/2, s.Inner.Y + room.ClockY}, true
 }
 
 // Board is the wall board's text box: the neon sign's dark interior, not its
 // outer box, or the lit text overruns the glowing frame by the border on each
 // side.
 func (s *Scene) Board() Bounds {
-	panel := s.BoardPanel()
-	return Bounds{panel.X + NeonPanelBorder, panel.Y + NeonPanelBorder, NeonPanelInnerW, NeonPanelInnerH}
+	room, panel := s.Room(), s.BoardPanel()
+	return Bounds{panel.X + room.NeonPanelBorder, panel.Y + room.NeonPanelBorder, room.NeonPanelInnerW(), room.NeonPanelInnerH()}
 }
 
 // doormat is the mat outside meeting room r's door; false when the lounge's side

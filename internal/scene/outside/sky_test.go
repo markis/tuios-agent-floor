@@ -30,7 +30,7 @@ func TestTheHorizonDithersNoDeeperThanTheLastBand(t *testing.T) {
 func TestTheSkyIsFlatAtItsEnds(t *testing.T) {
 	th := normal()
 	m := momentAt(th, atHour(12))
-	s := skyOf(&m, th, Wall{Span: layout.Span{Start: 0, End: 96}, BandH: 40})
+	s := skyOf(&m, th, Wall{Room: officeRoom(), Span: layout.Span{Start: 0, End: 96}, BandH: 40})
 	const glassH = 30
 	for x := range 4 {
 		for y := range 4 {

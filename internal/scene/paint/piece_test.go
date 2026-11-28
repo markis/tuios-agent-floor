@@ -163,7 +163,7 @@ func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //no
 	case layout.FixtureRunner:
 		paintRunner(buf, f.Visual, th)
 	case layout.FixtureNeonSign:
-		paintNeonPanel(buf, f.Visual, neonLookOf(ctx.Lights.NeonLevels, th))
+		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, neonLookOf(ctx.Lights.NeonLevels, th))
 	case layout.FixtureClock:
 		paintClock(buf, f.TopLeft(), ctx.Timing.Now, th)
 	default:

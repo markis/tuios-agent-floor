@@ -9,9 +9,9 @@ import (
 	"tuios-office/internal/scene/layout"
 )
 
-// The office theme's [room] is today's room: each of its values is the layout
-// constant of the same name, so a reader moved from the constant onto the room
-// draws what it drew.
+// The office theme's [room] is today's room: each of its values is the
+// constant of the same name it was before the room held it (export_test.go), so
+// a reader moved from the constant onto the room draws what it drew.
 func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 	pack, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
@@ -37,8 +37,8 @@ func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 		"ElevatorW":                layout.ElevatorW,
 		"ElevatorH":                layout.ElevatorH,
 		"DoorThresholdClearancePx": layout.DoorThresholdClearancePx,
-		// the indicator over a door at row 20 of an office whose insets end at row 0
-		"FloorIndicatorRows":  layout.FloorIndicatorRows(20, 0).Len(),
+		// the indicator spanned one terminal cell
+		"FloorIndicatorRows":  layout.CellRows,
 		"ClockW":              layout.ClockW,
 		"ClockH":              layout.ClockH,
 		"ClockY":              layout.ClockY,
@@ -55,7 +55,7 @@ func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 		"CharacterSpriteH":    layout.CharacterSpriteH,
 		"DeskW":               layout.DeskW,
 	}
-	v := reflect.ValueOf(room)
+	v := reflect.ValueOf(*room)
 	for i := range v.NumField() {
 		name := v.Type().Field(i).Name
 		w, ok := want[name]
@@ -78,6 +78,7 @@ func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 		{"NeonPanelInnerW", room.NeonPanelInnerW(), layout.NeonPanelInnerW},
 		{"NeonPanelInnerH", room.NeonPanelInnerH(), layout.NeonPanelInnerH},
 		{"NeonDoorWallW", room.NeonDoorWallW(), layout.NeonDoorWallW},
+		{"BadgeCells", room.BadgeCells(), layout.DeskW + 4},
 	} {
 		if c.got != c.want {
 			t.Errorf("Room.%s() is %d, the constant %d", c.name, c.got, c.want)

@@ -57,7 +57,7 @@ func (s *Scene) Approach(w *Waypoint, origin Point) Point {
 // SeatFoot is the cell where a walk onto w ends; false where an agent stands
 // beside it.
 func (s *Scene) SeatFoot(w *Waypoint) (Point, bool) {
-	return seatedFootCell(w.Piece, w.Pos)
+	return seatedFootCell(s.Room(), w.Piece, w.Pos)
 }
 
 // DeskApproach is the route's goal cell for desk's own seat; the seat's cell
