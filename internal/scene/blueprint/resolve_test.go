@@ -969,18 +969,18 @@ func randomLayout(s *rng.Stream) string {
 // fuzzCounts is how far TestResolveNeverPanics's random layouts get.
 type fuzzCounts struct{ parsed, resolved, built int }
 
-// run draws the layout of seed, parses it, then resolves and builds it at each
-// of randomViewports, counting how far it gets, all under recover: a panic
-// fails t, naming the seed, the step and the pane.
-func (c *fuzzCounts) run(t *testing.T, seed uint64) {
+// run parses src, the file called file, then resolves and builds it at each of
+// randomViewports, counting how far it gets, all under recover: a panic fails
+// t, naming what (the seed it was drawn or mutated by), the step and the pane.
+func (c *fuzzCounts) run(t *testing.T, what, file, src string) {
 	t.Helper()
 	step, v := "Parse", layout.Viewport{}
 	defer func() {
 		if r := recover(); r != nil {
-			t.Errorf("seed %d, %s at %+v: panicked: %v\n%s", seed, step, v, r, debug.Stack())
+			t.Errorf("%s, %s at %+v: panicked: %v\n%s", what, step, v, r, debug.Stack())
 		}
 	}()
-	f, err := Parse("test", randomLayout(rng.NewStream(seed)))
+	f, err := Parse(file, src)
 	if err != nil {
 		return
 	}
@@ -989,7 +989,7 @@ func (c *fuzzCounts) run(t *testing.T, seed uint64) {
 		step = "Resolve"
 		fl, err := f.Resolve(v, nil)
 		if (fl == nil) == (err == nil) {
-			t.Errorf("seed %d at %+v: Resolve gave a floor %v and error %v, want one of the two", seed, v, fl != nil, err)
+			t.Errorf("%s at %+v: Resolve gave a floor %v and error %v, want one of the two", what, v, fl != nil, err)
 		}
 		if err != nil {
 			continue
@@ -1005,13 +1005,24 @@ func (c *fuzzCounts) run(t *testing.T, seed uint64) {
 func TestResolveNeverPanics(t *testing.T) {
 	var c fuzzCounts
 	for seed := range uint64(300) {
-		c.run(t, seed)
+		c.run(t, fmt.Sprintf("seed %d", seed), "test", randomLayout(rng.NewStream(seed)))
 	}
 	t.Logf("of 300 random layouts %d parse; of their %d resolves %d succeed and %d build",
 		c.parsed, c.parsed*len(randomViewports), c.resolved, c.built)
 	// A fuzz test that never gets past Parse, or past Resolve, tests nothing.
 	if c.parsed < 150 || c.built < c.parsed*len(randomViewports)/5 {
 		t.Errorf("too few random layouts get through to Build to test it")
+	}
+	for _, text := range newSyntaxTexts(t) {
+		var m fuzzCounts
+		for seed := range uint64(500) {
+			m.run(t, fmt.Sprintf("%s mutated by seed %d", text.name, seed), text.name, mutate(text.src, rng.NewStream(seed)))
+		}
+		t.Logf("of 500 mutations of %s %d parse; of their %d resolves %d succeed and %d build",
+			text.name, m.parsed, m.parsed*len(randomViewports), m.resolved, m.built)
+		if m.parsed < 5 || m.built == 0 {
+			t.Errorf("too few mutations of %s get through to Build to test it", text.name)
+		}
 	}
 }
 

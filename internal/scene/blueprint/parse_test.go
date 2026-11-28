@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
 )
 
@@ -612,27 +613,71 @@ func TestParseNeverPanics(t *testing.T) {
 			"@panel main\n@cols  1\n@layer regions\n1\n1\n@layer furniture\n1\n1\n"},
 		{"marks and nothing else", "@layout plain\n@panel main\n@cols\n@layer regions\n=\n@layer furniture\nt\n"},
 	} {
-		mustNotPanic(t, c.name, c.src)
+		mustNotPanic(t, c.name, "plain", c.src)
 	}
 	for seed := range uint64(500) {
-		mustNotPanic(t, fmt.Sprintf("seed %d", seed), mutate(plain, rng.NewStream(seed)))
+		mustNotPanic(t, fmt.Sprintf("seed %d", seed), "plain", mutate(plain, rng.NewStream(seed)))
+	}
+	// Parse stops at a text's first error, so a corpus none of whose mutations
+	// parse would test only the lines before that error.
+	for _, text := range newSyntaxTexts(t) {
+		parsed := 0
+		for seed := range uint64(500) {
+			if mustNotPanic(t, fmt.Sprintf("%s mutated by seed %d", text.name, seed), text.name, mutate(text.src, rng.NewStream(seed))) {
+				parsed++
+			}
+		}
+		t.Logf("%d of 500 mutations of %s parse", parsed, text.name)
+		if parsed < 5 {
+			t.Errorf("only %d of 500 mutations of %s parse", parsed, text.name)
+		}
 	}
 }
 
-// mustNotPanic parses src, failing the test where Parse panics or returns an
-// error that names no line.
-func mustNotPanic(t *testing.T, name, src string) {
+// syntaxText is a layout file a never-panic test mutates: its name and text.
+type syntaxText struct{ name, src string }
+
+// newSyntax is the directives and legend words the format gained for lifted
+// floors, which plain.layout uses none of.
+var newSyntax = []string{"@apron", "@place", "@desks", " band", " sort-south", " sorted"}
+
+// newSyntaxTexts is the never-panic tests' second corpus: today's floor 0 at
+// 168x116, lifted and written, which uses all of newSyntax (it fails t where
+// it does not), and the guide's nook.
+func newSyntaxTexts(t *testing.T) []syntaxText {
+	t.Helper()
+	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
+	if !ok {
+		t.Fatal("today's floor 0 does not lay out at 168x116")
+	}
+	written, err := Write("lifted", layout.Lift(s))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range newSyntax {
+		if !strings.Contains(written, w) {
+			t.Errorf("premise: the written floor uses no %q", w)
+		}
+	}
+	return []syntaxText{{"lifted", written}, {"nook", theGuidesFile(t, "nook")}}
+}
+
+// mustNotPanic parses src as the file called file, failing the test where
+// Parse panics or returns an error that names no line, and reports whether it
+// parsed.
+func mustNotPanic(t *testing.T, name, file, src string) bool {
 	t.Helper()
 	defer func() {
 		if r := recover(); r != nil {
 			t.Fatalf("%s: Parse panicked: %v", name, r)
 		}
 	}()
-	_, err := Parse("plain", src)
+	_, err := Parse(file, src)
 	var le *LineError
 	if err != nil && (!errors.As(err, &le) || le.Line < 1) {
 		t.Errorf("%s: %v names no line", name, err)
 	}
+	return err == nil
 }
 
 // flips are what mutate writes over a character: legend characters, marks,

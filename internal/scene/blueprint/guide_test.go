@@ -52,23 +52,45 @@ func guideFiles(text string) []string {
 	return files
 }
 
-func TestTheGuidesExamplesAreFiles(t *testing.T) {
+// theGuidesFiles is every complete file the guide holds (guideFiles).
+func theGuidesFiles(t *testing.T) []string {
+	t.Helper()
 	b, err := os.ReadFile(filepath.Join(repoRoot(t), "docs", "LAYOUTS.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	files := guideFiles(string(b))
+	return guideFiles(string(b))
+}
+
+// layoutNameOf is the name src's @layout line gives, "" where it has none.
+func layoutNameOf(src string) string {
+	for l := range strings.SplitSeq(src, "\n") {
+		if rest, ok := strings.CutPrefix(l, "@layout "); ok {
+			return strings.TrimSpace(rest)
+		}
+	}
+	return ""
+}
+
+// theGuidesFile is the complete file of the guide called name.
+func theGuidesFile(t *testing.T, name string) string {
+	t.Helper()
+	for _, src := range theGuidesFiles(t) {
+		if layoutNameOf(src) == name {
+			return src
+		}
+	}
+	t.Fatalf("the guide holds no file called %s", name)
+	return ""
+}
+
+func TestTheGuidesExamplesAreFiles(t *testing.T) {
+	files := theGuidesFiles(t)
 	if len(files) == 0 {
 		t.Fatal("the guide holds no complete file")
 	}
 	for _, src := range files {
-		name := ""
-		for l := range strings.SplitSeq(src, "\n") {
-			if rest, ok := strings.CutPrefix(l, "@layout "); ok {
-				name = strings.TrimSpace(rest)
-				break
-			}
-		}
+		name := layoutNameOf(src)
 		t.Run(name, func(t *testing.T) {
 			f, err := Parse(name, src)
 			if err != nil {
