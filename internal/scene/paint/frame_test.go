@@ -91,7 +91,9 @@ func litOffice(tb testing.TB, s *layout.Scene, th *theme.Theme, now time.Time, w
 	in.Beat = timing.Beat
 	parts := &worldtest.Office().Parts
 	in.Light, in.Sign, in.Signals = &parts.Light, &parts.Sign, &worldtest.Office().Signals
-	return &Context{Scene: s, Pack: pack, Theme: th, Parts: parts, Moment: m, Lights: light.Of(s, &m, pack, in), Timing: timing}
+	return &Context{
+		Scene: s, Pack: pack, Theme: th, Parts: parts, Signals: officeSignals(), Moment: m, Lights: light.Of(s, &m, pack, in), Timing: timing,
+	}
 }
 
 func painted(ctx *Context) *pix.Buffer {
@@ -253,7 +255,7 @@ func TestTheNeonHaloLiftsTheWindowGlassItFallsOn(t *testing.T) {
 	paint := func(levels light.NeonLevels) *pix.Buffer {
 		return painted(litOffice(t, s, normal(), atHour(23), sky.Clear, &light.Inputs{IndoorScale: 1, Neon: levels}))
 	}
-	lit, dark := paint(light.NeonFlash), paint(light.NeonVacant)
+	lit, dark := paint(neonFlash), paint(neonVacant)
 	sign := s.BoardPanel()
 	lifted := 0
 	for _, pane := range s.WindowPanes() {
@@ -277,7 +279,7 @@ func TestTheNeonHaloIsLaidLastInItsOwnColour(t *testing.T) {
 	// An office whose wall decor hangs within the halo's reach, at night, when the
 	// wash is at its strongest.
 	s := office(t, 120, 70)
-	ctx := litOffice(t, s, normal(), atHour(23), sky.Clear, &light.Inputs{IndoorScale: 1, Neon: light.NeonRunning})
+	ctx := litOffice(t, s, normal(), atHour(23), sky.Clear, &light.Inputs{IndoorScale: 1, Neon: neonRunning})
 	if ctx.Moment.Tones.ObjectWash[0].Strength <= 0 {
 		t.Fatal("no wash at night: a halo laid under it would pass")
 	}
@@ -286,7 +288,7 @@ func TestTheNeonHaloIsLaidLastInItsOwnColour(t *testing.T) {
 	lit, dark := painted(ctx), painted(&off)
 
 	want := dark.Clone()
-	paintLight(want, &worldtest.Office().Parts.Light, ctx.Lights.Neon, neonLookOf(light.NeonRunning, ctx.Theme).halo)
+	paintLight(want, &officeParts().Light, ctx.Lights.Neon, neonLookOf(neonRunning, ctx.Theme, officeParts().Sign.Neon).halo)
 	expectEqual(t, "the halo over the halo-off frame", lit, want)
 
 	// It changes pixels of a fixture the foreground painted, or one laid under the
@@ -357,7 +359,7 @@ func TestAMonitorHaloLiesUnderWhatStands(t *testing.T) {
 // standing is the pixels of ctx's frame that what stands in it paints.
 func standing(ctx *Context) []bool {
 	_, queue := queueFixtures(ctx.Scene.Fixtures())
-	queue = append(queue, queueRoomWalls(ctx.Scene, ctx.Theme)...)
+	queue = append(queue, queueRoomWalls(ctx.Scene, ctx.Theme, officeGlass())...)
 	sortDrawables(queue)
 	on := make([]bool, ctx.Scene.BufW*ctx.Scene.BufH)
 	// What is translucent, or of the ground's own color, differs from one of these.

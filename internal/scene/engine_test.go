@@ -182,10 +182,10 @@ func referenceMask(t *testing.T, e *Engine, in *Input) []image.Rectangle {
 	var mask []image.Rectangle
 	rows := layout.WindowRows(officeRoom(), s.WallBandH())
 	size := func(b layout.WindowBay) layout.Size { return layout.Size{W: b.W, H: rows.Len()} }
-	bays := s.WindowBays()
+	bays, transom := s.WindowBays(), ctx.Parts.Window.Frame.TransomPct
 	for i, pane := range s.WindowPanes() {
 		shows := func(x, y int) bool {
-			return !layout.WindowFrame(officeRoom(), x-bays[i].X, y-rows.Start, size(bays[i])) && onBlack.At(x, y) != onWhite.At(x, y)
+			return !layout.WindowFrame(officeRoom(), transom, x-bays[i].X, y-rows.Start, size(bays[i])) && onBlack.At(x, y) != onWhite.At(x, y)
 		}
 		for y := pane.Y; y < pane.Y+pane.H; y++ {
 			start := -1

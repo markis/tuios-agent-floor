@@ -414,13 +414,11 @@ func TestADeskFrontIsItsDeskCutDown(t *testing.T) {
 }
 
 func TestTheDeskPropsDrawTheKeysTheThemeRecolors(t *testing.T) {
-	pack := bundled(t)
-	over := art.DeskPropOverrides(theme.All()[0])
-	for p, keys := range map[art.Piece][]rune{art.DeskCup: {'V', '%'}, art.TokenTower: {'¤', '!'}, art.TokenSheet: {'¤'}} {
+	pack, f := bundled(t), officeFurniture()
+	for p, keys := range map[art.Piece][]rune{
+		art.DeskCup: {f.CupKey, f.CupShadeKey}, art.TokenTower: {f.PaperKey, f.PaperShadeKey}, art.TokenSheet: {f.PaperKey},
+	} {
 		for _, key := range keys {
-			if _, ok := over[key]; !ok {
-				t.Errorf("no theme recolors %q", key)
-			}
 			for i := range pack.Piece(p).Frames() {
 				if !recolors(pack.Piece(p), i, key) {
 					t.Errorf("%s frame %d draws nothing in %q", p.Name(), i, key)

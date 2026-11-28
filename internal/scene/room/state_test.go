@@ -58,8 +58,8 @@ func run(s *State, c crew, m clock.Motion, at time.Time, d time.Duration) (lit, 
 
 // steady is l without the catch of a starved tube.
 func (l lit) steady() lit {
-	if l.neon == light.NeonFlash {
-		l.neon = light.NeonVacant
+	if l.neon == neonFlash {
+		l.neon = neonVacant
 	}
 	return l
 }
@@ -75,13 +75,13 @@ func TestSettledIsTheLightAFloorFadesTo(t *testing.T) {
 		crew crew
 		want lit
 	}{
-		{nobody, lit{0.10, light.NeonVacant}},
-		{waiting, lit{1, light.NeonAlert}},
-		{working, lit{1, light.NeonRunning}},
-		{resting, lit{1, light.NeonCalm}},
-		{leaving, lit{1, light.NeonCalm}},
+		{nobody, lit{0.10, neonVacant}},
+		{waiting, lit{1, neonAlert}},
+		{working, lit{1, neonRunning}},
+		{resting, lit{1, neonCalm}},
+		{leaving, lit{1, neonCalm}},
 		// whoever is on it, a floor that is told vacant is
-		{crew{waiting.counts, false}, lit{0.10, light.NeonVacant}},
+		{crew{waiting.counts, false}, lit{0.10, neonVacant}},
 	} {
 		for _, m := range clock.Motions {
 			// in a flash, on a beat, and at times no office is open
@@ -103,7 +103,7 @@ func TestAFreshFloorIsLitAndFadesToItsSettledLight(t *testing.T) {
 			first := step(&s, c, m, t0)
 			want := settled(c, m, t0)
 			if c == nobody {
-				want = lit{1, light.NeonCalm}
+				want = lit{1, neonCalm}
 			}
 			if first != want {
 				t.Errorf("%v, %+v: its first frame is %+v, want %+v", m, c, first, want)
@@ -129,7 +129,7 @@ func TestLightsFadeAtEveryMotionAlike(t *testing.T) {
 			var shown [len(clock.Motions)]lit
 			for k, m := range clock.Motions {
 				shown[k] = step(&states[k], c, m, at)
-				if m == clock.Still && shown[k].neon == light.NeonFlash {
+				if m == clock.Still && shown[k].neon == neonFlash {
 					t.Fatalf("a flash at rest, %v", at)
 				}
 			}
@@ -148,19 +148,19 @@ func TestLightsFadeAtEveryMotionAlike(t *testing.T) {
 func TestSimStepKeepsTheSignLitThroughAGapInARoomThatOnceDimmed(t *testing.T) {
 	var s State
 	l, at := run(&s, nobody, clock.Full, t0, 3*heldFor)
-	if l.neon != light.NeonVacant && l.neon != light.NeonFlash {
+	if l.neon != neonVacant && l.neon != neonFlash {
 		t.Fatalf("the room does not dim: %+v", l)
 	}
 	_, at = run(&s, working, clock.Full, at, time.Minute)
-	if l, _ = run(&s, nobody, clock.Full, at, heldFor/2); l.neon != light.NeonCalm || l.indoor != 1 {
+	if l, _ = run(&s, nobody, clock.Full, at, heldFor/2); l.neon != neonCalm || l.indoor != 1 {
 		t.Errorf("a lit room in a gap: %+v", l)
 	}
 	// Nor does one it is still rising from.
 	_, at = run(&s, nobody, clock.Full, at, 4*heldFor)
-	if l, at = run(&s, working, clock.Full, at, signFade+2*paintFrame); l.indoor == 1 || l.neon != light.NeonRunning {
+	if l, at = run(&s, working, clock.Full, at, signFade+2*paintFrame); l.indoor == 1 || l.neon != neonRunning {
 		t.Fatalf("it has risen already, or not lit its sign: %+v", l)
 	}
-	if l, _ = run(&s, nobody, clock.Full, at, signFade+2*paintFrame); l.neon != light.NeonCalm {
+	if l, _ = run(&s, nobody, clock.Full, at, signFade+2*paintFrame); l.neon != neonCalm {
 		t.Errorf("a room that rises, in a gap: %+v", l)
 	}
 }
@@ -188,13 +188,13 @@ func TestARoomIsLitUntilItsLastAgentIsGone(t *testing.T) {
 	var s State
 	_, at := run(&s, working, clock.Full, t0, 10*time.Second)
 	l, at := run(&s, leaving, clock.Full, at, time.Minute)
-	if l != (lit{1, light.NeonCalm}) {
+	if l != (lit{1, neonCalm}) {
 		t.Errorf("as they leave: %+v", l)
 	}
-	if l, at = run(&s, nobody, clock.Full, at, heldFor-paintFrame); l != (lit{1, light.NeonCalm}) {
+	if l, at = run(&s, nobody, clock.Full, at, heldFor-paintFrame); l != (lit{1, neonCalm}) {
 		t.Errorf("once they are gone: %+v", l)
 	}
-	if l, _ = run(&s, nobody, clock.Full, at, heldFor); l.steady() != (lit{dimTo, light.NeonVacant}) {
+	if l, _ = run(&s, nobody, clock.Full, at, heldFor); l.steady() != (lit{dimTo, neonVacant}) {
 		t.Errorf("10 s on: %+v", l)
 	}
 }
@@ -212,7 +212,7 @@ func TestAGapOfTenHoursShowsTheLightAtOnce(t *testing.T) {
 				want := settled(after, clock.Full, t0)
 				// A floor last seen occupied, or never, is found vacant just now.
 				if !after.occupied && (before.occupied || into == 0) {
-					want = lit{1, light.NeonCalm}
+					want = lit{1, neonCalm}
 				}
 				if got != want {
 					t.Errorf("%+v for %v, then %+v: %+v, want %+v", before, into, after, got, want)
@@ -267,7 +267,7 @@ func TestNoClockLeavesAFloorStuckOrFlickering(t *testing.T) {
 			}
 			l := step(&s, c, clock.Motions[r.Draw()%3], at)
 			if !(l.indoor >= dimTo && l.indoor <= 1) || !(l.neon.Alert >= 0 && l.neon.Alert <= 1) ||
-				!(l.neon.Power >= light.NeonVacant.Power && l.neon.Power <= 1) {
+				!(l.neon.Power >= neonVacant.Power && l.neon.Power <= 1) {
 				t.Fatalf("seed %d: %+v", seed, l)
 			}
 		}

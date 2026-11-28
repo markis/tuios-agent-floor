@@ -80,7 +80,7 @@ type Window struct {
 // Frame is a window framed on every side, with a mullion down its middle and
 // a transom across it (layout.WindowFrame).
 type Frame struct {
-	TransomPct int `range:"0,100"` // layout.transomPct, also the pack's [room] transom_pct
+	TransomPct int `range:"0,100"` // layout.transomPct
 }
 
 // View is what the windows look out on.

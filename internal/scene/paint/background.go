@@ -18,63 +18,70 @@ import (
 // windows, the hour's wash, the lights and shadows, and the backdrop fixtures no
 // pack art draws.
 
-// The blend anchors: a lit tube is its hue pushed toward white, an unlit one
-// toward black.
-var (
-	white = pix.RGB{R: 255, G: 255, B: 255}
-	black = pix.RGB{}
-)
-
 // wall is the north wall as its windows cut it: the columns they tile, the band
-// bandH tall, and the windows it shows, in the room whose wall it is.
+// bandH tall, and the windows it shows, in the room whose wall it is, each framed
+// as the theme's window part frames one.
 type wall struct {
 	room  *art.Room
+	frame *world.Frame
 	span  layout.Span
 	bandH int
 	bays  []layout.WindowBay
 }
 
-func wallOf(s *layout.Scene) wall {
-	return wall{room: s.Room(), span: s.WallSpan(), bandH: s.WallBandH(), bays: s.WindowBays()}
+// wallOf is the wall of s, its windows window.
+func wallOf(s *layout.Scene, window *world.Window) wall {
+	return wall{room: s.Room(), frame: window.Frame, span: s.WallSpan(), bandH: s.WallBandH(), bays: s.WindowBays()}
 }
 
-// carpet is the carpet's three tones one frame lays.
-type carpet struct{ lit, base, dark pix.RGB }
+// carpet is the carpet one frame lays: its speckle's hash, and the tone it lays
+// for each code the hash comes to.
+type carpet struct {
+	mix   [4]uint32
+	tones []pix.RGB
+}
 
-// carpetOf is the theme's carpet, cast by the weather's ground tint.
-func carpetOf(tones *sky.Tones, th *theme.Theme) carpet {
-	s, tint := &th.Surface, tones.GroundTint
-	return carpet{
-		lit:  s.CarpetLight.Mix(tint, sky.GroundTintShare),
-		base: s.CarpetBase.Mix(tint, sky.GroundTintShare),
-		dark: s.CarpetDark.Mix(tint, sky.GroundTintShare),
+// carpetOf is the theme's carpet, speckled as s says in the variant's tones, each
+// cast by the weather's ground tint a share of the way.
+func carpetOf(s *world.Speckle, share float32, tones *sky.Tones, th *theme.Theme) carpet {
+	surface, tint := &th.Surface, tones.GroundTint
+	lit, base, dark := surface.CarpetLight.Mix(tint, share), surface.CarpetBase.Mix(tint, share), surface.CarpetDark.Mix(tint, share)
+	c := carpet{tones: make([]pix.RGB, max(s.Period, 1))}
+	for i, m := range s.Mix {
+		c.mix[i] = uint32(m) //nolint:gosec // a hash's multiplier, from 0 to 65535 (world.Load)
 	}
+	for i := range c.tones {
+		c.tones[i] = base
+	}
+	// The light codes last, so a code both name is light, as the first case of a
+	// switch over them would have it.
+	for _, codes := range [...]struct {
+		codes []int
+		tone  pix.RGB
+	}{{s.DarkCodes, dark}, {s.LightCodes, lit}} {
+		for _, code := range codes.codes {
+			c.tones[code] = codes.tone
+		}
+	}
+	return c
 }
-
-// specklePeriod is the carpet speckle's cycle: the hash modulo it picks the
-// tone, two of its values each speckle tone and the rest the base.
-const specklePeriod = 17
 
 // at is the tone of the carpet's pixel (x, y): its speckle hash is two linear
-// mixes of x and y, xored.
+// mixes of x and y, xored, modulo the speckle's period.
 func (c carpet) at(x, y int) pix.RGB {
 	ux, uy := uint32(x), uint32(y) //nolint:gosec // a hash, which wraps
-	hash := (ux*73 + uy*151) ^ (ux * 11) ^ (uy * 37)
-	switch hash % specklePeriod {
-	case 0, 1:
-		return c.lit
-	case 2, 3:
-		return c.dark
-	}
-	return c.base
+	m := &c.mix
+	hash := (ux*m[0] + uy*m[1]) ^ (ux * m[2]) ^ (uy * m[3])
+	return c.tones[hash%uint32(len(c.tones))] //nolint:gosec // the period, from 1 to 1024 (world.Load)
 }
 
-// paintGroundAndWalls paints the ground and the wall's band, the posts between
-// its windows included, over the whole of buf.
-func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme) {
+// paintGroundAndWalls paints the ground, its carpet the floor part's of parts,
+// and the wall's band, the posts between its windows included, over the whole of
+// buf.
+func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme, parts *world.Parts) {
 	bandH := min(w.bandH, buf.H())
 	fill(buf, layout.Bounds{W: buf.W(), H: bandH}, th.Surface.Wall)
-	carpet := carpetOf(tones, th)
+	carpet := carpetOf(parts.Floor.Speckle, parts.View.CitySky.GroundTintShare, tones, th)
 	for y := bandH; y < buf.H(); y++ {
 		for x := range buf.W() {
 			buf.Put(x, y, carpet.at(x, y))
@@ -97,7 +104,7 @@ func paintWindows(buf *pix.Buffer, w wall, views []outside.View, tones *sky.Tone
 		for dy := range size.H {
 			for dx := range size.W {
 				x, y := bay.X+dx, rows.Start+dy
-				if layout.WindowFrame(w.room, dx, dy, size) {
+				if layout.WindowFrame(w.room, w.frame.TransomPct, dx, dy, size) {
 					buf.Put(x, y, th.Surface.WindowFrame)
 					continue
 				}
@@ -185,22 +192,16 @@ func paintShadows(buf *pix.Buffer, lit *world.Light, depths *pix.Grid[float32], 
 // wall and whatever hangs there, and a faintly tinted interior.
 type neonLook struct{ tube, interior, halo pix.RGB }
 
-const (
-	// neonTubeWhiten is how far a lit tube's hue is pushed toward white: the core
-	// of a real neon reads near-white, the color lives in the halo.
-	neonTubeWhiten float32 = 0.38
-	// neonInteriorTint is how much of the hue the dark interior picks up at full
-	// power.
-	neonInteriorTint float32 = 0.07
-)
-
-// neonLookOf is levels in th's colors; how strongly the halo throws them is the
-// lights' call.
-func neonLookOf(levels light.NeonLevels, th *theme.Theme) neonLook {
+// neonLookOf is levels in th's colors, as the theme's sign n lights them: its
+// tube is the hue pushed its whiten toward white (the core of a real neon reads
+// near-white, the color lives in the halo), then toward black as far as it is
+// starved, and its dark interior picks up its tint of the hue at full power. How
+// strongly the halo throws them is the lights' call.
+func neonLookOf(levels light.NeonLevels, th *theme.Theme, n *world.Neon) neonLook {
 	hue := th.UI.NeonBrand.Mix(th.UI.NeonAlert, levels.Alert)
 	return neonLook{
-		tube:     pix.Blend(black, pix.Blend(hue, white, neonTubeWhiten), levels.Power),
-		interior: pix.Blend(th.Office.NeonPanelBg, hue, neonInteriorTint*levels.Power),
+		tube:     pix.Blend(n.Black, pix.Blend(hue, n.White, n.TubeWhiten), levels.Power),
+		interior: pix.Blend(th.Office.NeonPanelBg, hue, n.InteriorTint*levels.Power),
 		halo:     hue,
 	}
 }
@@ -215,23 +216,13 @@ func paintNeonPanel(buf *pix.Buffer, panel layout.Bounds, border int, look neonL
 	fill(buf, inside, look.interior)
 }
 
-// clockDial is the wall clock: R its rim, F its face.
-var clockDial = [...]string{
-	"..RRR..",
-	".RFFFR.",
-	"RFFFFFR", //nolint:goconst // a dial, drawn row by row
-	"RFFFFFR",
-	"RFFFFFR",
-	".RFFFR.",
-	"..RRR..",
-}
-
-// paintClock paints the wall clock at at, telling now in now's own zone: a 7x7
-// face whose hands quantize to 8 directions and are drawn as multi-pixel rays so
-// they read clearly at this size.
-func paintClock(buf *pix.Buffer, at layout.Point, now time.Time, th *theme.Theme) {
+// paintClock paints the wall clock at at, telling now in now's own zone: the
+// theme's dial d, R its rim and F its face, and hands from its middle that
+// quantize to 8 directions, drawn as multi-pixel rays so they read clearly at
+// this size.
+func paintClock(buf *pix.Buffer, at layout.Point, now time.Time, th *theme.Theme, d *world.Dial) {
 	o := &th.Office
-	for dy, row := range clockDial {
+	for dy, row := range d.Rows {
 		for dx, ch := range row {
 			switch ch {
 			case 'R':
@@ -241,20 +232,23 @@ func paintClock(buf *pix.Buffer, at layout.Point, now time.Time, th *theme.Theme
 			}
 		}
 	}
+	// The dial's middle pixel: a theme's dial has a row at least (world.Load).
+	mid := layout.Point{X: at.X + len(d.Rows[0])/2, Y: at.Y + len(d.Rows)/2}
 	hand := func(dx, dy, reach int) {
 		for step := 0; step <= reach; step++ {
-			buf.Put(at.X+3+dx*step, at.Y+3+dy*step, o.ClockHand)
+			buf.Put(mid.X+dx*step, mid.Y+dy*step, o.ClockHand)
 		}
 	}
 	hour, minute := float32(now.Hour()%12), float32(now.Minute())
 	h := octantOffset((hour + minute/60) / 12)
-	hand(h[0], h[1], 1)
+	hand(h[0], h[1], d.HourReach)
 	m := octantOffset(minute / 60)
-	// The disc has a 3 px face at its cardinals but only 1 px at its diagonals, so
-	// a diagonal minute hand 2 long would overwrite the rim and gap the border.
-	reach := 2
+	// A round dial has a wider face at its cardinals than at its diagonals, so a
+	// diagonal minute hand as long as a cardinal one would overwrite the rim and gap
+	// the border.
+	reach := d.MinuteReach
 	if m[0] != 0 && m[1] != 0 {
-		reach = 1
+		reach = d.DiagonalMinuteReach
 	}
 	hand(m[0], m[1], reach)
 }
@@ -265,14 +259,11 @@ func octantOffset(turn float32) [2]int {
 	return octants[int(math.Round(float64(turn*8)))%8]
 }
 
-// runnerLatticeStride is the spacing of the runner's diamonds.
-const runnerLatticeStride = 10
-
 // paintRunner paints the corridor's runner carpet, along the cubicle aisle so
 // the eye traces a path connecting the door, the rooms, the cubicles and the
-// lounge.
-func paintRunner(buf *pix.Buffer, box layout.Bounds, th *theme.Theme) {
-	o := &th.Office
+// lounge: its diamonds the furniture part f's stride apart.
+func paintRunner(buf *pix.Buffer, box layout.Bounds, th *theme.Theme, f *world.RecolourFurniture) {
+	o, stride := &th.Office, f.RunnerLatticeStride
 	bottom := min(box.Bottom(), buf.H())
 	for y := box.Y; y < bottom; y++ {
 		for x := box.X; x < min(box.Right(), buf.W()); x++ {
@@ -281,7 +272,7 @@ func paintRunner(buf *pix.Buffer, box layout.Bounds, th *theme.Theme) {
 			switch {
 			case y == box.Y || y+1 == bottom:
 				c = o.RunnerEdge
-			case (dx+dy)%runnerLatticeStride == 0 || (dx-dy)%runnerLatticeStride == 0:
+			case (dx+dy)%stride == 0 || (dx-dy)%stride == 0:
 				c = o.RunnerStripe
 			}
 			buf.Put(x, y, c)

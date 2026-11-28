@@ -18,11 +18,6 @@ import "tuios-office/internal/scene/art"
 // the windows' top frame row; frame_w, a window's outer frame on every side;
 // and trim_h, the rows the band's trim takes at its foot.
 
-// transomPct is where a window's transom crosses it, in percent of its height
-// from the top: the office room's transom_pct, which WindowFrame reads until
-// the window part carries it (Task 8a).
-const transomPct = 70
-
 // WindowBay is one window on the north wall.
 type WindowBay struct {
 	// X is the window's left edge.
@@ -184,8 +179,9 @@ func GlassRows(room *art.Room, windowH int) int { return max(windowH-2*room.Fram
 
 // WindowFrame reports whether the cell (dx, dy) of a window size big is its
 // frame, which no glass shows through: its edge, room's frame wide, its center
-// mullion or its transom (window_frame).
-func WindowFrame(room *art.Room, dx, dy int, size Size) bool {
+// mullion or its transom, transomPct of its height down from its top: the
+// theme's window part's (window_frame).
+func WindowFrame(room *art.Room, transomPct, dx, dy int, size Size) bool {
 	w, h, frameW := size.W, size.H, room.FrameW
 	return dx < frameW ||
 		dx+frameW >= w ||

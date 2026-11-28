@@ -26,9 +26,9 @@ func TestFurniturePaintersFillExactlyTheirRectAuthority(t *testing.T) {
 		box   layout.Bounds
 		paint func(*pix.Buffer)
 	}{
-		{"trash bin", bin, func(b *pix.Buffer) { paintTrashBin(b, bin) }},
+		{"trash bin", bin, func(b *pix.Buffer) { paintTrashBin(b, bin, officeFurniture()) }},
 		{"doormat", mat, func(b *pix.Buffer) { paintDoormat(b, mat, th) }},
-		{"water cooler", cooler, func(b *pix.Buffer) { paintWaterCooler(b, cooler, clock.BeatAtMS(0), th) }},
+		{"water cooler", cooler, func(b *pix.Buffer) { paintWaterCooler(b, cooler, clock.BeatAtMS(0), th, officeFurniture()) }},
 		{"notice board", big, func(b *pix.Buffer) { paintNoticeBoard(b, big, th) }},
 		{"rug", big, func(b *pix.Buffer) { paintAreaRug(b, big, th) }},
 	} {
@@ -56,7 +56,7 @@ func TestFurnitureCornerClipDoesNotPanic(t *testing.T) {
 	paintKitchenIsland(buf, layout.Point{X: 1, Y: 1}, layout.Def(art.Bundled(), layout.KitchenIsland).Visual, th)
 	paintCoatRack(buf, layout.Point{X: 0, Y: 35}, th)
 	paintFishTank(buf, layout.Point{X: 39, Y: 39}, layout.Def(art.Bundled(), layout.FishTank).Visual, clock.BeatAtMS(0), th)
-	paintMeetingChair(buf, chairBoxAt(layout.Point{X: 39, Y: 39}), true, th)
+	paintMeetingChair(buf, chairBoxAt(layout.Point{X: 39, Y: 39}), true, th, officeFurniture())
 	if buf.At(39, 39) == black || buf.At(0, 0) == black {
 		t.Error("the in-bounds part of a clipped piece paints nothing")
 	}
@@ -214,13 +214,13 @@ func expectAltFishPatrol(t *testing.T, th *theme.Theme) {
 }
 
 func TestMeetingChairsPaintWithBackrestsTowardTheTableEnds(t *testing.T) {
-	f, pos := normal().Furniture, layout.Point{X: 20, Y: 10}
+	f, pos, fabric := normal().Furniture, layout.Point{X: 20, Y: 10}, officeFurniture()
 	west, east := pix.NewBuffer(40, 20, carpetTan), pix.NewBuffer(40, 20, carpetTan)
-	paintMeetingChair(west, chairBoxAt(pos), true, normal())
-	paintMeetingChair(east, chairBoxAt(pos), false, normal())
+	paintMeetingChair(west, chairBoxAt(pos), true, normal(), officeFurniture())
+	paintMeetingChair(east, chairBoxAt(pos), false, normal(), officeFurniture())
 	for y, row := range []string{"B......", "BLLLLL.", "BFFFFF.", "BFFFFF.", "BFFFFF.", ".B...B.", ".B...B."} {
 		for x, ch := range row {
-			want := map[rune]pix.RGB{'.': carpetTan, 'B': f.ChairTrim, 'L': meetingFabricLit, 'F': meetingFabric}[ch]
+			want := map[rune]pix.RGB{'.': carpetTan, 'B': f.ChairTrim, 'L': fabric.MeetingFabricLit, 'F': fabric.MeetingFabric}[ch]
 			if got := west.At(pos.X-3+x, pos.Y-3+y); got != want {
 				t.Errorf("west-backed (%d,%d) is %v, want %c", x, y, got, ch)
 			}
@@ -232,7 +232,7 @@ func TestMeetingChairsPaintWithBackrestsTowardTheTableEnds(t *testing.T) {
 }
 
 func TestMeetingChairFabricMatchesTheSofaSpritePalette(t *testing.T) {
-	for key, want := range map[rune]pix.RGB{'C': meetingFabric, 'G': meetingFabricLit} {
+	for key, want := range map[rune]pix.RGB{'C': officeFurniture().MeetingFabric, 'G': officeFurniture().MeetingFabricLit} {
 		if px, ok := testPack(t).Palette().Get(key); !ok || px.C != want {
 			t.Errorf("sofa %q is %v, the chair's %v", key, px.C, want)
 		}
@@ -244,7 +244,7 @@ func TestMeetingChairFabricMatchesTheSofaSpritePalette(t *testing.T) {
 func TestACoatRackIsDrawnOverItsBoxHoweverItIsPinned(t *testing.T) {
 	pole := layout.Point{X: 10, Y: 2}
 	box := layout.CoatRackRectAt(art.Bundled(), pole)
-	ctx := &Context{Theme: normal()}
+	ctx := &Context{Theme: normal(), Parts: officeParts(), Signals: officeSignals()}
 	for _, at := range []layout.Point{pole, {X: box.X, Y: box.Y}} {
 		buf := pix.NewBuffer(32, 16, blank)
 		painters["coat_rack"](ctx, buf, &layout.Fixture{At: at, Pivot: layout.PivotTopLeft, Visual: box, Furniture: "coat_rack"})
@@ -280,7 +280,7 @@ func TestWaterCoolerGlugsARisingBubble(t *testing.T) {
 	}
 	render := func(ms int64) *pix.Buffer {
 		buf := pix.NewBuffer(60, 60, blank)
-		paintWaterCooler(buf, box, clock.Full.Beat(atMS(ms)), normal())
+		paintWaterCooler(buf, box, clock.Full.Beat(atMS(ms)), normal(), officeFurniture())
 		return buf
 	}
 	bubble := normal().Furniture.TankWaterLine

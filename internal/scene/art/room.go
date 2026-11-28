@@ -27,7 +27,6 @@ type Room struct {
 	FirstWindowX     int // the first window's left edge
 	WindowEdgeMargin int // the wall east of the door's slot
 	FrameW           int // a window's outer frame, on every side
-	TransomPct       int // where a window's transom crosses it, in percent of its height from the top
 
 	// The neon sign: its offset from the north-west corner inside the insets,
 	// its outer size, and the frame lit on every side.
@@ -141,7 +140,6 @@ func (r *Room) keys() []roomKey {
 		{"first_window_x", &r.FirstWindowX, 0, px},
 		{"window_edge_margin", &r.WindowEdgeMargin, 0, px},
 		{"frame_w", &r.FrameW, 0, px},
-		{"transom_pct", &r.TransomPct, 0, pct},
 		{"neon_panel_x", &r.NeonPanelX, 0, px},
 		{"neon_panel_y", &r.NeonPanelY, 0, px},
 		{"neon_panel_w", &r.NeonPanelW, 1, px},

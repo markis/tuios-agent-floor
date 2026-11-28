@@ -17,14 +17,17 @@ import (
 // bareWall is a wall w wide with its band bandH tall, and no door.
 func bareWall(w, bandH int) wall {
 	span := layout.Span{Start: 0, End: w}
-	return wall{room: officeRoom(), span: span, bandH: bandH, bays: layout.WindowBays(officeRoom(), span, layout.Span{})}
+	return wall{
+		room: officeRoom(), frame: officeParts().Window.Frame, span: span, bandH: bandH,
+		bays: layout.WindowBays(officeRoom(), span, layout.Span{}),
+	}
 }
 
 // paintBand paints the ground, the wall band bandH tall and every window a wall
 // as wide as buf shows, at m.
 func paintBand(buf *pix.Buffer, bandH int, m *sky.Moment, th *theme.Theme) {
 	w := bareWall(buf.W(), bandH)
-	paintGroundAndWalls(buf, w, &m.Tones, th)
+	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts())
 	paintWindows(buf, w, nil, &m.Tones, th)
 }
 
@@ -67,7 +70,7 @@ func TestTheWallBetweenTwoWindowsIsOneFramePost(t *testing.T) {
 	const bufW, bufH, bandH = 160, 96, 24
 	buf := pix.NewBuffer(bufW, bufH, pix.RGB{R: 9, G: 9, B: 9})
 	m := momentAt(th, atHour(12), sky.Clear)
-	paintGroundAndWalls(buf, bareWall(bufW, bandH), &m.Tones, th)
+	paintGroundAndWalls(buf, bareWall(bufW, bandH), &m.Tones, th, officeParts())
 	rows, posts := layout.WindowRows(officeRoom(), bandH), 0
 	for _, post := range layout.WindowPosts(officeRoom(), layout.Span{Start: 0, End: bufW}) {
 		posts++
@@ -125,8 +128,8 @@ func TestWindowPanesHoldTheSkysZenithColour(t *testing.T) {
 	th := normal()
 	m := momentAt(th, atHour(12), sky.Clear)
 	buf := pix.NewBuffer(s.BufW, s.BufH, black)
-	w := wallOf(s)
-	paintGroundAndWalls(buf, w, &m.Tones, th)
+	w := wallOf(s, &officeParts().Window)
+	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts())
 	paintWindows(buf, w, nil, &m.Tones, th)
 	rows := layout.WindowRows(officeRoom(), w.bandH)
 	glass, frame := 0, 0
@@ -135,7 +138,7 @@ func TestWindowPanesHoldTheSkysZenithColour(t *testing.T) {
 		for dy := range size.H {
 			for dx := range size.W {
 				want, n := m.Tones.GlassZenith, &glass
-				if layout.WindowFrame(officeRoom(), dx, dy, size) {
+				if layout.WindowFrame(officeRoom(), officeParts().Window.Frame.TransomPct, dx, dy, size) {
 					want, n = th.Surface.WindowFrame, &frame
 				}
 				if got := buf.At(bay.X+dx, rows.Start+dy); got != want {
@@ -155,10 +158,10 @@ func TestTheWindowsShowTheOutsideTheyAreGiven(t *testing.T) {
 	th := normal()
 	m := momentAt(th, atHour(12), sky.Clear)
 	buf := pix.NewBuffer(s.BufW, s.BufH, black)
-	w := wallOf(s)
+	w := wallOf(s, &officeParts().Window)
 	red := pix.RGB{R: 255}
-	views := outside.Plain(outside.WallOf(s), red)
-	paintGroundAndWalls(buf, w, &m.Tones, th)
+	views := outside.Plain(outside.WallOf(s), &officeParts().Window, red)
+	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts())
 	paintWindows(buf, w, views, &m.Tones, th)
 	rows := layout.WindowRows(officeRoom(), w.bandH)
 	glass, frame := 0, 0
@@ -167,7 +170,7 @@ func TestTheWindowsShowTheOutsideTheyAreGiven(t *testing.T) {
 		for dy := range size.H {
 			for dx := range size.W {
 				want, n := red, &glass
-				if layout.WindowFrame(officeRoom(), dx, dy, size) {
+				if layout.WindowFrame(officeRoom(), officeParts().Window.Frame.TransomPct, dx, dy, size) {
 					want, n = th.Surface.WindowFrame, &frame
 				}
 				if got := buf.At(bay.X+dx, rows.Start+dy); got != want {
@@ -296,7 +299,7 @@ func glow(panel layout.Bounds, strength float32) light.Emitter {
 func litWall(levels light.NeonLevels) (*pix.Buffer, neonLook) {
 	side := panelAt*2 + officeRoom().NeonPanelW
 	buf := pix.NewBuffer(side, side, plainWall)
-	look := neonLookOf(levels, normal())
+	look := neonLookOf(levels, normal(), officeParts().Sign.Neon)
 	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
 	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
 	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, litStrength), look.halo)
@@ -348,25 +351,25 @@ func TestNeonHueIsTheBrandUntilSomeoneWaits(t *testing.T) {
 	for _, c := range []struct {
 		levels light.NeonLevels
 		want   pix.RGB
-	}{{light.NeonRunning, th.UI.NeonBrand}, {light.NeonCalm, th.UI.NeonBrand}, {light.NeonAlert, th.UI.NeonAlert}} {
-		if got := neonLookOf(c.levels, th).halo; got != c.want {
+	}{{neonRunning, th.UI.NeonBrand}, {neonCalm, th.UI.NeonBrand}, {neonAlert, th.UI.NeonAlert}} {
+		if got := neonLookOf(c.levels, th, officeParts().Sign.Neon).halo; got != c.want {
 			t.Errorf("%+v: %v, want %v", c.levels, got, c.want)
 		}
 	}
 }
 
-// A full tube is its hue pushed toward white and an unpowered one is black; the
-// interior picks up a little of the hue.
+// A full tube is its hue pushed its whiten toward the sign's white and an
+// unpowered one is its black; the interior picks up its tint of the hue.
 func TestAStarvedTubeIsDarkerThanALitOne(t *testing.T) {
-	th := normal()
-	starved, running := neonLookOf(light.NeonVacant, th), neonLookOf(light.NeonRunning, th)
-	if want := pix.Blend(th.UI.NeonBrand, white, 0.38); running.tube != want {
+	th, n := normal(), officeParts().Sign.Neon
+	starved, running := neonLookOf(neonVacant, th, n), neonLookOf(neonRunning, th, n)
+	if want := pix.Blend(th.UI.NeonBrand, n.White, n.TubeWhiten); running.tube != want {
 		t.Errorf("a full tube is %v, want %v", running.tube, want)
 	}
-	if want := pix.Blend(black, running.tube, light.NeonVacant.Power); starved.tube != want {
+	if want := pix.Blend(n.Black, running.tube, neonVacant.Power); starved.tube != want {
 		t.Errorf("a starved tube is %v, want %v", starved.tube, want)
 	}
-	if want := pix.Blend(th.Office.NeonPanelBg, th.UI.NeonBrand, 0.07); running.interior != want {
+	if want := pix.Blend(th.Office.NeonPanelBg, th.UI.NeonBrand, n.InteriorTint); running.interior != want {
 		t.Errorf("the interior is %v, want %v", running.interior, want)
 	}
 }
@@ -374,7 +377,7 @@ func TestAStarvedTubeIsDarkerThanALitOne(t *testing.T) {
 // A text cell shows only its bottom pixel under the board's text, so the
 // interior must be one flat color and the halo must stay out of it.
 func TestTheInteriorIsOneFlatColorTheHaloNeverEnters(t *testing.T) {
-	buf, look := litWall(light.NeonAlert)
+	buf, look := litWall(neonAlert)
 	b := officeRoom().NeonPanelBorder
 	for dy := range officeRoom().NeonPanelH {
 		for dx := range officeRoom().NeonPanelW {
@@ -390,12 +393,12 @@ func TestTheInteriorIsOneFlatColorTheHaloNeverEnters(t *testing.T) {
 }
 
 func TestTheHaloLightsTheWallBesideTheTubeAndStopsAtItsRadius(t *testing.T) {
-	buf, _ := litWall(light.NeonAlert)
+	buf, _ := litWall(neonAlert)
 	midY := panelAt + officeRoom().NeonPanelH/2
 	if buf.At(panelAt-1, midY) == plainWall {
 		t.Error("the wall next to the tube is unlit")
 	}
-	if buf.At(panelAt-worldtest.Office().Parts.Sign.Neon.HaloRadius, midY) != plainWall {
+	if buf.At(panelAt-officeParts().Sign.Neon.HaloRadius, midY) != plainWall {
 		t.Error("the halo reaches its radius")
 	}
 	// A 4x4 tile's worth of the reach, beside the tube and near its edge: the
@@ -419,7 +422,7 @@ func TestTheHaloLightsTheWallBesideTheTubeAndStopsAtItsRadius(t *testing.T) {
 // A falloff is a few flat tones, dithered, never a soft blend with a tone per
 // pixel.
 func TestAHaloPaintsNoMoreTonesThanItsRampHas(t *testing.T) {
-	buf, look := litWall(light.NeonAlert)
+	buf, look := litWall(neonAlert)
 	tones := map[pix.RGB]bool{}
 	for _, c := range buf.Pix() {
 		if c != plainWall && c != look.tube && c != look.interior {
@@ -436,7 +439,7 @@ func TestAHaloPaintsNoMoreTonesThanItsRampHas(t *testing.T) {
 func TestAnUnpoweredHaloLeavesTheWallAlone(t *testing.T) {
 	buf := pix.NewBuffer(60, 40, plainWall)
 	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
-	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, 0), neonLookOf(light.NeonVacant, normal()).halo)
+	paintLight(buf, &officeParts().Light, glow(panel, 0), neonLookOf(neonVacant, normal(), officeParts().Sign.Neon).halo)
 	if _, ok := paintedBox(buf, plainWall); ok {
 		t.Error("a halo of no strength paints")
 	}
@@ -445,7 +448,7 @@ func TestAnUnpoweredHaloLeavesTheWallAlone(t *testing.T) {
 // Off-edge must clip, not panic.
 func TestNeonPanelOffEdgeDoesNotPanic(t *testing.T) {
 	buf := pix.NewBuffer(10, 10, black)
-	look := neonLookOf(light.NeonAlert, normal())
+	look := neonLookOf(neonAlert, normal(), officeParts().Sign.Neon)
 	panel := layout.Bounds{X: 8, Y: 8, W: 6, H: 5}
 	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
 	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, litStrength), look.halo)
@@ -478,7 +481,7 @@ func TestEveryLightPaintsOnlyInsideItsBounds(t *testing.T) {
 	m := momentAt(normal(), atHour(7), sky.Clear)
 	parts := &worldtest.Office().Parts
 	l := light.Of(s, &m, pack, &light.Inputs{
-		IndoorScale: 1, Neon: light.NeonFlash, Light: &parts.Light, Sign: &parts.Sign, Signals: &worldtest.Office().Signals,
+		IndoorScale: 1, Neon: neonFlash, Light: &parts.Light, Sign: &parts.Sign, Signals: &worldtest.Office().Signals,
 	})
 	if len(l.Spills) == 0 || len(l.FloorLamps) != 1 {
 		t.Fatal("no spill or no floor lamp to check")
@@ -506,7 +509,7 @@ func TestCorridorRunnerWeavesSparseDiamondsWithoutInnerEdgeRows(t *testing.T) {
 	// Taste pin: stride-10 lattice, border rows only.
 	o := normal().Office
 	buf := pix.NewBuffer(60, 24, carpetTan)
-	paintRunner(buf, layout.Bounds{X: 0, Y: 4, W: 60, H: 12}, normal())
+	paintRunner(buf, layout.Bounds{X: 0, Y: 4, W: 60, H: 12}, normal(), officeParts().Furniture.Recolour)
 	for _, c := range []struct {
 		x, y int
 		want pix.RGB
@@ -533,13 +536,13 @@ func TestCorridorRunnerWeavesSparseDiamondsWithoutInnerEdgeRows(t *testing.T) {
 // directions: the minute hand two long up, down and across but one long on a
 // diagonal, where the face is a pixel deep.
 func TestTheClockTellsTheTime(t *testing.T) {
-	s, th := office(t, 168, 116), normal()
+	s, th, dial := office(t, 168, 116), normal(), officeParts().Clock.Dial.Rows
 	found := false
 	for _, f := range s.Fixtures() {
 		if f.Kind == layout.FixtureClock {
 			found = true
-			if f.Visual.W != len(clockDial[0]) || f.Visual.H != len(clockDial) {
-				t.Errorf("the layout hangs a %dx%d clock, the dial is %dx%d", f.Visual.W, f.Visual.H, len(clockDial[0]), len(clockDial))
+			if f.Visual.W != len(dial[0]) || f.Visual.H != len(dial) {
+				t.Errorf("the layout hangs a %dx%d clock, the dial is %dx%d", f.Visual.W, f.Visual.H, len(dial[0]), len(dial))
 			}
 		}
 	}
@@ -556,7 +559,8 @@ func TestTheClockTellsTheTime(t *testing.T) {
 		{12, 45, []string{"..RRR..", ".RFFFR.", "RFFFHFR", "RHHHFFR", "RFFFFFR", ".RFFFR.", "..RRR.."}},
 	} {
 		buf := pix.NewBuffer(9, 9, blank)
-		paintClock(buf, layout.Point{X: 1, Y: 1}, time.Date(2026, 1, 2, c.h, c.m, 0, 0, time.FixedZone("z", 3*3600)), th)
+		now := time.Date(2026, 1, 2, c.h, c.m, 0, 0, time.FixedZone("z", 3*3600))
+		paintClock(buf, layout.Point{X: 1, Y: 1}, now, th, officeParts().Clock.Dial)
 		for y, row := range c.want {
 			for x, ch := range row {
 				want := map[rune]pix.RGB{'.': blank, 'R': th.Office.ClockRim, 'F': th.Office.ClockFace, 'H': th.Office.ClockHand}[ch]
