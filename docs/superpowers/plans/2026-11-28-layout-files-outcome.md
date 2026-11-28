@@ -4,7 +4,7 @@ For a person returning to this work. The design is `docs/superpowers/specs/2026-
 
 ## Where things stand
 
-Stages 1, 2, 3A, 3B, 4A and 4B are built. Stage 4 as written (five stretching files that match today's office, with `Compute` removed) cannot be met. The owner chose option 2 of the three ways forward ("go with 2", "as close as possible"), and 4B built it as an approximation: today's office exists as layout files, chosen with `--layout office`. The default has not switched: with no layout chosen the office is `layout.Compute`'s, exactly as before, and nothing was removed. The owner has not yet reviewed the differences.
+Stages 1, 2, 3A, 3B, 4A and 4B are built. Stage 4 as written (five stretching files that match today's office, with `Compute` removed) cannot be met. The owner has not answered which of the three ways forward to take. 4B took option 2 forward without that answer, on what the owner had said when the design was written, before the measurement ("every layout is a file", "as close as possible"), and built it as an approximation: today's office exists as layout files, chosen with `--layout office`. The default has not switched: with no layout chosen the office is `layout.Compute`'s, exactly as before, and nothing was removed. The owner has not yet reviewed the differences.
 
 Stage 4A proved that today's office at any one pane size is a layout file: lifted and built back, it is the same office in everything the rest of the program reads on all 12,290 floors tested. The measurement (`2026-11-28-layout-files-4a-parity-notes.md`, sections 3 and 4) found that across pane sizes each floor shows 83 to 136 different sets of pieces present, which fixed, stretch and tile marks alone cannot follow.
 
