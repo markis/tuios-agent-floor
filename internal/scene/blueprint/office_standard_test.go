@@ -15,40 +15,49 @@ const standardOffice = "office-standard"
 // pixels, today's office was written at for it. The widths are where today's
 // floor 0 gains its second, third and fourth desk column (and the smallest
 // pane's); the widest drawing tiles its pods across, so it serves every wider
-// pane. The heights are the smallest pane's (one desk row), the second desk
-// row's, the meeting trio's, the third desk row's (the first height whose pods
-// can tile down below the meeting room's doormat) and the first above where
-// the meeting room gives rows to the pantry, which tiles the fourth row down.
+// pane. The heights: the smallest pane's (one desk row); the second desk row;
+// the meeting trio; the third desk row (the first height whose pods can tile
+// down below the meeting room's doormat), at 89 and, where the meeting room
+// gives rows to the pantry by the compact counter's rule, 91; the fourth desk
+// row once the room stops giving them, 115 with the large counter and 121 with
+// the compact; and the sixth desk row, 166, which tiles the seventh down.
 var standardDrawings = []struct {
 	name string
 	w, h int
 }{
-	{"office-standard", 137, 121},
-	{"office-standard-2", 106, 121},
-	{"office-standard-3", 64, 121},
-	{"office-standard-4", 55, 121},
-	{"office-standard-5", 137, 89},
-	{"office-standard-6", 106, 89},
-	{"office-standard-7", 64, 89},
-	{"office-standard-8", 55, 89},
-	{"office-standard-9", 137, 65},
-	{"office-standard-10", 106, 65},
-	{"office-standard-11", 137, 57},
-	{"office-standard-12", 106, 57},
-	{"office-standard-13", 64, 57},
-	{"office-standard-14", 55, 57},
-	{"office-standard-15", 137, 45},
-	{"office-standard-16", 106, 45},
-	{"office-standard-17", 64, 45},
-	{"office-standard-18", 55, 45},
+	{"office-standard", 137, 166},
+	{"office-standard-2", 106, 166},
+	{"office-standard-3", 64, 166},
+	{"office-standard-4", 55, 166},
+	{"office-standard-5", 137, 115},
+	{"office-standard-6", 106, 121},
+	{"office-standard-7", 64, 121},
+	{"office-standard-8", 55, 121},
+	{"office-standard-9", 137, 89},
+	{"office-standard-10", 106, 91},
+	{"office-standard-11", 64, 91},
+	{"office-standard-12", 55, 91},
+	{"office-standard-13", 106, 89},
+	{"office-standard-14", 64, 89},
+	{"office-standard-15", 55, 89},
+	{"office-standard-16", 137, 65},
+	{"office-standard-17", 106, 65},
+	{"office-standard-18", 137, 57},
+	{"office-standard-19", 106, 57},
+	{"office-standard-20", 64, 57},
+	{"office-standard-21", 55, 57},
+	{"office-standard-22", 137, 45},
+	{"office-standard-23", 106, 45},
+	{"office-standard-24", 64, 45},
+	{"office-standard-25", 55, 45},
 }
 
 // The closeness the standard office reached on floor 0 over the short sweep
 // (layouttest.ShortPanes), on 2026-11-28. A higher number is welcome: raise
 // the constant with it.
 const (
-	standardSameDeskCount        = 126 // of 131 floor-panes, today's desk count
-	standardIdenticalOrFurniture = 7   // identical, or different only in furniture
+	standardSameDeskCount        = 128 // of 131 floor-panes, today's desk count
+	standardIdenticalOrFurniture = 10  // identical, or different only in furniture
 )
 
 func TestTheStandardOfficeBuildsWhereverTodaysDoes(t *testing.T) {
