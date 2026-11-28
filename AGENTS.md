@@ -1,0 +1,108 @@
+# AGENTS.md
+
+tuios-office is an animated pixel-art office for agents, drawn in a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle. It is a Go port of the sibling projects pixoffice and pixtuoid, run as a tuios plugin or from a key binding. `README.md` describes what it does for a user; `docs/superpowers/specs/2026-11-26-tuios-office-design.md` is the original design.
+
+## Commands
+
+    go build ./...                      # build everything
+    go test -short ./...                # the test run: about 55 s uncached (go test -short -count=1)
+    golangci-lint run ./...             # must report 0 issues
+
+Run the program only from a tuios pane, never from an agent session:
+
+    go build -o ~/.local/bin/tuios-office ./cmd/tuios-office
+    tuios-office [--theme NAME] [--layout NAME] [--motion MODE] [--max-desks N]
+
+`tuios-office --help` also lists `--dock` and `--open`, which tuios runs for the plugin's dock cell. The plugin manifest `tuios-plugin.toml` builds `bin/tuios-office` (ignored by git).
+
+Developer commands (they draw or write files and do not touch tuios):
+
+- `go run ./cmd/snap [--layout NAME] [--theme NAME] [--cols C --rows R] [--agents N] [--at RFC3339] [--busy 0..1] out.png` writes one frame as a PNG.
+- `go run ./cmd/layoutgen [--floor N] [--cols C --rows R | --px WxH] [--name NAME] out.layout` writes today's office at one pane size as a layout file (see "The yardstick").
+- `go run ./cmd/layoutdiff [--full] [--out file.md]` measures the office files against today's office and prints the tables behind `docs/office-files-differences.md` to stdout; `--out` writes a file, so do not point it at that document unless asked.
+
+## Tests
+
+- Run `go test -short ./...`. `-short` skips the scratch-tuios end-to-end test (`internal/tuios`), the plugin check in `cmd/tuios-office`, and trims the sweeps over pane sizes in `internal/scene/layout`, `internal/scene` and `internal/scene/blueprint`.
+- Tests must never touch a live tuios daemon, its sockets, the owner's Claude files or tmux. Tests use the fake daemon in `internal/tuios/tuiostest`, or `TestTheSourceAgainstAScratchTuios` (`internal/tuios/e2e_test.go`), which starts its own `tuios daemon` with every XDG directory and `TMPDIR` under a temporary folder and drops every `TUIOS_*` variable. That test is the only thing that runs tuios, and it skips itself with `-short` or when `tuios` is not on `PATH`. Never start tuios, attach to it, or run tmux from a task.
+- Config tests pass their own environment through a function; do not read or write the real `TUIOS_*`, `XDG_*` or `TMUX` variables in a test.
+- Test names are sentences: `TestTheProgramLinksNoneOfTodaysOffice`, `TestOnlyThePainterListsTheFixtures`.
+
+## Lint
+
+`golangci-lint run ./...` must report 0 issues. `.golangci.yml` belongs to the owner: never edit it to make lint pass. Fix the code. Also keep `gofmt -l .`, `go vet ./...` and `go mod tidy -diff` clean (the gate in `docs/superpowers/specs/2026-11-27-extras-design.md`, which adds `go test -race -count=1 ./...`).
+
+## Code map
+
+The central flow: the config (`internal/config`) and `--layout` give a layout name; `blueprint.Scene(name, viewport, floor, maxDesks)` reads the built-in layout files and returns a `layout.Scene`, using `layout.Build`; `internal/scene` Render hands it, with the agents, the sky and the clock, to `paint`, which fills a pixel buffer; `internal/tui` turns that into terminal cells.
+
+`cmd/`:
+- `tuios-office`: the program: options, the tuios socket, the event loop, the plugin entry points (`--dock`, `--open`).
+- `snap`: one frame as a PNG, to compare by eye.
+- `layoutgen`, `layoutdiff`: developer commands over today's office (see "The yardstick").
+
+`internal/`:
+- `agent`: what the office knows of agent sessions (ids, scene state, desk seating) and `StripUnsafe`/`DisplaySafe` for agent text.
+- `busy`, `cpu`: the CPU history as data, and the sampler that reads it (link `cpu` only where it is sampled).
+- `config`: the optional config file the owner writes; the office never writes it.
+- `dock`: the plugin's dock cell text.
+- `ending`, `logfile`, `panics`: how a run ends, the log in the state directory, and panic reports that quote no private data.
+- `refimg`: loads pixtuoid's reference PNGs and compares painted buffers to them.
+- `scene`: `Render`, the one entry from a viewport, theme and instant to a frame.
+- `tui`: pixel buffer to terminal cells.
+- `tuios`: a small client of tuios's JSON socket; `tuiostest` is a fake daemon.
+- `scene/art`: palettes, frames and the `.sprite` decoder. `scene/blueprint`: reads `.layout` files and chooses the layout. `scene/layout`: geometry, furniture, walkable mask, `Build`, and today's office (`Compute`). `scene/paint`: the painter. `scene/floor`: floors and desk capacity.
+- Frame parts: `chitchat` (chat bubbles), `clock`, `clouds`, `figure`, `footer`, `light`, `outside`, `sky`, `skyline`, `room`, `tally`, `text`, `theme`.
+- Movement: `walk`, `route` (A*), `physics`. Utilities: `pix` (buffer), `rng` (deterministic draws).
+
+`internal/scene` holds no clock, filesystem or CPU reads: time, the CPU history and agents arrive as data (atmosphere spec, extras spec). Seeded choices use `layout.FloorSeed` and `internal/scene/rng`, never time or a global RNG (layout-files spec).
+
+## Data assets
+
+`assets/` is embedded by `assets/assets.go` (`//go:embed pack.toml *.sprite layouts/*.layout`), so a changed asset needs a rebuild.
+
+- `assets/pack.toml`: the palette (one character per color), ramps, animations, icons, characters, hairstyles, the city's buildings and the furniture catalog (one `[furniture.NAME]` table per piece: size, blocked ground, where agents stand or sit, how long they stay). Its art comes from a `.sprite` or a built-in painter.
+- `assets/*.sprite`: text sprites. `@frame N` starts a frame, `@mark name col row` names a point, and each pixel row is space-separated palette characters (`.` is transparent). The decoder and its errors are `internal/scene/art/format.go`. Density variants are named `name@4x.sprite`.
+- `assets/layouts/*.layout`: text drawings of an office, named by file, read by `internal/scene/blueprint`. The format is in `docs/LAYOUTS.md`; read it before writing one. A new layout is a new file; the guide's last section lists the steps.
+
+## Golden files and reference images
+
+Every test update flag rewrites a protected record. Never run one unless the task explicitly calls for it, and then show the diff and say why each change is right.
+
+| Flag | Rewrites |
+| --- | --- |
+| `-update` (`internal/scene/layout`) | `internal/scene/layout/testdata/floors.golden`, `floors-sweep.golden` |
+| `-update-office-floors` (`blueprint`) | `blueprint/testdata/office-floors.golden`, `office-floors-sweep.golden` |
+| `-update-closeness` (`blueprint`) | `blueprint/testdata/office-closeness.golden` |
+| `-update-open-floor` (`blueprint`) | `blueprint/testdata/open-floor.golden` |
+| `-update-plain-floors` (`blueprint`) | `blueprint/testdata/plain-floors.golden` |
+
+The protected directories are `internal/scene/layout/testdata/` (today's office's records), `internal/refimg/testdata/` (pixtuoid's reference PNGs) and `internal/scene/blueprint/testdata/`. The reference PNGs never change (atmosphere and extras specs); `scripts/reference.sh` made them with a Rust build and must not be run. A failing golden test means the code changed what is drawn: find out why instead of updating.
+
+## Generated code
+
+`internal/scene/theme/generated.go` ("Code generated ... DO NOT EDIT") is written by `scripts/gen_themes.py` from pixtuoid's Rust theme tables: `python3 -I scripts/gen_themes.py <pixtuoid theme directory>`. It reads Rust source only and needs `gofmt`. Do not edit the output by hand. It is the only generated file.
+
+## The yardstick
+
+`layout.Compute` is the original procedural office. It stays in the source only as the yardstick for tests and for `cmd/layoutgen` and `cmd/layoutdiff`. It must not be linked into the program. The default office, with no layout chosen, is the layout `office`: each floor takes its variant's file from `assets/layouts` (`blueprint.Office`, `blueprint/bundled.go`).
+
+Guards, which must keep passing: `TestTheProgramLinksNoneOfTodaysOffice` (`internal/scene/linked_test.go`) builds `tuios-office` and `snap` and reads their symbols; `TestOnlyTheTestsAndToolsNameTodaysOffice` and `TestNothingOutsideLayoutReadsTodaysOffice` (`internal/scene/contract_test.go`) scan the source; `TestOnlyThePainterListsTheFixtures` (`internal/scene/layout/same_test.go`) scans for fixture lists. Non-test code outside `internal/scene/layout` may not name `layout.Compute` or `layout.MinSize`, except `layouttest`, `cmd/layoutgen` and `cmd/layoutdiff`.
+
+## Project rules from the specs (`docs/superpowers/specs/`)
+
+- pixoffice and pixtuoid are read-only references. Copy from them only as the specs say (design spec).
+- No Rust is built or run, by you or a subagent (agent-card, atmosphere, extras and layout-files specs). Reading Rust is allowed.
+- Use only tuios's documented surface: the JSON verbs over its socket, the `TUIOS_*` variables of a pane and the config's key bindings. Do not import tuios's Go packages. Target tuios 0.13.3 (design spec, extras spec).
+- The office reads tuios and moves its focus; it never types into a pane (design spec).
+- Agent text never reaches the terminal raw: pass it through `agent.StripUnsafe` and `agent.DisplaySafe`, and cut by cells, not runes (design and agent-card specs). The same holds for text from another machine (extras spec).
+- The card never blocks going to an agent and never covers the footer row (agent-card spec).
+- The sky is never a gauge, the CPU sampler must not load the CPU, and an unreadable CPU shows no clouds (atmosphere spec).
+- A layout that fails at a size falls back or reads "too small"; it never panics (layout-files spec).
+
+## Conventions
+
+- Commits are plain descriptive phrases with a type prefix: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`. Example: `fix: say what the office files measure`.
+- Plans and specs live in `docs/superpowers/plans/` and `docs/superpowers/specs/`, named `YYYY-MM-DD-topic`; a plan has a `-notes.md` beside it.
+- Open work is logged in `docs/FOLLOW-UPS.md` (newest first). Add follow-ups there; do not start them unasked.
+- Do not commit unless asked.
