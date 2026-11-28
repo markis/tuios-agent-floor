@@ -29,8 +29,7 @@ func SweepPanes() []Viewport { return sweepViewports() }
 
 // Today's room, as the constants it was before the office theme's [room] held
 // it: TestTheOfficeRoomIsTodaysGeometry holds the room to them. Nothing but the
-// tests reads them; the office reads its pack's room. TransomPct is
-// WindowFrame's until the window part carries it.
+// tests reads them; the office reads its pack's room.
 const (
 	WallBandToTopMargin = 4
 
@@ -43,7 +42,6 @@ const (
 	FirstWindowX     = 3
 	WindowEdgeMargin = 2
 	FrameW           = 1
-	TransomPct       = transomPct
 
 	NeonPanelX      = 1
 	NeonPanelY      = 1
@@ -76,6 +74,10 @@ const (
 	CharacterSpriteH    = 12
 	DeskW               = 10
 )
+
+// TransomPct is where the office theme's window part crosses a window with its
+// transom, which the tests' windows are framed by.
+const TransomPct = 70
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.

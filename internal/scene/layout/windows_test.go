@@ -155,7 +155,7 @@ func TestAPaneIsTheGlassBetweenTwoFrameColumns(t *testing.T) {
 	for _, w := range []int{WindowW, WindowW + 1} {
 		bay := WindowBay{X: 10, W: w, Idx: 0, frame: FrameW}
 		h, glassRow := 20, 5
-		frame := func(x int) bool { return WindowFrame(officeRoom(), x-bay.X, glassRow, Size{w, h}) }
+		frame := func(x int) bool { return WindowFrame(officeRoom(), TransomPct, x-bay.X, glassRow, Size{w, h}) }
 		for _, pane := range bay.Panes() {
 			for x := pane.Start; x < pane.End; x++ {
 				if frame(x) {
@@ -233,8 +233,20 @@ func TestWindowFrameMarksEdgesMullionAndTransom(t *testing.T) {
 		{5, 13, false}, // glass
 		{1, 1, false},
 	} {
-		if got := WindowFrame(officeRoom(), c.dx, c.dy, size); got != c.want {
+		if got := WindowFrame(officeRoom(), TransomPct, c.dx, c.dy, size); got != c.want {
 			t.Errorf("(%d,%d): got %v", c.dx, c.dy, got)
+		}
+	}
+}
+
+// The transom crosses a window as far down as the window part says.
+func TestTheTransomIsWhereTheWindowPartPutsIt(t *testing.T) {
+	size := Size{22, 20}
+	for pct, row := range map[int]int{70: 14, 50: 10, 25: 5} {
+		for dy := 1; dy < size.H-1; dy++ {
+			if got := WindowFrame(officeRoom(), pct, 5, dy, size); got != (dy == row) {
+				t.Errorf("at %d%%, row %d is frame: %v", pct, dy, got)
+			}
 		}
 	}
 }
@@ -283,7 +295,7 @@ func glassAt(s *Scene, x, y int) bool {
 		return false
 	}
 	for _, b := range s.WindowBays() {
-		if b.Span().Contains(x) && !WindowFrame(officeRoom(), x-b.X, y-rows.Start, Size{b.W, rows.Len()}) {
+		if b.Span().Contains(x) && !WindowFrame(officeRoom(), TransomPct, x-b.X, y-rows.Start, Size{b.W, rows.Len()}) {
 			return true
 		}
 	}
@@ -301,7 +313,7 @@ func TestGlassIsABaysCellsOffItsFrame(t *testing.T) {
 		size := Size{bay.W, rows.Len()}
 		for dy := range size.H {
 			for dx := range size.W {
-				if got, want := glassAt(l, bay.X+dx, rows.Start+dy), !WindowFrame(officeRoom(), dx, dy, size); got != want {
+				if got, want := glassAt(l, bay.X+dx, rows.Start+dy), !WindowFrame(officeRoom(), TransomPct, dx, dy, size); got != want {
 					t.Errorf("(%d, %d) of bay %d: got %v", dx, dy, bay.Idx, got)
 				}
 			}

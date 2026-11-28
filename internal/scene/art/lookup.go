@@ -1,63 +1,22 @@
 package art
 
-import (
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
-)
-
-// Pack keys the painter and the theme recolor by.
+// Pack keys the pack's own reading goes by. The keys a theme recolors the art
+// in are its furniture part's (world.RecolourFurniture), which the painter
+// reads.
 const (
 	// DeskBulbKey is a desk lamp's bulb, which glows of its own at any hour.
 	DeskBulbKey = '9'
 	// ClockFaceKey is the wall clock's face, inside its rim.
 	ClockFaceKey = 'ц'
-
-	// the keys the desk props draw their cup's body and shadow, and the token
-	// tower and its sheet their paper, in.
-	cupKey        = 'V'
-	cupShadeKey   = '%'
-	paperKey      = '¤'
-	paperShadeKey = '!'
 )
 
-// CoolerWater is the cooler bottle's fill: theme-independent, so every theme's
-// tank_water_line glug bubble must stay distinguishable from it.
-var CoolerWater = pix.RGB{R: 100, G: 180, B: 230}
-
-func themed(c pix.RGB) Pixel { return Pixel{C: c, Opaque: true} }
-
-// DeskPropOverrides are the pack keys the desk props take from the theme.
-func DeskPropOverrides(t *theme.Theme) map[rune]Pixel {
-	f := &t.Furniture
-	return map[rune]Pixel{
-		cupKey:        themed(f.CoffeeCup),
-		cupShadeKey:   themed(f.CoffeeCupShadow),
-		paperKey:      themed(f.Paper),
-		paperShadeKey: themed(f.PaperShade),
+// Named is the art name names: the piece it keys, or else the [sprites] art of
+// that name; nil for neither.
+func (k *Pack) Named(name string) *Sprite {
+	if p, ok := pieceNamed(name); ok {
+		return k.pieces[p]
 	}
-}
-
-// ApplianceOverrides are the pack keys a corridor appliance's art is drawn in,
-// each with the appliance color it takes: the art owns
-// the form, the theme the palette. The pack's ramps of these keys are the
-// shading, re-derived by the recolor.
-func ApplianceOverrides(a *theme.ApplianceColors) map[rune]Pixel {
-	d := a.VendingDrinks
-	return map[rune]Pixel{
-		'Б': themed(a.VendingBody),
-		'П': themed(a.VendingPanel),
-		'Ч': themed(d[0]),
-		'Ш': themed(d[1]),
-		'Щ': themed(d[2]),
-		'Э': themed(d[3]),
-		'Ф': themed(a.VendingTrim),
-		'Ы': themed(a.VendingDark),
-		'Ю': themed(a.PrinterBody),
-		'Я': themed(a.PrinterTop),
-		'Ё': themed(a.PrinterGlass),
-		'Й': themed(a.PrinterPaper),
-		'Ц': themed(a.PrinterTray),
-	}
+	return k.sprites[name]
 }
 
 // Facing is the way a seat's occupant looks.

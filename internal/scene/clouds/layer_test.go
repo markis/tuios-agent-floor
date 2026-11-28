@@ -578,7 +578,7 @@ func never(_, _ int) bool { return false }
 
 // painted is what wall's windows show of l, their glass all c behind it.
 func painted(l *Layer, wall outside.Wall, c pix.RGB, front func(x, gy int) bool) []outside.View {
-	views := outside.Plain(wall, c)
+	views := outside.Plain(wall, officeWindow(), c)
 	for i := range views {
 		l.Paint(&views[i], front)
 	}
@@ -623,7 +623,7 @@ func TestTheCloudsStandBehindTheCity(t *testing.T) {
 		t.Error("with the city standing in one column, no cell shows a cloud")
 	}
 	var nilLayer *Layer
-	nilLayer.Paint(&outside.Plain(wall, plain)[0], never)
+	nilLayer.Paint(&outside.Plain(wall, officeWindow(), plain)[0], never)
 }
 
 func TestNoonCloudsWearTheDaysTones(t *testing.T) {

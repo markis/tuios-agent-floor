@@ -6,6 +6,7 @@ import (
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/world"
 )
 
 // queueFixtures is an office's fixtures as the classic paints them: the backdrop
@@ -39,19 +40,21 @@ func sparedTheWash(k layout.FixtureKind) bool {
 }
 
 // paintFixture paints f as it stands this frame: a desk with what its occupant
-// shows on it, the engine's own door, neon sign and clock, and every other
-// fixture as its catalog piece.
+// shows on it, the engine's own door, neon sign and clock as the theme's parts
+// draw them, and every other fixture as its catalog piece.
 func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	switch f.Kind { //nolint:exhaustive // every other kind is a catalog piece, drawn by paintPiece
 	case layout.FixtureDesk:
 		paintDesk(ctx, buf, f)
 	case layout.FixtureDoor:
-		// The elevator shows the frame its walkers have it at: 0 is shut.
-		art.Blit(ctx.Pack.Piece(f.Piece).FrameAt(ctx.Door), f.TopLeft().X, f.TopLeft().Y, buf)
+		// The elevator shows the frame of its art its walkers have it at: 0 is shut.
+		door := ctx.Pack.Named(ctx.Parts.Door.Elevator.Sprite)
+		art.Blit(door.FrameAt(ctx.Door), f.TopLeft().X, f.TopLeft().Y, buf)
 	case layout.FixtureNeonSign:
-		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, neonLookOf(ctx.Lights.NeonLevels, ctx.Theme))
+		look := neonLookOf(ctx.Lights.NeonLevels, ctx.Theme, ctx.Parts.Sign.Neon)
+		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, look)
 	case layout.FixtureClock:
-		paintClock(buf, f.TopLeft(), ctx.Timing.Now, ctx.Theme)
+		paintClock(buf, f.TopLeft(), ctx.Timing.Now, ctx.Theme, ctx.Parts.Clock.Dial)
 	default:
 		e, ok := ctx.Pack.Furniture(f.Furniture)
 		if !ok {
@@ -94,10 +97,11 @@ func paintDesk(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	}
 	// In the reference's order: the cup, its steam, then the papers; all under the
 	// front, which hides what stands behind the monitor.
+	furniture := ctx.Parts.Furniture.Recolour
 	if props.Cup != nil {
 		paintPapers(ctx, buf, []figure.Prop{*props.Cup})
 		if props.Steaming {
-			paintSteam(buf, props.Cup.At, ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam)
+			paintSteam(buf, props.Cup.At, ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam, furniture)
 		}
 	}
 	paintPapers(ctx, buf, props.Papers)
@@ -109,7 +113,7 @@ func paintDesk(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	room := ctx.Scene.Room()
 	paintScreenIdle(buf, room, top, ctx.Theme.Effects.MonitorIdle, l.ScreenIdle)
 	if props.Screen != nil {
-		paintScreenGlow(buf, room, top, props.Scanline, *props.Screen, ctx.Theme)
+		paintScreenGlow(buf, room, top, props.Scanline, *props.Screen, ctx.Theme, furniture)
 	}
 }
 
@@ -164,30 +168,28 @@ func steamSpout(f *layout.Fixture) layout.Point {
 	return layout.Point{X: max(mid.X+dx, 0), Y: max(mid.Y-2, 0)}
 }
 
-const (
-	// steamCycleMS is one puff's rise, from its spout to gone.
-	steamCycleMS = 1800
-	// steamPuffs is the puffs in flight at once, spaced evenly through the cycle.
-	steamPuffs = 3
-	// steamRowMS is how long a puff holds each row of its rise: one Full beat, so
-	// it rises evenly.
-	steamRowMS = clock.FullTickMS
-	// steamWiggleMS is how long it holds each side of its wiggle, in whole beats.
-	steamWiggleMS = 2 * clock.FullTickMS
-)
-
-// paintSteam paints the steam rising from a spout, in ink.
-func paintSteam(buf *pix.Buffer, spout layout.Point, beat clock.Beat, ink pix.RGB) {
-	for puff := range uint64(steamPuffs) {
-		phase := (beat.MS() + puff*(steamCycleMS/steamPuffs)) % steamCycleMS
-		alpha := 1 - float32(phase)/steamCycleMS
+// paintSteam paints the steam rising from a spout, in ink, as the furniture part
+// f times it: a puff rises over its cycle, from its spout to gone, holding each
+// row of its rise and each side of its wiggle so long; its puffs are in flight
+// at once, spaced evenly through the cycle.
+func paintSteam(buf *pix.Buffer, spout layout.Point, beat clock.Beat, ink pix.RGB, f *world.RecolourFurniture) {
+	// From 1 up (world.Load), so none of them divides by nothing.
+	cycleMS, puffs := wholeMS(f.SteamCycleMS), wholeMS(f.SteamPuffs)
+	rowMS, wiggleMS := wholeMS(f.SteamRowMS), wholeMS(f.SteamWiggleMS)
+	for puff := range puffs {
+		phase := (beat.MS() + puff*(cycleMS/puffs)) % cycleMS
+		alpha := 1 - float32(phase)/float32(cycleMS)
 		if alpha < 0.15 {
 			continue
 		}
-		rise, wiggle := int(phase/steamRowMS), int(phase/steamWiggleMS%2)
+		rise, wiggle := int(phase/rowMS), int(phase/wiggleMS%2) //nolint:gosec // a row of a rise a cycle long, and 0 or 1
 		blendPixel(buf, spout.X+wiggle, max(spout.Y-(rise+2), 0), ink, alpha*0.55)
 	}
 }
+
+// wholeMS is a theme's count of whole milliseconds, or of puffs, which it never
+// sets below 0 (world.Load), as a beat counts them.
+func wholeMS(v int) uint64 { return uint64(max(v, 0)) }
 
 // blendPixel composites c over the pixel at (x, y) by a.
 func blendPixel(buf *pix.Buffer, x, y int, c pix.RGB, a float32) {

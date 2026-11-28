@@ -28,7 +28,7 @@ func emptied(d, step time.Duration) (*vacancy, time.Time) {
 	var v vacancy
 	at := t0
 	for ; at.Before(t0.Add(d)); at = at.Add(step) {
-		v.tick(true, at)
+		v.tick(office, true, at)
 	}
 	return &v, at
 }
@@ -38,7 +38,7 @@ func emptied(d, step time.Duration) (*vacancy, time.Time) {
 func TestLightSteadyStatePopulated(t *testing.T) {
 	var v vacancy
 	for at := time.Duration(0); at < 2*heldFor; at += paintStep {
-		if l := v.tick(false, t0.Add(at)); l != 1 {
+		if l := v.tick(office, false, t0.Add(at)); l != 1 {
 			t.Fatalf("%v in, a populated floor is at %v", at, l)
 		}
 	}
@@ -46,17 +46,17 @@ func TestLightSteadyStatePopulated(t *testing.T) {
 
 func TestLightHoldsDuringDebounceWindow(t *testing.T) {
 	var v vacancy
-	v.tick(true, t0)
-	if l := v.tick(true, t0.Add(heldFor-time.Millisecond)); l != 1 {
+	v.tick(office, true, t0)
+	if l := v.tick(office, true, t0.Add(heldFor-time.Millisecond)); l != 1 {
 		t.Errorf("the light dropped to %v before its debounce ran out", l)
 	}
 }
 
 func TestLightEasesTowardMinAfterDebounce(t *testing.T) {
 	var v vacancy
-	v.tick(true, t0)
-	v.tick(true, t0.Add(heldFor-time.Millisecond))
-	l := v.tick(true, t0.Add(heldFor+easeTau))
+	v.tick(office, true, t0)
+	v.tick(office, true, t0.Add(heldFor-time.Millisecond))
+	l := v.tick(office, true, t0.Add(heldFor+easeTau))
 	if l >= 0.95 || l <= dimTo {
 		t.Errorf("one time constant past the debounce it is at %v", l)
 	}
@@ -78,9 +78,9 @@ func TestLightRisesBackWhenRepopulated(t *testing.T) {
 	if v.level >= 0.2 {
 		t.Fatalf("it dims to %v", v.level)
 	}
-	first := v.tick(false, at)
+	first := v.tick(office, false, at)
 	for end := at.Add(4 * easeTau); at.Before(end); at = at.Add(paintStep) {
-		v.tick(false, at)
+		v.tick(office, false, at)
 	}
 	if first != dimTo || v.level <= 0.95 {
 		t.Errorf("it rises from %v to %v", first, v.level)
@@ -89,13 +89,13 @@ func TestLightRisesBackWhenRepopulated(t *testing.T) {
 
 func TestLightResetsVacantSinceWhenRepopulated(t *testing.T) {
 	var v vacancy
-	v.tick(true, t0)
-	v.tick(false, t0.Add(heldFor-time.Millisecond))
-	v.tick(true, t0.Add(heldFor))
-	if l := v.tick(true, t0.Add(2*heldFor-time.Millisecond)); l != 1 {
+	v.tick(office, true, t0)
+	v.tick(office, false, t0.Add(heldFor-time.Millisecond))
+	v.tick(office, true, t0.Add(heldFor))
+	if l := v.tick(office, true, t0.Add(2*heldFor-time.Millisecond)); l != 1 {
 		t.Errorf("the second debounce did not start over: %v", l)
 	}
-	v.tick(true, t0.Add(2*heldFor))
+	v.tick(office, true, t0.Add(2*heldFor))
 	if !v.dimmed() {
 		t.Error("the second debounce did not run out")
 	}
@@ -107,9 +107,9 @@ func TestLightEasesFromTheDebouncesEndHoweverLongSinceDrawn(t *testing.T) {
 	ends := t0.Add(heldFor)
 	drawnBefore := func(d time.Duration) float32 {
 		var v vacancy
-		v.tick(true, t0)
-		v.tick(true, ends.Add(-d))
-		return v.tick(true, ends.Add(time.Millisecond))
+		v.tick(office, true, t0)
+		v.tick(office, true, ends.Add(-d))
+		return v.tick(office, true, ends.Add(time.Millisecond))
 	}
 	want := drawnBefore(paintFrame)
 	if want >= 1 || want < 0.99 {
@@ -127,13 +127,13 @@ func TestLightEasesFromTheDebouncesEndHoweverLongSinceDrawn(t *testing.T) {
 func TestLightEasesOnARefillWithinTheSignsFadeAndSnapsPastIt(t *testing.T) {
 	refilledAfter := func(gap time.Duration) float32 {
 		var v vacancy
-		v.tick(true, t0)
+		v.tick(office, true, t0)
 		dimmed := t0.Add(heldFor + 6*easeTau)
-		v.tick(true, dimmed)
+		v.tick(office, true, dimmed)
 		if !v.dimmed() {
 			t.Fatal("the floor does not dim")
 		}
-		return v.tick(false, dimmed.Add(gap))
+		return v.tick(office, false, dimmed.Add(gap))
 	}
 	for gap, want := range map[time.Duration]float32{
 		0: dimTo, signFade - time.Millisecond: dimTo, signFade: dimTo, signFade + time.Millisecond: 1, 10 * time.Hour: 1,
@@ -149,8 +149,8 @@ func TestLightEasesOnARefillWithinTheSignsFadeAndSnapsPastIt(t *testing.T) {
 func TestLightLargeDtDoesNotOvershootOrNan(t *testing.T) {
 	for _, gap := range []time.Duration{heldFor + easeTau, 10 * time.Hour, math.MaxInt64} {
 		var v vacancy
-		v.tick(true, t0)
-		if l := v.tick(true, t0.Add(gap)); !(l >= dimTo && l < 1) {
+		v.tick(office, true, t0)
+		if l := v.tick(office, true, t0.Add(gap)); !(l >= dimTo && l < 1) {
 			t.Errorf("after %v it is at %v", gap, l)
 		}
 	}
@@ -158,15 +158,15 @@ func TestLightLargeDtDoesNotOvershootOrNan(t *testing.T) {
 
 func TestLightBackwardClockJumpDoesNotMoveLevel(t *testing.T) {
 	var v vacancy
-	before := v.tick(false, t0)
-	if l := v.tick(true, t0.Add(-500*time.Millisecond)); l != before {
+	before := v.tick(office, false, t0)
+	if l := v.tick(office, true, t0.Add(-500*time.Millisecond)); l != before {
 		t.Errorf("a clock set back moved it from %v to %v", before, l)
 	}
 }
 
 func TestLightSnapToVacantForcesMinLevel(t *testing.T) {
 	var v vacancy
-	v.snap()
+	v.snap(office.lit)
 	if v.level != dimTo {
 		t.Errorf("it is at %v", v.level)
 	}
@@ -175,20 +175,20 @@ func TestLightSnapToVacantForcesMinLevel(t *testing.T) {
 // A still's one tick after the snap still judges the floor vacant.
 func TestLightSnapToVacantSurvivesItsFirstTickAndReadsDimmed(t *testing.T) {
 	var v vacancy
-	v.snap()
+	v.snap(office.lit)
 	if !v.dimmed() {
 		t.Error("it is not dimmed")
 	}
-	if l := v.tick(true, t0); l != dimTo || !v.dimmed() {
+	if l := v.tick(office, true, t0); l != dimTo || !v.dimmed() {
 		t.Errorf("its first tick has it at %v, dimmed %v", l, v.dimmed())
 	}
-	v.tick(false, t0.Add(paintFrame))
+	v.tick(office, false, t0.Add(paintFrame))
 	if v.dimmed() {
 		t.Error("a populated floor is dimmed")
 	}
 	// One that is populated by its first frame has nothing to ease up from.
-	v.snap()
-	if l := v.tick(false, t0); l != 1 || v.dimmed() {
+	v.snap(office.lit)
+	if l := v.tick(office, false, t0); l != 1 || v.dimmed() {
 		t.Errorf("populated by its first frame: %v, dimmed %v", l, v.dimmed())
 	}
 }
@@ -196,15 +196,15 @@ func TestLightSnapToVacantSurvivesItsFirstTickAndReadsDimmed(t *testing.T) {
 func TestLightIsDimmedExactlyOnceTheDebounceRunsOut(t *testing.T) {
 	for _, steps := range []int{1, 2, 7} {
 		var v vacancy
-		v.tick(true, t0)
+		v.tick(office, true, t0)
 		for i := range steps {
-			v.tick(true, t0.Add(heldFor*time.Duration(i)/time.Duration(steps)))
+			v.tick(office, true, t0.Add(heldFor*time.Duration(i)/time.Duration(steps)))
 		}
-		v.tick(true, t0.Add(heldFor-1))
+		v.tick(office, true, t0.Add(heldFor-1))
 		if v.dimmed() {
 			t.Error("dimmed a nanosecond early")
 		}
-		if l := v.tick(true, t0.Add(heldFor)); !v.dimmed() || l != 1 {
+		if l := v.tick(office, true, t0.Add(heldFor)); !v.dimmed() || l != 1 {
 			t.Errorf("at the debounce's end: dimmed %v, at %v", v.dimmed(), l)
 		}
 	}
@@ -217,10 +217,10 @@ func TestAFloorsFirstFrameIsLit(t *testing.T) {
 	for _, now := range []time.Time{{}, t0, time.Unix(-1, 0), time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)} {
 		for _, vacant := range []bool{true, false} {
 			var v vacancy
-			if l := v.tick(vacant, now); l != 1 || v.dimmed() {
+			if l := v.tick(office, vacant, now); l != 1 || v.dimmed() {
 				t.Errorf("%v, vacant %v: %v, dimmed %v", now, vacant, l, v.dimmed())
 			}
-			if l := v.tick(vacant, now.Add(heldFor-1)); l != 1 {
+			if l := v.tick(office, vacant, now.Add(heldFor-1)); l != 1 {
 				t.Errorf("%v, vacant %v: %v within its debounce", now, vacant, l)
 			}
 		}
@@ -240,7 +240,7 @@ func TestTheEaseIsAnExponentialThatLands(t *testing.T) {
 		if frames > 1000 {
 			t.Fatal("it never lands")
 		}
-		v.tick(true, at)
+		v.tick(office, true, at)
 		// from t0+heldFor on, but the first of them, which is that instant
 		if frames > 1 {
 			want += (dimTo - want) * (1 - float32(math.Exp(-33.0/800)))
@@ -264,7 +264,7 @@ func TestTheEaseIsAnExponentialThatLands(t *testing.T) {
 func TestAFloorEmptiedAsItRisesGoesOnRisingThroughItsDebounce(t *testing.T) {
 	v, at := emptied(heldFor+10*easeTau, paintStep)
 	for range 10 {
-		v.tick(false, at)
+		v.tick(office, false, at)
 		at = at.Add(paintStep)
 	}
 	rising := v.level
@@ -272,7 +272,7 @@ func TestAFloorEmptiedAsItRisesGoesOnRisingThroughItsDebounce(t *testing.T) {
 		t.Fatalf("it has risen to %v", rising)
 	}
 	for end := at.Add(heldFor); at.Before(end); at = at.Add(paintStep) {
-		l := v.tick(true, at)
+		l := v.tick(office, true, at)
 		if l < rising || v.dimmed() {
 			t.Fatalf("it fell from %v to %v, dimmed %v", rising, l, v.dimmed())
 		}
@@ -282,7 +282,7 @@ func TestAFloorEmptiedAsItRisesGoesOnRisingThroughItsDebounce(t *testing.T) {
 		t.Errorf("it rose to %v", rising)
 	}
 	for end := at.Add(10 * easeTau); at.Before(end); at = at.Add(paintStep) {
-		v.tick(true, at)
+		v.tick(office, true, at)
 	}
 	if v.level != dimTo {
 		t.Errorf("it dims to %v", v.level)
@@ -301,14 +301,14 @@ func TestAClockSetBackLeavesADebounceToRunOn(t *testing.T) {
 			v, next := emptied(heldFor/2, paintStep)
 			last := next.Add(-paintStep)
 			at, left := last.Add(-back), heldFor-last.Sub(t0)
-			if l := v.tick(true, at); l != 1 || v.dimmed() {
+			if l := v.tick(office, true, at); l != 1 || v.dimmed() {
 				t.Fatalf("as it is set back: %v, dimmed %v", l, v.dimmed())
 			}
-			v.tick(true, at.Add(left-1))
+			v.tick(office, true, at.Add(left-1))
 			if v.dimmed() {
 				t.Error("it dims early")
 			}
-			v.tick(true, at.Add(left))
+			v.tick(office, true, at.Add(left))
 			if !v.dimmed() {
 				t.Error("it does not dim")
 			}
@@ -329,11 +329,11 @@ func TestAClockSetBackLeavesAnEaseToGoOn(t *testing.T) {
 			}{{true, dimTo}, {false, 1}} {
 				was := v.level
 				at = at.Add(-back)
-				if l := v.tick(tc.vacant, at); l != was || v.dimmed() != tc.vacant {
+				if l := v.tick(office, tc.vacant, at); l != was || v.dimmed() != tc.vacant {
 					t.Errorf("as it is set back, easing to %v: %v from %v, dimmed %v", tc.target, l, was, v.dimmed())
 				}
 				at = at.Add(easeTau)
-				if l, want := v.tick(tc.vacant, at), was+(tc.target-was)*easedBy; !near(l, want, 1e-5) {
+				if l, want := v.tick(office, tc.vacant, at), was+(tc.target-was)*easedBy; !near(l, want, 1e-5) {
 					t.Errorf("it goes on from %v to %v, want %v", was, l, want)
 				}
 			}
@@ -349,7 +349,7 @@ func TestAClockSetBackLeavesADimFloorDim(t *testing.T) {
 			v, _ := emptied(heldFor+10*easeTau, paintStep)
 			at := v.last.Add(-back)
 			for range 300 {
-				if l := v.tick(true, at); l != dimTo || !v.dimmed() {
+				if l := v.tick(office, true, at); l != dimTo || !v.dimmed() {
 					t.Fatalf("it is at %v, dimmed %v", l, v.dimmed())
 				}
 				at = at.Add(paintStep)

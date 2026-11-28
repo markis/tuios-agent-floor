@@ -26,7 +26,8 @@ func alone(tb testing.TB, th *theme.Theme, ms int64, lights *light.Lights) *Cont
 	timing := clock.Full.Timing(atMS(ms))
 	pack := testPack(tb)
 	return &Context{
-		Scene: (&layout.Scene{}).WithPack(pack), Pack: pack, Theme: th, Parts: &worldtest.Office().Parts, Lights: *lights, Timing: timing,
+		Scene: (&layout.Scene{}).WithPack(pack), Pack: pack, Theme: th, Parts: officeParts(), Signals: officeSignals(),
+		Lights: *lights, Timing: timing,
 	}
 }
 
@@ -245,8 +246,8 @@ func nightAtWork(t *testing.T, s *layout.Scene) []*Context {
 // them the puffs stand on every row they rise through.
 func steamBeats() []time.Time {
 	var out []time.Time
-	for at := atHour(3); len(out) <= steamCycleMS/steamRowMS; at = at.Add(clock.FullTick) {
-		if clock.Full.Beat(at).MS()%steamCycleMS%steamRowMS == 0 {
+	for at := atHour(3); len(out) <= SteamCycleMS/SteamRowMS; at = at.Add(clock.FullTick) {
+		if clock.Full.Beat(at).MS()%SteamCycleMS%SteamRowMS == 0 {
 			out = append(out, at)
 		}
 	}
@@ -604,7 +605,7 @@ func TestSteamRisesFadingInThreePuffs(t *testing.T) {
 	ink, spout := normal().Effects.CoffeeSteam, layout.Point{X: 20, Y: 30}
 	paint := func(ms uint64) *pix.Buffer {
 		buf := pix.NewBuffer(40, 40, blank)
-		paintSteam(buf, spout, clock.BeatAtMS(ms), ink)
+		paintSteam(buf, spout, clock.BeatAtMS(ms), ink, officeFurniture())
 		return buf
 	}
 	// At the cycle's start the puffs are 0, 600 and 1200 ms into their rise.

@@ -1,11 +1,11 @@
 package paint
 
 import (
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // Furniture the classic stamps from its box, without pack art.
@@ -103,35 +103,29 @@ const (
 	glugSteps   = 2
 )
 
-// paintWaterCooler fills cooler with a water cooler: a bubble climbs its bottle
-// each cycle.
-func paintWaterCooler(buf *pix.Buffer, cooler layout.Bounds, beat clock.Beat, th *theme.Theme) {
+// paintWaterCooler fills cooler with a water cooler, its bottle's water the
+// furniture part f's, which no variant recolors: a bubble climbs its bottle each
+// cycle, in a tone every variant keeps apart from that water.
+func paintWaterCooler(buf *pix.Buffer, cooler layout.Bounds, beat clock.Beat, th *theme.Theme, f *world.RecolourFurniture) {
 	fill(buf, cooler, th.Office.BuildingLight)
 	bottle := cooler
 	bottle.H = min(coolerBottleRows, cooler.H)
-	fill(buf, bottle, art.CoolerWater)
+	fill(buf, bottle, f.CoolerWater)
 	if step := beat.MS() % glugCycleMS / glugStepMS; step < glugSteps {
 		buf.Put(cooler.X+1, cooler.Y+1-int(step), th.Furniture.TankWaterLine)
 	}
 }
 
-// The trash bin's colors are neutral grays on purpose, whatever the theme.
-var (
-	binOuter = pix.RGB{R: 70, G: 70, B: 78}
-	binRim   = pix.RGB{R: 100, G: 100, B: 108}
-	bagLiner = pix.RGB{R: 200, G: 200, B: 210}
-	bagFill  = pix.RGB{R: 160, G: 160, B: 170}
-)
-
-// paintTrashBin fills bin with a trash bin: its rim and liner, the bag's fill
-// showing a row down, then its body.
-func paintTrashBin(buf *pix.Buffer, bin layout.Bounds) {
+// paintTrashBin fills bin with a trash bin in the furniture part f's colors,
+// whatever the variant: its rim and liner, the bag's fill showing a row down,
+// then its body.
+func paintTrashBin(buf *pix.Buffer, bin layout.Bounds, f *world.RecolourFurniture) {
 	row := func(dy int) layout.Bounds { return layout.Bounds{X: bin.X, Y: bin.Y + dy, W: bin.W, H: 1} }
 	within := func(b layout.Bounds) layout.Bounds { b.X, b.W = b.X+1, b.W-2; return b }
-	fill(buf, bin, binOuter)
-	fill(buf, row(0), binRim)
-	fill(buf, within(row(0)), bagLiner)
-	fill(buf, within(row(1)), bagFill)
+	fill(buf, bin, f.BinOuter)
+	fill(buf, row(0), f.BinRim)
+	fill(buf, within(row(0)), f.BagLiner)
+	fill(buf, within(row(1)), f.BagFill)
 }
 
 const (
@@ -191,19 +185,13 @@ func paintFishTank(buf *pix.Buffer, at layout.Point, size layout.Size, beat cloc
 	}
 }
 
-// The meeting chairs are upholstered as the sofas they flank, whose art no theme
-// recolors: copies of the pack's colors for it, pinned by a test.
-var (
-	meetingFabric    = pix.RGB{R: 0x4f, G: 0x6d, B: 0x77}
-	meetingFabricLit = pix.RGB{R: 0x6a, G: 0x8e, B: 0x98}
-)
-
-// paintMeetingChair paints a head-of-table meeting chair. Its backrest is on the
-// outer side, so it carries the sitter's orientation even when empty. box is the
-// chair's own box.
-func paintMeetingChair(buf *pix.Buffer, box layout.Bounds, backWest bool, th *theme.Theme) {
+// paintMeetingChair paints a head-of-table meeting chair, upholstered in the
+// furniture part f's fabric: that of the sofas it flanks, whose art no variant
+// recolors. Its backrest is on the outer side, so it carries the sitter's
+// orientation even when empty. box is the chair's own box.
+func paintMeetingChair(buf *pix.Buffer, box layout.Bounds, backWest bool, th *theme.Theme, f *world.RecolourFurniture) {
 	size, tl := box, layout.Point{X: box.X, Y: box.Y}
-	trim := th.Furniture.ChairTrim
+	trim, meetingFabric, meetingFabricLit := th.Furniture.ChairTrim, f.MeetingFabric, f.MeetingFabricLit
 	part := func(dx, dy, w, h int, c pix.RGB) {
 		fill(buf, layout.Bounds{X: tl.X + dx, Y: tl.Y + dy, W: w, H: h}, c)
 	}

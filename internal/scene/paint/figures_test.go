@@ -46,6 +46,7 @@ func withAgents(ctx *Context, slots ...*agent.Slot) *Context {
 		Agents: c.Agents, Now: c.Timing.Now, Beat: c.Timing.Beat, Motion: clock.Full,
 	}
 	c.Figures, c.Desks, c.Looks = figure.Place(in), figure.Desks(in), figure.NewCache(c.Pack)
+	c.Looks.Wear(&worldtest.Office().Figures)
 	return &c
 }
 
@@ -343,6 +344,7 @@ func walkerCtx(t *testing.T, flipped bool) (*Context, *figure.Placement, *pix.Bu
 	ctx.Agents = agent.UniformScene(16)
 	ctx.Agents.Agents[slot.ID] = slot
 	ctx.Looks = figure.NewCache(ctx.Pack)
+	ctx.Looks.Wear(&worldtest.Office().Figures)
 	p := &figure.Placement{ID: slot.ID, Piece: art.Walking, Frame: 2, Flip: flipped, TopLeft: layout.Point{X: 20, Y: 20}}
 	return ctx, p, pix.NewBuffer(60, 60, carpetTan)
 }
