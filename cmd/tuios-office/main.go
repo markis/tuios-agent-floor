@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -47,6 +48,7 @@ const (
 var (
 	errArgument = errors.New("unexpected argument")
 	errTheme    = errors.New("unknown theme")
+	errLayout   = errors.New("unknown layout")
 	errMotion   = errors.New("unknown motion")
 	errMaxDesks = errors.New("bad --max-desks")
 	errModes    = errors.New("--dock and --open are two modes: give one")
@@ -94,7 +96,9 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 
 // options are the command line's choices, checked.
 type options struct {
-	theme  *theme.Theme
+	theme *theme.Theme
+	// layout is the name of a built-in layout; "" is today's office.
+	layout string
 	motion clock.Motion
 	// maxDesks caps the desks of a floor; 0 sets none.
 	maxDesks int
@@ -113,6 +117,8 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	motion := fs.String("motion", "",
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
+	layoutName := fs.String("layout", "",
+		"office layout: "+strings.Join(blueprint.Names(), ", ")+" (default: the config's, else the original office)")
 	dock := fs.Bool("dock", false, "keep the plugin's dock cell current; run by tuios")
 	open := fs.Bool("open", false, "open the office's pane; the dock cell's action")
 	if err := fs.Parse(args); err != nil {
@@ -132,7 +138,7 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 		return options{}, fmt.Errorf("%w %d, it must be at least 1", errMaxDesks, *maxDesks)
 	}
 	// The file is read whatever the flags say, so that a value of it that is stale is told of.
-	cfg, warnings := config.Load(config.Path(getenv))
+	cfg, warnings := config.Load(config.Path(getenv), blueprint.Names())
 	o := options{maxDesks: cfg.MaxDesks, warnings: warnings, dock: *dock, open: *open}
 	if given["max-desks"] {
 		o.maxDesks = *maxDesks
@@ -145,6 +151,13 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	}
 	if o.theme = theme.ByName(name); o.theme == nil {
 		return options{}, fmt.Errorf("%w %q, choose one of: %s", errTheme, name, themeNames())
+	}
+	o.layout = cfg.Layout
+	if given["layout"] {
+		o.layout = *layoutName // even nothing: a flag that names no layout is an error
+		if !slices.Contains(blueprint.Names(), o.layout) {
+			return options{}, fmt.Errorf("%w %q, choose one of: %s", errLayout, o.layout, strings.Join(blueprint.Names(), ", "))
+		}
 	}
 	mode := cfg.Motion
 	if given["motion"] {
@@ -313,7 +326,7 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 	running, quit := context.WithCancel(context.Background())
 	defer quit()
 	var f live
-	var slices func() []busy.Slice
+	var history func() []busy.Slice
 	var sampled <-chan struct{}
 	err = tui.Guard(s, crash, func() error {
 		// The source is started below, before the first frame.
@@ -323,11 +336,12 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 			Seats:   func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },
 			Go:      func(id agent.ID) { f.Go(id) },
 			CPU: func() []busy.Slice {
-				if slices == nil {
+				if history == nil {
 					return nil
 				}
-				return slices()
+				return history()
 			},
+			Layout:    o.layout,
 			MostDesks: o.maxDesks,
 		})
 		cfg := tuios.Config{
@@ -339,7 +353,7 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 		}
 		f = of.start(running, &cfg)
 		if of.sample != nil {
-			slices, sampled = of.sample(running)
+			history, sampled = of.sample(running)
 		}
 		now := of.now
 		if now == nil {

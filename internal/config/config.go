@@ -39,6 +39,8 @@ type petKind struct{ kind, name string }
 type Config struct {
 	// Theme is the name of a theme there is, or "" where the file names none.
 	Theme string
+	// Layout is the name of a built-in layout, or "" where the file names none.
+	Layout string
 	// MaxDesks is the cap on the desks of a floor, or 0 where the file sets none.
 	MaxDesks int
 	Motion   Motion
@@ -77,8 +79,11 @@ func Path(getenv func(string) string) string {
 // Load reads the file at path. It never fails: a file that is not there is the defaults, and
 // whatever else is wrong with it is the defaults and a warning, but for what is wrong with the
 // pets, which is in Config.PetWarnings. Each warning is one line with nothing in it that a
-// terminal would act on. It never waits, and never writes.
-func Load(path string) (Config, []string) { //nolint:gocritic // two results of two types; named ones are barred by nonamedreturns
+// terminal would act on. It never waits, and never writes. layouts are the names of the layouts
+// there are, which a `layout` key may name.
+//
+//nolint:gocritic // two results of two types; named ones are barred by nonamedreturns
+func Load(path string, layouts []string) (Config, []string) {
 	contents, err := read(path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -88,7 +93,7 @@ func Load(path string) (Config, []string) { //nolint:gocritic // two results of 
 	case err != nil:
 		return defaults(), []string{line("cannot read config %s (%s) — using defaults", path, err)}
 	}
-	cfg, warnings, err := decode(contents)
+	cfg, warnings, err := decode(contents, layouts)
 	if err != nil {
 		return defaults(), []string{line("malformed config %s — ALL settings reset to defaults (%s)", path, err)}
 	}
@@ -177,7 +182,7 @@ type reading struct {
 	pets []string
 }
 
-func decode(text string) (Config, []string, error) {
+func decode(text string, layouts []string) (Config, []string, error) {
 	if err := check(text); err != nil {
 		return Config{}, nil, err
 	}
@@ -185,7 +190,7 @@ func decode(text string) (Config, []string, error) {
 	if _, err := toml.Decode(text, &r.table); err != nil {
 		return Config{}, nil, fmt.Errorf("%w", err)
 	}
-	for _, read := range []func() error{r.theme, r.maxDesks, r.petStanzas, r.motion} {
+	for _, read := range []func() error{r.theme, func() error { return r.layout(layouts) }, r.maxDesks, r.petStanzas, r.motion} {
 		if err := read(); err != nil {
 			return Config{}, nil, err
 		}
@@ -227,6 +232,29 @@ func (r *reading) theme() error {
 		r.warnf("unknown theme %q in config — ignoring (falling back to the default)", *name)
 	}
 	return nil
+}
+
+// layout is a key whose wrong value is a warning, not a malformed file.
+func (r *reading) layout(layouts []string) error {
+	v, ok := r.table["layout"]
+	if !ok {
+		return nil
+	}
+	if name, isString := v.(string); isString && slices.Contains(layouts, name) {
+		r.cfg.Layout = name
+		return nil
+	}
+	r.warnf("unknown layout %s in config — ignoring (falling back to the default office); layouts: %s",
+		quoted(v), strings.Join(layouts, ", "))
+	return nil
+}
+
+// quoted is v as the file wrote it: a string in quotes, anything else as it prints.
+func quoted(v any) string {
+	if s, ok := v.(string); ok {
+		return fmt.Sprintf("%q", s)
+	}
+	return fmt.Sprint(v)
 }
 
 func (r *reading) maxDesks() error {

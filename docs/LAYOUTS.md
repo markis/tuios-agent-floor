@@ -20,16 +20,21 @@ or pass it on the command line:
 tuios-office --layout NAME
 ```
 
-The flag wins over the config file. With neither, you get the built-in office.
+The flag wins over the config file. With neither, you get today's office, the one the program has always drawn. The program has one layout built in besides it, `open-floor`, described below.
+
+A layout name the program doesn't have is not ignored quietly. In the config file, it gives a warning that names the value and lists the layouts there are, and the office is drawn as if the key were not there. On the command line, it is an error that lists the layouts, and `--layout ""` is an error too. To look at a layout without running the office, the snapshot tool takes the same flag and writes a picture:
+
+```
+go run ./cmd/snap --layout open-floor --cols 168 --rows 59 --agents 6 open-floor.png
+```
 
 ## A first file
 
 This is a complete layout. It is a room of desks above a walking lane, 40 characters wide and 20 rows tall.
 
 ```
-# small: one room of desks above a lane.
-
 @layout small
+# small: one room of desks above a lane.
 
 @legend
   .  floor
@@ -127,7 +132,9 @@ The meanings:
 - `<entry> [north|south|east|west] [optional <rank>] [wall]`: a piece of furniture from the catalog (see "Furniture"). The facing defaults to `south`. `optional` takes a rank from 1 to 9. `wall` hangs the piece on the north wall. Each word may be given once.
 - `<desk entry> north|south`: the catalog's `desk` is a desk. It takes only `north` or `south`, and is neither `optional` nor `wall`.
 - `region <name> [gather] [wander <share>]`: a named box of floor. `gather` makes it a gathering area, and `wander` gives it a share of the aimless strolling, from 1 to 1000. See "Regions".
-- `finish <entry>`: a flat area painted under everything, such as a rug. The entry must be one of the catalog's area entries. See "Furniture".
+- `finish <entry>`: a flat area painted under everything, such as a rug. The entry must be one of the catalog's area entries. Like a region, a finish must be drawn as one filled rectangle in each panel. See "Furniture".
+
+Every character the legend gives must be drawn by some grid. A legend line that no grid uses is an error, so that a typo in a grid doesn't leave a dead entry behind. Only `floor` and `blocked` are exempt, because a file may need neither.
 
 A comment line inside the legend is a comment, with one exception: a line that begins `#`, then a space, then `floor`, `blocked`, `region`, `finish` or the name of a catalog entry reads as a legend line for `#`, and is an error. Word such comments differently.
 
@@ -141,7 +148,7 @@ Puts a wall along one edge of a region, with at most one door. See "Walls and do
 
 ### `@fallback <layout>`
 
-Names another built-in layout to use at a pane size this one does not fit. It is optional, and a file has one. With no fallback, a pane this layout does not fit shows the "too small" notice.
+Names another built-in layout to use where this one does not fit the pane, or where the office it makes there comes out sealed (see "Optional pieces"). It is optional, and a file has one. The fallback may have a fallback of its own, and the office tries each in turn. Where none fits, or the layout has no fallback, the pane reads "too small". The names are checked when the program loads its layouts: a fallback that names no built-in layout, or fallbacks that lead round in a ring, stop the program as it starts.
 
 ### `@panel`, `@cols`, `@layer`
 
@@ -169,7 +176,7 @@ Each axis of each panel needs at least one stretch mark: the columns, and the ro
 
 A panel's drawn size is its smallest size, with every column and row once. A pane larger than that has extra pixels on each axis. Say a panel has `E` extra columns:
 
-1. The tiles take whole copies. Going round the tiles in order, each takes one more copy while a copy still fits in what is left of `E`.
+1. The tiles take whole copies, turn by turn. Going round the tiles in order, each takes one more copy if a copy still fits in what is left of `E`. A tile whose next copy does not fit is passed over, and the round goes on with the tiles that still fit, until no tile's copy fits.
 2. What is left goes to the stretch marks by weight. Each gets `floor(left * weight / total)` extra copies of its column, where `total` is the sum of the weights. The pixels still left after that go one each to the stretch marks, in order.
 3. A fixed column appears once, a stretch column appears `1 +` its extra copies, and a tile's columns appear once for each copy, the copies side by side.
 
@@ -189,7 +196,9 @@ regions: aaaaaaaaaaaa
 pieces:  .P...p.p.p..
 ```
 
-The tile has one copy to start with and takes two more, which uses 4 of the 5 extra columns, because a copy of two columns still fits twice. The one column left goes to the stretch column.
+The tile has one copy to start with and takes two more, which uses 4 of the 5 extra columns, because a copy of two columns still fits twice. The one column left, which no copy of the tile fits in, goes to the stretch column.
+
+Weights are from 1 to 9: the mark is a single digit, and a `0` is an error.
 
 What repeats and what stays:
 
@@ -214,95 +223,74 @@ A `@frame` line says how the panels share the floor:
 
 `columns` puts the panels side by side, in the order written, west to east. `rows` stacks them, north to south. Each panel is named with a weight from 1 to 9. Along the frame's axis, each panel gets its drawn size plus a share of the extra space, divided by weight as stretch marks divide it. Across the axis, each panel gets the whole floor. Every panel must be in the frame, and each only once. A file of two or more panels needs a `@frame`. Panels do not nest.
 
-This file has two panels, with the lounge on the west and the desks on the east. The desks panel takes twice the lounge panel's share of the extra width.
+The built-in `open-floor` layout is the worked example of this. It is a plain open office, drawn 94 characters wide and 48 rows tall, in two panels with `@frame columns west:1 work:9`: the `west` panel on the left, 30 columns wide, and the `work` panel beside it, 64 columns wide. The work panel takes nine parts in ten of any extra width.
+
+- The `west` panel holds the lounge under the windows (a gathering area, with a couch, a floor lamp and a side table), the pantry below it (a counter pinned to its west side, and a snack shelf), and the lane at the foot of the panel, with a printer and a vending machine. Nothing in it tiles. Its last column stretches, so extra width widens all three rooms, and the last row of the pantry stretches, so extra height deepens the pantry.
+- The `work` panel holds the desks, as facing pairs: a south desk above and a north desk 14 rows below it, in each of two tile columns. The tiles grow by whole copies, so a larger pane seats more desks. The lane runs along the south, shared with the west panel's, and the 14 columns at the east end stay empty for the elevator's threshold.
+- A bookshelf hangs on the north wall, and plants stand in the corners of each room as optional pieces.
+- `@wall pantry east door 50` puts a wall on the pantry's east side, with a door halfway along.
+
+The legend is shared by the panels, so `D` means the same desk everywhere. This is `open-floor`'s legend, word for word:
 
 ```
-# split: a lounge panel beside a desk panel.
-
-@layout split
-
 @legend
   .  floor
   D  desk south
-  P  plant optional 1
+  d  desk north
+  C  lounge_couch north
+  L  floor_lamp
+  T  side_table
+  K  pantry_counter_small
+  S  snack_shelf
   p  printer
-  a  region lounge gather wander 1
-  w  region work wander 2
+  v  vending_machine
+  P  plant optional 1
+  Q  plant optional 2
+  R  plant optional 3
+  B  bookshelf wall
+  a  region lounge gather wander 3
+  f  region work wander 4
+  m  region pantry wander 2
   l  region lane
+  r  finish runner
 
 @lane lane
-@wall lounge east door 50
+@wall pantry east door 50
 
-@panel rooms
-@cols  =====1==================
-@layer regions
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-1  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-=  aaaaaaaaaaaaaaaaaaaaaaaa
-@layer furniture
-=  ........................
-=  ........................
-=  ........................
-=  ........................
-=  ........................
-=  ........................
-1  ........................
-=  ............p...........
-=  ........................
-=  .....P..................
-=  ........................
-=  ........................
-=  ........................
-=  ........................
-
-@panel desks
-@cols  ================1===============
-@layer regions
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-1  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-=  llllllllllllllllllllllllllllllll
-=  llllllllllllllllllllllllllllllll
-=  llllllllllllllllllllllllllllllll
-=  llllllllllllllllllllllllllllllll
-@layer furniture
-=  ................................
-=  ................................
-=  ................................
-=  ................................
-=  ..D...............D.............
-=  ................................
-=  ................................
-=  ................................
-=  ................................
-1  ................................
-=  ................................
-=  ................................
-=  ................................
-=  ................................
-
-@frame columns rooms:1 desks:2
+@frame columns west:1 work:9
 ```
 
-The legend is shared by all panels: `.`, `D`, `P` and `p` mean the same everywhere. The two panels have different row marks. The lounge panel stretches in its row 6, the desks panel in its row 9, so each decides alone where its extra height goes.
+Here is a cut-down picture of the work panel's grids. Each real grid is 64 cells wide and 48 rows tall, and `...` stands for rows and cells left out, so this is a picture and not a file. The `t` marks are the two tile columns and the tile rows. The `1` marks are the stretching column and row.
+
+```
+@panel work
+@cols  ====tttt...tttt=tttt...tttt1==============
+@layer regions
+=  ffff...ffff
+...
+t  ffff...ffff      the work region (f), above
+1  ffff...ffff
+=  llll...llll      the lane (l)
+@layer furniture
+=  B...........      the bookshelf, hung on the wall
+...
+t  ....D......D.     a south desk in each tile column
+...
+t  ....d......d.     and the north desk of each pair
+...
+```
+
+The two panels have different row marks, so the pantry's stretch row and the work panel's tile rows each decide alone where extra height goes. That is the reason for two panels here: one set of row marks could not both grow the desks by whole copies and let the pantry stretch.
+
+**What it fits.** The smallest pane `open-floor` fits is 94 by 68 pixels (94 terminal columns by 35 rows, as a terminal cell is one pixel wide and two tall, and the footer takes a row). Below that, it has no fallback, so the pane reads "too small". It seats these desks, counted by building it at each size:
+
+| Pane in pixels | Terminal columns by rows | Desks |
+|---|---|---|
+| 94 by 68 | 94 by 35 | 4 |
+| 100 by 78 | 100 by 40 | 4 |
+| 120 by 90 | 120 by 46 | 6 |
+| 168 by 116 | 168 by 59 | 20 |
+| 226 by 148 | 226 by 75 | 28 |
 
 A region may be drawn in more than one panel. In each panel its cells must make one filled rectangle, and its parts in the panels must join into one box.
 
@@ -353,13 +341,13 @@ Furniture is the catalog's pieces: desks, plants, a printer and the rest. A lege
 
 A seat cannot be placed on its own. The entries that are only a seat, `couch_seat`, `meeting_sofa_seat` and `island_stand`, are refused in the legend: place their body, `lounge_couch`, `meeting_sofa` or `kitchen_island`.
 
-**Desks.** Place the `desk` entry with `north` or `south`. Each desk character in a furniture layer is one desk, and a desk's 14 by 8 art must lie on the floor. Desks are numbered by their position once the file is stretched to the pane: top to bottom, then left to right. The office draws a desk's own chair and filing cabinet.
+**Desks.** Place the `desk` entry with `north` or `south`. Each desk character in a furniture layer is one desk, and a desk's 14 by 8 art must lie on the floor. Desks are numbered by their position once the file is stretched to the pane: top to bottom, then left to right. The office draws a desk's own chair and filing cabinet. Other pieces are ordered by furniture layer, in the order the file writes its panels and layers, then top to bottom, then left to right. That order decides which pieces go first where two are tied for a place, and which are dropped together, so the same file at the same pane always gives the same office.
 
 **Optional pieces.** `optional <rank>` marks a piece that may be dropped. If the floor is sealed, so that a pocket of it is cut off from the elevator or an agent cannot reach a desk's seat, the office drops every piece of the lowest rank at once, and tries again with the next rank if it is still sealed. A dropped piece is gone entirely: its art, its footprint and its place to rest. If the floor is still sealed once every optional piece is gone, the file is refused at that pane size. A piece with no `optional` is never dropped. Plants are the usual candidates. A desk cannot be optional.
 
 **Wall pieces.** `wall` hangs a piece on the north wall. Write its character in the first row of the furniture layer. Only its column counts, and the piece hangs with the bottom of its art on the wall's lowest row. A wall piece in any other row is an error. A piece that would cross the neon sign is dropped. A stop or a body cannot hang on the wall, because its rests would be above the floor. A desk cannot hang either. The office hangs its own exit sign over the elevator door, so a file has no need to place one.
 
-**Finishes.** A finish is a flat area painted under everything: a rug under a couch, a mat at a door, a runner along the lane. A finish is written `finish <entry>` in the legend, with an area entry: `area_rug`, `doormat` or `runner`. Draw it in a regions layer, as a rectangle of its character, usually in a second regions layer over the regions it covers. Area entries cannot be placed in a furniture layer.
+**Finishes.** A finish is a flat area painted under everything: a rug under a couch, a mat at a door, a runner along the lane. A finish is written `finish <entry>` in the legend, with an area entry: `area_rug`, `doormat` or `runner`. Draw it in a regions layer, usually in a second one over the regions it covers. Like a region, a finish must be one filled rectangle in each panel: a finish with a hole, or in two separate pieces, is an error, so use one character for each rug. Area entries cannot be placed in a furniture layer.
 
 **What the floor refuses.** Once the file is stretched to a pane, the floor is checked, and these are refused at that size:
 
@@ -369,7 +357,9 @@ A seat cannot be placed on its own. The entries that are only a seat, `couch_sea
 - A floor with a pocket sealed off from the elevator, or a desk whose seat cannot be reached, that dropping every optional piece does not open.
 - A wall with two different doors on one run, or two overlapping walls of different runs.
 
-At a pane smaller than the file's drawn size, or where the floor is sealed, the office uses the `@fallback` layout. With none, it shows the "too small" notice, as it does for a pane under the minimum size. It never draws half a floor.
+At a pane smaller than the file's drawn size, or where the floor is refused or comes out sealed, the office uses the `@fallback` layout, and that layout's fallback in turn. With none that fits, the pane reads "too small", as it does for a pane under the minimum size. It never draws half a floor.
+
+**Limits.** A stretch weight, and a weight in a `@frame`, is from 1 to 9. A floor that comes out over 1024 pixels on a side is refused, because no pane is that large. A file whose tiles copy more than 16384 desks and pieces, or more than 16384 blocked boxes, at one size is refused at that size.
 
 ## The catalog
 
@@ -420,11 +410,7 @@ Only the pieces with no seats and no resting place, the entries marked "No" abov
 
 ## What makes a file invalid
 
-A file that does not parse is refused with the line of the mistake. An error reads like this:
-
-```
-@layout "other" is not the file's name, "plain" (line 5)
-```
+A file that does not parse is refused with the line of the mistake, counted from 1. An error reads like `@layout "other" is not the file's name, "plain" (line 5)`: the message, then the line in parentheses.
 
 The mistakes fall into groups. The messages below are the real wording. A message also names the value from your file that is wrong, so yours will differ in the quoted parts. Columns and rows named in a message are counted from 0.
 
@@ -456,6 +442,7 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 - `optional takes a rank from 1 to 9`, `wander takes a share from 1 to 1000`: the number is missing or out of range.
 - `a region is region <name> [gather] [wander <share>]`, `a finish is finish <entry>`: the words after `region` or `finish` are wrong.
 - `two regions are called "lounge"`: region names are unique.
+- `'x' is in the legend and no grid draws it`: remove the line, or draw the character. (`floor` and `blocked` may go undrawn.)
 - `printer has no area trait`: `finish` takes only `area_rug`, `doormat` or `runner`.
 - `a desk faces north or south`, `a desk is neither wall nor optional`: a desk takes only `north` or `south`.
 - `couch_seat is a seat, placed through its body`: place the body, here `lounge_couch`, instead.
@@ -494,7 +481,7 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 - `'D' at column 50 is a piece, which a regions layer can't hold`: move pieces to a furniture layer.
 - `'a' at column 50 is a region, which only a regions layer holds`: the same for regions, finishes and `blocked`, which also belong in a regions layer.
 - `'B' at column 5 hangs on the wall, so it stands in the furniture layer's first row`: put it in row 0.
-- `region "lounge" in panel main is not one filled rectangle: column 10, row 20 is not it`: the region has a hole, or two parts. Fill the cell named, or draw the other part with another character.
+- `region "lounge" in panel main is not one filled rectangle: column 10, row 20 is not it`: the region has a hole, or two parts. Fill the cell named, or draw the other part with another character. A finish gives the same error, worded `finish 'r' (runner) in panel main ...`.
 
 **Frames.**
 

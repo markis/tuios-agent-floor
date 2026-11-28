@@ -8,9 +8,10 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 
 `tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window and, for another machine, open-host-connection) when you pick a figure, and as a plugin it sets its dock cell (plugin-cell); it never types into a pane. In its state directory only its log and its crash file. As the plugin's pane, it also records that pane in the plugin's state folder while it is open, so that the dock cell can bring it to the front.
 
-    tuios-office [--theme NAME] [--motion MODE] [--max-desks N]
+    tuios-office [--theme NAME] [--layout NAME] [--motion MODE] [--max-desks N]
 
 - `--theme`: the color theme (default: the config's, else `normal`).
+- `--layout`: the office's layout, a built-in one such as `open-floor` (default: the config's, else the original office). See Layouts below.
 - `--motion`: how much moves: `auto`, `full`, `calm` or `still` (default: the config's, else `auto`, which is calm over SSH or in tmux).
 - `--max-desks`: the most desks on a floor, at least 1 (default: the config's, else what fits).
 
@@ -22,7 +23,13 @@ Switching floors drops a floor's walks; when you look at it again they are worke
 
 The windows look out on a city that stays as it is, under a sky that keeps the hour: the sun and the moon on their arcs, stars at night, dawn and dusk. The clouds are the machine's CPU over the last ten minutes, the oldest at the west end of the windows, just past the neon sign, and the newest at the east: the busier it was, the more and the bigger the clouds, and they drift west as time passes. The sky starts clear when the office opens, and a machine whose CPU can't be read shows no clouds. A pane too small to show any sky east of the sign shows no clouds. Under `--motion still` the clouds step once every 15 seconds.
 
-The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`.
+The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`. Its keys are `theme`, `layout`, `motion` and `max-desks`; a value it can't use is left at its default, with a warning where the office is run.
+
+## Layouts
+
+With no layout chosen the office is the one it has always drawn. One other layout is built in, `open-floor`: a lounge and a pantry on the west, rows of desks that grow with the pane, and a lane along the south. Choose it with `layout = "open-floor"` in the config file or `--layout open-floor` on the command line, and look at it without running the office with `go run ./cmd/snap --layout open-floor out.png`. It needs a pane at least 94 columns wide and 35 rows tall; a smaller one reads "too small".
+
+A layout is a text file you draw as a grid of characters. `docs/LAYOUTS.md` is the guide to writing one.
 
 ## In tuios
 

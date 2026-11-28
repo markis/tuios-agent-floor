@@ -2,7 +2,7 @@
 // pixel with no footer, to set beside the reference images by eye: empty, or with
 // the first agents of the cast pixtuoid's snapshot tool draws.
 //
-//	snap --cols 168 --rows 59 --theme dracula --at 2026-01-02T17:00:00Z --agents 6 --busy 0.5 out.png
+//	snap --cols 168 --rows 59 --theme dracula --layout open-floor --at 2026-01-02T17:00:00Z --agents 6 --busy 0.5 out.png
 package main
 
 import (
@@ -13,6 +13,8 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"tuios-office/internal/busy"
@@ -22,6 +24,7 @@ import (
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
 )
 
@@ -34,6 +37,7 @@ const sampleDesks = 12
 var (
 	errUsage    = errors.New("usage: snap [flags] <out.png>")
 	errTheme    = errors.New("unknown theme")
+	errLayout   = errors.New("unknown layout")
 	errTooSmall = errors.New("is too small for an office")
 	errAgents   = errors.New("--agents is below 0")
 	errBusy     = errors.New("--busy is outside 0..1")
@@ -51,6 +55,7 @@ func run(args []string) error {
 	cols := fs.Int("cols", 168, "terminal columns")
 	rows := fs.Int("rows", 59, "terminal rows, the footer's included")
 	themeName := fs.String("theme", "normal", "theme name")
+	layoutName := fs.String("layout", "", "built-in layout name: "+strings.Join(blueprint.Names(), ", ")+" (default: the original office)")
 	at := fs.String("at", "2026-01-02T10:00:00Z", "instant, RFC 3339")
 	agents := fs.Int("agents", 0, "how many of the snapshot tool's sample agents sit in it")
 	load := fs.Float64("busy", -1, "the CPU's share, 0..1, over the last ten minutes: its clouds; none by default")
@@ -67,6 +72,9 @@ func run(args []string) error {
 	if th == nil {
 		return fmt.Errorf("%w %q", errTheme, *themeName)
 	}
+	if err := checkLayout(fs, *layoutName); err != nil {
+		return err
+	}
 	now, err := time.Parse(time.RFC3339, *at)
 	if err != nil {
 		return fmt.Errorf("reading -at: %w", err)
@@ -78,6 +86,7 @@ func run(args []string) error {
 	// Two scene pixels to a terminal row, and the footer takes the last row.
 	in := &scene.Input{
 		Viewport: layout.Full(*cols, 2*(*rows-1)),
+		Layout:   *layoutName,
 		Theme:    th,
 		Timing:   clock.Full.Timing(now),
 		Settled:  true,
@@ -93,14 +102,19 @@ func run(args []string) error {
 	if !ok {
 		return fmt.Errorf("%dx%d %w", *cols, *rows, errTooSmall)
 	}
-	img := image.NewRGBA(image.Rect(0, 0, f.Pixels.W()*block, f.Pixels.H()*block))
+	return writePNG(f.Pixels, fs.Arg(0))
+}
+
+// writePNG draws px a block to a pixel and writes it to path.
+func writePNG(px *pix.Buffer, path string) error {
+	img := image.NewRGBA(image.Rect(0, 0, px.W()*block, px.H()*block))
 	for y := range img.Bounds().Dy() {
 		for x := range img.Bounds().Dx() {
-			c := f.Pixels.At(x/block, y/block)
+			c := px.At(x/block, y/block)
 			img.SetRGBA(x, y, color.RGBA{c.R, c.G, c.B, 255})
 		}
 	}
-	out, err := os.Create(fs.Arg(0))
+	out, err := os.Create(path) //nolint:gosec // the path is the one the caller asked for
 	if err != nil {
 		return fmt.Errorf("writing the image: %w", err)
 	}
@@ -110,6 +124,16 @@ func run(args []string) error {
 	}
 	if err := out.Close(); err != nil {
 		return fmt.Errorf("writing the image: %w", err)
+	}
+	return nil
+}
+
+// checkLayout refuses a name no built-in layout has, which a --layout that is given but empty is.
+func checkLayout(fs *flag.FlagSet, name string) error {
+	given := false
+	fs.Visit(func(f *flag.Flag) { given = given || f.Name == "layout" })
+	if given && !slices.Contains(blueprint.Names(), name) {
+		return fmt.Errorf("%w %q, choose one of: %s", errLayout, name, strings.Join(blueprint.Names(), ", "))
 	}
 	return nil
 }
