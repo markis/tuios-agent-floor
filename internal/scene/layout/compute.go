@@ -59,6 +59,29 @@ func topMarginOf(viewportH, innerTop int) int {
 	return max(Pct(viewportH, wallDepthPct), min(innerTop+minWallDepth, maxCoord))
 }
 
+// doorThresholdClearancePx is how far SOUTH of the floor line the elevator spawn
+// sits, so a character entering stands on open floor, not on the wall apron the
+// straddling wall decor stamps into.
+const doorThresholdClearancePx = 4
+
+// doorway is the elevator door's top-left and the threshold a character enters at.
+type doorway struct{ door, threshold Point }
+
+// doorOf is the elevator door, in the window wall's last slot, and its
+// threshold, where a character enters. The door's bottom row is the band's trim
+// row, so it stands on the floor line instead of floating mid-wall. It is false
+// for a wall too narrow for the door's slot, which no layout that fits has.
+func doorOf(topMargin int, inner Bounds) (doorway, bool) {
+	if _, ok := doorSlotX(WallSpan(inner)); !ok {
+		return doorway{}, false
+	}
+	door := Point{
+		DoorX(WallSpan(inner)),
+		WallTrimRow(WallBandH(topMargin)) + 1 - ElevatorH,
+	}
+	return doorway{door, Point{door.X + ElevatorW/2, topMargin + doorThresholdClearancePx}}, true
+}
+
 // minCubicleAisleH is what the appliance aisle south of the pods never shrinks
 // below.
 const minCubicleAisleH = 8
@@ -385,17 +408,11 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		}
 	}
 
-	// The elevator door, in the window wall's last slot. Its bottom row is the
-	// band's trim row, so it stands on the floor line instead of floating mid-wall.
-	door := Point{
-		DoorX(WallSpan(inner)),
-		WallTrimRow(WallBandH(plan.topMargin)) + 1 - ElevatorH,
+	dw, doorFits := doorOf(plan.topMargin, inner)
+	if !doorFits {
+		panic("layout: every wall that lays out holds the door's slot")
 	}
-	// How far SOUTH of the floor line the elevator spawn sits, so a character
-	// entering stands on open floor, not on the wall apron the straddling wall decor
-	// stamps into.
-	const doorThresholdClearancePx = 4
-	doorThreshold := Point{door.X + ElevatorW/2, plan.topMargin + doorThresholdClearancePx}
+	door, doorThreshold := dw.door, dw.threshold
 
 	// #566: every lounge piece's padded ground ends west of the threshold column.
 	couch := couchPos(plan.podGrid.band, plan.topMargin, plan.loungeWestClear)
