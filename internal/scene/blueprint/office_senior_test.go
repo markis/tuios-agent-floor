@@ -14,45 +14,51 @@ const seniorOffice = "office-senior"
 // seniorDrawings is each drawing of the chain, in its order, and the pane, in
 // pixels, today's office was written at for it. The widths are where today's
 // floor 1 gains its second, third and fourth desk column (and the smallest
-// pane's), at the pixel where the whole pod can first tile across (151 wide
-// holds the same 98-column band as floor 0 does at 137); the widest drawing
-// tiles its pods across, so it serves every wider pane. The heights are the
-// smallest pane's (one desk row), the second desk row's, the meeting trio's,
-// the third desk row's (the first height whose pods can tile down below the
-// meeting room's doormat) and the first above where the meeting room gives rows
-// to the pantry, which tiles the fourth row down. There is no 55-wide drawing at
-// 65 tall: floor 1 has no trio below 86 wide, so the 57-tall one serves it.
+// pane's), the widest at the pixel where the whole pod can first tile across
+// (151 wide holds the same 98-column band as floor 0 does at 137). The heights
+// are the smallest pane's (one desk row), the second desk row's, the meeting
+// trio's, the third desk row's, and, above where the meeting room stops giving
+// rows to the pantry, the heights that hold one threshold of the fifth, sixth
+// and seventh desk row each: 115 and 121 (the large and the compact counter),
+// and 166. 91 is where the compact counter's room gives rows to the pantry by
+// its own rule. Every drawing takes the lane's share and numbers its pieces.
 var seniorDrawings = []struct {
 	name string
 	w, h int
 }{
-	{"office-senior", 151, 121},
-	{"office-senior-2", 117, 121},
-	{"office-senior-3", 71, 121},
-	{"office-senior-4", 55, 121},
-	{"office-senior-5", 151, 89},
-	{"office-senior-6", 117, 89},
-	{"office-senior-7", 71, 89},
-	{"office-senior-8", 55, 89},
-	{"office-senior-9", 151, 65},
-	{"office-senior-10", 117, 65},
-	{"office-senior-11", 71, 65},
-	{"office-senior-12", 151, 57},
-	{"office-senior-13", 117, 57},
-	{"office-senior-14", 71, 57},
-	{"office-senior-15", 55, 57},
-	{"office-senior-16", 151, 45},
-	{"office-senior-17", 117, 45},
-	{"office-senior-18", 71, 45},
-	{"office-senior-19", 55, 45},
+	{"office-senior", 151, 166},
+	{"office-senior-2", 117, 166},
+	{"office-senior-3", 71, 166},
+	{"office-senior-4", 55, 166},
+	{"office-senior-5", 151, 115},
+	{"office-senior-6", 117, 115},
+	{"office-senior-7", 71, 121},
+	{"office-senior-8", 55, 121},
+	{"office-senior-9", 151, 89},
+	{"office-senior-10", 117, 89},
+	{"office-senior-11", 71, 91},
+	{"office-senior-12", 55, 91},
+	{"office-senior-13", 71, 89},
+	{"office-senior-14", 55, 89},
+	{"office-senior-15", 151, 65},
+	{"office-senior-16", 117, 65},
+	{"office-senior-17", 71, 65},
+	{"office-senior-18", 151, 57},
+	{"office-senior-19", 117, 57},
+	{"office-senior-20", 71, 57},
+	{"office-senior-21", 55, 57},
+	{"office-senior-22", 151, 45},
+	{"office-senior-23", 117, 45},
+	{"office-senior-24", 71, 45},
+	{"office-senior-25", 55, 45},
 }
 
 // The closeness the senior office reached on floor 1 over the short sweep
 // (layouttest.ShortPanes), on 2026-11-28. A higher number is welcome: raise
 // the constant with it.
 const (
-	seniorSameDeskCount        = 126 // of 131 floor-panes, today's desk count
-	seniorIdenticalOrFurniture = 9   // identical, or different only in furniture
+	seniorSameDeskCount        = 128 // of 131 floor-panes, today's desk count
+	seniorIdenticalOrFurniture = 14  // identical, or different only in furniture
 )
 
 func TestTheSeniorOfficeBuildsWhereverTodaysDoes(t *testing.T) {
