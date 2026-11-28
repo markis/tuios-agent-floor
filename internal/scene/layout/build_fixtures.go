@@ -3,6 +3,7 @@ package layout
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"tuios-office/internal/scene/art"
 )
@@ -14,6 +15,7 @@ import (
 // What a Scene's readers rely on that it can lack.
 var (
 	errSceneNoPiece = errors.New("has no catalog piece")
+	errSceneNoPose  = errors.New("has no pose an agent can be shown in")
 	errSceneNoZone  = errors.New("give the amble no share to roll")
 	errSceneNoMask  = errors.New("no walkable mask")
 	errSceneNoReach = errors.New("no reach set")
@@ -37,11 +39,11 @@ func wanderZonesOf(regions []Region, floor Bounds) []WanderZone {
 
 // lampsOf is where each light piece among pieces throws its light from, in
 // order, on a floor whose first row is topMargin: its column and the row its art
-// stands on. A desk has a lamp of its own, which lights it alone.
+// stands on. A desk is no piece (Check): its own lamp lights it alone.
 func lampsOf(pieces []Placed, topMargin int) []Point {
 	var lamps []Point
 	for _, p := range pieces {
-		if !p.Piece.Has(art.TraitLight) || p.Piece.Has(art.TraitDesk) {
+		if !p.Piece.Has(art.TraitLight) {
 			continue
 		}
 		at := p.standsAt(topMargin)
@@ -127,15 +129,19 @@ func sitsOn(e *art.Furniture) bool {
 }
 
 // checkContract reports the first thing s lacks that its readers rely on: a
-// waypoint with no piece, which chitchat, figure and walk read unguarded; no
-// wander zone, or zones whose shares sum to 0 or less, which the amble's roll
-// divides by; no walkable mask or reach set, which every walk reads; an empty
-// lane, the router's preferred zone and the amble's last resort. Nil where it
-// lacks none.
+// waypoint with no piece, which chitchat, figure and walk read unguarded, or
+// whose piece's pose the figure cannot show, which it panics on; no wander
+// zone, or zones whose shares sum to 0 or less, which the amble's roll divides
+// by; no walkable mask or reach set, which every walk reads; an empty lane, the
+// router's preferred zone and the amble's last resort. Nil where it lacks none.
 func (s *Scene) checkContract() error {
 	for i := range s.Waypoints {
-		if w := &s.Waypoints[i]; w.Piece == nil {
+		w := &s.Waypoints[i]
+		switch {
+		case w.Piece == nil:
 			return fmt.Errorf("waypoint %d at (%d,%d) %w", i, w.Pos.X, w.Pos.Y, errSceneNoPiece)
+		case !slices.Contains(restPoses, w.Piece.Pose):
+			return fmt.Errorf("waypoint %d at (%d,%d) %w: %s's is %q", i, w.Pos.X, w.Pos.Y, errSceneNoPose, w.Piece.Name, w.Piece.Pose)
 		}
 	}
 	total := 0

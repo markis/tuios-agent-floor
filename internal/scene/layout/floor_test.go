@@ -64,6 +64,12 @@ func wrongFloors() []wrongFloor {
 	cat := art.BundledFurniture()
 	bench := *cat["lounge_couch"]
 	bench.Seat = "nope"
+	// A couch whose seats are desks: its sitters would have no pose.
+	deskBench := *cat["lounge_couch"]
+	deskBench.Seat = "desk"
+	// A printer an agent would stand at with no pose to be shown in.
+	idle := *cat["printer"]
+	idle.Name, idle.Pose = "idle_printer", ""
 	return []wrongFloor{
 		{"no desks", func(f *Floor) { f.Desks = nil }, []string{"desk"}},
 		{"a desk outside the floor", func(f *Floor) { f.Desks[0].At = Point{500, 500} }, []string{"desk 0"}},
@@ -120,6 +126,13 @@ func wrongFloors() []wrongFloor {
 			f.Walls = []WallEdge{{Region: "lane", Side: art.Facing(7)}}
 		}, []string{"lane", "7", "north, south, east or west"}},
 		{"a seat entry the catalog lacks", func(f *Floor) { f.Pieces[0].Piece = &bench }, []string{"piece 0", "lounge_couch", "nope"}},
+		{"a desk placed as a piece", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["desk"], At: Point{70, 62}, Facing: art.South})
+		}, []string{"piece 3 desk", "a desk is seated through Desks, not placed as a piece"}},
+		{"a stop with no pose", func(f *Floor) { f.Pieces[1].Piece = &idle }, []string{"piece 1", "idle_printer", "pose"}},
+		{"a body whose seats have no pose", func(f *Floor) {
+			f.Pieces[0].Piece = &deskBench
+		}, []string{"piece 0", "lounge_couch", "desk", "pose"}},
 	}
 }
 

@@ -178,8 +178,14 @@ func legacyPaintStation(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	switch f.Station {
 	case layout.StationPantryCounter:
 		blitCentred(s.FrameAt(0), f.At, buf)
-		// The coffee machine always steams.
-		paintSteam(buf, steamSpout(f), ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam)
+		// The coffee machine always steams, from the spout as the frozen
+		// steamSpout put it: off At, the counter's center.
+		dx := 1
+		if f.Piece == art.Pantry {
+			dx = -2
+		}
+		spout := layout.Point{X: max(f.At.X+dx, 0), Y: max(f.At.Y-2, 0)}
+		paintSteam(buf, spout, ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam)
 	case layout.StationVendingMachine, layout.StationPrinter:
 		busy := f.Waypoint >= 0 && f.Waypoint < len(ctx.Busy) && ctx.Busy[f.Waypoint]
 		frame := applianceFrame(s, busy, ctx.Timing.Beat)

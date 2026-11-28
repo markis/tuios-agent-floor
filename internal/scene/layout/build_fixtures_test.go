@@ -42,16 +42,16 @@ func TestABuiltFloorsLaneAndZones(t *testing.T) {
 }
 
 func TestABuiltFloorsLampsAreItsLightPieces(t *testing.T) {
+	// plainFloor's four desks each have a lamp of their own, which lights its
+	// desk alone: none is in Lamps.
 	f := plainFloor(t)
-	if s := mustBuild(t, f); len(s.Lamps) != 0 {
-		t.Errorf("plainFloor has no lamp; lamps %v", s.Lamps)
+	if s := mustBuild(t, f); len(s.HomeDesks) != 4 || len(s.Lamps) != 0 {
+		t.Errorf("plainFloor's %d desks give lamps %v, want none", len(s.HomeDesks), s.Lamps)
 	}
 
 	lamp := catalogPiece(t, "floor_lamp")
 	f.Pieces = append(f.Pieces,
 		Placed{Piece: lamp, At: Point{90, 40}, Facing: art.South},
-		// A desk has its own lamp: no floor lamp's light falls from it.
-		Placed{Piece: catalogPiece(t, "desk"), At: Point{70, 62}, Facing: art.South},
 		Placed{Piece: lamp, At: Point{50, 66}, Facing: art.South},
 	)
 	h := lamp.Visual.Y
@@ -265,6 +265,11 @@ func TestABuiltScenesContractNamesWhatItLacks(t *testing.T) {
 		want  string
 	}{
 		{"a waypoint with no piece", func(s *Scene) { s.Waypoints[3].Piece = nil }, errSceneNoPiece, "waypoint 3 at (60,84)"},
+		{"a waypoint with no pose", func(s *Scene) {
+			idle := *s.Waypoints[3].Piece
+			idle.Pose = ""
+			s.Waypoints[3].Piece = &idle
+		}, errSceneNoPose, "waypoint 3 at (60,84)"},
 		{"no wander zone", zones(), errSceneNoZone, "0 wander zones"},
 		{"zones with no share", zones(0, 0), errSceneNoZone, "2 wander zones sharing 0"},
 		{"zones whose shares sum below 0", zones(4, -6), errSceneNoZone, "sharing -2"},
@@ -320,8 +325,9 @@ func asPlaced(want *Fixture, topMargin int) (Placed, bool) {
 
 // drawing is what paint reads of a fixture of entry e to draw and sort it: At
 // only where it pins the art by its center (a corner-pinned piece draws from
-// its box), Facing only for the meeting chair's painter, and Piece only for the
-// steam, as a catalog piece's art is its entry's.
+// its box), Facing only for the meeting chair's painter, Piece only for the
+// steam, as a catalog piece's art is its entry's, and Waypoint only where stop
+// says it is a stop paint asks after.
 type drawing struct {
 	at                            Point
 	pivot                         Pivot
@@ -334,10 +340,13 @@ type drawing struct {
 	piece                         art.Piece
 }
 
-func drawingOf(f *Fixture, e *art.Furniture) drawing {
+func drawingOf(f *Fixture, e *art.Furniture, stop bool) drawing {
 	d := drawing{
-		pivot: f.Pivot, visual: f.Visual, contact: f.Contact, sortRow: f.SortRow, waypoint: f.Waypoint, tie: f.Tie,
+		pivot: f.Pivot, visual: f.Visual, contact: f.Contact, sortRow: f.SortRow, tie: f.Tie,
 		backdrop: f.Backdrop, flipped: f.Flipped, hasContact: f.HasContact, furniture: f.Furniture,
+	}
+	if stop {
+		d.waypoint = f.Waypoint
 	}
 	if f.Pivot == PivotCenter {
 		d.at = f.At
@@ -370,8 +379,18 @@ func TestABuiltPieceIsDrawnAsTodaysRosterDrawsIt(t *testing.T) {
 					continue
 				}
 				met[want.Kind] = true
-				got, ok := p.fixture(s.TopMargin, want.Waypoint)
-				if !ok || drawingOf(&got, p.Piece) != drawingOf(&want, p.Piece) {
+				// A station's and a chair's fixture name their stop, found here by
+				// where it is.
+				stop := want.Kind == FixtureStation || want.Kind == FixtureMeetingChair
+				index := -1
+				if stop {
+					index = slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Piece.Name == want.Furniture && w.Pos == want.At })
+					if index < 0 {
+						t.Errorf("%v floor %d: no %s stop at %v", v, floor, want.Furniture, want.At)
+					}
+				}
+				got, ok := p.fixture(s.TopMargin, index)
+				if !ok || drawingOf(&got, p.Piece, stop) != drawingOf(&want, p.Piece, stop) {
 					t.Errorf("%v floor %d: built %s (%t)\n%+v\ntoday's\n%+v", v, floor, want.Furniture, ok, got, want)
 				}
 			}
@@ -381,5 +400,44 @@ func TestABuiltPieceIsDrawnAsTodaysRosterDrawsIt(t *testing.T) {
 		if !met[kind] {
 			t.Errorf("no floor places a fixture of kind %d", kind)
 		}
+	}
+}
+
+// A stop is visited from beside its art, whichever way its entry pins it: its
+// waypoint is the middle of its box, which the approach scans out from.
+func TestAStopIsVisitedOffItsBoxHoweverItIsPinned(t *testing.T) {
+	f := plainFloor(t)
+	corner := Point{40, 62}
+	f.Pieces = append(f.Pieces, Placed{Piece: catalogPiece(t, "pantry_counter"), At: corner, Facing: art.South})
+	s := mustBuild(t, f)
+	for _, tc := range []struct {
+		name string
+		box  Bounds
+	}{
+		{"pantry_counter", Bounds{corner.X, corner.Y, 32, 10}},
+		{"printer", centered(f.Pieces[1].At, Size{7, 8})},
+	} {
+		i := slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Piece.Name == tc.name })
+		w := &s.Waypoints[i]
+		if mid := (Point{tc.box.X + tc.box.W/2, tc.box.Y + tc.box.H/2}); w.Pos != mid {
+			t.Errorf("%s's stop at %v, want its box's middle %v", tc.name, w.Pos, mid)
+		}
+		for d, desk := range s.HomeDesks {
+			a := s.Approach(w, desk.At)
+			if a == w.Pos || !s.Walkable.Walkable(a.X, a.Y) || tc.box.Contains(a) {
+				t.Errorf("%s from desk %d: approach %v, want a walkable cell off its box %v", tc.name, d, a, tc.box)
+			}
+			if st := s.Stand(w, desk.At); st != a {
+				t.Errorf("%s from desk %d: stand %v, approach %v", tc.name, d, st, a)
+			}
+		}
+		// The fixture stays pinned as its entry says, and names the stop.
+		fx := fixturesOf(s.Fixtures(), tc.name)[0]
+		if fx.Visual != tc.box || fx.Waypoint != i {
+			t.Errorf("%s's fixture over %v naming stop %d, want over %v naming %d", tc.name, fx.Visual, fx.Waypoint, tc.box, i)
+		}
+	}
+	if fx := fixturesOf(s.Fixtures(), "pantry_counter")[0]; fx.At != corner {
+		t.Errorf("the counter's fixture at %v, want its corner %v", fx.At, corner)
 	}
 }
