@@ -71,6 +71,17 @@ var legacySeats = []legacySeat{
 	{"snack_shelf", art.South, false, false, false, art.Standing, false},
 	{"snack_shelf", art.East, false, false, false, art.Standing, false},
 	{"snack_shelf", art.West, false, false, false, art.Standing, false},
+	// Stops the catalog gained after the pose drove the seat, each frozen as the
+	// stop above whose pose it shares shows its occupant: the shelf's stander,
+	// the counter's coffee.
+	{"study_lectern", art.North, false, false, false, art.Standing, false},
+	{"study_lectern", art.South, false, false, false, art.Standing, false},
+	{"study_lectern", art.East, false, false, false, art.Standing, false},
+	{"study_lectern", art.West, false, false, false, art.Standing, false},
+	{"study_tea_cart", art.North, false, false, false, art.HoldingCoffee, false},
+	{"study_tea_cart", art.South, false, false, false, art.HoldingCoffee, false},
+	{"study_tea_cart", art.East, false, false, false, art.HoldingCoffee, false},
+	{"study_tea_cart", art.West, false, false, false, art.HoldingCoffee, false},
 }
 
 // checkLegacySeat checks that s shows its occupant as want does.

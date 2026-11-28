@@ -25,7 +25,9 @@ func TestEveryKindHasItsCatalogEntry(t *testing.T) {
 	}
 }
 
-// Every catalog entry is some kind's, or one the office lays by its name.
+// Every catalog entry is some kind's, or one the office lays by its name, or
+// one drawn from [sprites] art, which only a layout file places (blueprint holds
+// each to a built-in layout that does).
 func TestNoCatalogEntryIsAStray(t *testing.T) {
 	known := map[string]bool{}
 	for _, name := range catalogNames {
@@ -37,8 +39,8 @@ func TestNoCatalogEntryIsAStray(t *testing.T) {
 	} {
 		known[name] = true
 	}
-	for name := range art.BundledFurniture() {
-		if !known[name] {
+	for name, e := range art.BundledFurniture() {
+		if !known[name] && !e.HasSprite {
 			t.Errorf("the catalog entry %q is no kind's and no named entry", name)
 		}
 	}

@@ -31,6 +31,7 @@ var (
 	errFrameMS      = errors.New("needs a frame_ms of 0 or more")
 	errStride       = fmt.Errorf("is not from 1 to %d", maxStride)
 	errMissingPiece = errors.New("[animations] has no")
+	errSpriteName   = errors.New("names a piece, or is no plain name: [sprites] is art no piece has")
 	errNoStride     = errors.New("is a walk and needs a stride")
 	errOneCharacter = errors.New("must be exactly one character")
 	errPaletteKeys  = fmt.Errorf("a frame can index %d", PaletteCapacity)
@@ -49,6 +50,7 @@ type manifest struct {
 	Animations map[string]animToml      `toml:"animations"`
 	City       map[string]string        `toml:"city"`
 	Buildings  map[string]buildingToml  `toml:"buildings"`
+	Sprites    map[string]animToml      `toml:"sprites"`
 	Furniture  map[string]furnitureToml `toml:"furniture"`
 }
 
@@ -94,12 +96,18 @@ type Pack struct {
 	cityKeys  [len(Materials)]rune
 	// loaded is the frame files read, in the order they were.
 	loaded []string
+	// sprites is the [sprites] art, by name: art no piece has, which only a
+	// catalog entry draws.
+	sprites map[string]*Sprite
 	// furniture is the catalog, by entry name.
 	furniture map[string]*Furniture
 }
 
 // Piece is the art of p.
 func (k *Pack) Piece(p Piece) *Sprite { return k.pieces[p] }
+
+// Sprite is the [sprites] art called name, or nil where the pack has none.
+func (k *Pack) Sprite(name string) *Sprite { return k.sprites[name] }
 
 // Palette is the palette the pack's frames are drawn in.
 func (k *Pack) Palette() *Palette { return k.palette }
@@ -202,10 +210,53 @@ func loadPack(src string, read func(name string) (string, error)) (*Pack, error)
 	if err != nil {
 		return nil, err
 	}
-	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded()); err != nil {
+	err = k.buildSprites(m.Sprites, read)
+	if err != nil {
+		return nil, err
+	}
+	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded(), k.sprites); err != nil {
 		return nil, err
 	}
 	return k, nil
+}
+
+// buildSprites reads [sprites], in key order: each a plain name that names no
+// piece, its frames read as a piece's are, one at least.
+func (k *Pack) buildSprites(anims map[string]animToml, read func(string) (string, error)) error {
+	k.sprites = make(map[string]*Sprite, len(anims))
+	for _, key := range sortedKeys(anims) {
+		if _, _, piece := parseKey(key); piece || key == "" || strings.ContainsAny(key, "@.") {
+			return fmt.Errorf("[sprites] key %q %w", key, errSpriteName)
+		}
+		s, err := k.animation("sprites", key, anims[key], 1, read)
+		if err != nil {
+			return err
+		}
+		k.sprites[key] = s
+	}
+	return nil
+}
+
+// animation is the art a, keyed key in the manifest's table, declares: its
+// frames, need at least, its frame time and its stride.
+func (k *Pack) animation(table, key string, a animToml, need int, read func(string) (string, error)) (*Sprite, error) {
+	parts, have, err := k.readFrames(a.Frames, read)
+	if err != nil {
+		return nil, err
+	}
+	if have == 0 || have < need {
+		return nil, fmt.Errorf("%s has %d frames; %w %d", key, have, errTooFewFrames, need)
+	}
+	if a.FrameMS == nil || *a.FrameMS < 0 {
+		return nil, fmt.Errorf("[%s.%s] %w", table, key, errFrameMS)
+	}
+	stride, err := a.stride(table, key)
+	if err != nil {
+		return nil, err
+	}
+	s := join(parts, k.palette)
+	s.SetTiming(*a.FrameMS, stride)
+	return s, nil
 }
 
 func (k *Pack) buildPieces(anims map[string]animToml, read func(string) (string, error)) error {
@@ -223,23 +274,10 @@ func (k *Pack) buildPieces(anims map[string]animToml, read func(string) (string,
 		if variant {
 			continue
 		}
-		a := anims[key]
-		parts, have, err := k.readFrames(a.Frames, read)
+		s, err := k.animation("animations", key, anims[key], piece.minFrames(), read)
 		if err != nil {
 			return err
 		}
-		if need := piece.minFrames(); have == 0 || have < need {
-			return fmt.Errorf("%s has %d frames; %w %d", key, have, errTooFewFrames, need)
-		}
-		if a.FrameMS == nil || *a.FrameMS < 0 {
-			return fmt.Errorf("[animations.%s] %w", key, errFrameMS)
-		}
-		stride, err := a.stride(key)
-		if err != nil {
-			return err
-		}
-		s := join(parts, k.palette)
-		s.SetTiming(*a.FrameMS, stride)
 		k.pieces[piece] = s
 	}
 	for p := range PieceCount {
@@ -255,13 +293,13 @@ func (k *Pack) buildPieces(anims map[string]animToml, read func(string) (string,
 	return nil
 }
 
-// stride is the stride a, keyed key, declares; 0 for none.
-func (a animToml) stride(key string) (int, error) {
+// stride is the stride a, keyed key in the manifest's table, declares; 0 for none.
+func (a animToml) stride(table, key string) (int, error) {
 	if a.Stride == nil {
 		return 0, nil
 	}
 	if *a.Stride < 1 || *a.Stride > maxStride {
-		return 0, fmt.Errorf("[animations.%s] stride %d %w", key, *a.Stride, errStride)
+		return 0, fmt.Errorf("[%s.%s] stride %d %w", table, key, *a.Stride, errStride)
 	}
 	return *a.Stride, nil
 }
