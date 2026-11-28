@@ -108,12 +108,26 @@ func (k *Pack) CityKey(m Material) rune { return k.cityKeys[m] }
 
 // buildCity reads [city] and [buildings]; a pack needs its [city]. A density
 // variant (`name@Nx`) is skipped: its art is not embedded.
-func (k *Pack) buildCity(city map[string]string, buildings map[string]buildingToml, read func(string) (string, error)) error {
-	keys, err := cityKeys(city, k.palette)
-	if err != nil {
-		return err
+//
+// Over base, a pack without [city] keeps base's keys, and its [buildings] replace
+// base's by name.
+func (k *Pack) buildCity(base *Pack, city map[string]string, buildings map[string]buildingToml, read func(string) (string, error)) error {
+	if base != nil && len(city) == 0 {
+		k.cityKeys = base.cityKeys
+	} else {
+		keys, err := cityKeys(city, k.palette)
+		if err != nil {
+			return err
+		}
+		k.cityKeys = keys
 	}
-	k.cityKeys = keys
+	if base != nil {
+		for _, b := range base.buildings {
+			if _, replaced := buildings[b.Name]; !replaced {
+				k.buildings = append(k.buildings, b)
+			}
+		}
+	}
 	// by name, as pixtuoid's BTreeMap: the planes' kits are in this order
 	for _, name := range sortedKeys(buildings) {
 		if _, density, cut := strings.CutLast(name, "@"); cut {
@@ -128,6 +142,8 @@ func (k *Pack) buildCity(city map[string]string, buildings map[string]buildingTo
 		}
 		k.buildings = append(k.buildings, b)
 	}
+	// the planes' kits are in name order, base's buildings among them
+	slices.SortStableFunc(k.buildings, func(a, b *Building) int { return strings.Compare(a.Name, b.Name) })
 	return nil
 }
 

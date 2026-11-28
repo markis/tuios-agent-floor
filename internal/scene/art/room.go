@@ -167,12 +167,16 @@ func (r *Room) keys() []roomKey {
 	}
 }
 
-// buildRoom is the room [room] sets, values its keys as the decode read them
-// from src, the text of the manifest file. Each key is required, and each
-// error names the line it is about: the key's, or the table's for a key it
-// lacks (the first line where there is no table).
-func buildRoom(file, src string, values map[string]int) (Room, error) {
+// buildRoomOver is the room [room] sets, over base's (nil for none): values are
+// its keys as the decode read them from src, the text of the manifest file. A
+// key is required only where there is no base to take it from, and each error
+// names the line it is about: the key's, or the table's for a key it lacks (the
+// first line where there is no table).
+func buildRoomOver(base *Room, file, src string, values map[string]int) (Room, error) {
 	var r Room
+	if base != nil {
+		r = *base
+	}
 	keys := r.keys()
 	at := func(key string, err error) error {
 		return &manifestError{file: file, line: manifestLine(src, "room", key), err: err}
@@ -184,6 +188,9 @@ func buildRoom(file, src string, values map[string]int) (Room, error) {
 	}
 	for _, k := range keys {
 		v, ok := values[k.name]
+		if !ok && base != nil {
+			continue
+		}
 		if !ok {
 			return Room{}, at("", fmt.Errorf("[room] %w %s", errRoomMissing, k.name))
 		}

@@ -19,7 +19,7 @@ func spriteManifest(key, body, sprite string) (string, packFiles) {
 // animation is: its frames and frame time.
 func TestAnEntryDrawsItsSpritesArt(t *testing.T) {
 	m, files := spriteManifest("lamp", "frames = [\"lamp.sprite\"]\nframe_ms = 300", "lamp")
-	pack, err := loadPack(manifestName, m, lookupIn(files))
+	pack, err := loadPackOver(nil, manifestName, m, lookupIn(files))
 	if err != nil {
 		t.Fatal(err)
 	}

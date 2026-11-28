@@ -57,7 +57,7 @@ const (
 // parses afresh each call. A theme file that is wrong is an *Error naming the
 // file and line; a pack's or a variant's names its own.
 func Load(name string) (*World, error) {
-	return (&loader{fsys: assets.FS, pack: art.LoadPack}).load(name)
+	return (&loader{fsys: assets.FS, pack: art.LoadPackOver}).load(name)
 }
 
 // Names is every theme's name, in order: each directory under themes/ that
@@ -119,7 +119,7 @@ func isFile(fsys fs.FS, name string) bool {
 // loader reads themes from fsys, each pack through pack.
 type loader struct {
 	fsys fs.FS
-	pack func(fsys fs.FS, dir string) (*art.Pack, error)
+	pack func(base *art.Pack, fsys fs.FS, dir string) (*art.Pack, error)
 }
 
 func (l *loader) load(name string) (*World, error) {
@@ -246,10 +246,15 @@ var inherited = func() []field {
 	return out
 }()
 
-// packOf is the theme's pack: its own where it has one, else its base's.
+// packOf is the theme's pack: its own where it has one, built on its base's
+// where it has a base (art.LoadPackOver), else its base's, the same pointer.
 func (l *loader) packOf(dir string, tf *themeFile, base *node) (*art.Pack, error) {
 	if isFile(l.fsys, path.Join(dir, packFile)) {
-		return l.pack(l.fsys, dir)
+		var under *art.Pack
+		if base != nil {
+			under = base.w.Pack
+		}
+		return l.pack(under, l.fsys, dir)
 	}
 	if base != nil {
 		return base.w.Pack, nil

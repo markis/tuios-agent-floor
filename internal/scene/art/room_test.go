@@ -133,7 +133,7 @@ func TestTheRoomDerivesItsSizes(t *testing.T) {
 	m = strings.Replace(m, "neon_panel_w = 30\n", "neon_panel_w = 40\n", 1)
 	m = strings.Replace(m, "neon_panel_border = 1\n", "neon_panel_border = 2\n", 1)
 	m = strings.Replace(m, "desk_w = 10\n", "desk_w = 12\n", 1)
-	pack, err := loadPack(manifestName, m, lookupIn(files))
+	pack, err := loadPackOver(nil, manifestName, m, lookupIn(files))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestARoomAtItsLimitsLoads(t *testing.T) {
 	m = strings.Replace(m, "neon_panel_border = 1\n", "neon_panel_border = 3\n", 1)
 	m = strings.Replace(m, "elevator_w = 16\n", "elevator_w = 22\n", 1)
 	m = strings.Replace(m, "screen_glass_col_end = 9\n", "screen_glass_col_end = 4\n", 1)
-	if _, err := loadPack(manifestName, m, lookupIn(files)); err != nil {
+	if _, err := loadPackOver(nil, manifestName, m, lookupIn(files)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -307,7 +307,7 @@ func TestAMangledRoomNeverPanics(t *testing.T) {
 		"[room]\nwindow_w = {}", "[room.window_w]", "[room]\n\"\" = 1", "[room]\n\xff = 1", "[room]\nwindow_w = 1\nwindow_w = 2",
 		strings.Repeat("[room]\n", 50), "[room]\n" + strings.Repeat("a = 1\n", 1000),
 	} {
-		if _, err := loadPack(manifestName, room+"\n"+roomless, lookupIn(files)); err == nil {
+		if _, err := loadPackOver(nil, manifestName, room+"\n"+roomless, lookupIn(files)); err == nil {
 			t.Errorf("hostile [room] %q loaded", room)
 		}
 	}
@@ -327,7 +327,7 @@ func TestAMangledRoomNeverPanics(t *testing.T) {
 				b = append(b[:i], append([]byte{"#[]=\"-.\n0123456789"[rng.IntN(17)]}, b[i:]...)...)
 			}
 		}
-		if _, err := loadPack(manifestName, strings.Replace(m, fillerRoom, string(b), 1), lookupIn(files)); err == nil {
+		if _, err := loadPackOver(nil, manifestName, strings.Replace(m, fillerRoom, string(b), 1), lookupIn(files)); err == nil {
 			loaded++
 		}
 	}

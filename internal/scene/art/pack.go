@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"image"
 	"io/fs"
+	"maps"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -48,6 +50,7 @@ var (
 	errRampLevel    = fmt.Errorf("it must be from -%d to %d, not 0", maxRampLevel, maxRampLevel)
 	errColorForm    = errors.New("color must start with '#' or be 'transparent'")
 	errColorDigits  = errors.New("must be 6 hex digits")
+	errKeyRedefined = errors.New("a theme's palette adds keys to its base's, so a key it redefines")
 	errFrameName    = fmt.Errorf("is no plain file name in %s/", spritesDir)
 )
 
@@ -116,7 +119,23 @@ type Pack struct {
 	// theme is the name of the theme whose pack it is: its directory's, the
 	// one its manifest is in.
 	theme string
+	// under is the pack this one builds on, nil for none. fsys and dir are
+	// where the pack was read from, where it was read from a directory: what a
+	// pack over this one reads a frame file from, after its own sprites/.
+	under *Pack
+	fsys  fs.FS
+	dir   string
+	// manifests are the manifests of this pack and those it builds on, and keyAt
+	// is which of them defined each palette key, by index. Values and
+	// indices, not pointers, so a reflective walk of a pack is the same on
+	// every run.
+	manifests []manifestText
+	keyAt     map[rune]int
 }
+
+// manifestText is a manifest read: its file name, for errors, and its text, to
+// find a line in.
+type manifestText struct{ file, src string }
 
 // Piece is the art of p.
 func (k *Pack) Piece(p Piece) *Sprite { return k.pieces[p] }
@@ -189,78 +208,172 @@ var packLoads atomic.Int64
 // no frame file of theirs.
 func LoadPack(fsys fs.FS, dir string) (*Pack, error) {
 	packLoads.Add(1)
+	return loadPackFrom(nil, fsys, dir)
+}
+
+// LoadPackOver loads the pack in dir of fsys over base, the pack of the theme
+// it builds on: what its manifest does not say is base's.
+//
+// Its [palette] and [ramps] add keys to base's, and a key base defines is an
+// error naming both lines. Its [animations] and [sprites] replace base's by
+// name, its [furniture] entries replace whole, its [buildings] replace by
+// name (and its [city], where it has one, replaces the city's keys), and its
+// [room] keys replace one by one. A frame file it names is read from its own
+// sprites/ first, then from base's. A nil base is LoadPack.
+func LoadPackOver(base *Pack, fsys fs.FS, dir string) (*Pack, error) {
+	packLoads.Add(1)
+	return loadPackFrom(base, fsys, dir)
+}
+
+// loadPackFrom loads the pack in dir over base, which is nil for a pack that
+// builds on none.
+func loadPackFrom(base *Pack, fsys fs.FS, dir string) (*Pack, error) {
 	file := path.Join(dir, manifestName)
 	src, err := fs.ReadFile(fsys, file)
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", file, err)
 	}
-	return loadPack(file, string(src), func(name string) (string, error) {
-		if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
-			return "", fmt.Errorf("frame %q %w", name, errFrameName)
-		}
-		b, err := fs.ReadFile(fsys, path.Join(dir, spritesDir, name))
-		if err != nil {
-			return "", &missingFrameError{name}
-		}
-		return string(b), nil
+	k, err := loadPackOver(base, file, string(src), func(name string) (string, error) {
+		return readFrameFile(fsys, dir, name)
 	})
+	if err != nil {
+		return nil, err
+	}
+	k.fsys, k.dir = fsys, dir
+	return k, nil
 }
 
-// loadPack builds a pack from src, the text of the manifest file, reading each
-// frame file it names through read.
-func loadPack(file, src string, read func(name string) (string, error)) (*Pack, error) {
+// readFrameFile is the frame file name of dir/sprites: a plain file name.
+func readFrameFile(fsys fs.FS, dir, name string) (string, error) {
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+		return "", fmt.Errorf("frame %q %w", name, errFrameName)
+	}
+	b, err := fs.ReadFile(fsys, path.Join(dir, spritesDir, name))
+	if err != nil {
+		return "", &missingFrameError{name}
+	}
+	return string(b), nil
+}
+
+// frameFile is the frame file name of the pack's own sprites/, else of those of
+// the packs it builds on.
+func (k *Pack) frameFile(name string) (string, error) {
+	if k.fsys != nil {
+		s, err := readFrameFile(k.fsys, k.dir, name)
+		if _, missing := errors.AsType[*missingFrameError](err); !missing {
+			return s, err
+		}
+	}
+	if k.under != nil {
+		return k.under.frameFile(name)
+	}
+	return "", &missingFrameError{name}
+}
+
+// loadPackOver builds a pack from src, the text of the manifest file, over base
+// (nil for none). Each frame file it names is read through own, and where own
+// has none, through base's.
+func loadPackOver(base *Pack, file, src string, own func(name string) (string, error)) (*Pack, error) {
 	var m manifest
 	md, err := toml.Decode(src, &m)
 	if err != nil {
 		return nil, fmt.Errorf("parsing %s: %w", file, err)
 	}
-	palette, err := buildPalette(m.Palette, m.Ramps)
+	read := own
+	if base != nil {
+		read = func(name string) (string, error) {
+			s, ownErr := own(name)
+			if _, missing := errors.AsType[*missingFrameError](ownErr); missing {
+				return base.frameFile(name)
+			}
+			return s, ownErr
+		}
+	}
+	palette, keyAt, manifests, err := buildPaletteOver(base, manifestText{file: file, src: src}, m.Palette, m.Ramps)
 	if err != nil {
 		return nil, err
 	}
-	k := &Pack{palette: palette, theme: path.Base(path.Dir(file))}
+	k := &Pack{palette: palette, theme: path.Base(path.Dir(file)), keyAt: keyAt, manifests: manifests, under: base}
+	if base != nil {
+		k.pieces = base.pieces
+		k.loaded = slices.Clone(base.loaded)
+	}
 	err = k.buildPieces(m.Animations, read)
 	if err != nil {
 		return nil, err
 	}
-	for _, d := range []desk{deskSouth, deskNorth} {
-		a, derr := readDesk(d, k.pieces[d.piece()])
-		if derr != nil {
-			return nil, derr
-		}
-		k.desks[d] = a
-	}
-	base := k.pieces[Desk].FrameAt(0).H()
-	for i := range k.desks {
-		d := &k.desks[i]
-		d.rise = deskBezelRaise + max(0, k.pieces[desk(i).piece()].FrameAt(0).H()-base)
-		// from the desk's row, not the art's top
-		d.bulb.y -= d.rise
-	}
-	if !drawsFace(k.pieces[WallClock]) {
-		return nil, fmt.Errorf("%s at 1x %w", WallClock.Name(), errNoFace)
-	}
-	err = k.buildCity(m.City, m.Buildings, read)
+	err = k.buildDesks()
 	if err != nil {
 		return nil, err
 	}
-	err = k.buildSprites(m.Sprites, read)
+	err = k.buildCity(base, m.City, m.Buildings, read)
 	if err != nil {
 		return nil, err
 	}
-	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded(), k.sprites); err != nil {
+	err = k.buildCatalog(base, m, md.Undecoded(), read)
+	if err != nil {
 		return nil, err
 	}
-	if k.room, err = buildRoom(file, src, m.Room); err != nil {
+	k.room, err = buildRoomOver(base.roomOrNil(), file, src, m.Room)
+	if err != nil {
 		return nil, err
 	}
 	return k, nil
 }
 
+// roomOrNil is the pack's room, nil for no pack.
+func (k *Pack) roomOrNil() *Room {
+	if k == nil {
+		return nil
+	}
+	return &k.room
+}
+
+// buildDesks reads each desk's art: its props' marks, its bulb and how far it
+// stands above its row, and checks the clock draws its face.
+func (k *Pack) buildDesks() error {
+	for _, d := range []desk{deskSouth, deskNorth} {
+		a, err := readDesk(d, k.pieces[d.piece()])
+		if err != nil {
+			return err
+		}
+		k.desks[d] = a
+	}
+	deskH := k.pieces[Desk].FrameAt(0).H()
+	for i := range k.desks {
+		d := &k.desks[i]
+		d.rise = deskBezelRaise + max(0, k.pieces[desk(i).piece()].FrameAt(0).H()-deskH)
+		// from the desk's row, not the art's top
+		d.bulb.y -= d.rise
+	}
+	if !drawsFace(k.pieces[WallClock]) {
+		return fmt.Errorf("%s at 1x %w", WallClock.Name(), errNoFace)
+	}
+	return nil
+}
+
+// buildCatalog reads [sprites] and [furniture] over base's (nil for none).
+func (k *Pack) buildCatalog(base *Pack, m manifest, undecoded []toml.Key, read func(string) (string, error)) error {
+	var (
+		baseSprites map[string]*Sprite
+		baseCatalog Catalog
+	)
+	if base != nil {
+		baseSprites, baseCatalog = base.sprites, base.furniture
+	}
+	if err := k.buildSprites(baseSprites, m.Sprites, read); err != nil {
+		return err
+	}
+	var err error
+	k.furniture, err = buildCatalogOver(baseCatalog, m.Furniture, undecoded, k.sprites)
+	return err
+}
+
 // buildSprites reads [sprites], in key order: each a plain name that names no
 // piece, its frames read as a piece's are, one at least.
-func (k *Pack) buildSprites(anims map[string]animToml, read func(string) (string, error)) error {
-	k.sprites = make(map[string]*Sprite, len(anims))
+func (k *Pack) buildSprites(base map[string]*Sprite, anims map[string]animToml, read func(string) (string, error)) error {
+	k.sprites = make(map[string]*Sprite, len(base)+len(anims))
+	maps.Copy(k.sprites, base)
 	for _, key := range sortedKeys(anims) {
 		if _, _, piece := parseKey(key); piece || key == "" || strings.ContainsAny(key, "@.") {
 			return fmt.Errorf("[sprites] key %q %w", key, errSpriteName)
@@ -410,48 +523,144 @@ func singleKey(k, what string) (rune, error) {
 	return r[0], nil
 }
 
-func buildPalette(colors map[string]string, ramps map[string]rampToml) (*Palette, error) {
-	if n := len(colors) + len(ramps); n > PaletteCapacity {
-		return nil, fmt.Errorf("the palette has %d keys; %w", n, errPaletteKeys)
+// buildPaletteOver is the palette the manifest text declares, added to base's
+// (nil for none), which manifest defined each key (an index into the manifests
+// returned, base's and then this one) and those manifests. A key base defines
+// is an error naming both manifests' lines: frames hold a key's index, and a
+// second color for it would recolor base's art.
+func buildPaletteOver(base *Pack, text manifestText, colors map[string]string,
+	ramps map[string]rampToml,
+) (*Palette, map[rune]int, []manifestText, error) {
+	b := &paletteBuild{p: NewPalette(), keyAt: map[rune]int{}, over: base != nil}
+	if base != nil {
+		b.p, b.keyAt, b.manifests = base.palette.Clone(), maps.Clone(base.keyAt), slices.Clone(base.manifests)
 	}
-	p := NewPalette()
+	b.manifests = append(b.manifests, text)
+	b.mine = len(b.manifests) - 1
+	if n := len(colors) + len(ramps) + len(b.p.entries); n > PaletteCapacity {
+		return nil, nil, nil, fmt.Errorf("the palette has %d keys; %w", n, errPaletteKeys)
+	}
+	if err := b.addColors(colors); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := b.addRamps(colors, ramps); err != nil {
+		return nil, nil, nil, err
+	}
+	return b.p, b.keyAt, b.manifests, nil
+}
+
+// paletteBuild is a palette being built, over a base's where over.
+type paletteBuild struct {
+	p         *Palette
+	keyAt     map[rune]int
+	manifests []manifestText
+	mine      int // the manifest being read
+	over      bool
+}
+
+// declare notes that the manifest defines key, which is keyed name in table,
+// and refuses a key a base defines.
+func (b *paletteBuild) declare(table, name string, key rune) error {
+	if i, ok := b.keyAt[key]; ok && b.over {
+		prev, text := b.manifests[i], b.manifests[b.mine]
+		at, found := keyLine(prev.src, "palette", string(key))
+		if !found {
+			at, _ = keyLine(prev.src, "ramps", string(key))
+		}
+		return &manifestError{file: text.file, line: tableLine(text.src, table, name), err: fmt.Errorf(
+			"%w: %q is defined by %s:%d", errKeyRedefined, string(key), prev.file, at)}
+	}
+	b.keyAt[key] = b.mine
+	return nil
+}
+
+func (b *paletteBuild) addColors(colors map[string]string) error {
 	for _, k := range sortedKeys(colors) {
 		key, err := singleKey(k, "palette key")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		px, err := parseColour(colors[k])
 		if err != nil {
-			return nil, fmt.Errorf("palette key %q: %w", k, err)
+			return fmt.Errorf("palette key %q: %w", k, err)
 		}
-		p.Insert(key, px)
+		if err := b.declare("palette", k, key); err != nil {
+			return err
+		}
+		b.p.Insert(key, px)
 	}
+	return nil
+}
+
+// steppable reports whether a ramp may step from of: an opaque color of the
+// manifest's own or of base's, never an earlier-loaded ramp.
+func (b *paletteBuild) steppable(colors map[string]string, of rune) bool {
+	px, _ := b.p.Get(of)
+	_, own := colors[string(of)]
+	if e, ok := b.p.entry(of); !own && b.over && ok && !e.ramp && b.keyAt[of] != b.mine {
+		own = true
+	}
+	return own && px.Opaque
+}
+
+func (b *paletteBuild) addRamps(colors map[string]string, ramps map[string]rampToml) error {
 	for _, k := range sortedKeys(ramps) {
 		r := ramps[k]
 		key, err := singleKey(k, "ramp key")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		of, err := singleKey(r.Of, "ramp `of`")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if _, ok := colors[k]; ok {
-			return nil, fmt.Errorf("%q %w", key, errDeclaredBoth)
+			return fmt.Errorf("%q %w", key, errDeclaredBoth)
 		}
-		// colors, not the palette being built, names the possible bases, so
-		// an earlier-loaded ramp is never one
-		base, _ := p.Get(of)
-		if _, ok := colors[r.Of]; !ok || !base.Opaque {
-			return nil, fmt.Errorf("ramp %q steps from %q, %w", key, of, errRampBase)
+		if !b.steppable(colors, of) {
+			return fmt.Errorf("ramp %q steps from %q, %w", key, of, errRampBase)
 		}
 		// zero is a second name for the base itself
 		if r.Level == 0 || r.Level > maxRampLevel || r.Level < -maxRampLevel {
-			return nil, fmt.Errorf("ramp %q has ramp level %d; %w", key, r.Level, errRampLevel)
+			return fmt.Errorf("ramp %q has ramp level %d; %w", key, r.Level, errRampLevel)
 		}
-		p.InsertRamp(key, of, r.Level)
+		if err := b.declare("ramps", k, key); err != nil {
+			return err
+		}
+		b.p.InsertRamp(key, of, r.Level)
 	}
-	return p, nil
+	return nil
+}
+
+// tableLine is the line of src that sets key in [table], quoted or not: that of
+// the [table] header where none does, and 1 where there is no such table.
+func tableLine(src, table, key string) int {
+	n, _ := keyLine(src, table, key)
+	return n
+}
+
+// keyLine is tableLine, and whether a line sets the key.
+func keyLine(src, table, key string) (int, bool) {
+	cur, tableAt, n := "", 0, 0
+	for l := range strings.Lines(src) {
+		n++
+		l = strings.TrimSpace(l)
+		if strings.HasPrefix(l, "[") {
+			end := strings.IndexByte(l, ']')
+			if end < 0 {
+				end = len(l)
+			}
+			cur = strings.TrimSpace(strings.Trim(l[:end], "["))
+			if cur == table && tableAt == 0 {
+				tableAt = n
+			}
+			continue
+		}
+		if k, _, ok := strings.Cut(l, "="); ok && cur == table && strings.Trim(strings.TrimSpace(k), `"'`) == key {
+			return n, true
+		}
+	}
+	return max(tableAt, 1), false
 }
 
 func sortedKeys[V any](m map[string]V) []string {

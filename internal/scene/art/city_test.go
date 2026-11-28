@@ -178,7 +178,7 @@ func TestABadCityIsRefused(t *testing.T) {
 		if edited == src {
 			t.Fatalf("%s: the manifest holds no %q", c.name, c.from)
 		}
-		_, err := loadPack(manifestName, edited, func(name string) (string, error) {
+		_, err := loadPackOver(nil, manifestName, edited, func(name string) (string, error) {
 			if s, ok := c.files[name]; ok {
 				return s, nil
 			}
@@ -198,7 +198,7 @@ func TestABadCityIsRefused(t *testing.T) {
 func TestAPackWithoutACityIsRefused(t *testing.T) {
 	const want = "[city] names no key for facade"
 	m, files := filledManifest("")
-	pack, err := loadPack(manifestName, m, lookupIn(files))
+	pack, err := loadPackOver(nil, manifestName, m, lookupIn(files))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestAPackWithoutACityIsRefused(t *testing.T) {
 	}
 	cut := func(extra string) error {
 		m, files := filledManifest(extra)
-		_, err := loadPack(manifestName, strings.Replace(m, fillerCityTable, "", 1), lookupIn(files))
+		_, err := loadPackOver(nil, manifestName, strings.Replace(m, fillerCityTable, "", 1), lookupIn(files))
 		return err
 	}
 	if err := cut(""); err == nil || err.Error() != want {

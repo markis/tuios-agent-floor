@@ -1,0 +1,31 @@
+# A test theme that builds on the office's pack: it replaces desk's art, adds a
+# palette key, a sprite and a room key, and changes one catalog entry.
+
+[palette]
+"F" = "#ff00ff"
+
+[animations.desk]
+frames   = ["desk.sprite"]
+frame_ms = 600
+
+[sprites.stool]
+frames   = ["stool.sprite"]
+frame_ms = 100
+
+# frames only the base's sprites/ holds
+[sprites.keepsake]
+frames   = ["bookshelf.sprite"]
+frame_ms = 100
+
+[furniture.bookshelf]
+sprite = "bookshelf"
+visual = [8, 12]
+footprint = [8, 4]
+pivot = "top_left"
+
+[furniture.stool]
+sprite = "stool"
+visual = [2, 2]
+
+[room]
+clock_y = 9
