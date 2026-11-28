@@ -479,6 +479,15 @@ example.
 
 ### Stage 4: today's office as files
 
+> **As closed, 2026-11-28.** The owner accepted stage 4 as complete in the
+> form it was built, not as written below. Exact parity everywhere was
+> measured to be impossible for layout files. What is on `main`: the default
+> office is the layout `office` (five variants as chains of drawings, exact
+> for floor 0 at the three reference panes, an approximation elsewhere), and
+> `Compute` is not removed from the source: it stays as the yardstick for
+> tests and the two developer commands, and is not linked into the program.
+> See "Outcome, 2026-11-28" and `docs/office-files-differences.md`.
+
 1. **Draft.** A converter (a test helper or a small `cmd`, builder's call)
    runs `Compute` for each variant at a drawn size and writes the plan and
    furniture layers. A person then adds the stretch marks, regions and
