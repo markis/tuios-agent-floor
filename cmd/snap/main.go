@@ -55,7 +55,7 @@ func run(args []string) error {
 	cols := fs.Int("cols", 168, "terminal columns")
 	rows := fs.Int("rows", 59, "terminal rows, the footer's included")
 	themeName := fs.String("theme", "normal", "theme name")
-	layoutName := fs.String("layout", "", "built-in layout name: "+strings.Join(blueprint.Names(), ", ")+" (default: the original office)")
+	layoutName := fs.String("layout", "", "built-in layout name: "+strings.Join(blueprint.Names(), ", ")+" (default: office)")
 	at := fs.String("at", "2026-01-02T10:00:00Z", "instant, RFC 3339")
 	agents := fs.Int("agents", 0, "how many of the snapshot tool's sample agents sit in it")
 	load := fs.Float64("busy", -1, "the CPU's share, 0..1, over the last ten minutes: its clouds; none by default")

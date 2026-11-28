@@ -77,6 +77,28 @@ func shownBy(t *testing.T, e *Engine, in *Input) shown {
 	return shown{ctx.Lights.FloorLamps[0].Strength / (0.55 * ctx.Moment.Tones.Darkness), ctx.Lights.NeonLevels}
 }
 
+// todays has e lay in's floor out as today's office (layout.Compute) wherever
+// its layout cache lacks that floor, as the engine did before the office files
+// were the office with no layout chosen, through the cache seam engineShowing
+// uses. The light tests read the one floor lamp today's office has on every
+// floor at 168x116, where the open-plan office file (floors 2 and 9) has two.
+func todays(t *testing.T, e *Engine, in *Input) *Input {
+	t.Helper()
+	key := layoutKey{in.Layout, in.Viewport, in.Floor}
+	if slices.ContainsFunc(e.layouts, func(c cachedLayout) bool { return c.key == key }) {
+		return in
+	}
+	s, ok := layout.Compute(in.Viewport, nil, layout.FloorSeed(in.Floor))
+	if !ok {
+		t.Fatalf("floor %d: today's office does not lay out at %v", in.Floor, in.Viewport.Size)
+	}
+	if len(e.layouts) == layoutCacheSize {
+		e.layouts = append(e.layouts[:0], e.layouts[1:]...)
+	}
+	e.layouts = append(e.layouts, cachedLayout{key, s})
+	return in
+}
+
 // dark is the light of a floor that has been vacant for long.
 var dark = shown{0.10, light.NeonVacant}
 
@@ -282,32 +304,33 @@ func TestAStillLeavesTheLiveRoomsAlone(t *testing.T) {
 // lit, and one that was not drawn for long shows its light at once.
 func TestEachFloorKeepsItsOwnLight(t *testing.T) {
 	e := testEngine(t)
+	shownOn := func(in *Input) shown { t.Helper(); return shownBy(t, e, todays(t, e, in)) }
 	upstairs := seated("a", 0, editing())
 	upstairs.Desk.Floor = 1
 	work := peopled(upstairs)
 	at := nightfall
 	for range int(12 * time.Second / paintFrame) {
 		at = at.Add(paintFrame)
-		if got := shownBy(t, e, live(1, at, work)); !got.is(shown{1, light.NeonRunning}) {
+		if got := shownOn(live(1, at, work)); !got.is(shown{1, light.NeonRunning}) {
 			t.Fatalf("floor 1: %+v", got)
 		}
-		shownBy(t, e, live(0, at, work))
+		shownOn(live(0, at, work))
 	}
-	if got := shownBy(t, e, live(0, at, nil)); !got.is(dark) {
+	if got := shownOn(live(0, at, nil)); !got.is(dark) {
 		t.Errorf("floor 0: %+v", got)
 	}
 	for i := 2; i < agent.MaxFloors; i++ {
-		if got := shownBy(t, e, live(i, at, nil)); !got.is(shown{1, light.NeonCalm}) {
+		if got := shownOn(live(i, at, nil)); !got.is(shown{1, light.NeonCalm}) {
 			t.Errorf("floor %d, not seen before: %+v", i, got)
 		}
 	}
 	// A minute on floor 1: it dims as it was seen to empty, and lights at once.
 	at = at.Add(time.Minute)
-	if got := shownBy(t, e, live(0, at, nil)); !got.is(dark) {
+	if got := shownOn(live(0, at, nil)); !got.is(dark) {
 		t.Errorf("floor 0, a minute on: %+v", got)
 	}
 	at = at.Add(time.Minute)
-	if got := shownBy(t, e, live(0, at, peopled(upstairs, seated("b", 0, editing())))); !got.is(shown{1, light.NeonRunning}) {
+	if got := shownOn(live(0, at, peopled(upstairs, seated("b", 0, editing())))); !got.is(shown{1, light.NeonRunning}) {
 		t.Errorf("floor 0, refilled meanwhile: %+v", got)
 	}
 }
@@ -316,15 +339,16 @@ func TestEachFloorKeepsItsOwnLight(t *testing.T) {
 // drawn as a still.
 func TestAFloorPastTheTenthIsDrawnAsAStill(t *testing.T) {
 	e := testEngine(t)
+	shownOn := func(in *Input) shown { t.Helper(); return shownBy(t, e, todays(t, e, in)) }
 	for _, i := range []int{-1, agent.MaxFloors, agent.MaxFloors + 5} {
 		for range 3 {
-			if got := shownBy(t, e, live(i, nightfall, nil)); got != shownBy(t, e, still(live(i, nightfall, nil))) || !got.is(dark) {
+			if got := shownOn(live(i, nightfall, nil)); got != shownOn(still(live(i, nightfall, nil))) || !got.is(dark) {
 				t.Errorf("floor %d: %+v", i, got)
 			}
 		}
 	}
 	for i := range agent.MaxFloors {
-		if got := shownBy(t, e, live(i, nightfall, nil)); !got.is(shown{1, light.NeonCalm}) {
+		if got := shownOn(live(i, nightfall, nil)); !got.is(shown{1, light.NeonCalm}) {
 			t.Errorf("floor %d: %+v", i, got)
 		}
 	}

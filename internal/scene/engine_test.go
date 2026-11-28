@@ -470,8 +470,8 @@ func TestACapacitySweepKeepsTheLayoutsOfTheFloorsShown(t *testing.T) {
 }
 
 // The engine draws the layout the input names, and keeps each layout's floor
-// apart: today's office drawn again after another is the same, from the same
-// layout it was first drawn from.
+// apart: the office with no layout chosen drawn again after another is the
+// same, from the same layout it was first drawn from.
 func TestTheEngineDrawsTheChosenLayout(t *testing.T) {
 	e := testEngine(t)
 	draw := func(name string) Frame {
@@ -484,18 +484,18 @@ func TestTheEngineDrawsTheChosenLayout(t *testing.T) {
 		}
 		return f
 	}
-	today := draw("")
-	first := slices.Clone(today.Pixels.Pix())
+	none := draw("")
+	first := slices.Clone(none.Pixels.Pix())
 	open := draw("open-floor")
-	if slices.Equal(first, open.Pixels.Pix()) || open.Layout == today.Layout {
-		t.Error("open-floor draws today's office")
+	if slices.Equal(first, open.Pixels.Pix()) || open.Layout == none.Layout {
+		t.Error("open-floor draws the office with no layout chosen")
 	}
 	again := draw("")
-	if again.Layout != today.Layout {
-		t.Error("today's office was laid out again")
+	if again.Layout != none.Layout {
+		t.Error("the office with no layout chosen was laid out again")
 	}
 	if !slices.Equal(first, again.Pixels.Pix()) {
-		t.Error("today's office drawn after open-floor differs from the first frame")
+		t.Error("the office with no layout chosen drawn after open-floor differs from the first frame")
 	}
 }
 

@@ -97,7 +97,7 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 // options are the command line's choices, checked.
 type options struct {
 	theme *theme.Theme
-	// layout is the name of a built-in layout; "" is today's office.
+	// layout is the name of a built-in layout; "" is none chosen, the layout office.
 	layout string
 	motion clock.Motion
 	// maxDesks caps the desks of a floor; 0 sets none.
@@ -118,7 +118,7 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
 	layoutName := fs.String("layout", "",
-		"office layout: "+strings.Join(blueprint.Names(), ", ")+" (default: the config's, else the original office)")
+		"office layout: "+strings.Join(blueprint.Names(), ", ")+" (default: the config's, else office)")
 	dock := fs.Bool("dock", false, "keep the plugin's dock cell current; run by tuios")
 	open := fs.Bool("open", false, "open the office's pane; the dock cell's action")
 	if err := fs.Parse(args); err != nil {

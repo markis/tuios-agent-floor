@@ -12,6 +12,7 @@ import (
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/outside"
@@ -123,7 +124,7 @@ func TestSnapDrawsTheCPUsClouds(t *testing.T) {
 	if equal(plain, busy) {
 		t.Fatal("--busy 1 draws nothing")
 	}
-	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
+	s, ok := blueprint.Scene("", layout.Full(168, 116), 0, nil)
 	if !ok {
 		t.Fatal("too small")
 	}
@@ -160,7 +161,7 @@ func TestSnapDrawsALayout(t *testing.T) {
 		}
 	}
 	if same {
-		t.Error("--layout open-floor drew today's office")
+		t.Error("--layout open-floor drew the office with no layout chosen")
 	}
 	if err := run([]string{"--layout", "nope", filepath.Join(t.TempDir(), "o.png")}); err == nil {
 		t.Error("--layout nope accepted")
@@ -170,18 +171,19 @@ func TestSnapDrawsALayout(t *testing.T) {
 	}
 }
 
-// The layout office is today's office drawn as files, exact at 168x59 cells (the
-// reference pane): the frame is today's, pixel for pixel.
-func TestSnapDrawsTheOfficeLayoutAsTodaysAtTheReferencePane(t *testing.T) {
+// With no layout chosen snap draws the layout office, pixel for pixel. At 168x59
+// cells (the reference pane) that is today's office, as the scene package's
+// TestTheReferenceImagesHoldOverTheOfficeFiles holds by drawing both.
+func TestSnapDrawsTheOfficeLayoutWithNoLayoutChosen(t *testing.T) {
 	plain := written(t, "--cols", "168", "--rows", "59")
 	chosen := written(t, "--cols", "168", "--rows", "59", "--layout", "office")
 	if plain.W() != chosen.W() || plain.H() != chosen.H() {
-		t.Fatalf("--layout office drew %dx%d; today's is %dx%d", chosen.W(), chosen.H(), plain.W(), plain.H())
+		t.Fatalf("--layout office drew %dx%d; with no layout chosen it is %dx%d", chosen.W(), chosen.H(), plain.W(), plain.H())
 	}
 	for y := range plain.H() {
 		for x := range plain.W() {
 			if plain.At(x, y) != chosen.At(x, y) {
-				t.Fatalf("--layout office differs from today's office at (%d,%d)", x, y)
+				t.Fatalf("--layout office differs from the office with no layout chosen at (%d,%d)", x, y)
 			}
 		}
 	}

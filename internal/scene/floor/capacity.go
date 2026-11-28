@@ -14,8 +14,9 @@ const maxPixels = 1 << 20
 
 // Capacities is how many desks each floor has on a screen of v, the whole area
 // the office is drawn on (cols by 2*rows pixels, the footer's row left out),
-// under the layout called name, "" for today's office (blueprint.Scene): 0 where
-// no office fits, and never more than most, where that is above 0.
+// under the layout called name, "" for none chosen, which is the layout office
+// (blueprint.Scene): 0 where no office fits, and never more than most, where that
+// is above 0.
 //
 // It lays every floor out, about 5 ms at 226x148 and 150 ms at 1000x800, and
 // keeps none of the layouts: the engine's few are for the floors it draws. It is

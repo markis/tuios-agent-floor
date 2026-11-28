@@ -17,6 +17,7 @@ import (
 
 	"tuios-office/internal/agent"
 	"tuios-office/internal/panics"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
@@ -35,7 +36,7 @@ func towerCells(t *testing.T, cols, rows int) image.Rectangle {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, ok := layout.Compute(layout.Full(cols, (rows-1)*2), nil, layout.FloorSeed(0))
+	s, ok := blueprint.Scene("", layout.Full(cols, (rows-1)*2), 0, nil)
 	if !ok || len(s.HomeDesks) == 0 {
 		t.Fatalf("%dx%d seats nobody", cols, rows)
 	}
