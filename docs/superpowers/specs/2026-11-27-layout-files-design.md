@@ -639,7 +639,7 @@ Stage 4 as written asks for five stretching files that match today's office exac
 
 ### Three ways forward
 
-This is the choice as it stood after 4A. The owner chose the second ("go with 2", "as close as possible"), and stage 4B built it as an approximation (next section). Two independent reviews had recommended the first.
+This is the choice as it stood after 4A. The owner did not answer it. Stage 4B took the second forward without that answer, on what the owner had said when the design was written, before the measurement ("every layout is a file", "as close as possible"), and built it as an approximation (next section). The owner can still choose otherwise: nothing they had has changed. Two independent reviews had recommended the first.
 
 | Way | What it gives | What it costs | What it gives up |
 |---|---|---|---|
