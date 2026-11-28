@@ -7,9 +7,9 @@ import (
 	"tuios-office/internal/scene/world"
 )
 
-// The office theme's parts hold the lights' own values: the lamps, the monitor
-// halos, the spill, the dither and the contact shadows, and the neon's halo and
-// moods.
+// The office theme's parts hold today's values of the lights: the lamps, the
+// monitor halos, the spill, the dither and the contact shadows, and the neon's
+// halo and moods.
 func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 	w, err := world.Load("office")
 	if err != nil {

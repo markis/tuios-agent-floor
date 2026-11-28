@@ -6,16 +6,31 @@ import (
 	"tuios-office/internal/scene/layout"
 )
 
+// spillAt is the office theme's spill below a window at x from row 10, leaning
+// slant.
+func spillAt(x int, slant float32) Spill {
+	fall := officeLight().Falloff
+	return Spill{X: x, W: officeRoom().WindowW, Top: 10, Slant: slant, Depth: fall.SpillDepth, Widen: fall.SpillMaxWiden}
+}
+
+// patchAt is the office theme's monitor halo centered on c.
+func patchAt(c layout.Point) Patch {
+	fall := officeLight().Falloff
+	return Patch{Center: c, W: fall.MonitorHaloW, H: fall.MonitorHaloH, Share: fall.MonitorHaloShare}
+}
+
 func TestASpillsBoundsHoldEveryRowWhicheverWayItLeans(t *testing.T) {
+	depth := officeLight().Falloff.SpillDepth
 	for _, slant := range []float32{-0.7, 0, 0.7} {
-		spill := Emitter{Kind: WindowSpill, Light: Spill{X: 40, W: officeRoom().WindowW, Top: 10, Slant: slant}, Strength: 1}
+		sp := spillAt(40, slant)
+		spill := Emitter{Kind: WindowSpill, Light: sp, Strength: 1}
 		b := spill.Bounds()
-		if b.Y != 10 || b.Bottom() != 10+SpillDepth {
-			t.Errorf("slant %v: rows %d..%d, want 10..%d", slant, b.Y, b.Bottom(), 10+SpillDepth)
+		if b.Y != 10 || b.Bottom() != 10+depth {
+			t.Errorf("slant %v: rows %d..%d, want 10..%d", slant, b.Y, b.Bottom(), 10+depth)
 		}
 		tightWest, tightEast := false, false
-		for dy := range SpillDepth {
-			r := spillRow(40, officeRoom().WindowW, slant, dy)
+		for dy := range depth {
+			r := sp.row(dy)
 			if r.Start < b.X || r.End > b.Right() {
 				t.Errorf("slant %v: row %+v outside bounds %+v", slant, r, b)
 			}
@@ -34,9 +49,9 @@ func TestAnEmittersLevelIsZeroOutsideItsBounds(t *testing.T) {
 	emitters := []Emitter{
 		{Kind: FloorLamp, Light: Halo{Center: layout.Point{X: 30, Y: 30}, Radius: 11, Share: 1}, Strength: 0.5},
 		{Kind: NeonGlow, Light: Glow{At: layout.Point{X: 20, Y: 4}, W: 30, H: 6, Reach: 7}, Strength: 0.4},
-		{Kind: WindowSpill, Light: Spill{X: 40, W: officeRoom().WindowW, Top: 10, Slant: 0.5}, Strength: 0.3},
-		{Kind: MonitorHalo, Light: Patch{Center: layout.Point{X: 30, Y: 20}}, Strength: 0.8},
-		{Kind: MonitorHalo, Light: Patch{Center: layout.Point{X: 1}}, Strength: 0.8},
+		{Kind: WindowSpill, Light: spillAt(40, 0.5), Strength: 0.3},
+		{Kind: MonitorHalo, Light: patchAt(layout.Point{X: 30, Y: 20}), Strength: 0.8},
+		{Kind: MonitorHalo, Light: patchAt(layout.Point{X: 1}), Strength: 0.8},
 	}
 	for _, e := range emitters {
 		b := e.Bounds()
@@ -78,8 +93,8 @@ func TestALevelAllocatesNothing(t *testing.T) {
 	for _, e := range []Emitter{
 		{Kind: FloorLamp, Light: Halo{Center: layout.Point{X: 30, Y: 30}, Radius: 11, Share: 1}, Strength: 0.5},
 		{Kind: NeonGlow, Light: Glow{At: layout.Point{X: 20, Y: 4}, W: 30, H: 6, Reach: 7}, Strength: 0.4},
-		{Kind: WindowSpill, Light: Spill{X: 40, W: officeRoom().WindowW, Top: 10, Slant: 0.5}, Strength: 0.3},
-		{Kind: MonitorHalo, Light: Patch{Center: layout.Point{X: 45, Y: 15}}, Strength: 0.8},
+		{Kind: WindowSpill, Light: spillAt(40, 0.5), Strength: 0.3},
+		{Kind: MonitorHalo, Light: patchAt(layout.Point{X: 45, Y: 15}), Strength: 0.8},
 	} {
 		if n := testing.AllocsPerRun(100, func() { e.LevelAt(45, 15) }); n != 0 {
 			t.Errorf("kind %v: %v allocations a level", e.Kind, n)
@@ -94,9 +109,10 @@ func TestALightsPeakIsItsBrightestCell(t *testing.T) {
 	for _, l := range []Light{
 		Halo{Center: at(30, 20), Radius: 11, Share: 1},
 		Halo{Center: at(30, 20), Radius: 5, Share: 0.42},
-		Glow{At: at(20, 20), W: 30, H: 8, Reach: NeonHaloRadius},
-		Spill{X: 20, W: officeRoom().WindowW, Top: 10, Slant: 0.3},
-		Patch{Center: at(30, 20)},
+		Glow{At: at(20, 20), W: 30, H: 8, Reach: officeNeon().HaloRadius},
+		spillAt(20, 0.3),
+		patchAt(at(30, 20)),
+		Patch{Center: at(30, 20), W: 1, H: 1, Share: 0.4},
 	} {
 		e := Emitter{Kind: FloorLamp, Light: l, Strength: 0.6}
 		b, brightest := e.Bounds(), float32(0)
@@ -111,9 +127,9 @@ func TestALightsPeakIsItsBrightestCell(t *testing.T) {
 	}
 }
 
-// A monitor halo is 5 cells wide and 2 tall, its center on the lower row, and falls
-// off by a third of itself each step from there; on the canvas's edge it is cut at
-// the top and shifts east at the west.
+// The office's monitor halo is 5 cells wide and 2 tall, its center on the lower
+// row, and falls off by a third of itself each step from there; on the canvas's
+// edge it is cut at the top and shifts east at the west.
 func TestAPatchFallsOffByTheStepsFromItsCentre(t *testing.T) {
 	for _, tc := range []struct {
 		center layout.Point
@@ -124,7 +140,7 @@ func TestAPatchFallsOffByTheStepsFromItsCentre(t *testing.T) {
 		{layout.Point{X: 30}, layout.Bounds{X: 28, W: 5, H: 1}, [][]float32{{2, 1, 0, 1, 2}}},
 		{layout.Point{X: 1, Y: 20}, layout.Bounds{Y: 19, W: 5, H: 2}, [][]float32{{3, 2, 1, 2, 3}, {2, 1, 0, 1, 2}}},
 	} {
-		e := Emitter{Kind: MonitorHalo, Light: Patch{Center: tc.center}, Strength: 0.8}
+		e := Emitter{Kind: MonitorHalo, Light: patchAt(tc.center), Strength: 0.8}
 		if got := e.Bounds(); got != tc.bounds {
 			t.Errorf("%+v: bounds %+v, want %+v", tc.center, got, tc.bounds)
 		}
@@ -141,7 +157,7 @@ func TestAPatchFallsOffByTheStepsFromItsCentre(t *testing.T) {
 		}
 	}
 	// A level is a share, however strong the light.
-	if l := (Emitter{Light: Patch{Center: layout.Point{X: 30, Y: 20}}, Strength: 9}).LevelAt(30, 20); l != 1 {
+	if l := (Emitter{Light: patchAt(layout.Point{X: 30, Y: 20}), Strength: 9}).LevelAt(30, 20); l != 1 {
 		t.Errorf("a strength of 9 lights a cell by %v", l)
 	}
 }

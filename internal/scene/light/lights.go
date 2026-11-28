@@ -9,22 +9,6 @@ import (
 	"tuios-office/internal/scene/world"
 )
 
-const (
-	// floorLampGain is the floor lamp's level at full dark, before the room's
-	// own level.
-	floorLampGain float32 = 0.55
-	// deskLampMax is the desk lamp's pool at full dark, as a share of the lamp's
-	// own level.
-	deskLampMax float32 = 0.42
-	// ScreenIdleMax is the standby screen's ceiling. At parity with deskLampMax
-	// the lamp pool washes out the back-turned desk's east half, its lamp's side.
-	ScreenIdleMax float32 = 0.55
-	// monitorHaloIntensity is a monitor halo's level.
-	monitorHaloIntensity float32 = 0.8
-	// spillSill is the spill's strength at the sill, as a share of the sunlight.
-	spillSill float32 = 0.32
-)
-
 // offset is a signed offset from a desk's point.
 type offset struct{ dx, dy int }
 
@@ -91,81 +75,98 @@ type Inputs struct {
 	Screens []Screen
 	// Light is the theme's light, Sign its sign, whose halo the lights throw,
 	// and Signals which of its live signals they show: the frame's theme's, for
-	// reading only.
+	// reading only, and none of them nil.
 	Light   *world.Light
 	Sign    *world.Sign
 	Signals *world.Signals
 }
 
-// Of is the lights s shows under m. The terminal sets the frame's world text, so
-// the board hangs and throws its light.
+// Of is the lights s shows under m, in in's theme's light and sign. The terminal
+// sets the frame's world text, so the board hangs and throws its light.
+//
+// Two of the theme's live signals are gated here. Without Halo, no lit screen
+// throws a halo. Without IdleDim, no screen glows on standby, and the lamps
+// ignore the room's level, so a vacant floor never dims.
 func Of(s *layout.Scene, m *sky.Moment, p *art.Pack, in *Inputs) Lights {
-	darkness, indoor := m.Tones.Darkness, in.IndoorScale
+	fall, darkness, indoor := in.Light.Falloff, m.Tones.Darkness, in.IndoorScale
+	if !in.Signals.IdleDim {
+		indoor = 1
+	}
 	bulbs := newDeskBulbs(p)
 	l := Lights{
-		Desks:        make([]DeskLights, len(s.HomeDesks)),
-		MonitorHalos: monitorHalos(s, in.Screens),
-		NeonLevels:   in.Neon,
+		Desks:      make([]DeskLights, len(s.HomeDesks)),
+		NeonLevels: in.Neon,
+	}
+	if in.Signals.Halo {
+		l.MonitorHalos = monitorHalos(s, fall, in.Screens)
 	}
 	for _, base := range s.Lamps {
 		l.FloorLamps = append(l.FloorLamps, Emitter{
 			Kind:     FloorLamp,
-			Light:    Halo{Center: base, Radius: FloorLampRadius, Share: 1},
-			Strength: float32(darkness*floorLampGain) * indoor,
+			Light:    Halo{Center: base, Radius: fall.FloorLampRadius, Share: 1},
+			Strength: float32(darkness*fall.FloorLampGain) * indoor,
 		})
 	}
 	for i, d := range s.HomeDesks {
-		l.Desks[i] = deskLights(d.At, d.Facing, bulbs.at(d.Facing), darkness, indoor)
+		l.Desks[i] = deskLights(in.Light, d.At, d.Facing, bulbs.at(d.Facing), darkness, indoor)
+		if !in.Signals.IdleDim {
+			l.Desks[i].ScreenIdle = 0
+		}
 	}
-	panel := s.BoardPanel()
+	panel, neon := s.BoardPanel(), in.Sign.Neon
 	l.Neon = Emitter{
 		Kind:     NeonGlow,
-		Light:    Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: NeonHaloRadius},
-		Strength: neonHaloStrength(in.Neon, in.Beat, darkness),
+		Light:    Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: neon.HaloRadius},
+		Strength: neonHaloStrength(neon, in.Neon, in.Beat, darkness),
 	}
 	// Sunlight already carries the weather, so heavy cloud dims the spill with it.
 	if m.Tones.Sunlight > 0 {
 		top := s.WallBandH()
 		for _, bay := range s.WindowBays() {
 			l.Spills = append(l.Spills, Emitter{
-				Kind:     WindowSpill,
-				Light:    Spill{X: bay.X, W: bay.W, Top: top, Slant: m.Tones.SpillSlant},
-				Strength: spillSill * m.Tones.Sunlight,
+				Kind: WindowSpill,
+				Light: Spill{
+					X: bay.X, W: bay.W, Top: top, Slant: m.Tones.SpillSlant, Depth: fall.SpillDepth, Widen: fall.SpillMaxWiden,
+				},
+				Strength: fall.SpillSill * m.Tones.Sunlight,
 			})
 		}
 	}
 	return l
 }
 
-// deskLights is the lights of a desk at desk facing f that hangs its lamp's
-// bulb, scaled by darkness (1 - exterior, so weather counts and not just the
-// hour) and by indoor, which is what a vacant floor switches off.
-func deskLights(desk layout.Point, f art.Facing, bulb offset, darkness, indoor float32) DeskLights {
+// deskLights is the lights, in lit, of a desk at desk facing f that hangs its
+// lamp's bulb, scaled by darkness (1 - exterior, so weather counts and not just
+// the hour) and by indoor, which is what a vacant floor switches off.
+func deskLights(lit *world.Light, desk layout.Point, f art.Facing, bulb offset, darkness, indoor float32) DeskLights {
 	center := layout.Point{X: desk.X + bulb.dx, Y: max(desk.Y+bulb.dy, 0)}
+	fall := lit.Falloff
 	return DeskLights{
 		Lamp: Emitter{
 			Kind:     DeskLamp,
-			Light:    Halo{Center: center, Radius: DeskLampRadius, Share: deskLampMax},
+			Light:    Halo{Center: center, Radius: fall.DeskLampRadius, Share: fall.DeskLampMax},
 			Strength: darkness * indoor,
 		},
-		ScreenIdle: ScreenIdle(f, darkness, indoor),
+		ScreenIdle: ScreenIdle(lit, f, darkness, indoor),
 	}
 }
 
-// ScreenIdle is how strongly a desk's idle screen glows on standby, up to
-// ScreenIdleMax: the dark and the room's own level both wake it, and only a desk
-// that shows the viewer its screen shows it.
-func ScreenIdle(f art.Facing, darkness, indoor float32) float32 {
+// ScreenIdle is how strongly a desk's idle screen glows on standby, up to lit's
+// ceiling: the dark and the room's own level both wake it, and only a desk that
+// shows the viewer its screen shows it. A ceiling no higher than the desk lamp's
+// pool lets the pool wash out the back-turned desk's east half, its lamp's side.
+func ScreenIdle(lit *world.Light, f art.Facing, darkness, indoor float32) float32 {
 	if f != art.North {
 		return 0
 	}
-	return float32(ScreenIdleMax*darkness) * indoor
+	return float32(lit.Falloff.ScreenIdleMax*darkness) * indoor
 }
 
-// monitorHalos is one halo over each of screens, its center on the row above its
-// desk, at the middle of the room's screen glass; none over a desk s lacks. Art
-// whose monitor rises past that row, as the bundled pack's does, stands over it.
-func monitorHalos(s *layout.Scene, screens []Screen) []Emitter {
+// monitorHalos is one halo of fall's over each of screens, its center on the row
+// above its desk, at the middle of the room's screen glass; none over a desk s
+// lacks. Art whose monitor rises past that row, as the bundled pack's does,
+// stands over it.
+func monitorHalos(s *layout.Scene, fall *world.Falloff, screens []Screen) []Emitter {
 	room := s.Room()
 	glassMiddle := (room.ScreenGlassColStart + room.ScreenGlassColEnd) / 2
 	halos := make([]Emitter, 0, len(screens))
@@ -175,9 +176,12 @@ func monitorHalos(s *layout.Scene, screens []Screen) []Emitter {
 		}
 		at := s.HomeDesks[sc.Desk].At
 		halos = append(halos, Emitter{
-			Kind:     MonitorHalo,
-			Light:    Patch{Center: layout.Point{X: at.X + glassMiddle, Y: max(at.Y-1, 0)}},
-			Strength: monitorHaloIntensity,
+			Kind: MonitorHalo,
+			Light: Patch{
+				Center: layout.Point{X: at.X + glassMiddle, Y: max(at.Y-1, 0)},
+				W:      fall.MonitorHaloW, H: fall.MonitorHaloH, Share: fall.MonitorHaloShare,
+			},
+			Strength: fall.MonitorHaloIntensity,
 			Hue:      sc.Hue,
 		})
 	}

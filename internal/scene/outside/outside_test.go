@@ -5,6 +5,7 @@ import (
 
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // notes §9, measured on the layouts. The axis starts at the first glass column
@@ -160,7 +161,9 @@ func TestTheCityStandsBeforeTheSkyAndTheCloudsGoBetween(t *testing.T) {
 	wall := WallOf(sceneOf(t, 140, 84))
 	city := pix.RGB{R: 1, G: 2, B: 3}
 	rec := &recorder{t: t, runX: wall.Run().Start, column: city}
-	views := Views(&Input{Moment: &m, Wall: wall, Theme: th, City: column{x: 10, c: city}, Clouds: rec})
+	views := Views(&Input{
+		Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light, City: column{x: 10, c: city}, Clouds: rec,
+	})
 	if len(views) != len(wall.Bays) || rec.calls != len(views) {
 		t.Fatalf("%d views and %d paints for %d bays", len(views), rec.calls, len(wall.Bays))
 	}
