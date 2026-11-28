@@ -1,6 +1,7 @@
 package blueprint
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"reflect"
@@ -321,34 +322,58 @@ func TestAPiecesRoomIsTheFloorsWithoutTheApron(t *testing.T) {
 	}
 }
 
-// podText is a file of one panel whose desks stand on today's pod lattice from
-// (x0, 13) of a floor box w by h: a pod tile of 52 columns and 36 rows, a south
-// desk at its (0, 0) and (22, 0) and a north desk at (0, 12) and (22, 12),
-// cut after its first desk column and after both, and after its first desk
-// row. It is drawn to take extraCols and extraRows in tile copies, whole and
-// partial, on that floor; order is its @desks word.
-func podText(order string, x0, w, h, extraCols, extraRows int) string {
-	const y0 = 13
-	cols := strings.Repeat("=", x0) + strings.Repeat("t", 13) + "T" + strings.Repeat("t", 21) + "T" + strings.Repeat("t", 16) + "1" +
-		strings.Repeat("=", w-x0-53-extraCols)
-	rows := strings.Repeat("=", y0) + strings.Repeat("t", 7) + "T" + strings.Repeat("t", 28) + "1" + strings.Repeat("=", h-y0-37-extraRows)
-	dw, dh := len(cols), len(rows)
-	return sketched("@desks "+order+"\n", sketch{
-		name: "band", cols: cols, rows: rows,
-		regions:   []drawing{{fill{'w', 0, 0, dw, dh - 6}, fill{'l', 0, dh - 6, dw, dh}}},
-		furniture: []drawing{{at('D', x0, y0), at('D', x0+22, y0), at('d', x0, y0+12), at('d', x0+22, y0+12)}},
-	})
-}
-
-// todaysDesks is today's desks for floor 0 on v, and v's floor box.
-func todaysDesks(t *testing.T, v layout.Viewport) ([]layout.HomeDesk, layout.Bounds) {
+// latticeText is a file of one panel, the floor box of v, whose desks are
+// today's pod lattice for floor 0 there, drawn from today's desks band. Its pod
+// tile is 52 columns by 36 rows, a south desk at its (1, 1) and (23, 1) and a
+// north desk at (1, 13) and (23, 13), so pods stand 52 and 36 apart, desk
+// columns 22 apart and desk rows 12. The tile starts a column and a row before
+// the band's first desk, so that, with the stretch column and row after it,
+// whole copies fall where today counts whole pods along the columns (a pod
+// whose 52 columns fit in the band past its first 10) and part-copies where
+// today's desks are: cut after 14 columns, where a desk's ground fits, and
+// after 36, the pod's second desk column too; after 8 rows, a desk row's
+// ground, and after 20, the pod's second desk row. Below the band, the lane
+// rows are fixed. order is its @desks word. False where the band is too small
+// for a copy of the tile, as today forces a pod there.
+func latticeText(t *testing.T, v layout.Viewport, order string) (string, bool) {
 	t.Helper()
 	s, ok := layout.Compute(v, nil, layout.FloorSeed(0))
 	if !ok {
-		t.Fatalf("today's office does not lay out at %+v", v.Size)
+		return "", false
 	}
 	box, _ := layout.FloorBox(v)
-	return s.HomeDesks, box
+	band, first := s.CubicleBand, s.HomeDesks[0].At
+	x0, y0 := first.X-box.X-1, first.Y-box.Y-1
+	foot := box.Y + box.H - band.Y - band.H
+	if band.Y != box.Y || band.X+band.W != box.X+box.W || x0+53 > box.W || y0+37+foot > box.H {
+		return "", false
+	}
+	cols := strings.Repeat("=", x0) + strings.Repeat("t", 13) + "T" + strings.Repeat("t", 21) + "T" + strings.Repeat("t", 16) + "1"
+	rows := strings.Repeat("=", y0) + strings.Repeat("t", 7) + "T" + strings.Repeat("t", 11) + "T" + strings.Repeat("t", 16) + "1" +
+		strings.Repeat("=", foot)
+	dw, dh := len(cols), len(rows)
+	return sketched("@desks "+order+"\n", sketch{
+		name: "band", cols: cols, rows: rows,
+		regions: []drawing{{fill{'w', 0, 0, dw, dh - foot}, fill{'l', 0, dh - foot, dw, dh}}},
+		furniture: []drawing{{
+			at('D', x0+1, y0+1), at('D', x0+23, y0+1), at('d', x0+1, y0+13), at('d', x0+23, y0+13),
+		}},
+	}), true
+}
+
+// latticeOrders is a file's desks and today's on one pane.
+type latticeOrders struct{ file, today []layout.HomeDesk }
+
+// latticeDesks is the desks of latticeText for v, and today's there.
+func latticeDesks(t *testing.T, v layout.Viewport, order string) latticeOrders {
+	t.Helper()
+	text, ok := latticeText(t, v, order)
+	if !ok {
+		t.Fatalf("premise: no lattice file at %+v", v.Size)
+	}
+	fl, _ := resolve(t, layoutOf(t, text), v)
+	s, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+	return latticeOrders{fl.Desks, s.HomeDesks}
 }
 
 // reordered is desks in the order of the indexes given.
@@ -370,50 +395,112 @@ func span(a, b int) []int {
 }
 
 func TestDesksAreNumberedPodByPod(t *testing.T) {
-	// 240x140: today's floor 0 seats 3 by 2 whole pods from (78, 13) of the
-	// floor box, numbered pod by pod. The file's pod tile, copied 3 across and
-	// 2 down, numbers its desks the same with @desks pods: the first copy's
-	// four, the copy east of it, ..., then the second row of copies.
-	v := layout.Full(240, 140)
-	today, box := todaysDesks(t, v)
-	if len(today) != 24 || today[0].At != (layout.Point{X: box.X + 78, Y: box.Y + 13}) {
-		t.Fatalf("premise: today's desks at 240x140 are %d from %+v, want 24 from (78, 13) of the floor box", len(today), today[0].At)
+	// @desks pods numbers whole pods first, then the part-pods at the east
+	// edge, then the part-row at the foot, its corner last: today's order,
+	// index for index, on floor 0 at each pane. "rem" is the band's rows left
+	// past the last whole pod's 36: a foot row stands at 8 or more, and today
+	// counts it a part-row only at exactly 8.
+	for _, c := range []struct {
+		v     layout.Viewport
+		desks int
+		what  string
+	}{
+		{layout.Full(240, 140), 24, "3 by 2 whole pods"},
+		{layout.Full(190, 82), 10, "2 whole pods and a half pod, one pod row"},
+		{layout.Full(190, 140), 20, "a half pod east of two pod rows"},
+		{layout.Full(190, 199), 30, "a half pod east of three pod rows"},
+		{layout.Full(226, 140), 24, "a part-pod of both desk columns east of two pod rows"},
+		{layout.Full(190, 88), 15, "a half pod and a part-row at the foot (rem 8), one pod row"},
+		{layout.Full(190, 208), 35, "a half pod and a part-row at the foot (rem 8), three pod rows"},
+		{layout.Full(240, 150), 30, "a foot row with no part-pod at the east edge (rem 10)"},
+	} {
+		d := latticeDesks(t, c.v, "pods")
+		got, today := d.file, d.today
+		if len(today) != c.desks {
+			t.Fatalf("premise: %+v, %s, has %d desks today, want %d", c.v.Size, c.what, len(today), c.desks)
+		}
+		if !reflect.DeepEqual(got, today) {
+			t.Errorf("%+v, %s: @desks pods gives %+v, want today's %+v", c.v.Size, c.what, got, today)
+		}
 	}
-	fl, _ := resolve(t, layoutOf(t, podText("pods", 78, box.W, box.H, 104, 36)), v)
-	if !reflect.DeepEqual(fl.Desks, today) {
-		t.Errorf("@desks pods: desks %+v, want today's %+v", fl.Desks, today)
-	}
-	drawn, _ := resolve(t, layoutOf(t, podText("drawn", 78, box.W, box.H, 104, 36)), v)
-	if reflect.DeepEqual(drawn.Desks, today) {
+	if d := latticeDesks(t, layout.Full(240, 140), "drawn"); reflect.DeepEqual(d.file, d.today) {
 		t.Error("premise: @desks drawn numbers the pods as today does, so the test shows nothing")
 	}
+}
 
-	// 240x150: a partial row of copies under the whole ones, holding each
-	// pod's south row, comes last, west to east: as today's partial row does.
-	v = layout.Full(240, 150)
-	today, box = todaysDesks(t, v)
-	if len(today) != 30 {
-		t.Fatalf("premise: today's desks at 240x150 are %d, want 3 by 2 pods and a partial row of 6", len(today))
+// The accepted difference. With a part-pod at the east edge, today counts the
+// pod row at the foot a whole one once 9 or more of the band's rows are left
+// past the last whole pod's 36 (grid.rows in computePodDesks), and numbers it
+// with the whole pods, before the part-pods. Its 36 rows don't fit, so a pod
+// tile copies it part-way, and @desks pods numbers it with the part-row, after
+// the part-pods. That holds with 9 to 19 rows left, where only the row's south
+// desks fit, and with 20 to 35, where its north desks fit too. Over the short
+// sweep's panes for floor 0 (TestDesksPodByPodDifferOnlyWhereAccepted) the
+// lattice file is drawn at 95 of 131, seats today's desks at each, and numbers
+// them otherwise at 48 (51%): 21 with 9 to 19 rows left, 27 with 20 to 35. Of
+// the 62 drawn panes with a part-pod at the east edge, those 48 differ and 14
+// agree; the 33 without one all agree.
+func TestDesksPodByPodDifferWhereTheFootRowIsCountedWhole(t *testing.T) {
+	for _, c := range []struct {
+		v     layout.Viewport
+		desks int
+		order []int // today's indexes, in the file's order
+	}{
+		// 9 rows left past two whole pod rows: the foot row's south desks are
+		// today's 16-19, before the part-pods' 20-24; the file numbers 20-23
+		// (the part-pods of the whole rows) first, then 16-19, then the corner.
+		{layout.Full(190, 148), 25, slices.Concat(span(0, 16), span(20, 24), span(16, 20), []int{24})},
+		// 20 rows left past one whole pod row: the foot row holds both desk
+		// rows, today's 8-15, before the part-pods' 16-19; the file numbers
+		// 16-17 first, then 8-15, then the corner's 18-19.
+		{layout.Full(190, 106), 20, slices.Concat(span(0, 8), span(16, 18), span(8, 16), span(18, 20))},
+	} {
+		d := latticeDesks(t, c.v, "pods")
+		got, today := d.file, d.today
+		if len(today) != c.desks {
+			t.Fatalf("premise: today seats %d desks at %+v, want %d", len(today), c.v.Size, c.desks)
+		}
+		if want := reordered(today, c.order); !reflect.DeepEqual(got, want) {
+			t.Errorf("@desks pods at %+v gives %+v, want today's in the order %v, %+v", c.v.Size, got, c.order, want)
+		}
 	}
-	fl, _ = resolve(t, layoutOf(t, podText("pods", 78, box.W, box.H, 104, 36+8)), v)
-	if !reflect.DeepEqual(fl.Desks, today) {
-		t.Errorf("@desks pods with a partial row: desks %+v, want today's %+v", fl.Desks, today)
-	}
+}
 
-	// 190x140: 2 by 2 whole pods and a half pod, one desk column, east of
-	// them. The file's partial copy is a copy in its place: its two desks come
-	// after their pod row's whole copies. Today numbers every whole pod first,
-	// then the half pod's desks pod row by pod row: the same desks, the half
-	// pod's first two later.
-	v = layout.Full(190, 140)
-	today, box = todaysDesks(t, v)
-	if len(today) != 20 {
-		t.Fatalf("premise: today's desks at 190x140 are %d, want 2 by 2 pods and a half pod of 4", len(today))
+func TestDesksPodByPodDifferOnlyWhereAccepted(t *testing.T) {
+	// Over the short sweep's panes for floor 0, the lattice file seats today's
+	// desks, and numbers them otherwise exactly where the accepted difference
+	// is: a part-pod at the east edge (14 or more columns past the whole pods),
+	// and a foot row today counts whole (9 or more rows past them).
+	drawn, differ := 0, 0
+	byPlace := func(a, b layout.HomeDesk) int {
+		return cmp.Or(cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
 	}
-	fl, _ = resolve(t, layoutOf(t, podText("pods", 64, box.W, box.H, 52+14, 36)), v)
-	order := slices.Concat(span(0, 8), []int{16, 17}, span(8, 16), []int{18, 19})
-	if want := reordered(today, order); !reflect.DeepEqual(fl.Desks, want) {
-		t.Errorf("@desks pods with a half pod: desks %+v, want today's in the order %v, %+v", fl.Desks, order, want)
+	for _, v := range layouttest.ShortPanes() {
+		text, ok := latticeText(t, v, "pods")
+		if !ok {
+			continue
+		}
+		drawn++
+		fl, _ := resolve(t, layoutOf(t, text), v)
+		s, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+		if !slices.Equal(slices.SortedFunc(slices.Values(fl.Desks), byPlace), slices.SortedFunc(slices.Values(s.HomeDesks), byPlace)) {
+			t.Errorf("%+v: the lattice file seats %d desks, today %d, not at the same places", v.Size, len(fl.Desks), len(s.HomeDesks))
+			continue
+		}
+		band, first := s.CubicleBand, s.HomeDesks[0].At
+		rows, cols := (band.Y+band.H-first.Y)%36, (band.X+band.W-first.X)%52
+		same, accepted := slices.Equal(fl.Desks, s.HomeDesks), cols >= 14 && rows >= 9
+		if !same {
+			differ++
+		}
+		if same == accepted {
+			t.Errorf("%+v, %d columns and %d rows past the whole pods: the orders agree %v, want %v", v.Size, cols, rows, same, !accepted)
+		}
+	}
+	t.Logf("over %d short-sweep panes, the lattice file is drawn at %d; its desk order differs from today's at %d (%.0f%%)",
+		len(layouttest.ShortPanes()), drawn, differ, 100*float64(differ)/float64(max(drawn, 1)))
+	if drawn == 0 {
+		t.Error("the lattice file is drawn at no pane of the sweep")
 	}
 }
 
