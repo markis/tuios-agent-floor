@@ -677,7 +677,7 @@ The first three columns are exclusive; every other pane is counted under its fir
 
 ### Where the repository stands
 
-Option 2 is built as an approximation. The owner then read the differences and said to switch ("Switched, 2026-11-28", below), so the default is `office`. The switch is written as a plan that is not started: `docs/superpowers/plans/2026-11-28-layout-files-4b-switch.md`. Switching also ends the other way, in which `Compute` stays the default and the files stay optional (the state today).
+Option 2 is built as an approximation. The owner then read the differences and said to switch ("Switched, 2026-11-28", below), so the default is `office`. The switch was carried out on 2026-11-28 by the plan `docs/superpowers/plans/2026-11-28-layout-files-4b-switch.md`. It ended the other way, in which `Compute` stayed the default and the files stayed optional.
 
 ### Decided along the way, departing from the design above
 
