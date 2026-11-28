@@ -22,7 +22,7 @@ func TestTheSamplerRunsWithTheOfficeAndEndsWithIt(t *testing.T) {
 	sampled := make(chan context.Context, 1)
 	over := make(chan struct{})
 	of := &office{
-		term: term, pack: bundled, now: noonish(),
+		term: term, world: loadOffice, now: noonish(),
 		start: func(ctx context.Context, cfg *tuios.Config) live { return startFake(ctx, cfg) },
 		sample: func(ctx context.Context) (func() []busy.Slice, <-chan struct{}) {
 			sampled <- ctx

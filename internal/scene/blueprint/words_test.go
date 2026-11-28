@@ -182,7 +182,7 @@ func TestTheApronIsDrawnAboveTheFloor(t *testing.T) {
 		t.Errorf("MinSize %v, want %v: the apron's rows are above the floor", f.MinSize(), want)
 	}
 	fl, box := resolve(t, f, paneFor(t, layout.Size{W: 60, H: 30}))
-	top := box.Y - layout.WallBandToTopMargin
+	top := box.Y - art.Bundled().Room().WallBandToTopMargin
 	wantDesks(t, fl, box, layout.Point{X: 2, Y: 8})
 	if want := moved(box, layout.Bounds{X: 25, Y: -2, W: 10, H: 5}); !reflect.DeepEqual(fl.Blocked, want) {
 		t.Errorf("blocked %v, want %v, reaching two rows onto the apron", fl.Blocked, want)

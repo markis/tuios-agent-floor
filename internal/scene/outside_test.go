@@ -30,6 +30,7 @@ func cpuAt(end time.Time, share float32) []busy.Slice {
 func atmosphereInput(w, h int, now time.Time, cpu []busy.Slice) *Input {
 	return &Input{
 		Viewport: layout.Full(w, h),
+		World:    officeWorld(),
 		Theme:    theme.ByName("normal"),
 		Timing:   clock.Full.Timing(now),
 		Settled:  true,
@@ -95,7 +96,7 @@ func TestTheCityHoldsAcrossFramesAgentsAndAPause(t *testing.T) {
 		wall := outside.WallOf(ctx.Scene)
 		strips[e.city.Strip(&skyline.Input{
 			Pack: e.pack, RunW: wall.Run().Len(), GlassH: wall.GlassH(),
-			Altitude: ctx.Moment.Altitude, Tones: &ctx.Moment.Tones, Theme: in.Theme,
+			Altitude: ctx.Moment.Altitude, Tones: &ctx.Moment.Tones, Theme: in.Theme, View: &in.World.Parts.View,
 		})] = true
 	}
 	if len(strips) != 1 {

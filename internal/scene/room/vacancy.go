@@ -12,6 +12,7 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/tally"
+	"tuios-office/internal/scene/world"
 )
 
 const (
@@ -38,7 +39,12 @@ type State struct {
 // sign's. counts are who is on it, and occupied is whether anyone is: one walking
 // out keeps it lit, though not its sign's mood. Of t it goes by the beat, which the
 // sign's stutter steps on; both fades go by now, on every tier of motion alike.
-func (s *State) Step(counts tally.Counts, occupied bool, t clock.Timing, now time.Time) (float32, light.NeonLevels) {
+// Its first three are the theme's sign, its light (whose lamps a vacant floor
+// dims) and which of its live signals the floor shows: the frame's theme's, for
+// reading only, and not read yet (the themes plan's Tasks 8a and 8c read them).
+func (s *State) Step(
+	_ *world.Sign, _ *world.Light, _ *world.Signals, counts tally.Counts, occupied bool, t clock.Timing, now time.Time,
+) (float32, light.NeonLevels) {
 	level := s.vacancy.tick(!occupied, now)
 	// The room's verdict, not its level, which trails it by the length of its ease.
 	return level, s.sign.tick(tally.MoodOf(counts), s.vacancy.dimmed(), t.Beat, now)
@@ -46,13 +52,16 @@ func (s *State) Step(counts tally.Counts, occupied bool, t clock.Timing, now tim
 
 // Settled is the light of a floor that has long been as it is, which a still image
 // shows: it has no time to fade in. Its sign never stutters, since one frame would
-// hold the catch for good.
-func Settled(counts tally.Counts, occupied bool, t clock.Timing) (float32, light.NeonLevels) {
+// hold the catch for good. sign, lit and signals are the theme's, as Step takes
+// them.
+func Settled(
+	sign *world.Sign, lit *world.Light, signals *world.Signals, counts tally.Counts, occupied bool, t clock.Timing,
+) (float32, light.NeonLevels) {
 	var s State
 	if !occupied {
 		s.vacancy.snap()
 	}
-	return s.Step(counts, occupied, t, t.Now)
+	return s.Step(sign, lit, signals, counts, occupied, t, t.Now)
 }
 
 // vacancy is how lit a floor is by whether anyone is on it: a vacant one holds full

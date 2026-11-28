@@ -6,6 +6,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/world"
 )
 
 const (
@@ -88,11 +89,17 @@ type Inputs struct {
 	Beat clock.Beat
 	// Screens are the lit ones.
 	Screens []Screen
+	// Light is the theme's light, Sign its sign, whose halo the lights throw,
+	// and Signals which of its live signals they show: the frame's theme's, for
+	// reading only.
+	Light   *world.Light
+	Sign    *world.Sign
+	Signals *world.Signals
 }
 
 // Of is the lights s shows under m. The terminal sets the frame's world text, so
 // the board hangs and throws its light.
-func Of(s *layout.Scene, m *sky.Moment, p *art.Pack, in Inputs) Lights {
+func Of(s *layout.Scene, m *sky.Moment, p *art.Pack, in *Inputs) Lights {
 	darkness, indoor := m.Tones.Darkness, in.IndoorScale
 	bulbs := newDeskBulbs(p)
 	l := Lights{

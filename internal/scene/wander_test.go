@@ -109,8 +109,8 @@ func TestAStillSeatsEveryIdleAgent(t *testing.T) {
 		t.Fatal("too small")
 	}
 	want := figure.Place(&figure.Input{
-		Scene: s, Pack: e.pack, Theme: in.Theme, Agents: floor.Project(office, 0),
-		Now: in.Timing.Now, Beat: in.Timing.Beat, Motion: in.Timing.Beat.Motion(),
+		Scene: s, Pack: e.pack, Theme: in.Theme, Figures: &in.World.Figures, Signals: &in.World.Signals,
+		Agents: floor.Project(office, 0), Now: in.Timing.Now, Beat: in.Timing.Beat, Motion: in.Timing.Beat.Motion(),
 	})
 	if len(ctx.Figures) != 16 || !reflect.DeepEqual(ctx.Figures, want) {
 		t.Errorf("the still draws %+v, want everyone seated: %+v", ctx.Figures, want)
@@ -365,7 +365,9 @@ func TestAgentsSharingAVenueChat(t *testing.T) {
 	spoken := 0
 	for at := t0; !at.After(t0.Add(15*time.Minute)) && spoken < chitchat.TotalMS/int(wanderStep/time.Millisecond); at = at.Add(wanderStep) {
 		step := f.Step(s, office, at, clock.Full)
-		visitors := visitorsOf(s, figure.Visits(&figure.Input{Scene: s, Agents: office, Poses: step.Poses}))
+		visitors := visitorsOf(s, figure.Visits(&figure.Input{
+			Scene: s, Figures: &officeWorld().Figures, Signals: &officeWorld().Signals, Agents: office, Poses: step.Poses,
+		}))
 		bubbles := chitchat.Update(chats, 0, visitors, at)
 		if len(bubbles) > 0 {
 			spoken++

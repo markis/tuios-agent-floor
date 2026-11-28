@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/walk"
+	"tuios-office/internal/scene/world"
 )
 
 // Input is everything the figures of one floor and their desks are drawn from,
@@ -19,6 +20,11 @@ type Input struct {
 	Scene *layout.Scene
 	Pack  *art.Pack
 	Theme *theme.Theme
+	// Figures are how the theme draws the agents, and Signals which of its live
+	// signals the figures and their desks show: the frame's theme's, for reading
+	// only.
+	Figures *world.Figures
+	Signals *world.Signals
 	// Agents are the floor's own, as floor.Project gives them.
 	Agents *agent.Scene
 	Now    time.Time

@@ -16,6 +16,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // alone is a context for painting one fixture on a blank buffer: no office
@@ -684,8 +685,8 @@ func withCup(ctx *Context, ago time.Duration) *Context {
 		coffee.Record([]agent.ID{id}, c.Timing.Now.Add(-ago))
 	}
 	in := &figure.Input{
-		Scene: c.Scene, Pack: c.Pack, Theme: c.Theme, Agents: c.Agents, Now: c.Timing.Now, Beat: c.Timing.Beat,
-		Motion: clock.Full, Coffee: coffee,
+		Scene: c.Scene, Pack: c.Pack, Theme: c.Theme, Figures: &worldtest.Office().Figures, Signals: &worldtest.Office().Signals,
+		Agents: c.Agents, Now: c.Timing.Now, Beat: c.Timing.Beat, Motion: clock.Full, Coffee: coffee,
 	}
 	c.Desks = figure.Desks(in)
 	return &c

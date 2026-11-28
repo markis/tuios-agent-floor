@@ -9,6 +9,7 @@ import (
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/tally"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // crew is who is on a floor.
@@ -39,7 +40,8 @@ type lit struct {
 
 // step steps s at now on m's beat.
 func step(s *State, c crew, m clock.Motion, now time.Time) lit {
-	indoor, neon := s.Step(c.counts, c.occupied, m.Timing(now), now)
+	p := worldtest.Office()
+	indoor, neon := s.Step(&p.Parts.Sign, &p.Parts.Light, &p.Signals, c.counts, c.occupied, m.Timing(now), now)
 	return lit{indoor, neon}
 }
 
@@ -63,7 +65,8 @@ func (l lit) steady() lit {
 }
 
 func settled(c crew, m clock.Motion, now time.Time) lit {
-	indoor, neon := Settled(c.counts, c.occupied, m.Timing(now))
+	p := worldtest.Office()
+	indoor, neon := Settled(&p.Parts.Sign, &p.Parts.Light, &p.Signals, c.counts, c.occupied, m.Timing(now))
 	return lit{indoor, neon}
 }
 
@@ -318,7 +321,8 @@ func TestTheStateGoesByTheNowItIsGiven(t *testing.T) {
 	for i := range 400 {
 		now := t0.Add(paintFrame * time.Duration(i))
 		odd := clock.Timing{Now: now.Add(time.Duration(i) * time.Hour), Beat: clock.Full.Beat(now)}
-		indoor, neon := a.Step(nobody.counts, false, odd, now)
+		p := worldtest.Office()
+		indoor, neon := a.Step(&p.Parts.Sign, &p.Parts.Light, &p.Signals, nobody.counts, false, odd, now)
 		if want := step(&b, nobody, clock.Full, now); (lit{indoor, neon}) != want {
 			t.Fatalf("frame %d: %v %+v, want %+v", i, indoor, neon, want)
 		}

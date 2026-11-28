@@ -69,9 +69,19 @@ const (
 // deskOrders is each @desks word's order.
 var deskOrders = map[string]DeskOrder{desksDrawn: DesksDrawn, desksWritten: DesksWritten, desksPods: DesksByPod}
 
-// apronRows is how many rows of carpet apron lie between the wall band and the
-// floor's first row: a file with @apron draws them first.
-const apronRows = layout.WallBandToTopMargin
+// apronOf is how many rows of carpet apron lie between the wall band and the
+// floor's first row in the room of pack: a file parsed against it with @apron
+// draws them first.
+func apronOf(pack *art.Pack) int { return pack.Room().WallBandToTopMargin }
+
+// apronRows is apronOf f's pack, the one Parse read it against; none for a file
+// with no pack, which Parse never makes.
+func (f *File) apronRows() int {
+	if f.pack == nil {
+		return 0
+	}
+	return apronOf(f.pack)
+}
 
 // The words a piece's or a finish's meaning may add.
 const (
@@ -189,8 +199,8 @@ var (
 	errBandRow       = errors.New("hangs on the band, so it stands in the furniture layer's first row")
 	errPlaceKind     = errors.New("@place places a piece or a desk")
 	errPlaceCell     = errors.New("is outside the panel's")
-	errApronShort    = fmt.Errorf("needs more than the apron's %d rows", apronRows)
-	errApronMarks    = fmt.Errorf("first %d rows are the apron's, fixed", apronRows)
+	errApronShort    = errors.New("needs more than the apron's") // rows, counted where it is said
+	errApronMarks    = errors.New("are the apron's, fixed")      // what the apron's first rows, counted, are
 	errRegionShape   = errors.New("is not one filled rectangle")
 	errUndrawn       = errors.New("is in the legend and no grid draws it")
 	errWeight        = errors.New("needs a weight from 1 to 9: <panel>:<weight>")
@@ -1373,17 +1383,18 @@ func (p *parser) checkApron() error {
 	if !p.file.Apron {
 		return nil
 	}
+	apron := apronOf(p.pack)
 	for _, pn := range p.panels {
 		if p.file.Frame.Rows && pn.Name != p.file.Frame.Panels[0] {
 			continue
 		}
-		if len(pn.Rows) <= apronRows {
-			return atLine(pn.line, fmt.Errorf("with @apron, panel %s %w: it has %d", pn.Name, errApronShort, len(pn.Rows)))
+		if len(pn.Rows) <= apron {
+			return atLine(pn.line, fmt.Errorf("with @apron, panel %s %w %d rows: it has %d", pn.Name, errApronShort, apron, len(pn.Rows)))
 		}
-		for r, m := range pn.Rows[:apronRows] {
+		for r, m := range pn.Rows[:apron] {
 			if m.Kind != Fixed {
-				return &LineError{Line: pn.Layers[0].Line + r, Err: fmt.Errorf("with @apron, panel %s's %w: row %d is %q",
-					pn.Name, errApronMarks, r, markRune(m))}
+				return &LineError{Line: pn.Layers[0].Line + r, Err: fmt.Errorf("with @apron, panel %s's first %d rows %w: row %d is %q",
+					pn.Name, apron, errApronMarks, r, markRune(m))}
 			}
 		}
 	}

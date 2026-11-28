@@ -50,7 +50,7 @@ var (
 	errNotFilled  = errors.New("is not one filled rectangle at this size")
 	errTooMany    = fmt.Errorf("the tiles copy over %d desks and pieces", maxPlaced)
 	errTooBlocked = fmt.Errorf("the tiles copy over %d blocked boxes", maxBlocked)
-	errApronShape = fmt.Errorf("with @apron, a panel that holds the apron has more than %d rows, the first %d fixed", apronRows, apronRows)
+	errApronShape = errors.New("with @apron, a panel that holds the apron has more than") // the apron's rows, counted where it is said
 	errPlaced     = errors.New("is no piece or desk in a cell of its panel")
 	errLaneGrows  = errors.New("with @lane's share, the lane is drawn in fixed rows one after another, in panels side by side")
 )
@@ -81,7 +81,7 @@ func (f *File) MinSize() layout.Size {
 		drawn = layout.Size{W: across, H: along}
 	}
 	if f.Apron {
-		drawn.H = max(drawn.H-apronRows, 0)
+		drawn.H = max(drawn.H-f.apronRows(), 0)
 	}
 	drawn.H = f.leastHeight(drawn.H)
 	return drawn
@@ -132,7 +132,7 @@ func (f *File) leastHeight(h int) int {
 	}
 	apron := 0
 	if f.Apron {
-		apron = apronRows
+		apron = f.apronRows()
 	}
 	least := h
 	for i := range f.Panels {
@@ -165,7 +165,7 @@ func (f *File) leastAlong(drawn int) int {
 	}
 	top := maxSide
 	if f.Apron && f.Frame.Rows {
-		top += apronRows
+		top += f.apronRows()
 	}
 	for along := top; along >= drawn; along-- {
 		if !f.frameFits(order, along) {
@@ -191,7 +191,10 @@ func (f *File) Resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) 
 }
 
 func (f *File) resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) {
-	box, ok := layout.FloorBox(v)
+	if f.pack == nil {
+		return nil, errNoPack
+	}
+	box, ok := layout.FloorBoxIn(f.pack.Room(), v)
 	if !ok {
 		return nil, errNoOffice
 	}
@@ -243,7 +246,8 @@ func (f *File) laid(box layout.Bounds) ([]laidPanel, error) {
 	}
 	floorH := box.H
 	if f.Apron {
-		box.Y, box.H = box.Y-apronRows, box.H+apronRows
+		apron := f.apronRows()
+		box.Y, box.H = box.Y-apron, box.H+apron
 	}
 	return f.laidOut(order, box, floorH)
 }
@@ -277,8 +281,9 @@ func (f *File) framed() ([]int, error) {
 		if err := f.Panels[k].checkShape(); err != nil {
 			return nil, err
 		}
-		if holds := !fr.Rows || i == 0; f.Apron && holds && !f.Panels[k].holdsTheApron() {
-			return nil, fmt.Errorf("panel %s: %w", f.Panels[k].Name, errApronShape)
+		if holds := !fr.Rows || i == 0; f.Apron && holds && !f.Panels[k].holdsTheApron(f.apronRows()) {
+			apron := f.apronRows()
+			return nil, fmt.Errorf("panel %s: %w %d rows, the first %d fixed", f.Panels[k].Name, errApronShape, apron, apron)
 		}
 	}
 	return order, nil
@@ -305,10 +310,10 @@ func (fr *Frame) sharesOut(n int) bool {
 	return percents < 100 && weighted
 }
 
-// holdsTheApron reports whether p can hold the apron: it has more rows than the
-// apron's, and the apron's are fixed.
-func (p *Panel) holdsTheApron() bool {
-	return len(p.Rows) > apronRows && !slices.ContainsFunc(p.Rows[:apronRows], func(m Mark) bool { return m.Kind != Fixed })
+// holdsTheApron reports whether p can hold an apron of rows rows: it has more
+// rows than the apron's, and the apron's are fixed.
+func (p *Panel) holdsTheApron(rows int) bool {
+	return len(p.Rows) > rows && !slices.ContainsFunc(p.Rows[:rows], func(m Mark) bool { return m.Kind != Fixed })
 }
 
 // checkShape finds a panel with no marks on an axis, or a grid not its size.

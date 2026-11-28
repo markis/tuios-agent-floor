@@ -18,6 +18,7 @@ import (
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // written is the scene pixels of the image snap writes for args.
@@ -51,19 +52,19 @@ func written(t *testing.T, args ...string) *pix.Buffer {
 // the dracula theme, with agents.
 func expected(t *testing.T, agents int) *pix.Buffer {
 	t.Helper()
-	pack, err := art.LoadBundled()
+	w, err := world.Load("office")
 	if err != nil {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 1, 2, 22, 0, 0, 0, time.UTC)
 	in := &scene.Input{
-		Viewport: layout.Full(168, 116), Theme: theme.ByName("dracula"), Timing: clock.Full.Timing(now),
+		Viewport: layout.Full(168, 116), World: w, Theme: theme.ByName("dracula"), Timing: clock.Full.Timing(now),
 		Settled: true, Scale: 1,
 	}
 	if agents > 0 {
 		in.Agents = refimg.SampleScene(now, 12, agents)
 	}
-	f, ok := scene.NewEngine(pack).Render(in)
+	f, ok := scene.NewEngine(w.Pack).Render(in)
 	if !ok {
 		t.Fatal("too small")
 	}

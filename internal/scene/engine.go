@@ -30,6 +30,7 @@ import (
 	"tuios-office/internal/scene/text"
 	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/walk"
+	"tuios-office/internal/scene/world"
 )
 
 // layoutCacheSize is how many layouts an Engine keeps: enough to flip between
@@ -46,6 +47,12 @@ type Input struct {
 	// chosen, which is the layout office, any other a built-in layout's
 	// (blueprint.Scene).
 	Layout string
+	// World is the theme the frame is drawn from: the parts of the room, the
+	// agents' figures and the live signals it shows. Its pack is the engine's
+	// (NewEngine). A frame with none, or with a theme of another pack, is the
+	// caller's mistake, which Render panics on.
+	World *world.World
+	// Theme is the colors the frame is drawn in.
 	Theme  *theme.Theme
 	Timing clock.Timing
 	// weather is the room's light under a weather pixtuoid's reference snapshots
@@ -99,7 +106,8 @@ type Frame struct {
 // puts it, a later one is at its desk, an exit restarts from the chair, and a wanderer
 // sits at its desk; a new layout starts the walks of its floor afresh too. A still has a
 // clock of its own. The cups on the desks and the conversations are the whole office's,
-// whichever floor is shown.
+// whichever floor is shown. It draws with one pack, a theme's (NewEngine), and each
+// frame from that theme's parts, as its input names it (Input.World).
 type Engine struct {
 	pack    *art.Pack
 	city    skyline.Cache  // the city behind the windows, drawn again only when its colors change
@@ -143,7 +151,8 @@ type cachedLayout struct {
 	scene *layout.Scene
 }
 
-// NewEngine is an engine that draws with pack.
+// NewEngine is an engine that draws with pack: the pack of the theme its frames
+// are drawn from (Input.World).
 func NewEngine(pack *art.Pack) *Engine {
 	return &Engine{pack: pack, looks: figure.NewCache(pack), coffee: figure.NewCoffee(), chats: map[chitchat.Venue]*chitchat.Chat{}}
 }
@@ -228,6 +237,7 @@ func placeOf(in *Input) text.Place {
 // the office's cups, and after the frame stamps those who carry one; a still has
 // no cups and keeps the office's as they were, and holds no conversation.
 func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) {
+	w := e.worldOf(in)
 	agents := e.floorOf(in)
 	s, ok := e.layoutFor(in.Layout, in.Viewport, in.Floor)
 	if !ok {
@@ -239,19 +249,39 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) 
 	}
 	moment := momentOf(in)
 	indoor, neon := e.roomLight(in, agents)
-	ctx := &paint.Context{Scene: s, Pack: e.pack, Theme: in.Theme, Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks}
+	ctx := &paint.Context{
+		Scene: s, Pack: e.pack, Theme: in.Theme, Parts: &w.Parts, Signals: &w.Signals,
+		Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks,
+	}
 	ctx.Outside = outside.Views(e.outsideOf(in, s, &moment))
 	var bubbles []chitchat.Bubble
 	if agents != nil {
 		bubbles = e.figuresOf(in, ctx, agents)
 	}
-	ctx.Lights = light.Of(s, &moment, e.pack, light.Inputs{
+	ctx.Lights = light.Of(s, &moment, e.pack, &light.Inputs{
 		IndoorScale: indoor,
 		Neon:        neon,
 		Beat:        in.Timing.Beat,
 		Screens:     litScreens(ctx.Desks),
+		Light:       &w.Parts.Light,
+		Sign:        &w.Parts.Sign,
+		Signals:     &w.Signals,
 	})
 	return ctx, bubbles, true
+}
+
+// worldOf is in's theme, which its frame is drawn from. A frame with none, or
+// with a theme whose pack is not the engine's, is the caller's mistake, and
+// panics: the engine's layouts are resolved against its pack, and the frame
+// is drawn with it.
+func (e *Engine) worldOf(in *Input) *world.World {
+	switch {
+	case in.World == nil:
+		panic("scene: Input.World is nil: a frame is drawn from a loaded theme (world.Load)")
+	case in.World.Pack != e.pack:
+		panic("scene: Input.World's pack is not the engine's: an engine draws the themes of the pack it is made with (NewEngine)")
+	}
+	return in.World
 }
 
 // figuresOf fills in ctx's figures, desks, busy stations and door for agents, the
@@ -262,8 +292,8 @@ func (e *Engine) figuresOf(in *Input, ctx *paint.Context, agents *agent.Scene) [
 	motion := in.Timing.Beat.Motion()
 	step := e.walksOf(in).Step(s, agents, now, motion)
 	placing := &figure.Input{
-		Scene: s, Pack: e.pack, Theme: in.Theme, Agents: agents, Now: now, Beat: in.Timing.Beat, Motion: motion,
-		Poses: step.Poses,
+		Scene: s, Pack: e.pack, Theme: in.Theme, Figures: &in.World.Figures, Signals: &in.World.Signals,
+		Agents: agents, Now: now, Beat: in.Timing.Beat, Motion: motion, Poses: step.Poses,
 	}
 	chats := e.chats
 	if in.Settled {
@@ -322,9 +352,10 @@ func visitorsOf(s *layout.Scene, visits []figure.Visit) []chitchat.Visitor {
 }
 
 // floorOf is the agents of in's floor; nil for nobody. The looks of all who are
-// in the office are kept, whichever floor they are on: one floor's alone would
-// have the others' made anew each time another is shown.
+// in the office are kept, in its theme's figures, whichever floor they are on:
+// one floor's alone would have the others' made anew each time another is shown.
 func (e *Engine) floorOf(in *Input) *agent.Scene {
+	e.looks.Wear(&in.World.Figures)
 	if in.Agents == nil {
 		e.looks.Retain(nil)
 		return nil
@@ -363,19 +394,20 @@ func (e *Engine) walksOf(in *Input) *walk.Floor {
 }
 
 // roomLight is how lit in's floor is and how its sign shines, for agents, who are
-// on it; for a live frame, a step on from its last one. A floor past the
-// building's tenth, which no agent has a desk on, keeps no light, and is as a
-// still shows it.
+// on it, under its theme's sign and light; for a live frame, a step on from its
+// last one. A floor past the building's tenth, which no agent has a desk on,
+// keeps no light, and is as a still shows it.
 func (e *Engine) roomLight(in *Input, agents *agent.Scene) (float32, light.NeonLevels) {
 	var counts tally.Counts
 	if agents != nil {
 		counts = tally.Of(agents)
 	}
 	occupied := counts.Total > 0
+	parts := &in.World.Parts
 	if in.Settled || in.Floor < 0 || in.Floor >= len(e.rooms) {
-		return room.Settled(counts, occupied, in.Timing)
+		return room.Settled(&parts.Sign, &parts.Light, &in.World.Signals, counts, occupied, in.Timing)
 	}
-	return e.rooms[in.Floor].Step(counts, occupied, in.Timing, in.Timing.Now)
+	return e.rooms[in.Floor].Step(&parts.Sign, &parts.Light, &in.World.Signals, counts, occupied, in.Timing, in.Timing.Now)
 }
 
 // litScreens are the screens of desks that are lit, which the halos over them
@@ -390,9 +422,10 @@ func litScreens(desks []figure.DeskProps) []light.Screen {
 	return screens
 }
 
-// momentOf is the sky of in, seen from its floor.
+// momentOf is the sky of in, seen from its floor, under its theme's view and light.
 func momentOf(in *Input) sky.Moment {
-	return sky.Resolve(sky.At(in.Timing, in.weather), in.Theme, altitude(in.Floor), in.Timing)
+	parts := &in.World.Parts
+	return sky.Resolve(sky.At(in.Timing, in.weather), in.Theme, &parts.View, &parts.Light, altitude(in.Floor), in.Timing)
 }
 
 // altitude is how high floor index stands: 0 on the ground floor and 1 on the
@@ -431,19 +464,20 @@ func (e *Engine) layoutFor(name string, v layout.Viewport, index int) (*layout.S
 // floor.Capacities).
 func (e *Engine) Pack() *art.Pack { return e.pack }
 
-// outsideOf is what the windows of s show at moment: the sky, the clouds of in's
-// CPU over it and the city before them. A nil pointer is left out, as it would be
-// no nil interface.
+// outsideOf is what the windows of s show at moment, the view of in's theme: the
+// sky, the clouds of in's CPU over it and the city before them. A nil pointer is
+// left out, as it would be no nil interface.
 func (e *Engine) outsideOf(in *Input, s *layout.Scene, moment *sky.Moment) *outside.Input {
 	wall := outside.WallOf(s)
-	out := &outside.Input{Moment: moment, Wall: wall, Theme: in.Theme}
+	view := &in.World.Parts.View
+	out := &outside.Input{Moment: moment, Wall: wall, Theme: in.Theme, View: view, Light: &in.World.Parts.Light}
 	if strip := e.city.Strip(&skyline.Input{
 		Pack: e.pack, RunW: wall.Run().Len(), GlassH: wall.GlassH(),
-		Altitude: moment.Altitude, Tones: &moment.Tones, Theme: in.Theme,
+		Altitude: moment.Altitude, Tones: &moment.Tones, Theme: in.Theme, View: view,
 	}); strip != nil {
 		out.City = strip
 	}
-	if layer := e.clouds.Layer(&clouds.Input{Moment: moment, Wall: wall, CPU: in.CPU, Whole: in.Settled}); layer != nil {
+	if layer := e.clouds.Layer(&clouds.Input{Moment: moment, Wall: wall, CPU: in.CPU, Whole: in.Settled, View: view}); layer != nil {
 		out.Clouds = layer
 	}
 	return out

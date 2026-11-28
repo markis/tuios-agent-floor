@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/world"
 )
 
 // Input is what a frame's clouds are drawn from.
@@ -25,6 +26,9 @@ type Input struct {
 	// Whole is for a still image, which has no frame after it to fill in or grow
 	// on: every drawn slice is drawn whole and grown, whatever the budgets.
 	Whole bool
+	// View is the theme's view through the windows, whose clouds these are: the
+	// frame's theme's, for reading only.
+	View *world.View
 }
 
 // A frame's budgets of masses to draw, newest first (decision 10): shapeDraws

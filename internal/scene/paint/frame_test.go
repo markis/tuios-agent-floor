@@ -16,6 +16,7 @@ import (
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/tally"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 var (
@@ -70,22 +71,26 @@ func offices(tb testing.TB) []*layout.Scene {
 // momentAt is the moment at now under weather w.
 func momentAt(th *theme.Theme, now time.Time, w sky.Weather) sky.Moment {
 	timing := clock.Full.Timing(now)
-	return sky.Resolve(sky.At(timing, w), th, 0, timing)
+	parts := &worldtest.Office().Parts
+	return sky.Resolve(sky.At(timing, w), th, &parts.View, &parts.Light, 0, timing)
 }
 
 // emptyOffice is s as Frame paints it at now under weather w: the settled light
 // of a floor with nobody in it.
 func emptyOffice(tb testing.TB, s *layout.Scene, th *theme.Theme, now time.Time, w sky.Weather) *Context {
 	tb.Helper()
-	indoor, neon := room.Settled(tally.Counts{}, false, clock.Full.Timing(now))
-	return litOffice(tb, s, th, now, w, light.Inputs{IndoorScale: indoor, Neon: neon})
+	parts, signals := &worldtest.Office().Parts, &worldtest.Office().Signals
+	indoor, neon := room.Settled(&parts.Sign, &parts.Light, signals, tally.Counts{}, false, clock.Full.Timing(now))
+	return litOffice(tb, s, th, now, w, &light.Inputs{IndoorScale: indoor, Neon: neon})
 }
 
 // litOffice is emptyOffice under the room's light in.
-func litOffice(tb testing.TB, s *layout.Scene, th *theme.Theme, now time.Time, w sky.Weather, in light.Inputs) *Context {
+func litOffice(tb testing.TB, s *layout.Scene, th *theme.Theme, now time.Time, w sky.Weather, in *light.Inputs) *Context {
 	tb.Helper()
 	timing, m, pack := clock.Full.Timing(now), momentAt(th, now, w), testPack(tb)
 	in.Beat = timing.Beat
+	parts := &worldtest.Office().Parts
+	in.Light, in.Sign, in.Signals = &parts.Light, &parts.Sign, &worldtest.Office().Signals
 	return &Context{Scene: s, Pack: pack, Theme: th, Moment: m, Lights: light.Of(s, &m, pack, in), Timing: timing}
 }
 
@@ -246,7 +251,7 @@ func noise(seed uint32) func() pix.RGB {
 func TestTheNeonHaloLiftsTheWindowGlassItFallsOn(t *testing.T) {
 	s := office(t, 192, 160)
 	paint := func(levels light.NeonLevels) *pix.Buffer {
-		return painted(litOffice(t, s, normal(), atHour(23), sky.Clear, light.Inputs{IndoorScale: 1, Neon: levels}))
+		return painted(litOffice(t, s, normal(), atHour(23), sky.Clear, &light.Inputs{IndoorScale: 1, Neon: levels}))
 	}
 	lit, dark := paint(light.NeonFlash), paint(light.NeonVacant)
 	sign := s.BoardPanel()
@@ -272,7 +277,7 @@ func TestTheNeonHaloIsLaidLastInItsOwnColour(t *testing.T) {
 	// An office whose wall decor hangs within the halo's reach, at night, when the
 	// wash is at its strongest.
 	s := office(t, 120, 70)
-	ctx := litOffice(t, s, normal(), atHour(23), sky.Clear, light.Inputs{IndoorScale: 1, Neon: light.NeonRunning})
+	ctx := litOffice(t, s, normal(), atHour(23), sky.Clear, &light.Inputs{IndoorScale: 1, Neon: light.NeonRunning})
 	if ctx.Moment.Tones.ObjectWash[0].Strength <= 0 {
 		t.Fatal("no wash at night: a halo laid under it would pass")
 	}

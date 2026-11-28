@@ -147,11 +147,6 @@ func Pct(v, n int) int { return (v * n / 100) & maxCoord }
 // route AROUND rather than scrape along.
 const ObstaclePadPx = 2
 
-// WallBandToTopMargin is the office room's wall_band_to_top_margin, which
-// blueprint's apron rows read until blueprint has a pack to read it from (Task
-// 7b removes it). Nothing in layout reads it: layout reads the room's.
-const WallBandToTopMargin = 4
-
 // WallBandH is the visible north wall band's height in px for a top margin:
 // the margin less room's carpet apron (its wall_band_to_top_margin rows), which
 // renders as carpet, not wall, so the mask blocks only down to the band

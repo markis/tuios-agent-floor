@@ -43,7 +43,8 @@ var (
 // an entry the pack's catalog lacks is in lacks, not files: a fallback or an
 // @exact may name it, and it lays out nothing with that pack (Check).
 type set struct {
-	names []string // sorted
+	pack  *art.Pack // the pack they are parsed against, in whose room they lay out
+	names []string  // sorted
 	files map[string]*File
 	// lacks is, for each layout that names an entry the pack lacks, the first
 	// such entry it names, by the layout's name.
@@ -127,7 +128,7 @@ func load(files map[string]string, pack *art.Pack) (set, error) {
 	if _, ok := files[Office]; ok {
 		return set{}, fmt.Errorf("layout %s: %w", Office, errOfficeName)
 	}
-	s := set{names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files)), lacks: map[string]string{}}
+	s := set{pack: pack, names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files)), lacks: map[string]string{}}
 	for _, name := range s.names {
 		f, err := parse(name, files[name], pack)
 		var lack *lackError
@@ -388,7 +389,7 @@ func Scene(pack *art.Pack, name string, v layout.Viewport, floor int, maxDesks *
 // pane it doesn't fit or a floor that Build finds sealed, passes on: from an
 // exact drawing to the layout's own, from the layout to its fallback.
 func (s set) scene(name string, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
-	box, _ := layout.FloorBox(v)
+	box, _ := layout.FloorBoxIn(s.pack.Room(), v)
 	for name != "" {
 		f, ok := s.files[name]
 		if !ok {
@@ -468,7 +469,7 @@ func (s set) minSize(name string) layout.Size {
 		if !ok {
 			break
 		}
-		pane := paneOf(f.MinSize())
+		pane := paneOf(s.pack.Room(), f.MinSize())
 		if first {
 			least = pane
 		} else {
@@ -479,20 +480,20 @@ func (s set) minSize(name string) layout.Size {
 	return least
 }
 
-// paneOf is the smallest viewport with no insets whose floor box holds a floor
-// of size box. The floor spans the pane's width, where the north wall has room
-// for its door, and lies below the top margin, which is a share of the pane's
-// height; so each side is found by trying the next pixel until it fits.
-func paneOf(box layout.Size) layout.Size {
+// paneOf is the smallest viewport with no insets whose floor box in room holds
+// a floor of size box. The floor spans the pane's width, where the north wall
+// has room for its door, and lies below the top margin, which is a share of the
+// pane's height; so each side is found by trying the next pixel until it fits.
+func paneOf(room *art.Room, box layout.Size) layout.Size {
 	w := max(box.W, 1)
 	for ; w < maxSide; w++ {
-		if b, ok := layout.FloorBox(layout.Full(w, maxSide)); ok && b.W >= box.W {
+		if b, ok := layout.FloorBoxIn(room, layout.Full(w, maxSide)); ok && b.W >= box.W {
 			break
 		}
 	}
 	h := max(box.H, 1)
 	for ; h < maxSide; h++ {
-		if b, ok := layout.FloorBox(layout.Full(w, h)); ok && b.H >= box.H {
+		if b, ok := layout.FloorBoxIn(room, layout.Full(w, h)); ok && b.H >= box.H {
 			break
 		}
 	}

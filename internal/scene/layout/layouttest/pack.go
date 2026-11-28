@@ -15,8 +15,11 @@ import (
 // officeDir is the office theme's directory in the embedded files.
 const officeDir = "themes/office"
 
-// errNoEntry is a name the office pack's catalog has no entry for.
-var errNoEntry = errors.New("the office pack's catalog has no entry")
+// What a test can ask of the office pack that it cannot give.
+var (
+	errNoEntry = errors.New("the office pack's catalog has no entry")
+	errNotOnce = errors.New("the office pack's manifest does not say it once")
+)
 
 // OfficePackWithout is the office theme's pack with its catalog's entry called
 // name cut from its manifest: a theme that lacks one piece, for the tests of
@@ -36,7 +39,28 @@ func OfficePackWithout(name string) (*art.Pack, error) {
 	if i := bytes.Index(src[start+len(head):], []byte("\n[")); i >= 0 {
 		end = start + len(head) + i + 1
 	}
-	fsys := fstest.MapFS{officeDir + "/pack.toml": {Data: append(slices.Clone(src[:start]), src[end:]...)}}
+	return officePackOf(append(slices.Clone(src[:start]), src[end:]...))
+}
+
+// OfficePackWhere is the office theme's pack with the text from of its
+// manifest written as to: a theme like the office's but for that one value,
+// for the tests of what reads it from the pack. from must be in the manifest
+// once. Like OfficePackWithout, its theme is still office.
+func OfficePackWhere(from, to string) (*art.Pack, error) {
+	src, err := fs.ReadFile(assets.FS, officeDir+"/pack.toml")
+	if err != nil {
+		return nil, fmt.Errorf("reading the office pack: %w", err)
+	}
+	if n := bytes.Count(src, []byte(from)); n != 1 {
+		return nil, fmt.Errorf("%w: %q is in it %d times", errNotOnce, from, n)
+	}
+	return officePackOf(bytes.Replace(src, []byte(from), []byte(to), 1))
+}
+
+// officePackOf is the pack of manifest, with the office theme's sprites, in a
+// copy of the theme's directory.
+func officePackOf(manifest []byte) (*art.Pack, error) {
+	fsys := fstest.MapFS{officeDir + "/pack.toml": {Data: manifest}}
 	sprites, err := fs.Sub(assets.FS, officeDir+"/sprites")
 	if err != nil {
 		return nil, fmt.Errorf("reading the office sprites: %w", err)

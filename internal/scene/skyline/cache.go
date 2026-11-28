@@ -4,6 +4,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // Input is what a strip is drawn from: the pack's city across a run RunW wide
@@ -15,6 +16,9 @@ type Input struct {
 	Altitude     float32
 	Tones        *sky.Tones
 	Theme        *theme.Theme
+	// View is the theme's view through the windows, whose city this is: the
+	// frame's theme's, for reading only.
+	View *world.View
 }
 
 // plan is what the city's layout depends on.

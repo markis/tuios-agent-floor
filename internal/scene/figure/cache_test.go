@@ -10,6 +10,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // people are the pieces a person is drawn in.
@@ -375,5 +376,34 @@ func TestAFrameLeavesItsSlotAndItsArtAsTheyWere(t *testing.T) {
 	c.Retain(map[agent.ID]*agent.Slot{slot.ID: slot})
 	if !slot.Equal(before) {
 		t.Errorf("%+v, was %+v", slot, before)
+	}
+}
+
+// A cache dressed in other figures drops what it made in the ones before, and
+// one dressed again in the same keeps it.
+func TestACacheDressedInOtherFiguresMakesItsFramesAnew(t *testing.T) {
+	var figures [2]*world.Figures
+	for i := range figures {
+		w, err := world.Load("office")
+		if err != nil {
+			t.Fatal(err)
+		}
+		figures[i] = &w.Figures
+	}
+	c := NewCache(bundled(t))
+	slot := makeSlot(idOf("/fc/a.jsonl"), agent.IdleActivity())
+	p := Pose{Piece: art.Standing}
+	c.Wear(figures[0])
+	made := c.Frame(slot, p)
+	c.Wear(figures[0])
+	if c.Frame(slot, p) != made {
+		t.Error("dressed again in the same figures, the cache made its frame anew")
+	}
+	c.Wear(figures[1])
+	if c.size() != 0 {
+		t.Errorf("dressed in other figures, the cache holds %d frames made in the ones before", c.size())
+	}
+	if c.Frame(slot, p) == made {
+		t.Error("dressed in other figures, the cache gives the frame it made in the ones before")
 	}
 }

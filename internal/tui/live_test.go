@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
-	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The office of live agents: the floor keys, the floor that shows, the desks each floor has
@@ -23,11 +23,7 @@ import (
 // liveOffice is an office of live, still and under a clear sky.
 func liveOffice(t *testing.T, live Live) *Office {
 	t.Helper()
-	p, err := bundled()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return NewOffice(scene.NewEngine(p), normal, clock.Still, live)
+	return NewOffice(worldtest.Office(), normal, clock.Still, live)
 }
 
 // showing is a Live of whatever *at holds as each frame is painted.

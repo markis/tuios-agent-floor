@@ -10,6 +10,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // desk is a desk away from every edge.
@@ -27,7 +28,8 @@ func testPack(t *testing.T) *art.Pack {
 // momentAt is the moment at local hour under a clear sky.
 func momentAt(hour int) *sky.Moment {
 	t := clock.Full.Timing(time.Date(2026, 1, 2, hour, 0, 0, 0, time.UTC))
-	m := sky.Resolve(sky.At(t, sky.Clear), theme.ByName("normal"), 0, t)
+	parts := &worldtest.Office().Parts
+	m := sky.Resolve(sky.At(t, sky.Clear), theme.ByName("normal"), &parts.View, &parts.Light, 0, t)
 	return &m
 }
 
@@ -85,7 +87,7 @@ func TestADeskScreenGlowsOnStandbyOnlyWhereItFacesUs(t *testing.T) {
 func TestTheSunSpillsThroughEveryWindowByDayAndNoneByNight(t *testing.T) {
 	s, pack := officeAt(t), testPack(t)
 	in := Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)}
-	noon := Of(s, momentAt(12), pack, in)
+	noon := Of(s, momentAt(12), pack, &in)
 	if len(noon.Spills) != len(s.WindowBays()) || len(noon.Spills) == 0 {
 		t.Fatalf("%d spills for %d windows", len(noon.Spills), len(s.WindowBays()))
 	}
@@ -94,7 +96,7 @@ func TestTheSunSpillsThroughEveryWindowByDayAndNoneByNight(t *testing.T) {
 			t.Errorf("spill %d strength %v", i, sp.Strength)
 		}
 	}
-	if midnight := Of(s, momentAt(0), pack, in); len(midnight.Spills) != 0 {
+	if midnight := Of(s, momentAt(0), pack, &in); len(midnight.Spills) != 0 {
 		t.Errorf("%d spills at midnight", len(midnight.Spills))
 	}
 }
@@ -104,8 +106,8 @@ func TestTheSunSpillsThroughEveryWindowByDayAndNoneByNight(t *testing.T) {
 func TestAnEmptyFloorsLampsAreDimmedNotOff(t *testing.T) {
 	s, pack := officeAt(t), testPack(t)
 	beat := clock.BeatAtMS(0)
-	lit := Of(s, momentAt(0), pack, Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: beat})
-	empty := Of(s, momentAt(0), pack, Inputs{IndoorScale: 0.10, Neon: NeonVacant, Beat: beat})
+	lit := Of(s, momentAt(0), pack, &Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: beat})
+	empty := Of(s, momentAt(0), pack, &Inputs{IndoorScale: 0.10, Neon: NeonVacant, Beat: beat})
 	if len(empty.Desks) != len(s.HomeDesks) || len(empty.MonitorHalos) != 0 {
 		t.Fatalf("%d desks, %d halos", len(empty.Desks), len(empty.MonitorHalos))
 	}
@@ -125,7 +127,7 @@ func TestAnEmptyFloorsLampsAreDimmedNotOff(t *testing.T) {
 
 func TestTheFloorLampHaloPoolsOnItsBase(t *testing.T) {
 	s := officeAt(t)
-	lights := Of(s, momentAt(0), testPack(t), Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
+	lights := Of(s, momentAt(0), testPack(t), &Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
 	if s.Lounge == nil || len(lights.FloorLamps) != 1 {
 		t.Fatal("a lounge with a lamp")
 	}
@@ -144,7 +146,7 @@ func TestTheFloorLampHaloPoolsOnItsBase(t *testing.T) {
 func TestTheBoardHangsAndThrowsItsLightAtNight(t *testing.T) {
 	s := officeAt(t)
 	in := Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)}
-	lights := Of(s, momentAt(0), testPack(t), in)
+	lights := Of(s, momentAt(0), testPack(t), &in)
 	if lights.Neon.Strength <= 0 {
 		t.Errorf("neon strength %v", lights.Neon.Strength)
 	}
@@ -159,7 +161,7 @@ func TestTheBoardHangsAndThrowsItsLightAtNight(t *testing.T) {
 func TestTheLightsCarryTheSignsOwnLevels(t *testing.T) {
 	s, pack := officeAt(t), testPack(t)
 	for _, neon := range []NeonLevels{NeonVacant, NeonFlash, NeonAlert} {
-		if got := Of(s, momentAt(0), pack, Inputs{IndoorScale: 1, Neon: neon}).NeonLevels; got != neon {
+		if got := Of(s, momentAt(0), pack, &Inputs{IndoorScale: 1, Neon: neon}).NeonLevels; got != neon {
 			t.Errorf("levels %+v, want %+v", got, neon)
 		}
 	}
@@ -188,7 +190,7 @@ func TestTheNeonHaloThrowsTheSignsOwnLevels(t *testing.T) {
 	s, pack, m := officeAt(t), testPack(t), momentAt(0)
 	beat := clock.BeatAtMS(wallClockMS)
 	for _, levels := range []NeonLevels{NeonCalm, NeonAlert, NeonVacant} {
-		lights := Of(s, m, pack, Inputs{IndoorScale: 1, Neon: levels, Beat: beat})
+		lights := Of(s, m, pack, &Inputs{IndoorScale: 1, Neon: levels, Beat: beat})
 		if want := neonHaloStrength(levels, beat, m.Tones.Darkness); lights.Neon.Strength != want {
 			t.Errorf("%+v: strength %v, want %v", levels, lights.Neon.Strength, want)
 		}
@@ -210,7 +212,7 @@ func TestAMonitorHaloHangsOverEachScreenInItsHue(t *testing.T) {
 		{IndoorScale: 0.1, Neon: NeonVacant, Screens: screens},
 	} {
 		for _, hour := range []int{0, 12} {
-			halos := Of(s, momentAt(hour), pack, in).MonitorHalos
+			halos := Of(s, momentAt(hour), pack, &in).MonitorHalos
 			if len(halos) != 2 {
 				t.Fatalf("%d halos, want 2", len(halos))
 			}
@@ -225,7 +227,7 @@ func TestAMonitorHaloHangsOverEachScreenInItsHue(t *testing.T) {
 			}
 		}
 	}
-	if halos := Of(s, momentAt(0), pack, Inputs{IndoorScale: 1}).MonitorHalos; len(halos) != 0 {
+	if halos := Of(s, momentAt(0), pack, &Inputs{IndoorScale: 1}).MonitorHalos; len(halos) != 0 {
 		t.Errorf("%d halos over no lit screen", len(halos))
 	}
 	top := (&layout.Scene{HomeDesks: []layout.HomeDesk{{At: layout.Point{X: 3}}}}).WithPack(pack)
@@ -237,7 +239,7 @@ func TestAMonitorHaloHangsOverEachScreenInItsHue(t *testing.T) {
 func TestAFloorWithNoLampLightsNone(t *testing.T) {
 	s := officeAt(t)
 	s.Lamps = nil
-	l := Of(s, momentAt(0), testPack(t), Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
+	l := Of(s, momentAt(0), testPack(t), &Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
 	if len(l.FloorLamps) != 0 {
 		t.Errorf("%d floor lamps with no Lamps", len(l.FloorLamps))
 	}
@@ -248,7 +250,7 @@ func TestEachLampIsLit(t *testing.T) {
 	s.Lamps = []layout.Point{{X: 20, Y: 40}, {X: 90, Y: 55}}
 	m := momentAt(0)
 	const indoor = 0.5
-	l := Of(s, m, testPack(t), Inputs{IndoorScale: indoor, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
+	l := Of(s, m, testPack(t), &Inputs{IndoorScale: indoor, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
 	if len(l.FloorLamps) != 2 {
 		t.Fatalf("%d emitters for two lamps", len(l.FloorLamps))
 	}

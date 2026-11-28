@@ -21,9 +21,9 @@ import (
 
 	"tuios-office/internal/agent"
 	"tuios-office/internal/panics"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world"
 	"tuios-office/internal/tui"
 )
 
@@ -176,7 +176,7 @@ func TestASignalWhileOpeningEndsTheRunCleanly(t *testing.T) {
 	getenv := ownEnv(t, "TERM", "xterm-256color")
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM, syscall.SIGHUP} {
 		term := &signalledTerminal{sig: sig}
-		if err := run(o, getenv, io.Discard, &office{term: term, pack: bundled, start: quietly}); err != nil || !term.opened {
+		if err := run(o, getenv, io.Discard, &office{term: term, world: loadOffice, start: quietly}); err != nil || !term.opened {
 			t.Errorf("%v: run = %v, opened %v, want no error", sig, err, term.opened)
 		}
 	}
@@ -217,9 +217,15 @@ func TestALayoutOfAPieceThePackLacksIsRefusedAsTheOfficeStarts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	w, err := loadOffice("office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lacking := *w
+	lacking.Pack = pack
 	o := options0(t, ownEnv(t), "--layout", "study-room")
 	term := &unopened{}
-	of := &office{term: term, pack: func() (*art.Pack, error) { return pack, nil }, start: quietly}
+	of := &office{term: term, world: func(string) (*world.World, error) { return &lacking, nil }, start: quietly}
 	err = run(o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
 	const want = "layout study-room uses piece study_chest, which theme office has no entry for"
 	if err == nil || err.Error() != want || term.opened {
@@ -232,6 +238,28 @@ func TestALayoutOfAPieceThePackLacksIsRefusedAsTheOfficeStarts(t *testing.T) {
 	}
 }
 
+// errNoTheme is a theme that does not load.
+var errNoTheme = errors.New("themes/office/theme.toml:1: the theme does not load")
+
+// The office is drawn from a theme, loaded once the office is to show, and only then: one that
+// does not load is refused as the office starts, before the terminal opens. The theme loaded is
+// the office, whatever the colors chosen.
+func TestAThemeThatDoesNotLoadIsRefusedAsTheOfficeStarts(t *testing.T) {
+	ownLogs(t)
+	var asked []string
+	term := &unopened{}
+	of := &office{term: term, world: func(name string) (*world.World, error) {
+		asked = append(asked, name)
+		return nil, errNoTheme
+	}, start: quietly}
+	o := options0(t, ownEnv(t), "--theme", "dracula")
+	err := run(o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
+	if !errors.Is(err, errNoTheme) || term.opened || strings.Join(asked, ",") != "office" {
+		t.Errorf("run = %v, the terminal opened %v, the themes loaded %q; want %v before it opens, of office alone",
+			err, term.opened, asked, errNoTheme)
+	}
+}
+
 // A run that was told to end while it opened has failed all the same where that is a crash. Any
 // other error of it is the end's.
 func TestACrashWhileOpeningIsNoCleanEnd(t *testing.T) {
@@ -240,14 +268,14 @@ func TestACrashWhileOpeningIsNoCleanEnd(t *testing.T) {
 	dir := t.TempDir()
 	getenv := ownEnv(t, "TERM", "xterm-256color", "XDG_STATE_HOME", dir)
 	crash := panics.Catch(func() error { panic(marker) })
-	err := run(o, getenv, io.Discard, &office{term: &crashingTerminal{err: crash}, pack: bundled, start: quietly})
+	err := run(o, getenv, io.Discard, &office{term: &crashingTerminal{err: crash}, world: loadOffice, start: quietly})
 	if !errors.Is(err, tui.ErrCrashed) || !strings.Contains(err.Error(), "panic with a string") || strings.Contains(err.Error(), marker) {
 		t.Errorf("run = %v", err)
 	}
 	if text := fileText(t, filepath.Join(dir, "tuios-office", "crash.log")); strings.Count(text, "panic with a string") != 1 {
 		t.Errorf("reported %q", text)
 	}
-	stopped := &office{term: &crashingTerminal{err: errNotEnded}, pack: bundled, start: quietly}
+	stopped := &office{term: &crashingTerminal{err: errNotEnded}, world: loadOffice, start: quietly}
 	if err := run(o, getenv, io.Discard, stopped); err != nil {
 		t.Errorf("run = %v", err)
 	}
@@ -284,7 +312,7 @@ func TestWhatACrashSaysIsSafeToShow(t *testing.T) {
 	o := options0(t, ownEnv(t))
 	getenv := ownEnv(t, "TERM", "xterm-256color", "XDG_STATE_HOME", t.TempDir()+"/no\x1b[31mpe\a\r\n")
 	var shown strings.Builder
-	if err := run(o, getenv, &shown, program("the art's load")); !errors.Is(err, tui.ErrCrashed) {
+	if err := run(o, getenv, &shown, program("the theme's load")); !errors.Is(err, tui.ErrCrashed) {
 		t.Errorf("run = %v", err)
 	}
 	line, rest, _ := strings.Cut(shown.String(), "\n")
@@ -303,7 +331,7 @@ func TestWithNoStateDirectoryNothingIsWritten(t *testing.T) {
 		ownEnv(t, "TERM", "xterm-256color", "HOME", "home", "XDG_STATE_HOME", "state"),
 	} {
 		var shown strings.Builder
-		if err := run(o, getenv, &shown, program("the art's load")); !errors.Is(err, tui.ErrCrashed) {
+		if err := run(o, getenv, &shown, program("the theme's load")); !errors.Is(err, tui.ErrCrashed) {
 			t.Errorf("run = %v", err)
 		}
 		if line := shown.String(); !strings.HasPrefix(line, "tuios-office: crashed: panic with a string at ") ||
@@ -321,7 +349,7 @@ func TestFlagsAreGone(t *testing.T) {
 	ownLogs(t)
 	for _, args := range [][]string{{"--socket", "x"}, {"--claude-dir", "x"}, {"-socket=x"}, {"--weather", "rain"}} {
 		var shown strings.Builder
-		of := &office{term: &crashingTerminal{err: errNotEnded}, pack: bundled, start: quietly}
+		of := &office{term: &crashingTerminal{err: errNotEnded}, world: loadOffice, start: quietly}
 		if code := command(args, ownEnv(t, "TERM", "xterm-256color"), &shown, of); code != 2 {
 			t.Errorf("%v: exits with %d, want 2", args, code)
 		}

@@ -19,7 +19,7 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"golang.org/x/sys/unix"
 
-	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world"
 	"tuios-office/internal/tui"
 	"tuios-office/internal/tuios"
 )
@@ -72,12 +72,12 @@ func failing(of *office) {
 // program is what a program of a test's shows its office with.
 func program(how string) *office {
 	o := &opener{Terminal: &tui.Terminal{}}
-	of := &office{term: o, pack: art.LoadBundled, start: quietly}
+	of := &office{term: o, world: world.Load, start: quietly}
 	switch how {
 	case "a goroutine of the source's":
 		failing(of)
-	case "the art's load":
-		of.pack = func() (*art.Pack, error) { throwText(marker); return nil, errNotEnded }
+	case "the theme's load":
+		of.world = func(string) (*world.World, error) { throwText(marker); return nil, errNotEnded }
 	case "the terminal's opening":
 		o.before = func() { throwText(marker) }
 	case "the terminal's opening, once it is open":
@@ -282,7 +282,7 @@ func TestAPanicRestoresTheTerminalAndIsReported(t *testing.T) {
 		says   []string
 	}{
 		"a goroutine of the source's":             {true, []string{thrown, crashed, "panic with a string\n"}},
-		"the art's load":                          {false, []string{thrown, "tuios-office/cmd/tuios-office.show", "panic with a string\n"}},
+		"the theme's load":                        {false, []string{thrown, "tuios-office/cmd/tuios-office.show", "panic with a string\n"}},
 		"the terminal's opening":                  {false, []string{thrown, "tuios-office/cmd/tuios-office.show", "panic with a string\n"}},
 		"the terminal's opening, once it is open": {true, []string{thrown, "tuios-office/cmd/tuios-office.show", "panic with a string\n"}},
 		"the office":                              {true, []string{"nil pointer dereference", "tui.(*App).Run"}},
@@ -300,7 +300,7 @@ func TestAPanicRestoresTheTerminalAndIsReported(t *testing.T) {
 // the program ends as by any crash.
 func TestACrashIsReportedThoughNobodyReadsWhatItSays(t *testing.T) {
 	t.Parallel()
-	for how, opened := range map[string]bool{"a goroutine of the source's": true, "the art's load": false, "the office": true} {
+	for how, opened := range map[string]bool{"a goroutine of the source's": true, "the theme's load": false, "the office": true} {
 		t.Run(how, func(t *testing.T) {
 			t.Parallel()
 			reader, writer, err := os.Pipe()

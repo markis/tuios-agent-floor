@@ -97,7 +97,7 @@ func TestTheGuidesExamplesAreFiles(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Parse: %v", err)
 			}
-			pane := paneOf(f.MinSize())
+			pane := paneOf(art.Bundled().Room(), f.MinSize())
 			fl, err := f.Resolve(layout.Full(pane.W, pane.H), nil)
 			if err != nil {
 				t.Fatalf("Resolve at %dx%d: %v", pane.W, pane.H, err)

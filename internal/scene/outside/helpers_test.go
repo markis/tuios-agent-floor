@@ -9,6 +9,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // testZone is the one zone the tests read: +5:45, neither UTC nor a whole hour
@@ -32,7 +33,8 @@ func momentAt(th *theme.Theme, now time.Time) sky.Moment {
 
 // momentIn is the sky under w at timing, seen from the ground.
 func momentIn(th *theme.Theme, timing clock.Timing, w sky.Weather) sky.Moment {
-	return sky.Resolve(sky.At(timing, w), th, 0, timing)
+	parts := &worldtest.Office().Parts
+	return sky.Resolve(sky.At(timing, w), th, &parts.View, &parts.Light, 0, timing)
 }
 
 func sceneOf(tb testing.TB, w, h int) *layout.Scene {
