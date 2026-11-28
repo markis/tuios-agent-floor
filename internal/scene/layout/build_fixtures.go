@@ -53,11 +53,14 @@ func lampsOf(pieces []Placed, topMargin int) []Point {
 }
 
 // builtFixtures is the fixtures of s, an office Build made with finishes and
-// the pieces kept: the engine's own, the finishes, the desks and the pieces, in
-// that order.
+// the pieces kept: the engine's own (the neon sign, the clock, the door and the
+// exit sign over it), the finishes, the desks and the pieces, in that order.
 func builtFixtures(s *Scene, finishes []Finish, kept []Placed) []Fixture {
 	out := s.signAndClock()
 	out = append(out, s.doorFixture())
+	if sign, ok := s.exitSign(); ok {
+		out = append(out, sign)
+	}
 	for _, fin := range finishes {
 		out = append(out, *backdropFixture(FixturePiece, fin.Piece.Name, fin.Bounds))
 	}
@@ -77,6 +80,23 @@ func builtFixtures(s *Scene, finishes []Finish, kept []Placed) []Fixture {
 		stop += len(p.rests(s.TopMargin))
 	}
 	return out
+}
+
+// exitSign is the exit sign the engine hangs over s's door, where today's
+// roster hangs it (ExitSignPos, placeWallDecor) and drawn as it draws it: false
+// where the band has no room for it over the door's floor indicator, or where
+// it would cross the neon sign. It hangs on the wall, casting no shadow.
+func (s *Scene) exitSign() (Fixture, bool) {
+	pos, ok := ExitSignPos(s.Door, s.Inner.Y)
+	size := Def(ExitSign).Visual
+	box := boxed(pos, size)
+	if !ok || s.BoardPanel().Overlaps(box) {
+		return Fixture{}, false
+	}
+	return Fixture{
+		Kind: FixturePiece, At: pos, Pivot: PivotTopLeft, Visual: box, SortRow: SortRowAt(PivotTopLeft, pos, size.H),
+		Piece: art.ExitSign, HasPiece: true, Furniture: CatalogName(ExitSign),
+	}, true
 }
 
 // fixture is the piece as the painter draws it, standing where standsAt puts it
