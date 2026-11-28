@@ -9,9 +9,11 @@ import (
 
 // Placed is one catalog piece standing on a floor.
 type Placed struct {
-	Piece  *art.Furniture
-	At     Point      // where its pivot stands: its center or its top-left, as the entry says
-	Facing art.Facing // the way the piece faces; South for one that has no back
+	Piece *art.Furniture
+	At    Point // where its pivot stands: its center or its top-left, as the entry says
+	// Facing is the way the piece faces. Its zero value is North: set South for a
+	// piece that has no back, or it is invalid.
+	Facing art.Facing
 	// Optional is the rank a piece drops at while the office is sealed: 0 never
 	// drops; rank 1 drops first, then 2, and so on.
 	Optional int
@@ -54,13 +56,15 @@ type Floor struct {
 	MaxDesks *int     // the cap on desks; nil seats every desk
 }
 
+var facingNames = map[art.Facing]string{art.North: "north", art.South: "south", art.East: "east", art.West: "west"}
+
 // What can be wrong with a floor.
 var (
 	errFloorViewport   = errors.New("viewport seats no office")
 	errFloorNoDesks    = errors.New("floor has no desk")
 	errFloorOutside    = errors.New("lies outside the floor")
 	errFloorNilPiece   = errors.New("has no catalog entry")
-	errFloorFacing     = errors.New("faces a way its entry has no back for")
+	errFloorFacing     = errors.New("must face south: a piece with no seats, desk or back view has no other side")
 	errFloorRegionName = errors.New("region needs a name no other region has")
 	errFloorRegionBox  = errors.New("region box is empty")
 	errFloorNoRegion   = errors.New("names no region")
@@ -133,7 +137,7 @@ func (f *Floor) checkPieces(inner, floor Bounds) error {
 		}
 		if p.Facing != art.South && len(p.Piece.Seats) == 0 &&
 			!p.Piece.Has(art.TraitDesk) && !p.Piece.Has(art.TraitFlipBack) {
-			return fmt.Errorf("piece %d %s: %w (facing %d)", i, p.Piece.Name, errFloorFacing, p.Facing)
+			return fmt.Errorf("piece %d %s: facing %s; %w", i, p.Piece.Name, facingNames[p.Facing], errFloorFacing)
 		}
 	}
 	return nil
@@ -183,7 +187,7 @@ func (f *Floor) checkFinishes(floor Bounds) error {
 	for i, fin := range f.Finishes {
 		switch {
 		case fin.Piece == nil:
-			return fmt.Errorf("finish %d: %w", i, errFloorNilPiece)
+			return fmt.Errorf("finish %d at (%d,%d): %w", i, fin.Bounds.X, fin.Bounds.Y, errFloorNilPiece)
 		case !fin.Piece.Has(art.TraitArea):
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorNotArea)
 		case !floor.hasInside(fin.Bounds):
@@ -230,7 +234,9 @@ func (f *Floor) checkSeats() error {
 			continue
 		}
 		for _, c := range cells {
-			if j, taken := owner[c]; taken {
+			if j, taken := owner[c]; taken && j == i {
+				return fmt.Errorf("piece %d has two seats on one cell: %w: %s at (%d,%d)", i, errFloorSeatShared, entry.Name, c.X, c.Y)
+			} else if taken {
 				return fmt.Errorf("pieces %d and %d: %w: %s at (%d,%d)", j, i, errFloorSeatShared, entry.Name, c.X, c.Y)
 			}
 			owner[c] = i
