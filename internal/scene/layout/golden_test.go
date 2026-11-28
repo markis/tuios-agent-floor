@@ -150,8 +150,7 @@ func digest(s *Scene) string {
 
 	line("WallPieces %d", len(s.WallPieces))
 	for i, p := range s.WallPieces {
-		line("wall %d axis %v visual %v clearrun %v jambs %v sortbands %v",
-			i, p.Axis, p.Visual(), p.ClearRun(), p.Jambs(), p.SortBands())
+		line("wall %d %s", i, wallFacts(p))
 	}
 
 	fixtures := s.Fixtures()
@@ -167,98 +166,6 @@ func digest(s *Scene) string {
 	line("Routed")
 	b.WriteString(routedAndCoarse(s))
 	return b.String()
-}
-
-// maskGrid is one line per mask row, '.' walkable and '#' blocked; nothing
-// where s has no mask.
-func maskGrid(s *Scene) string {
-	m := s.Walkable
-	if m == nil {
-		return ""
-	}
-	var b strings.Builder
-	for y := range m.Height() {
-		for x := range m.Width() {
-			c := byte('#')
-			if m.Walkable(x, y) {
-				c = '.'
-			}
-			b.WriteByte(c)
-		}
-		b.WriteByte('\n')
-	}
-	return b.String()
-}
-
-// reachGrid is one line per mask row, 'r' where Reachable reaches the pixel;
-// nothing where s has no mask or no reach set.
-func reachGrid(s *Scene) string {
-	m, r := s.Walkable, s.Reachable
-	if m == nil || r == nil {
-		return ""
-	}
-	var b strings.Builder
-	for y := range m.Height() {
-		for x := range m.Width() {
-			c := byte('.')
-			if r.Reaches(Point{x, y}) {
-				c = 'r'
-			}
-			b.WriteByte(c)
-		}
-		b.WriteByte('\n')
-	}
-	return b.String()
-}
-
-// routedAndCoarse is the mask's routed area and its coarse graph as route reads
-// them: for every coarse cell, row by row, whether it is walkable, its anchor
-// and its neighbors in step order. The graph's per-cell pixel pieces are
-// unexported and not printed directly; the walkable flag and the anchor are
-// derived from them. Nothing where s has no mask.
-func routedAndCoarse(s *Scene) string {
-	m := s.Walkable
-	if m == nil {
-		return ""
-	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "%v\n", m.Routed())
-	dims := CellDims(m)
-	fmt.Fprintf(&b, "Coarse %v\n", dims)
-	for cy := range dims.H {
-		for cx := range dims.W {
-			fmt.Fprintf(&b, "cell %d,%d walkable %t anchor %v steps", cx, cy, CellWalkable(m, cx, cy), CellAnchor(m, cx, cy))
-			for _, st := range m.Coarse().Neighbors(Cell{cx, cy}) {
-				fmt.Fprintf(&b, " %d,%d,%t", st.Cell.X, st.Cell.Y, st.Diagonal)
-			}
-			b.WriteByte('\n')
-		}
-	}
-	return b.String()
-}
-
-// deskOrigins is the first, middle and last desk's top-left: where the digest
-// asks Stand and Approach to start from.
-func deskOrigins(s *Scene) []Point {
-	n := len(s.HomeDesks)
-	if n == 0 {
-		return nil
-	}
-	return []Point{s.HomeDesks[0].At, s.HomeDesks[n/2].At, s.HomeDesks[n-1].At}
-}
-
-// fixtureLine is every exported field of f, by name, in declaration order.
-func fixtureLine(f *Fixture) string {
-	v := reflect.ValueOf(*f)
-	t := v.Type()
-	var parts []string
-	for i := range t.NumField() {
-		if !t.Field(i).IsExported() {
-			continue
-		}
-		parts = append(parts, fmt.Sprintf("%s=%v", t.Field(i).Name, v.Field(i).Interface()))
-	}
-	return strings.Join(parts, " ")
 }
 
 func TestTodaysFloorsAreTheGoldenOnes(t *testing.T) {
