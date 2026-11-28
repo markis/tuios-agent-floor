@@ -3,12 +3,13 @@ package skyline
 import (
 	"testing"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
 )
 
 func bundled(tb testing.TB) *art.Pack {
 	tb.Helper()
-	pack, err := art.LoadBundled()
+	pack, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		tb.Fatal(err)
 	}

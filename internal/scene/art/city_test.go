@@ -12,7 +12,7 @@ import (
 
 func bundled(t *testing.T) *Pack {
 	t.Helper()
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}

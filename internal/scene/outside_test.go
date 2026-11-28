@@ -13,7 +13,7 @@ import (
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/skyline"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // cpuAt is forty closed slices of share, the last ending at end truncated to the
@@ -31,7 +31,7 @@ func atmosphereInput(w, h int, now time.Time, cpu []busy.Slice) *Input {
 	return &Input{
 		Viewport: layout.Full(w, h),
 		World:    officeWorld(),
-		Theme:    theme.ByName("normal"),
+		Theme:    worldtest.Variant("normal"),
 		Timing:   clock.Full.Timing(now),
 		Settled:  true,
 		Scale:    1,

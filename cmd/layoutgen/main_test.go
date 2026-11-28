@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // generate runs layoutgen with args and the output path out, and gives what it
@@ -31,7 +31,7 @@ func TestLayoutgenWritesTodaysOffice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := blueprint.Parse("floor-0-168x59", src, art.Bundled())
+	f, err := blueprint.Parse("floor-0-168x59", src, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("the file doesn't parse: %v", err)
 	}
@@ -44,7 +44,7 @@ func TestLayoutgenWritesTodaysOffice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	today, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+	today, _ := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 	if d := layout.Differences(today, built); len(d) > 0 {
 		t.Errorf("the file's office differs from today's: %s: want %s, got %s", d[0].Part, d[0].Want, d[0].Got)
 	}
@@ -70,7 +70,7 @@ func TestLayoutgenWritesAPaneInPixels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := blueprint.Parse("floor-0-137x121px", src, art.Bundled())
+	f, err := blueprint.Parse("floor-0-137x121px", src, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("the file, named by default, doesn't parse: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestLayoutgenWritesAPaneInPixels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	today, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+	today, _ := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 	if d := layout.Differences(today, built); len(d) > 0 {
 		t.Errorf("the file's office differs from today's: %s: want %s, got %s", d[0].Part, d[0].Want, d[0].Got)
 	}
@@ -101,7 +101,7 @@ func TestLayoutgenTakesAName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := blueprint.Parse("small", src, art.Bundled()); err != nil {
+	if _, err := blueprint.Parse("small", src, worldtest.Office().Pack); err != nil {
 		t.Errorf("the file isn't called small: %v", err)
 	}
 }
@@ -150,7 +150,7 @@ func TestLayoutgenRefusesWhatItCannotWrite(t *testing.T) {
 // writes nothing, where it once wrote a file Parse refuses.
 func TestLayoutgenRefusesAFileItsHeadingTakesOverTheCap(t *testing.T) {
 	const name, capBytes = "floor-2-304x118", 256 << 10
-	s, ok := layout.Compute(art.Bundled(), layout.Full(304, 234), nil, layout.FloorSeed(2))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(304, 234), nil, layout.FloorSeed(2))
 	if !ok {
 		t.Fatal("premise: floor 2 lays out at 304x234")
 	}

@@ -35,6 +35,7 @@ var (
 	errNoPack      = errors.New("has no pack")
 	errVariant     = errors.New("lists its variants wrong")
 	errArt         = errors.New("names art its pack does not draw")
+	errKey         = errors.New("names a key its pack's palette lacks")
 )
 
 // Error is what is wrong with a theme's theme.toml, at a line of it.

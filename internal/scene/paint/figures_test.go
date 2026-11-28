@@ -144,7 +144,7 @@ func TestAFigureIsQueuedOnItsSeatsRow(t *testing.T) {
 func TestEveryNorthFacingDeskEnqueuesAChairAndNoSouthOneDoes(t *testing.T) {
 	chairW := testPack(t).Piece(art.DeskChair).FrameAt(0).W()
 	for seed := range uint64(8) {
-		s, ok := layout.Compute(art.Bundled(), layout.Full(240, 160), new(layout.ClassicOfficeDesks), seed)
+		s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(240, 160), new(layout.ClassicOfficeDesks), seed)
 		if !ok {
 			t.Fatal("240x160 lays out no office")
 		}
@@ -157,7 +157,7 @@ func TestEveryNorthFacingDeskEnqueuesAChairAndNoSouthOneDoes(t *testing.T) {
 		want := map[layout.Point]bool{}
 		for _, d := range s.HomeDesks {
 			if d.Facing == art.North {
-				seat := layout.DeskWalkAnchorFacing(art.Bundled(), d.At, art.North, s.Inner)
+				seat := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, d.At, art.North, s.Inner)
 				want[layout.Point{X: max(seat.X-chairW/2, 0), Y: d.At.Y + 6}] = true
 			}
 		}

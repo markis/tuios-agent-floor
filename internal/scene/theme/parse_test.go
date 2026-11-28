@@ -15,16 +15,16 @@ func TestEveryVariantParses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != len(order) || len(All()) != len(order) {
-		t.Fatalf("%d files, %d themes, want %d", len(entries), len(All()), len(order))
+	if len(entries) != len(order) || len(office()) != len(order) {
+		t.Fatalf("%d files, %d themes, want %d", len(entries), len(office()), len(order))
 	}
 	for i, name := range order {
 		th, err := Parse(name, []byte(variantSource(t, name)))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if th.Name != name || !reflect.DeepEqual(th, All()[i]) {
-			t.Errorf("%s: All[%d] is %q, want the parsed file", name, i, All()[i].Name)
+		if th.Name != name || !reflect.DeepEqual(th, office()[i]) {
+			t.Errorf("%s: the office's variant %d is %q, want the parsed file", name, i, office()[i].Name)
 		}
 	}
 }
@@ -94,7 +94,7 @@ func TestParseNeverPanics(t *testing.T) {
 		}
 	}
 	rng := rand.New(rand.NewPCG(1, 2))
-	for _, th := range All() {
+	for _, th := range office() {
 		src := variantSource(t, th.Name)
 		for range 500 {
 			b := []byte(src)

@@ -26,18 +26,12 @@ var (
 	blank = pix.RGB{R: 1, G: 2, B: 3}
 )
 
-var bundled = sync.OnceValues(art.LoadBundled)
-
 func testPack(tb testing.TB) *art.Pack {
 	tb.Helper()
-	p, err := bundled()
-	if err != nil {
-		tb.Fatal(err)
-	}
-	return p
+	return worldtest.Office().Pack
 }
 
-func normal() *theme.Theme { return theme.ByName("normal") }
+func normal() *theme.Theme { return worldtest.Variant("normal") }
 
 // atHour is local hour h on a day no holiday touches.
 func atHour(h int) time.Time { return time.Date(2026, 1, 2, h, 0, 0, 0, time.UTC) }
@@ -46,7 +40,7 @@ func atMS(ms int64) time.Time { return time.UnixMilli(ms).UTC() }
 
 func office(tb testing.TB, w, h int) *layout.Scene {
 	tb.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(w, h), nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(w, h), nil, 0)
 	if !ok {
 		tb.Fatalf("%dx%d must lay out", w, h)
 	}
@@ -60,7 +54,7 @@ func offices(tb testing.TB) []*layout.Scene {
 	var out []*layout.Scene
 	for _, wh := range [][2]int{{96, 60}, {160, 120}, {192, 158}, {240, 160}, {320, 180}} {
 		for seed := range uint64(12) {
-			if s, ok := layout.Compute(art.Bundled(), layout.Full(wh[0], wh[1]), nil, seed); ok {
+			if s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(wh[0], wh[1]), nil, seed); ok {
 				out = append(out, s)
 			}
 		}
@@ -139,7 +133,7 @@ func TestPaintingTwiceGivesEqualPixels(t *testing.T) {
 	i := 0
 	for _, hour := range []int{3, 7, 12, 19} {
 		for w := sky.Clear; w <= sky.Smog; w++ {
-			ctx := emptyOffice(t, s, theme.All()[i%len(theme.All())], atHour(hour).Add(1375*time.Millisecond), w)
+			ctx := emptyOffice(t, s, worldtest.Variants()[i%len(worldtest.Variants())], atHour(hour).Add(1375*time.Millisecond), w)
 			i++
 			once, twice := painted(ctx), painted(ctx)
 			expectEqual(t, w.Name(), twice, once)
@@ -150,7 +144,7 @@ func TestPaintingTwiceGivesEqualPixels(t *testing.T) {
 // A frame paints every pixel: what the buffer held before shows nowhere.
 func TestAFrameCoversTheBuffer(t *testing.T) {
 	for _, in := range []layout.Insets{{}, {Top: 6, Right: 5, Bottom: 12, Left: 7}} {
-		s, ok := layout.Compute(art.Bundled(), layout.Viewport{Size: layout.Size{W: 200, H: 140}, Insets: in}, nil, 0)
+		s, ok := layout.Compute(worldtest.Office().Pack, layout.Viewport{Size: layout.Size{W: 200, H: 140}, Insets: in}, nil, 0)
 		if !ok {
 			t.Fatalf("%+v must lay out", in)
 		}
@@ -177,7 +171,7 @@ func TestPaintingEverySizeThatLaysOutDoesNotPanic(t *testing.T) {
 	for range runtime.GOMAXPROCS(0) {
 		wg.Go(func() {
 			for j := range jobs {
-				s, ok := layout.Compute(art.Bundled(), layout.Full(j.w, j.h), nil, j.seed)
+				s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(j.w, j.h), nil, j.seed)
 				if !ok {
 					continue
 				}
@@ -317,7 +311,7 @@ func TestTheNeonHaloIsLaidLastInItsOwnColour(t *testing.T) {
 // under whatever stands and out of its wash, on a dark theme alone.
 func TestAMonitorHaloLiesUnderWhatStands(t *testing.T) {
 	s := office(t, 168, 116)
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		plain := emptyOffice(t, s, th, atHour(23), sky.Clear)
 		if plain.Moment.Tones.ObjectWash[0].Strength <= 0 {
 			t.Fatal("no wash at night: a halo under it would pass")
@@ -433,4 +427,4 @@ func BenchmarkFrame(b *testing.B) {
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
-func officeRoom() *art.Room { return art.Bundled().Room() }
+func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }

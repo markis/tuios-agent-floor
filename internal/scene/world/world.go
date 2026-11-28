@@ -287,8 +287,9 @@ func (l *loader) variantsOf(dir string, tf *themeFile) ([]*theme.Theme, error) {
 	return out, nil
 }
 
-// checkArt refuses a part that names art the pack does not draw, or a dial
-// that does not fit the room's clock.
+// checkArt refuses a part that names art the pack does not draw, a dial
+// that does not fit the room's clock, or figures recolored by keys the
+// pack's palette lacks.
 func (n *node) checkArt() error {
 	p := n.w.Pack
 	if e := n.w.Parts.Door.Elevator; e != nil && !drawn(p, e.Sprite) {
@@ -312,6 +313,25 @@ func (n *node) checkArt() error {
 				return d.errf(d.lineOf("figures.poses", pose, d.headerOf(topFigures, 1)), errArt,
 					"[figures.poses] %s is drawn by %q, which is no piece of the pack", pose, r.Poses[pose])
 			}
+		}
+		if err := n.checkKeys(&r.Keys); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkKeys refuses a figure key that is no key of the pack's palette: a
+// figure drawn in it would keep the pack's color, whoever it is.
+func (n *node) checkKeys(k *FigureKeys) error {
+	for _, key := range [...]struct {
+		name string
+		key  rune
+	}{{"shirt", k.Shirt}, {"pants", k.Pants}, {"hair", k.Hair}, {"skin", k.Skin}} {
+		if _, ok := n.w.Pack.Palette().IndexOf(key.key); !ok {
+			d := n.from[topFigures]
+			return d.errf(d.lineOf(topFigures, "keys", d.headerOf(topFigures, 1)), errKey,
+				"[figures] keys %s %q is no key of the pack's palette", key.name, string(key.key))
 		}
 	}
 	return nil

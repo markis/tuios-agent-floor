@@ -6,11 +6,12 @@ import (
 
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The catalog's chat word is the venue class each piece has always had.
 func TestTheCatalogsChatIsTheClass(t *testing.T) {
-	catalog := art.Bundled().Catalog()
+	catalog := worldtest.Office().Pack.Catalog()
 	want := map[string]art.Chat{
 		"couch_seat": "group", "island_stand": "group",
 		"pantry_counter": "solo", "vending_machine": "solo", "printer": "solo",
@@ -29,7 +30,7 @@ func TestTheCatalogsChatIsTheClass(t *testing.T) {
 }
 
 func TestAGroupPieceSharesOneVenueAndASoloKeepsItsOwn(t *testing.T) {
-	s, ok := layout.Compute(art.Bundled(), layout.Full(226, 150), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(226, 150), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("no floor")
 	}

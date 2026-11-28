@@ -8,10 +8,11 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func TestEveryKindHasItsCatalogEntry(t *testing.T) {
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	seen := map[string]FurnitureKind{}
 	for kind := range FurnitureKindCount {
 		name := CatalogName(kind)
@@ -39,7 +40,7 @@ func TestNoCatalogEntryIsAStray(t *testing.T) {
 	} {
 		known[name] = true
 	}
-	for name, e := range art.Bundled().Catalog() {
+	for name, e := range worldtest.Office().Pack.Catalog() {
 		if !known[name] && !e.HasSprite {
 			t.Errorf("the catalog entry %q is no kind's and no named entry", name)
 		}
@@ -49,7 +50,7 @@ func TestNoCatalogEntryIsAStray(t *testing.T) {
 // The wall whiteboard is the aisle's whiteboard pinned by its corner and still:
 // the same sprite and numbers, no loop.
 func TestTheWallWhiteboardIsTheAislesHungStill(t *testing.T) {
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	aisle, wall := cat[CatalogName(Whiteboard)], cat[whiteboardWallEntry]
 	if wall == nil {
 		t.Fatalf("the catalog has no entry %q", whiteboardWallEntry)
@@ -68,7 +69,7 @@ func TestTheWallWhiteboardIsTheAislesHungStill(t *testing.T) {
 // Every fixture with a catalog entry is pinned as the entry's pivot says.
 func TestAFixtureIsPinnedAsItsEntrySays(t *testing.T) {
 	pivots := map[string]Pivot{"center": PivotCenter, "top_left": PivotTopLeft}
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	wrong := map[string]string{}
 	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
 		for floor := range 5 {
@@ -91,7 +92,7 @@ func TestAFixtureIsPinnedAsItsEntrySays(t *testing.T) {
 }
 
 func TestTheCatalogSaysWhatTheTableSays(t *testing.T) {
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	for kind := range FurnitureKindCount {
 		name := CatalogName(kind)
 		f, ok := cat[name]
@@ -499,25 +500,26 @@ var legacyRepels = [FurnitureKindCount]bool{
 
 func TestDefIsTheCatalogs(t *testing.T) {
 	for kind := range FurnitureKindCount {
-		if got, want := Def(art.Bundled(), kind), legacyDefs[kind]; got != want {
+		if got, want := Def(worldtest.Office().Pack, kind), legacyDefs[kind]; got != want {
 			t.Errorf("kind %d: Def is %+v, want %+v", kind, got, want)
 		}
-		if got, want := RepelsPlants(art.Bundled(), kind), legacyRepels[kind]; got != want {
+		if got, want := RepelsPlants(worldtest.Office().Pack, kind), legacyRepels[kind]; got != want {
 			t.Errorf("kind %d: RepelsPlants is %v, want %v", kind, got, want)
 		}
 	}
 }
 
 func TestTheSeatsAreTheCatalogs(t *testing.T) {
-	if seatDX(art.Bundled()) != [3]int{-6, 0, 6} {
-		t.Errorf("seatDX() = %v, want [-6 0 6]", seatDX(art.Bundled()))
+	pack := worldtest.Office().Pack
+	if seatDX(pack) != [3]int{-6, 0, 6} {
+		t.Errorf("seatDX() = %v, want [-6 0 6]", seatDX(pack))
 	}
 
-	island, stands := placeKitchenIsland(art.Bundled(), Bounds{0, 40, 60, 60}, largeCounter(art.Bundled()))
+	island, stands := placeKitchenIsland(pack, Bounds{0, 40, 60, 60}, largeCounter(pack))
 	if island == nil {
 		t.Fatal("the island was refused")
 	}
-	stand := art.Bundled().Catalog()["island_stand"]
+	stand := pack.Catalog()["island_stand"]
 	want := []Waypoint{
 		{Pos: Point{island.X - 13, island.Y}, Facing: art.East, Piece: stand},
 		{Pos: Point{island.X + 13, island.Y}, Facing: art.West, Piece: stand},
@@ -528,13 +530,13 @@ func TestTheSeatsAreTheCatalogs(t *testing.T) {
 		t.Errorf("stands = %v, want %v", stands, want)
 	}
 
-	if got, cat := seatsOf(art.Bundled(), KitchenIsland), art.Bundled().Catalog()["kitchen_island"].Seats; !slices.Equal(got, cat) {
+	if got, cat := seatsOf(pack, KitchenIsland), pack.Catalog()["kitchen_island"].Seats; !slices.Equal(got, cat) {
 		t.Errorf("seatsOf(KitchenIsland) = %v, the catalog has %v", got, cat)
 	}
 }
 
 func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
-	c := art.Bundled().Catalog()
+	c := worldtest.Office().Pack.Catalog()
 	lounge, sofa := c[loungeCouchEntry], c["meeting_sofa"]
 	if lounge == nil || sofa == nil {
 		t.Fatalf("lounge couch %v, meeting sofa %v", lounge, sofa)
@@ -548,7 +550,7 @@ func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
 	if lounge.Seat != "couch_seat" || sofa.Seat != "meeting_sofa_seat" || c["kitchen_island"].Seat != "island_stand" {
 		t.Errorf("seat entries: lounge %q, sofa %q, island %q", lounge.Seat, sofa.Seat, c["kitchen_island"].Seat)
 	}
-	if got := seatEntryOf(art.Bundled(), loungeCouchEntry); got != c["couch_seat"] {
+	if got := seatEntryOf(worldtest.Office().Pack, loungeCouchEntry); got != c["couch_seat"] {
 		t.Errorf("seatEntryOf(lounge couch) = %v", got)
 	}
 	// As the sofa's: a seat's facing is its sitter's on a body facing South. The
@@ -558,8 +560,8 @@ func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
 		t.Errorf("lounge seats %v, want %v", lounge.Seats, want)
 	}
 	for i, seat := range lounge.Seats {
-		if seat.DX != seatDX(art.Bundled())[i] {
-			t.Errorf("lounge seat %d at dx %d, the sofas' seatDX() %d", i, seat.DX, seatDX(art.Bundled())[i])
+		if seat.DX != seatDX(worldtest.Office().Pack)[i] {
+			t.Errorf("lounge seat %d at dx %d, the sofas' seatDX() %d", i, seat.DX, seatDX(worldtest.Office().Pack)[i])
 		}
 	}
 }

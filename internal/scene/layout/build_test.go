@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func mustBuild(t *testing.T, f *Floor) *Scene {
@@ -21,7 +22,7 @@ func mustBuild(t *testing.T, f *Floor) *Scene {
 
 func catalogPiece(t *testing.T, name string) *art.Furniture {
 	t.Helper()
-	f, ok := art.Bundled().Catalog()[name]
+	f, ok := worldtest.Office().Pack.Catalog()[name]
 	if !ok {
 		t.Fatalf("the catalog has no %s", name)
 	}
@@ -90,11 +91,11 @@ func wantAllInReach(t *testing.T, s *Scene) {
 		}
 	}
 	for i, d := range s.HomeDesks {
-		if seat := DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
+		if seat := DeskWalkAnchorFacing(worldtest.Office().Pack, d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
 			t.Errorf("desk %d at %v: no approach to its seat %v", i, d.At, seat)
 		}
 		// The guard's own question: the South seat, where a North desk retreats.
-		if !deskRoutable(art.Bundled(), d.At, art.South, s.Inner, s.Walkable, s.Reachable) {
+		if !deskRoutable(worldtest.Office().Pack, d.At, art.South, s.Inner, s.Walkable, s.Reachable) {
 			t.Errorf("desk %d at %v: its South seat is not routable", i, d.At)
 		}
 	}

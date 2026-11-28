@@ -181,7 +181,7 @@ func TestTheFirstBadEntryByNameIsReported(t *testing.T) {
 }
 
 func TestThePackCarriesItsCatalog(t *testing.T) {
-	k, err := LoadBundled()
+	k, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,15 +203,19 @@ func TestThePackCarriesItsCatalog(t *testing.T) {
 	}
 }
 
-// The pack's catalog is its own entries, like the bundled pack's.
+// The pack's catalog is its own entries, the same at every parse.
 func TestThePacksCatalogIsItsEntries(t *testing.T) {
-	k, err := LoadBundled()
+	k, err := loadOffice()
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := k.Catalog()
-	if !reflect.DeepEqual(c, Bundled().Catalog()) {
-		t.Error("a pack's catalog parsed afresh is not the bundled pack's")
+	if !reflect.DeepEqual(c, again.Catalog()) {
+		t.Error("the office pack's catalog parsed afresh is not the first parse's")
 	}
 	for name, e := range c {
 		if f, ok := k.Furniture(name); !ok || f != e {

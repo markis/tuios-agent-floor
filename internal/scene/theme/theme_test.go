@@ -9,37 +9,19 @@ import (
 	"tuios-office/internal/scene/pix"
 )
 
-func TestUnknownThemeReturnsNone(t *testing.T) {
-	if ByName("doesnotexist") != nil {
-		t.Fatal("ByName of an unknown theme must be nil")
-	}
-}
-
-func TestByNameFindsEveryTheme(t *testing.T) {
-	want := []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}
-	if len(All()) != len(want) {
-		t.Fatalf("len(All) = %d, want %d", len(All()), len(want))
-	}
-	for i, name := range want {
-		if All()[i].Name != name || ByName(name) != All()[i] {
-			t.Errorf("All[%d] = %q, want %q found by ByName", i, All()[i].Name, name)
-		}
-	}
-}
-
 func TestDarkThemesMarkedDark(t *testing.T) {
-	if ByName("normal").Kind != Light {
+	if byName("normal").Kind != Light {
 		t.Error("normal must be Light")
 	}
 	for _, name := range []string{"cyberpunk", "dracula", "tokyo-night", "gruvbox", "catppuccin"} {
-		if ByName(name).Kind != Dark {
+		if byName(name).Kind != Dark {
 			t.Errorf("%s must be Dark", name)
 		}
 	}
 }
 
 func TestSunAndMoonReadWarmAndCoolForEveryTheme(t *testing.T) {
-	for _, th := range All() {
+	for _, th := range office() {
 		l := th.Lighting
 		if l.SunCore.R <= l.SunCore.B {
 			t.Errorf("%s: sun_core %v should read warm (r > b)", th.Name, l.SunCore)
@@ -52,7 +34,7 @@ func TestSunAndMoonReadWarmAndCoolForEveryTheme(t *testing.T) {
 
 func TestTokenPaperIsLegibleOnTheDeskForEveryTheme(t *testing.T) {
 	const minPaperMargin = 0.15
-	for _, th := range All() {
+	for _, th := range office() {
 		f := th.Furniture
 		if float64(f.Paper.Lightness()) < float64(f.WoodTop.Lightness())+minPaperMargin {
 			t.Errorf("%s: paper must read bright against the desk wood", th.Name)
@@ -64,7 +46,7 @@ func TestTokenPaperIsLegibleOnTheDeskForEveryTheme(t *testing.T) {
 }
 
 func TestNormalThemeSurface(t *testing.T) {
-	n := All()[0]
+	n := office()[0]
 	if n.Surface.Wall != (pix.RGB{R: 56, G: 56, B: 70}) {
 		t.Errorf("normal wall = %v", n.Surface.Wall)
 	}
@@ -74,7 +56,7 @@ func TestNormalThemeSurface(t *testing.T) {
 }
 
 func TestNoThemeHasAZeroWall(t *testing.T) {
-	for _, th := range All() {
+	for _, th := range office() {
 		if th.Surface.Wall == (pix.RGB{}) {
 			t.Errorf("%s: wall is zero", th.Name)
 		}
@@ -113,7 +95,7 @@ func TestNoGeneratedFieldIsLeftZero(t *testing.T) {
 			}
 		}
 	}
-	for _, th := range All() {
+	for _, th := range office() {
 		v := reflect.ValueOf(*th)
 		for i := range v.NumField() {
 			walk(th.Name+"."+v.Type().Field(i).Name, v.Field(i))
@@ -122,7 +104,7 @@ func TestNoGeneratedFieldIsLeftZero(t *testing.T) {
 }
 
 func TestEachToolKindHasItsGlowInEveryTheme(t *testing.T) {
-	for _, th := range All() {
+	for _, th := range office() {
 		g := &th.ToolGlow
 		for kind, want := range map[agent.ToolKind]pix.RGB{
 			agent.ToolEdit:     g.Edit,
@@ -142,7 +124,7 @@ func TestEachToolKindHasItsGlowInEveryTheme(t *testing.T) {
 }
 
 func TestByPrefixAcceptsEveryRegisteredLabelPrefix(t *testing.T) {
-	for _, th := range All() {
+	for _, th := range office() {
 		for _, c := range []struct {
 			source, prefix string
 			want           pix.RGB
@@ -162,7 +144,7 @@ func TestByPrefixAcceptsEveryRegisteredLabelPrefix(t *testing.T) {
 
 // A source this office does not read has no hue, though the themes hold one.
 func TestByPrefixHasNoHueForAnUnknownOne(t *testing.T) {
-	for _, th := range All() {
+	for _, th := range office() {
 		for _, p := range []string{"", "c", "CC", "cc·", " cc", "claude-code", "zz", "cx", "jc"} {
 			if got, ok := th.Source.ByPrefix(p); ok || got != (pix.RGB{}) {
 				t.Errorf("%s: %q is %v, %v", th.Name, p, got, ok)

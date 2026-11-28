@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // liftIsComplete says a lifted floor builds back into today's office on every
@@ -86,7 +87,7 @@ func liftCases() []liftCase {
 	if step != 1 {
 		return cs
 	}
-	least := MinSize(art.Bundled())
+	least := MinSize(worldtest.Office().Pack)
 	for w := sweepMaxW + sweepStepW; w <= liftMaxW; w += sweepStepW {
 		for h := least.H; h <= liftMaxH; h += sweepStepH {
 			add(Full(w, h), nil)
@@ -114,7 +115,7 @@ func liftCases() []liftCase {
 // lays one out.
 func eachComputedFloor(do func(c liftCase, s *Scene)) {
 	for _, c := range liftCases() {
-		if s, ok := Compute(art.Bundled(), c.v, c.maxDesks, FloorSeed(c.floor)); ok {
+		if s, ok := Compute(worldtest.Office().Pack, c.v, c.maxDesks, FloorSeed(c.floor)); ok {
 			do(c, s)
 		}
 	}
@@ -140,7 +141,7 @@ func TestLiftNeverPanics(t *testing.T) {
 // the exit sign over it, which Build hangs itself), no desk, filing cabinet or
 // desk chair (Build makes them from the desks) and no finish.
 func liftedAsAPiece(f *Fixture) bool {
-	e := art.Bundled().Catalog()[f.Furniture]
+	e := worldtest.Office().Pack.Catalog()[f.Furniture]
 	switch {
 	case e == nil, e.Name == CatalogName(ExitSign):
 		return false
@@ -162,6 +163,7 @@ func drawsAs(p Placed, topMargin int, f *Fixture) bool {
 }
 
 func TestALiftedFloorHasTodaysDesksAndPieces(t *testing.T) {
+	pack := worldtest.Office().Pack
 	eachComputedFloor(func(c liftCase, s *Scene) {
 		f := Lift(s)
 		liftedPaneAndDesks(t, c, s, f)
@@ -189,7 +191,7 @@ func TestALiftedFloorHasTodaysDesksAndPieces(t *testing.T) {
 		for i, w := range s.Waypoints {
 			var by []int
 			for k, p := range f.Pieces {
-				if slices.ContainsFunc(p.rests(art.Bundled(), s.TopMargin), func(r Waypoint) bool { return r.Pos == w.Pos && r.Piece == w.Piece }) {
+				if slices.ContainsFunc(p.rests(pack, s.TopMargin), func(r Waypoint) bool { return r.Pos == w.Pos && r.Piece == w.Piece }) {
 					by = append(by, k)
 				}
 			}
@@ -532,7 +534,7 @@ func fieldDiffs(w, g *Fixture) []Difference {
 	out := make([]Difference, 0, len(fw))
 	for i := range fw {
 		name := fw[i].name
-		if fw[i].text == fg[i].text || !PainterReads(art.Bundled(), w, name) && !PainterReads(art.Bundled(), g, name) {
+		if fw[i].text == fg[i].text || !PainterReads(worldtest.Office().Pack, w, name) && !PainterReads(worldtest.Office().Pack, g, name) {
 			continue
 		}
 		out = append(out, Difference{name, name + "=" + fw[i].text, name + "=" + fg[i].text})
@@ -578,7 +580,7 @@ func overlapGaps(want, got []Fixture, pairs []int, x int) []fixtureGap {
 	wx, bx := &want[x], &got[gx]
 	for y := x + 1; y < len(want); y++ {
 		gy := pairs[y]
-		pack := art.Bundled()
+		pack := worldtest.Office().Pack
 		if gy < 0 || !PaintBox(pack, wx).Overlaps(PaintBox(pack, &want[y])) && !PaintBox(pack, bx).Overlaps(PaintBox(pack, &got[gy])) {
 			continue
 		}

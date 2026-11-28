@@ -15,12 +15,13 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // plainFile is testdata/plain.layout, parsed.
 func plainFile(t *testing.T) *File {
 	t.Helper()
-	f, err := Parse("plain", []byte(plainText(t)), art.Bundled())
+	f, err := Parse("plain", []byte(plainText(t)), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +31,7 @@ func plainFile(t *testing.T) *File {
 // layoutOf is text, a test's layout called "test", parsed.
 func layoutOf(t *testing.T, text string) *File {
 	t.Helper()
-	f, err := Parse("test", []byte(text), art.Bundled())
+	f, err := Parse("test", []byte(text), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("%v, in\n%s", err, text)
 	}
@@ -44,7 +45,7 @@ func paneFor(t *testing.T, size layout.Size) layout.Viewport {
 	t.Helper()
 	for h := size.H; h <= 4*size.H+64; h++ {
 		v := layout.Full(size.W, h)
-		if box, ok := layout.FloorBoxIn(art.Bundled().Room(), v); ok && box.W == size.W && box.H == size.H {
+		if box, ok := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v); ok && box.W == size.W && box.H == size.H {
 			return v
 		}
 	}
@@ -59,7 +60,7 @@ func resolve(t *testing.T, f *File, v layout.Viewport) (*layout.Floor, layout.Bo
 	if err != nil {
 		t.Fatalf("%dx%d: %v", v.Size.W, v.Size.H, err)
 	}
-	box, _ := layout.FloorBoxIn(art.Bundled().Room(), v)
+	box, _ := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v)
 	return fl, box
 }
 
@@ -275,7 +276,7 @@ func TestAFileAtItsDrawnSizeIsAsDrawn(t *testing.T) {
 	if !reflect.DeepEqual(fl.Regions, want) {
 		t.Errorf("regions %+v, want %+v", fl.Regions, want)
 	}
-	runner := layout.Finish{Piece: art.Bundled().Catalog()["runner"], Bounds: moved(box, layout.Bounds{X: 2, Y: 42, W: 96, H: 5})[0]}
+	runner := layout.Finish{Piece: worldtest.Office().Pack.Catalog()["runner"], Bounds: moved(box, layout.Bounds{X: 2, Y: 42, W: 96, H: 5})[0]}
 	if want := []layout.Finish{runner}; !reflect.DeepEqual(fl.Finishes, want) {
 		t.Errorf("finishes %+v, want %+v", fl.Finishes, want)
 	}
@@ -559,7 +560,7 @@ func TestAFinishIsTheBoxOfItsCells(t *testing.T) {
 	}
 	f := layoutOf(t, sketched("", s))
 	fl, box := resolve(t, f, paneFor(t, layout.Size{W: 64, H: 33}))
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	want := []layout.Finish{
 		{Piece: cat["runner"], Bounds: moved(box, layout.Bounds{X: 0, Y: 28, W: 64, H: 3})[0]},
 		{Piece: cat["area_rug"], Bounds: moved(box, layout.Bounds{X: 1, Y: 1, W: 9, H: 8})[0]},
@@ -1013,7 +1014,7 @@ func (c *fuzzCounts) run(t *testing.T, what, file, src string) {
 			t.Errorf("%s, %s at %+v: panicked: %v\n%s", what, step, v, r, debug.Stack())
 		}
 	}()
-	f, err := Parse(file, []byte(src), art.Bundled())
+	f, err := Parse(file, []byte(src), worldtest.Office().Pack)
 	if err != nil {
 		return
 	}
@@ -1106,7 +1107,7 @@ func TestResolveIsAsFastAsCompute(t *testing.T) {
 		}
 	})
 	today := median(50, func() {
-		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0)); !ok {
+		if _, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0)); !ok {
 			t.Fatal("today's office doesn't lay out at 226x148")
 		}
 	})

@@ -9,13 +9,14 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 var cardNow = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 
 const han = "\u6f22"
 
-func cardTheme() *theme.Theme { return theme.ByName("normal") }
+func cardTheme() *theme.Theme { return worldtest.Variant("normal") }
 
 // rowsText is each row's Left texts joined, "|" and its Right where set, and "-" for a rule.
 func rowsText(rows []CardRow) []string {

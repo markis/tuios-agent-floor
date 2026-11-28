@@ -10,6 +10,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // Ports of S/pixel_painter/drawable.rs, the painters' halves of what stands on a
@@ -46,7 +47,7 @@ func deskShowing(tb testing.TB, p layout.Point, f art.Facing, tier int, fallen *
 	tb.Helper()
 	ctx := alone(tb, normal(), propsNow.UnixMilli(), deskLights(tb, p, f, 0))
 	desk := &layout.Scene{HomeDesks: []layout.HomeDesk{{At: p, Facing: f}}, Inner: layout.Bounds{W: 4000, H: 4000}}
-	ctx.Scene = desk.WithPack(art.Bundled())
+	ctx.Scene = desk.WithPack(worldtest.Office().Pack)
 	state := agent.IdleActivity()
 	if typing {
 		state = editing()
@@ -200,7 +201,7 @@ func TestADeskAndItsCabinetPaintButNoPerDeskBin(t *testing.T) {
 			t.Error("the pack has a per-desk bin")
 		}
 	}
-	s, ok := layout.Compute(art.Bundled(), layout.Full(160, 120), nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(160, 120), nil, 0)
 	if !ok {
 		t.Fatal("160x120 lays out no office")
 	}

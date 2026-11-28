@@ -5,6 +5,7 @@ import (
 
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // testZone is the one zone the tests read: +5:45, neither UTC nor a whole hour,
@@ -33,6 +34,6 @@ func atWith(now time.Time, w Weather) Sky { return At(clock.Full.Timing(now), w)
 // clearSky is the sky at now under a clear sky.
 func clearSky(now time.Time) Sky { return atWith(now, Clear) }
 
-func normal() *theme.Theme { return theme.ByName("normal") }
+func normal() *theme.Theme { return worldtest.Variant("normal") }
 
 func clockFull(now time.Time) clock.Timing { return clock.Full.Timing(now) }

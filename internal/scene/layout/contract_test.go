@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // contractSizes are the floor sizes, in pixels, the contract tests lay out.
@@ -24,6 +24,7 @@ func eachContractFloor(t *testing.T, fn func(s *Scene)) {
 }
 
 func TestEveryWaypointCarriesItsPiece(t *testing.T) {
+	pack := worldtest.Office().Pack
 	eachContractFloor(t, func(s *Scene) {
 		for i, w := range s.Waypoints {
 			if w.Piece == nil {
@@ -35,9 +36,9 @@ func TestEveryWaypointCarriesItsPiece(t *testing.T) {
 			// The counter's piece is the room's counter, the one as wide as it.
 			if isA(w, Pantry) {
 				counter := s.Pantry.CounterSize
-				if got := (Size{w.Piece.Visual.X, w.Piece.Visual.Y}); got != counter || w.Piece.Piece != PantryCounterPiece(art.Bundled(), counter.W) {
+				if got := (Size{w.Piece.Visual.X, w.Piece.Visual.Y}); got != counter || w.Piece.Piece != PantryCounterPiece(pack, counter.W) {
 					t.Errorf("waypoint %d: counter piece %q is %v %v, the room's counter %v %v",
-						i, w.Piece.Name, got, w.Piece.Piece, counter, PantryCounterPiece(art.Bundled(), counter.W))
+						i, w.Piece.Name, got, w.Piece.Piece, counter, PantryCounterPiece(pack, counter.W))
 				}
 			}
 			meeting := w.Piece.Name == "meeting_sofa_seat" || w.Piece.Name == "meeting_chair"
@@ -73,7 +74,7 @@ func TestAHandBuiltWaypointAnswersAsItsPiece(t *testing.T) {
 				t.Fatalf("premise: no %s on floor 0", name)
 			}
 			w := s.Waypoints[i]
-			built := Waypoint{Pos: w.Pos, Facing: w.Facing, Piece: art.Bundled().Catalog()[name]}
+			built := Waypoint{Pos: w.Pos, Facing: w.Facing, Piece: worldtest.Office().Pack.Catalog()[name]}
 			for _, d := range s.HomeDesks {
 				if got, want := s.Stand(&built, d.At), s.Stand(&w, d.At); got != want {
 					t.Errorf("from %v: Stand %v, Compute's %v", d.At, got, want)
@@ -99,7 +100,7 @@ func TestAHandBuiltWaypointAnswersAsItsPiece(t *testing.T) {
 // which.
 func TestASeatFootIsItsPosesHeight(t *testing.T) {
 	s := mustCompute(t, Full(226, 150), nil, FloorSeed(0))
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	pos := Point{50, 60}
 	seated := Point{pos.X, pos.Y + WalkingYOff - SeatRenderYOff}
 	for _, c := range []struct {
@@ -159,7 +160,7 @@ func TestTheLampsAreTheFloorLamps(t *testing.T) {
 		}
 		// The old FloorLampBase: the lamp's x, on its sprite's south row.
 		lamp := s.Lounge.FloorLamp
-		h := Def(art.Bundled(), FloorLamp).Visual.H
+		h := Def(worldtest.Office().Pack, FloorLamp).Visual.H
 		want := Point{lamp.X, lamp.Y - h/2 + h - 1}
 		if len(s.Lamps) != 1 || s.Lamps[0] != want {
 			t.Errorf("lamps %v, want [%v]", s.Lamps, want)

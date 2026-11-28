@@ -21,7 +21,7 @@ import (
 	"tuios-office/internal/scene/paint"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // testEngine is an engine that draws with the office theme's pack, its
@@ -74,7 +74,7 @@ func TestTheOfficeIsUnderAClearSky(t *testing.T) {
 		in := &Input{
 			Viewport: layout.Full(168, 116),
 			World:    officeWorld(),
-			Theme:    theme.ByName("normal"),
+			Theme:    worldtest.Variant("normal"),
 			Timing:   clock.Full.Timing(now),
 			Settled:  true,
 			Scale:    1,
@@ -99,7 +99,7 @@ func TestTheEngineFillsTheWindows(t *testing.T) {
 	in := &Input{
 		Viewport: layout.Full(140, 84),
 		World:    officeWorld(),
-		Theme:    theme.ByName("normal"),
+		Theme:    worldtest.Variant("normal"),
 		Timing:   clock.Full.Timing(time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)),
 		Settled:  true,
 		Scale:    1,
@@ -138,7 +138,7 @@ func (r reference) input(w, h int) *Input {
 	in := &Input{
 		Viewport: layout.Full(w, h),
 		World:    officeWorld(),
-		Theme:    theme.ByName(r.theme),
+		Theme:    worldtest.Variant(r.theme),
 		Timing:   clock.Full.Timing(now),
 		weather:  r.weather,
 		Settled:  true,

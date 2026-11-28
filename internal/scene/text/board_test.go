@@ -10,10 +10,10 @@ import (
 	"unicode/utf8"
 
 	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/tally"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // paintFrameMS is a frame of the terminal's 30 a second, in whole ms.
@@ -547,7 +547,7 @@ func TestTheMotionTiersPaceTheFlap(t *testing.T) {
 // The board's lines land on the neon sign's interior: the brand leading L1, bold,
 // the mood on L2 and the context on L3, each in its tone's ink and on no plate.
 func TestTheBoardRunsLandOnTheSignsInterior(t *testing.T) {
-	s, ok := layout.Compute(art.Bundled(), layout.Full(120, 88), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(120, 88), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("too small")
 	}
@@ -585,8 +585,8 @@ func TestTheBoardRunsLandOnTheSignsInterior(t *testing.T) {
 // The brand is the board's first line, whole, at the narrowest office there is:
 // a cut brand reads as another name.
 func TestTheNarrowestBoardShowsTheWholeBrand(t *testing.T) {
-	narrowest := layout.MinSize(art.Bundled())
-	s, ok := layout.Compute(art.Bundled(), layout.Full(narrowest.W, narrowest.H), nil, layout.FloorSeed(0))
+	narrowest := layout.MinSize(worldtest.Office().Pack)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(narrowest.W, narrowest.H), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatalf("the smallest office the layout allows, %+v, does not lay out", narrowest)
 	}

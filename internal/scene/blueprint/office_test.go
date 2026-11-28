@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The layout "office": every floor takes the office file of the variant
@@ -45,11 +45,11 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 			t.Fatalf("floor %d: no variant %q", floor, variant)
 		}
 		v := layout.Full(head.w, head.h)
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor))
 		if !ok {
 			t.Fatalf("floor %d: today's office does not lay out at %v", floor, v)
 		}
-		got, ok := Scene(art.Bundled(), "office", v, floor, nil)
+		got, ok := Scene(worldtest.Office().Pack, "office", v, floor, nil)
 		if !ok {
 			t.Errorf("floor %d: office gives none at %v", floor, v)
 			continue
@@ -64,7 +64,7 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 		} else if diffs != nil && !furniture {
 			t.Errorf("floor %d: office differs from today's in more than furniture at %v: %s", floor, v, kind)
 		}
-		named, ok := Scene(art.Bundled(), "office-"+variant, v, floor, nil)
+		named, ok := Scene(worldtest.Office().Pack, "office-"+variant, v, floor, nil)
 		if !ok || layout.Differences(named, got) != nil {
 			t.Errorf("floor %d: office is not office-%s at %v", floor, variant, v)
 		}
@@ -74,12 +74,12 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 func TestTheOfficeIsExactAtTheReferencePanes(t *testing.T) {
 	for _, p := range []layout.Size{{W: 100, H: 78}, {W: 168, H: 116}, {W: 226, H: 148}} {
 		v := layout.Full(p.W, p.H)
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 		if !ok {
 			t.Fatalf("premise: today's floor 0 does not lay out at %v", v)
 		}
 		for _, name := range []string{"office", "office-standard"} {
-			got, ok := Scene(art.Bundled(), name, v, 0, nil)
+			got, ok := Scene(worldtest.Office().Pack, name, v, 0, nil)
 			if !ok {
 				t.Errorf("%s gives no office at %v", name, v)
 				continue
@@ -110,10 +110,10 @@ func TestTheOfficeIsAListedNameWithNoFileOfItsOwn(t *testing.T) {
 	if len(names) > 12 {
 		t.Errorf("Names() lists %d names; want the offices and the other layouts, not the parts", len(names))
 	}
-	if f, ok := Named(art.Bundled(), "office"); ok || f != nil {
+	if f, ok := Named(worldtest.Office().Pack, "office"); ok || f != nil {
 		t.Errorf("Named(office) = %v, %v; want none: it has no file", f, ok)
 	}
-	if _, ok := Named(art.Bundled(), "office-standard-2"); !ok {
+	if _, ok := Named(worldtest.Office().Pack, "office-standard-2"); !ok {
 		t.Error("a numbered fallback is not loadable")
 	}
 }
@@ -132,7 +132,7 @@ func TestTheOfficesMinSizeIsTheSmallestOfTheFive(t *testing.T) {
 	}
 	least := leastPane(t, "office")
 	for floor := range 5 {
-		if _, ok := Scene(art.Bundled(), "office", layout.Full(least.W, least.H), floor, nil); !ok {
+		if _, ok := Scene(worldtest.Office().Pack, "office", layout.Full(least.W, least.H), floor, nil); !ok {
 			t.Errorf("floor %d: office does not lay out at its MinSize %v", floor, least)
 		}
 	}
@@ -164,7 +164,7 @@ func (r officeRecord) String() string {
 }
 
 func measuredOffice(floor int, panes []layout.Viewport) officeRecord {
-	c := Measure(art.Bundled(), "office", []int{floor}, panes, todaysOffice)
+	c := Measure(worldtest.Office().Pack, "office", []int{floor}, panes, todaysOffice)
 	return officeRecord{
 		floor, c.Panes, c.Unbuilt, c.Identical, c.FurnitureOnly, c.StopsDiffer, c.DeskDelta.Worst,
 		c.DeskCountSame, c.DeskPlacesSame, c.DesksSame, c.FirstSeatsSame, c.StopsSame,

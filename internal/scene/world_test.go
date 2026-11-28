@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
@@ -42,7 +43,7 @@ func TestAFrameWithNoThemeIsTheCallersMistake(t *testing.T) {
 // The engine draws with its theme's pack, the one its layouts are resolved
 // against: a frame of a theme whose pack is another is the caller's mistake.
 func TestAFrameOfAThemeOfAnotherPackIsTheCallersMistake(t *testing.T) {
-	other, err := art.LoadBundled()
+	other, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		t.Fatal(err)
 	}

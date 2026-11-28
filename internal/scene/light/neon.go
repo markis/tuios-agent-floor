@@ -16,21 +16,6 @@ type NeonLevels struct {
 	Power float32
 }
 
-// The sign's moods, today's, which room picks the sign's levels among. The
-// lights read none of them: a halo is thrown by the theme's sign (world.Neon).
-var (
-	// NeonAlert is someone waiting on the user.
-	NeonAlert = NeonLevels{Alert: 1, Power: 1}
-	// NeonRunning is agents working, nobody waiting.
-	NeonRunning = NeonLevels{Alert: 0, Power: 1}
-	// NeonCalm is everyone present idle.
-	NeonCalm = NeonLevels{Alert: 0, Power: 0.62}
-	// NeonVacant is a vacant room: the tube barely holds, and stutters.
-	NeonVacant = NeonLevels{Alert: 0, Power: 0.16}
-	// NeonFlash is a stutter's flash: the starved tube catching for an instant.
-	NeonFlash = NeonLevels{Alert: 0, Power: 0.9}
-)
-
 // tau is a whole turn, in radians.
 const tau float32 = 2 * math.Pi
 

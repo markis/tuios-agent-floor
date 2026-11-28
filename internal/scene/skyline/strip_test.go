@@ -23,7 +23,7 @@ var dayZero = time.Date(2026, 1, 2, 0, 0, 0, 0, testZone)
 
 func atHour(h int) time.Time { return dayZero.Add(time.Duration(h) * time.Hour) }
 
-func normal() *theme.Theme { return theme.ByName("normal") }
+func normal() *theme.Theme { return worldtest.Variant("normal") }
 
 // tonesAt is the clear sky's tones at now under th and the office theme's view.
 func tonesAt(th *theme.Theme, now time.Time) sky.Tones {

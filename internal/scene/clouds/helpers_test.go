@@ -5,19 +5,17 @@ import (
 	"time"
 
 	"tuios-office/internal/busy"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world/worldtest"
 )
 
 // wallAt is the north wall of a w×h scene on the ground floor.
 func wallAt(tb testing.TB, w, h int) outside.Wall {
 	tb.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(w, h), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(w, h), nil, layout.FloorSeed(0))
 	if !ok {
 		tb.Fatalf("%dx%d must lay out", w, h)
 	}
@@ -44,7 +42,7 @@ func history(end time.Time, share float32) []busy.Slice {
 // momentOf is s seen at t from altitude, under the normal theme.
 func momentOf(s sky.Sky, t clock.Timing, altitude float32) *sky.Moment {
 	parts := &worldtest.Office().Parts
-	m := sky.Resolve(s, theme.ByName("normal"), &parts.View, &parts.Light, altitude, t)
+	m := sky.Resolve(s, worldtest.Variant("normal"), &parts.View, &parts.Light, altitude, t)
 	return &m
 }
 

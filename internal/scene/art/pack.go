@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"tuios-office/assets"
 	"tuios-office/internal/scene/pix"
 
 	"github.com/BurntSushi/toml"
@@ -21,9 +20,6 @@ const (
 	// frame files the manifest names.
 	manifestName = "pack.toml"
 	spritesDir   = "sprites"
-	// officeDir is the office theme's directory in assets.FS, which holds the
-	// pack LoadBundled loads.
-	officeDir = "themes/office"
 	// maxRampLevel is the farthest a ramp steps from its base color.
 	maxRampLevel = 10
 	maxStride    = 1<<16 - 1
@@ -175,9 +171,6 @@ func (k *Pack) Head(p Piece, frame int) (image.Point, HeadView, bool) {
 	}
 	return image.Point{}, "", false
 }
-
-// LoadBundled loads the office theme's pack, embedded in the binary.
-func LoadBundled() (*Pack, error) { return LoadPack(assets.FS, officeDir) }
 
 // packLoads counts LoadPack's calls in this process, which the tests read to
 // show that nothing parses a pack as the program starts.

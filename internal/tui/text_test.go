@@ -6,11 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/text"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/vt"
@@ -20,7 +19,7 @@ import (
 var openArea = layout.Bounds{W: 65535, H: 65535}
 
 var (
-	normal = theme.ByName("normal")
+	normal = worldtest.Variant("normal")
 	wall   = pix.RGB{R: 90, G: 80, B: 70}
 	ground = pix.RGB{R: 30, G: 40, B: 50}
 )
@@ -194,7 +193,7 @@ func TestASoundMarkInABadgeLeavesTheCellsAfterItInPlace(t *testing.T) {
 // leading L1, the mood on L2, the context on L3. The lines are the reference test's
 // own (its star and gateway chip are not ours); the board's model is Task 11's.
 func TestTheBoardRunsLandOnTheSignsInterior(t *testing.T) {
-	office, ok := layout.Compute(art.Bundled(), layout.Full(120, 88), nil, 0)
+	office, ok := layout.Compute(worldtest.Office().Pack, layout.Full(120, 88), nil, 0)
 	if !ok {
 		t.Fatal("120x88 does not lay out")
 	}

@@ -7,7 +7,7 @@
 # kind's values sit beside it, every one required. Colours are "#rrggbb";
 # a share is a float from 0 to 1. Each value is today's, and the test
 # TestTheOfficeThemeHoldsTodaysValues in the package that owns it holds them
-# equal: the comment above each group names the code it came from.
+# equal: the comment above each group names the code that reads it.
 
 layout = "office"
 # The variants in picker order; the first is the default.
@@ -159,7 +159,7 @@ minute_reach = 2
 diagonal_minute_reach = 1
 
 # The lamps, halos, spill and dither (light/lights.go, light/emitter.go,
-# light/dither.go, sky.spillSlantMax), the contact shadows (light/ground.go)
+# light/dither.go, sky/tones.go), the contact shadows (light/ground.go)
 # and how a vacant floor dims (room/vacancy.go).
 [parts.light]
 kind = "falloff"
@@ -200,8 +200,8 @@ rim_lift = [125, 135, 124]
 post_lift = [18, 52, 86]
 
 # The furniture: the code-drawn pieces' fixed colours (paint/furniture.go,
-# paint/background.go, art.CoolerWater), the keys the pack's art is recoloured
-# by (art/lookup.go), and a desk's lit screen and its cup's steam
+# paint/background.go), the keys the pack's art is recoloured by
+# (art/lookup.go), and a desk's lit screen and its cup's steam
 # (paint/figures.go, paint/fixtures.go).
 [parts.furniture]
 kind = "recolour"

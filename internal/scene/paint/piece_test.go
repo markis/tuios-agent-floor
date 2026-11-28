@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // Every painter the catalog names is built in, and every built-in painter is
@@ -53,7 +54,7 @@ func TestAPainterNotBuiltInPanicsNamingIt(t *testing.T) {
 func TestEveryFixtureButTheEnginesNamesItsPiece(t *testing.T) {
 	pack := testPack(t)
 	for floor := range 5 {
-		s, ok := layout.Compute(art.Bundled(), layout.Full(226, 150), nil, layout.FloorSeed(floor))
+		s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(226, 150), nil, layout.FloorSeed(floor))
 		if !ok {
 			t.Fatalf("floor %d must lay out", floor)
 		}
@@ -75,7 +76,7 @@ func TestAPieceIsDrawnAsItsKindWasDrawn(t *testing.T) {
 	met := map[layout.FixtureKind]bool{}
 	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
 		for floor := range 5 {
-			s, ok := layout.Compute(art.Bundled(), layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				t.Fatalf("%dx%d floor %d must lay out", wh[0], wh[1], floor)
 			}
@@ -151,11 +152,11 @@ func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //no
 	case layout.FixtureNoticeBoard:
 		paintNoticeBoard(buf, f.Visual, th)
 	case layout.FixtureSideTable:
-		paintSideTable(buf, f.At, layout.Def(art.Bundled(), layout.LoungeSideTable).Visual, th)
+		paintSideTable(buf, f.At, layout.Def(worldtest.Office().Pack, layout.LoungeSideTable).Visual, th)
 	case layout.FixtureFishTank:
-		paintFishTank(buf, f.At, layout.Def(art.Bundled(), layout.FishTank).Visual, beat, th)
+		paintFishTank(buf, f.At, layout.Def(worldtest.Office().Pack, layout.FishTank).Visual, beat, th)
 	case layout.FixtureKitchenIsland:
-		paintKitchenIsland(buf, f.At, layout.Def(art.Bundled(), layout.KitchenIsland).Visual, th)
+		paintKitchenIsland(buf, f.At, layout.Def(worldtest.Office().Pack, layout.KitchenIsland).Visual, th)
 	case layout.FixtureWaterCooler:
 		paintWaterCooler(buf, f.Visual, beat, th, officeFurniture())
 	case layout.FixtureTrashBin:
@@ -202,7 +203,7 @@ func legacyPaintStation(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 // and bookcase.
 func TestAnEntryIsDrawnFromItsSpritesArt(t *testing.T) {
 	pack := testPack(t)
-	s, ok := layout.Compute(art.Bundled(), layout.Full(100, 80), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(100, 80), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("no office at 100x80")
 	}

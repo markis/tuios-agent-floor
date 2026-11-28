@@ -7,7 +7,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 
 	"github.com/BurntSushi/toml"
 )
@@ -124,21 +123,6 @@ func (k *Pack) FurnitureNames() []string {
 	sort.Strings(names)
 	return names
 }
-
-// Bundled is the office theme's pack, embedded in the binary: parsed the first
-// time it is asked for, never as the program starts, and the same pack on every
-// call, so a process that draws the office parses it once. It panics on a bad
-// embedded manifest, which the package's tests rule out. It stands in for the
-// active theme's pack until a theme is chosen.
-func Bundled() *Pack { return bundledPack() }
-
-var bundledPack = sync.OnceValue(func() *Pack {
-	k, err := LoadBundled()
-	if err != nil {
-		panic(fmt.Sprintf("art: the embedded pack is bad: %v", err))
-	}
-	return k
-})
 
 // What can be wrong with a [furniture.<name>] entry.
 var (

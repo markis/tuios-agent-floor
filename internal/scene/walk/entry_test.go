@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
 	"tuios-office/internal/scene/route"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // oracle is the frame top-left of sim/anchors.rs:150-178, an 8x12 sprite
@@ -18,7 +18,7 @@ import (
 // At() - (4,12); at the desk the chair; at a waypoint its stand point less
 // (4,7) for a seat to sit on and (4,12) otherwise; at a spot Spot - (4,12).
 func oracle(s *layout.Scene, desk layout.HomeDesk, p *Pose) layout.Point {
-	pt, dy := layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, s.Inner), 12
+	pt, dy := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk.At, desk.Facing, s.Inner), 12
 	switch {
 	case p.Walking:
 		pt = p.Segment.At()
@@ -179,7 +179,7 @@ func TestTheDeskEntryRoutesAroundTheDeskThenSettlesOntoTheChair(t *testing.T) {
 		t.Fatal("no desk with an approach cell")
 	}
 	desk := l.HomeDesks[idx]
-	chair := layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, l.Inner)
+	chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk.At, desk.Facing, l.Inner)
 	approach, _ := deskApproachCell(desk, l)
 	sl := entrySlot(t0)
 	sl.Desk = &agent.FloorDesk{Index: idx}

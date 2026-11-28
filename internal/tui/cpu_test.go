@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"tuios-office/internal/busy"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/outside"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func TestPaintAsksForTheCPUOnceAFrame(t *testing.T) {
@@ -46,7 +46,7 @@ func TestTheOfficeShowsTheCPUInItsWindows(t *testing.T) {
 	if !with.OK || !without.OK {
 		t.Fatal("the office does not paint")
 	}
-	s, ok := blueprint.Scene(art.Bundled(), "", layout.Full(cols, rows*2), 0, nil)
+	s, ok := blueprint.Scene(worldtest.Office().Pack, "", layout.Full(cols, rows*2), 0, nil)
 	if !ok {
 		t.Fatal("no layout")
 	}
