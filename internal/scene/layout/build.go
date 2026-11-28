@@ -57,7 +57,7 @@ func Build(f *Floor) (*Scene, error) {
 
 	// Check keeps every piece, desk and blocked box off the threshold, so only a
 	// wall or the floor's edge covers it, and no drop opens it.
-	kept := f.clearOfTheSign(inner, topMargin)
+	kept := f.clearOfTheSign(inner, topMargin, dw.door)
 	mask := b.mask(kept)
 	if !mask.Walkable(threshold.X, threshold.Y) {
 		return nil, fmt.Errorf("the door's threshold (%d,%d) %w", threshold.X, threshold.Y, errFloorThresholdWall)
@@ -127,18 +127,22 @@ func (f *Floor) resolvedWalls(inner Bounds, topMargin, canvasH int) []WallPiece 
 }
 
 // clearOfTheSign is f's pieces but each on the wall whose art would cross the
-// neon sign's panel, dropped before anything is built from it, as today's wall
-// decor is (placeWallDecor). A band too short to hang a piece under the sign
-// drops it.
-func (f *Floor) clearOfTheSign(inner Bounds, topMargin int) []Placed {
-	panel := neonPanel(inner)
+// neon sign's panel, the elevator door's box or the exit sign's, dropped before
+// anything is built from it, as today's wall decor is (placeWallDecor) for the
+// sign. A band too short to hang a piece under the sign drops it.
+func (f *Floor) clearOfTheSign(inner Bounds, topMargin int, door Point) []Placed {
+	covered := []Bounds{neonPanel(inner), DoorRect(door)}
+	if pos, ok := ExitSignPos(door, inner.Y); ok {
+		covered = append(covered, boxed(pos, Def(ExitSign).Visual))
+	}
 	return slices.DeleteFunc(slices.Clone(f.Pieces), func(p Placed) bool {
 		if !p.OnWall {
 			return false
 		}
 		hung := p
 		hung.At = p.standsAt(topMargin)
-		return panel.Overlaps(hung.visualBox())
+		box := hung.visualBox()
+		return slices.ContainsFunc(covered, func(c Bounds) bool { return c.Overlaps(box) })
 	})
 }
 

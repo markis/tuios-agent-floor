@@ -616,3 +616,42 @@ func TestAPieceOnTheWallUnderTheNeonSignDrops(t *testing.T) {
 		t.Error("the shelf under the neon sign changed the mask")
 	}
 }
+
+// A piece on the wall whose art would cross the elevator door's box or the exit
+// sign's drops before anything is built from it, as one under the neon sign
+// does; one clear of all three stays.
+func TestAPieceOnTheWallOverTheDoorDrops(t *testing.T) {
+	v := Full(120, 100)
+	shelf := catalogPiece(t, "bookshelf")
+	plain := mustBuild(t, floorOn(t, v))
+	door := plain.Door
+	sign, ok := ExitSignPos(door, plain.Inner.Y)
+	if !ok {
+		t.Fatal("premise: no exit sign over the door")
+	}
+	for name, x := range map[string]int{
+		"across the door's columns": door.X + 1,
+		"across the exit sign":      sign.X,
+		"across the door's edge":    door.X - Def(Bookshelf).Visual.W + 1,
+	} {
+		f := floorOn(t, v)
+		f.Pieces = []Placed{{Piece: shelf, At: Point{x, 0}, Facing: art.South, OnWall: true}}
+		hung := f.Pieces[0]
+		hung.At = hung.standsAt(plain.TopMargin)
+		if !DoorRect(door).Overlaps(hung.visualBox()) && !boxed(sign, Def(ExitSign).Visual).Overlaps(hung.visualBox()) {
+			t.Fatalf("%s: premise: the shelf %v misses the door %v and the sign", name, hung.visualBox(), DoorRect(door))
+		}
+		s := mustBuild(t, f)
+		if got := fixturesOf(s.Fixtures(), "bookshelf"); len(got) != 0 {
+			t.Errorf("%s: bookshelf fixtures %+v, want none", name, got)
+		}
+		if !slices.Equal(s.Waypoints, plain.Waypoints) || maskGrid(s) != maskGrid(plain) {
+			t.Errorf("%s: the dropped shelf changed the waypoints or the mask", name)
+		}
+	}
+	f := floorOn(t, v)
+	f.Pieces = []Placed{{Piece: shelf, At: Point{40, 0}, Facing: art.South, OnWall: true}}
+	if got := fixturesOf(mustBuild(t, f).Fixtures(), "bookshelf"); len(got) != 1 {
+		t.Errorf("a shelf clear of the door and signs: fixtures %+v, want one", got)
+	}
+}
