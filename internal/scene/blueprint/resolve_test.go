@@ -1,6 +1,7 @@
 package blueprint
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"reflect"
@@ -899,6 +900,34 @@ func randomMarks(s *rng.Stream, n int, edges ...int) string {
 	return string(b)
 }
 
+// randomCutMarks is randomMarks with its tiles made one run, 3 to 12 long,
+// cut after one or two of its marks: a tile that ends part-way where what is
+// left after its whole copies reaches a cut. Where the run would cross an edge
+// there is no tile.
+func randomCutMarks(s *rng.Stream, n int, edges ...int) string {
+	b := []byte(strings.ReplaceAll(randomMarks(s, n, edges...), "t", "="))
+	length := min(3+rng.Spread(s.Draw(), 10), n-1)
+	start := rng.Spread(s.Draw(), n-length+1)
+	cuts := []int{rng.Spread(s.Draw(), length-1), rng.Spread(s.Draw(), length-1)}
+	if slices.ContainsFunc(edges, func(e int) bool { return e > start && e < start+length }) {
+		return string(b)
+	}
+	for o := range length {
+		b[start+o] = 't'
+	}
+	for _, o := range cuts[:1+rng.Spread(s.Draw(), 2)] {
+		b[start+o] = 'T'
+	}
+	if !bytes.ContainsAny(b, "123456789") {
+		outside := start + length
+		if outside == n {
+			outside = start - 1
+		}
+		b[outside] = '1'
+	}
+	return string(b)
+}
+
 // randomBox is c over a box drawn from s within w by h.
 func randomBox(s *rng.Stream, c rune, w, h int) fill {
 	x, y := rng.Spread(s.Draw(), w), rng.Spread(s.Draw(), h)
@@ -908,9 +937,9 @@ func randomBox(s *rng.Stream, c rune, w, h int) fill {
 // randomPanel is a panel w by h drawn from s: a lane from row lane to its foot
 // (none where lane is h); where room is a region's character, a room above
 // the lane and, for work, a rug; a blocked patch; a desk and a few more
-// pieces, now and then one on the wall. Its row marks are rows, or random
-// ones where rows is "".
-func randomPanel(s *rng.Stream, name string, w, h, lane int, rows string, room rune) sketch {
+// pieces, now and then one on the wall. Its row marks are rows, or ones drawn
+// by marks where rows is "", as are its columns'.
+func randomPanel(s *rng.Stream, marks markDraw, name string, w, h, lane int, rows string, room rune) sketch {
 	regions, second := drawing{}, drawing{randomBox(s, 'x', w, h)}
 	var colEdges, rowEdges []int
 	if lane < h {
@@ -928,7 +957,7 @@ func randomPanel(s *rng.Stream, name string, w, h, lane int, rows string, room r
 		colEdges, rowEdges = append(colEdges, rug.x0, rug.x1), append(rowEdges, rug.y0, rug.y1)
 	}
 	if rows == "" {
-		rows = randomMarks(s, h, rowEdges...)
+		rows = marks(s, h, rowEdges...)
 	}
 	const pieces = "DDdcbpVC"
 	furniture := drawing{at('D', rng.Spread(s.Draw(), max(w-14, 1)), rng.Spread(s.Draw(), max(h-8, 1)))}
@@ -940,30 +969,34 @@ func randomPanel(s *rng.Stream, name string, w, h, lane int, rows string, room r
 		furniture = append(furniture, at('B', rng.Spread(s.Draw(), w), 0))
 	}
 	return sketch{
-		name: name, cols: randomMarks(s, w, colEdges...), rows: rows,
+		name: name, cols: marks(s, w, colEdges...), rows: rows,
 		regions: []drawing{regions, second}, furniture: []drawing{furniture},
 	}
 }
 
-// randomLayout is a layout drawn from s that looks valid: one panel; or two
-// side by side, sharing their row marks and the lane; or two stacked, the
-// lane along the lower one's foot.
-func randomLayout(s *rng.Stream) string {
+// markDraw draws n marks from s, no tile across the edges given: randomMarks
+// or randomCutMarks.
+type markDraw func(s *rng.Stream, n int, edges ...int) string
+
+// randomLayout is a layout drawn from s that looks valid, its marks drawn by
+// marks: one panel; or two side by side, sharing their row marks and the lane;
+// or two stacked, the lane along the lower one's foot.
+func randomLayout(s *rng.Stream, marks markDraw) string {
 	w, h := 20+rng.Spread(s.Draw(), 100), 16+rng.Spread(s.Draw(), 50)
 	lane := h - 3 - rng.Spread(s.Draw(), 6)
 	weights := fmt.Sprintf("a:%d b:%d\n", 1+rng.Spread(s.Draw(), 9), 1+rng.Spread(s.Draw(), 9))
 	switch rng.Spread(s.Draw(), 4) {
 	case 0:
-		a := randomPanel(s, "a", w, h, lane, "", 'w')
-		b := randomPanel(s, "b", 20+rng.Spread(s.Draw(), 60), h, lane, a.rows, 0)
+		a := randomPanel(s, marks, "a", w, h, lane, "", 'w')
+		b := randomPanel(s, marks, "b", 20+rng.Spread(s.Draw(), 60), h, lane, a.rows, 0)
 		return sketched("@frame columns "+weights, a, b)
 	case 1:
-		a := randomPanel(s, "a", w, h, h, "", 'w')
+		a := randomPanel(s, marks, "a", w, h, h, "", 'w')
 		bh := 16 + rng.Spread(s.Draw(), 30)
-		b := randomPanel(s, "b", 20+rng.Spread(s.Draw(), 100), bh, bh-3-rng.Spread(s.Draw(), 6), "", 'v')
+		b := randomPanel(s, marks, "b", 20+rng.Spread(s.Draw(), 100), bh, bh-3-rng.Spread(s.Draw(), 6), "", 'v')
 		return sketched("@frame rows "+weights, a, b)
 	}
-	return sketched("", randomPanel(s, "main", w, h, lane, "", 'w'))
+	return sketched("", randomPanel(s, marks, "main", w, h, lane, "", 'w'))
 }
 
 // fuzzCounts is how far TestResolveNeverPanics's random layouts get.
@@ -1005,13 +1038,23 @@ func (c *fuzzCounts) run(t *testing.T, what, file, src string) {
 func TestResolveNeverPanics(t *testing.T) {
 	var c fuzzCounts
 	for seed := range uint64(300) {
-		c.run(t, fmt.Sprintf("seed %d", seed), "test", randomLayout(rng.NewStream(seed)))
+		c.run(t, fmt.Sprintf("seed %d", seed), "test", randomLayout(rng.NewStream(seed), randomMarks))
 	}
 	t.Logf("of 300 random layouts %d parse; of their %d resolves %d succeed and %d build",
 		c.parsed, c.parsed*len(randomViewports), c.resolved, c.built)
 	// A fuzz test that never gets past Parse, or past Resolve, tests nothing.
 	if c.parsed < 150 || c.built < c.parsed*len(randomViewports)/5 {
 		t.Errorf("too few random layouts get through to Build to test it")
+	}
+	// Random layouts whose tiles end part-way: one cut tile an axis.
+	var cut fuzzCounts
+	for seed := range uint64(300) {
+		cut.run(t, fmt.Sprintf("cut seed %d", seed), "test", randomLayout(rng.NewStream(seed), randomCutMarks))
+	}
+	t.Logf("of 300 random layouts with cut tiles %d parse; of their %d resolves %d succeed and %d build",
+		cut.parsed, cut.parsed*len(randomViewports), cut.resolved, cut.built)
+	if cut.parsed < 150 || cut.built < cut.parsed*len(randomViewports)/5 {
+		t.Errorf("too few random layouts with cut tiles get through to Build to test it")
 	}
 	for _, text := range newSyntaxTexts(t) {
 		var m fuzzCounts
@@ -1023,6 +1066,18 @@ func TestResolveNeverPanics(t *testing.T) {
 		if m.parsed < 5 || m.built == 0 {
 			t.Errorf("too few mutations of %s get through to Build to test it", text.name)
 		}
+	}
+	// An @exact drawing is chosen when the layouts are loaded together, so the
+	// additions' corpus is loaded with its target and laid out by Scene too.
+	loaded := 0
+	for seed := range uint64(500) {
+		if exactNeverPanics(t, fmt.Sprintf("additions mutated by seed %d", seed), mutate(additionsText(t), rng.NewStream(seed))) {
+			loaded++
+		}
+	}
+	t.Logf("of 500 mutations of additions %d load with their @exact target", loaded)
+	if loaded < 5 {
+		t.Errorf("only %d of 500 mutations of additions load", loaded)
 	}
 }
 

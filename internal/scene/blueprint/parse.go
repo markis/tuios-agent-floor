@@ -30,6 +30,7 @@ const (
 	dirDesks    = "@desks"
 	dirApron    = "@apron"
 	dirPlace    = "@place"
+	dirExact    = "@exact"
 )
 
 // once is the directives a file gives once at most.
@@ -48,18 +49,23 @@ var usage = map[string]string{
 	dirPanel:    "one name",
 	dirCols:     "its marks",
 	dirLayer:    "regions or furniture",
-	dirFrame:    "columns or rows, then <panel>:<weight> for each panel",
-	dirDesks:    "drawn or written",
+	dirFrame:    "columns or rows, then <panel>:<weight> or <panel>:<percent>% for each panel",
+	dirDesks:    "drawn, written or pods",
 	dirApron:    "nothing",
 	dirPlace:    "a legend character, a column and a row",
+	dirExact:    "a floor box's <w>x<h> and a layout's name",
 }
 
-// The ways @desks numbers the desks: by where they stand, or as the furniture
-// is written.
+// The ways @desks numbers the desks: by where they stand, as the furniture is
+// written, or tile copy by tile copy.
 const (
 	desksDrawn   = "drawn"
 	desksWritten = "written"
+	desksPods    = "pods"
 )
+
+// deskOrders is each @desks word's order.
+var deskOrders = map[string]DeskOrder{desksDrawn: DesksDrawn, desksWritten: DesksWritten, desksPods: DesksByPod}
 
 // apronRows is how many rows of carpet apron lie between the wall band and the
 // floor's first row: a file with @apron draws them first.
@@ -72,7 +78,11 @@ const (
 	wordBand      = "band"
 	wordSortSouth = "sort-south"
 	wordSorted    = "sorted"
+	wordFrom      = "from"
 )
+
+// pieceUsage is what a piece's meaning in the legend is.
+const pieceUsage = "<entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south] [from <w>x<h>]"
 
 // maxLead is the most rows north of its top row a sorted finish sorts at.
 const maxLead = 99
@@ -117,8 +127,9 @@ var (
 	errHashChar      = fmt.Errorf("'#' starts a comment and can't be a legend character; %w", errLegendChar)
 	errCharTwice     = errors.New("is given twice")
 	errNoEntry       = errors.New("the catalog has no entry")
-	errFacing        = errors.New("is not a facing (north, south, east or west), optional <rank>, wall, band or sort-south")
-	errPieceWords    = errors.New("a piece is <entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south], each once")
+	errFacing        = errors.New("is not a facing (north, south, east or west), optional <rank>, wall, band, sort-south or from <w>x<h>")
+	errPieceWords    = errors.New("a piece is " + pieceUsage + ", each once")
+	errFrom          = fmt.Errorf("from takes <w>x<h>, each from 0 to %d", maxSide)
 	errRank          = errors.New("optional takes a rank from 1 to 9")
 	errRegionWords   = errors.New("a region is region <name> [gather] [wander <share>]")
 	errControl       = errors.New("holds a control character")
@@ -129,6 +140,7 @@ var (
 	errRegionTwice   = errors.New("two regions are called")
 	errDeskFacing    = errors.New("a desk faces north or south")
 	errDeskMarks     = errors.New("a desk is not wall, band, optional or sort-south")
+	errDeskFrom      = errors.New("a desk takes no from: a desk is there where its tile is")
 	errBareSeat      = errors.New("is a seat, placed through its body")
 	errAreaPiece     = errors.New("is an area, drawn over a box, so the legend gives it as finish <entry>")
 	errDecorFacing   = errors.New("faces south, or north too where its entry has flip_back: it has no seats and no dwell")
@@ -139,7 +151,8 @@ var (
 	errNoLane        = errors.New("the file has no @lane")
 	errNoRegion      = errors.New("names no region")
 	errSide          = errors.New("is not north, south, east or west")
-	errDesksWord     = errors.New("is not drawn or written")
+	errDesksWord     = errors.New("is not drawn, written or pods")
+	errNoPods        = errors.New("@desks pods numbers the desks tile copy by tile copy, and no panel has a tile")
 	errDoor          = errors.New("door takes a percent from 0 to 100")
 	errNoPanel       = errors.New("the file has no @panel")
 	errPanelTwice    = errors.New("two panels are called")
@@ -148,7 +161,8 @@ var (
 	errNoRegions     = errors.New("has no regions layer")
 	errNoFurniture   = errors.New("has no furniture layer and no @place")
 	errNoRows        = errors.New("has no rows")
-	errMark          = errors.New("is not '=', '1'-'9' or 't'")
+	errMark          = errors.New("is not '=', '1'-'9', 't' or 'T'")
+	errCutAtEnd      = errors.New("ends its tile, where a copy cut after it is a whole one: a cut stands inside a tile run")
 	errNoStretch     = errors.New("have no stretch mark")
 	errTab           = errors.New("a grid holds no tab")
 	errRowShape      = errors.New("a grid row is <mark> <cells>: its mark, spaces, then a character a cell")
@@ -167,6 +181,11 @@ var (
 	errRegionShape   = errors.New("is not one filled rectangle")
 	errUndrawn       = errors.New("is in the legend and no grid draws it")
 	errWeight        = errors.New("needs a weight from 1 to 9: <panel>:<weight>")
+	errPercent       = errors.New("needs a percent from 1 to 99: <panel>:<n>%")
+	errPercentSum    = errors.New("which leaves the panels with a weight no room: keep them under 100 together")
+	errNoWeighted    = errors.New("@frame gives every panel a percent: one at least has a weight, to take what the percents leave")
+	errExactSize     = fmt.Errorf("@exact's floor box is <w>x<h>, each from 1 to %d", maxSide)
+	errExactTwice    = errors.New("one floor box has one drawing")
 	errFrameTwice    = errors.New("twice")
 	errFrameNoPanel  = errors.New("which is no panel")
 	errFrameLeaves   = errors.New("@frame leaves out panel")
@@ -274,6 +293,19 @@ func args(n int, directive string) error {
 	return atLine(n, fmt.Errorf("%s %w %s", directive, errArgs, usage[directive]))
 }
 
+// readers is the directives read from their line's number and words alone,
+// each by its method.
+var readers = map[string]func(p *parser, n int, rest []string) error{
+	dirLayout: (*parser).layout,
+	dirWall:   (*parser).wall,
+	dirPanel:  (*parser).panel,
+	dirLayer:  (*parser).layer,
+	dirFrame:  (*parser).frame,
+	dirDesks:  (*parser).desks,
+	dirPlace:  (*parser).place,
+	dirExact:  (*parser).exact,
+}
+
 // directive reads line n, a directive. Any but @cols, @layer and @place closes
 // the panel, and any closes the legend.
 func (p *parser) directive(n int, line string) error {
@@ -285,9 +317,10 @@ func (p *parser) directive(n int, line string) error {
 	if !slices.Contains(inPanel, word) {
 		p.open, p.legend = nil, false
 	}
+	if read, ok := readers[word]; ok {
+		return read(p, n, rest)
+	}
 	switch word {
-	case dirLayout:
-		return p.layout(n, rest)
 	case dirLegend:
 		p.legend = true
 		return none(n, word, rest)
@@ -295,23 +328,11 @@ func (p *parser) directive(n int, line string) error {
 		return one(n, word, rest, &p.file.Lane)
 	case dirFallback:
 		return one(n, word, rest, &p.file.Fallback)
-	case dirWall:
-		return p.wall(n, rest)
-	case dirPanel:
-		return p.panel(n, rest)
 	case dirCols:
 		return p.cols(n, strings.TrimSpace(strings.TrimPrefix(line, word)))
-	case dirLayer:
-		return p.layer(n, rest)
-	case dirFrame:
-		return p.frame(n, rest)
-	case dirDesks:
-		return p.desks(n, rest)
 	case dirApron:
 		p.file.Apron = true
 		return none(n, word, rest)
-	case dirPlace:
-		return p.place(n, rest)
 	}
 	return atLine(n, fmt.Errorf("%w %q", errDirective, word))
 }
@@ -418,13 +439,15 @@ func (p *parser) panel(n int, rest []string) error {
 }
 
 // markOf is the mark r writes: '=' fixed, '1' to '9' a stretch of that
-// weight, 't' a tile.
+// weight, 't' a tile, 'T' a tile's cut.
 func markOf(r rune) (Mark, bool) {
 	switch {
 	case r == '=':
 		return Mark{Kind: Fixed}, true
 	case r == 't':
 		return Mark{Kind: Tile}, true
+	case r == 'T':
+		return Mark{Kind: Tile, Cut: true}, true
 	case r >= '1' && r <= '9':
 		return Mark{Kind: Stretch, Weight: int(r - '0')}, true
 	}
@@ -434,6 +457,25 @@ func markOf(r rune) (Mark, bool) {
 // hasStretch reports whether an axis has a stretch mark.
 func hasStretch(marks []Mark) bool {
 	return slices.ContainsFunc(marks, func(m Mark) bool { return m.Kind == Stretch })
+}
+
+// misplacedCut is the index of a cut that ends a tile run holding a 't', where
+// a copy cut after it would be a whole copy; -1 where none does. A run of cuts
+// alone is a plain tile.
+func misplacedCut(marks []Mark) int {
+	for i := 0; i < len(marks); i++ {
+		if marks[i].Kind != Tile {
+			continue
+		}
+		plain := false
+		for ; i < len(marks) && marks[i].Kind == Tile; i++ {
+			plain = plain || !marks[i].Cut
+		}
+		if plain && marks[i-1].Cut {
+			return i - 1
+		}
+	}
+	return -1
 }
 
 // cols reads the open panel's `@cols <marks>`.
@@ -457,6 +499,9 @@ func (p *parser) cols(n int, written string) error {
 	if !hasStretch(marks) {
 		return atLine(n, fmt.Errorf("the columns %w", errNoStretch))
 	}
+	if i := misplacedCut(marks); i >= 0 {
+		return atLine(n, fmt.Errorf("mark 'T' at column %d %w", i, errCutAtEnd))
+	}
 	p.open.Cols = marks
 	return nil
 }
@@ -478,15 +523,46 @@ func (p *parser) layer(n int, rest []string) error {
 	return nil
 }
 
-// desks reads `@desks drawn|written`, how the desks are numbered.
+// desks reads `@desks drawn|written|pods`, how the desks are numbered. That
+// a file numbering them pods has a tile is checked once all is read.
 func (p *parser) desks(n int, rest []string) error {
-	switch {
-	case len(rest) != 1:
+	if len(rest) != 1 {
 		return args(n, dirDesks)
-	case rest[0] != desksDrawn && rest[0] != desksWritten:
+	}
+	order, ok := deskOrders[rest[0]]
+	if !ok {
 		return atLine(n, fmt.Errorf("@desks %q %w", rest[0], errDesksWord))
 	}
-	p.file.DesksAsWritten = rest[0] == desksWritten
+	p.file.Desks = order
+	return nil
+}
+
+// sizeOf is s read as <w>x<h>, each a whole number from lo to hi.
+func sizeOf(s string, lo, hi int) (layout.Size, bool) {
+	ws, hs, ok := strings.Cut(s, "x")
+	w, okW := number(ws, lo, hi)
+	h, okH := number(hs, lo, hi)
+	return layout.Size{W: w, H: h}, ok && okW && okH
+}
+
+// exact reads `@exact <w>x<h> <layout>`, a drawing for the pane whose floor
+// box is w by h. That the layout exists, and can be one, is checked when the
+// layouts are loaded together.
+func (p *parser) exact(n int, rest []string) error {
+	if len(rest) != 2 {
+		return args(n, dirExact)
+	}
+	size, ok := sizeOf(rest[0], 1, maxSide)
+	if !ok {
+		return atLine(n, fmt.Errorf("%q: %w", rest[0], errExactSize))
+	}
+	if !isName(rest[1]) {
+		return atLine(n, fmt.Errorf("@exact %q %w", rest[1], errLayoutName))
+	}
+	if slices.ContainsFunc(p.file.Exacts, func(e Exact) bool { return e.Size == size }) {
+		return atLine(n, fmt.Errorf("two @exact lines name %dx%d: %w", size.W, size.H, errExactTwice))
+	}
+	p.file.Exacts = append(p.file.Exacts, Exact{Size: size, Layout: rest[1], Line: n + 1})
 	return nil
 }
 
@@ -513,27 +589,68 @@ func (p *parser) place(n int, rest []string) error {
 	return nil
 }
 
-// frame reads `@frame columns|rows <panel>:<weight> ...`. That each panel
-// it names exists, and that it names them all, is checked once all are read.
+// frame reads `@frame columns|rows <panel>:<weight>|<panel>:<percent>% ...`:
+// the percents under 100 together, and a panel at least with a weight. That
+// each panel it names exists, and that it names them all, is checked once all
+// are read.
 func (p *parser) frame(n int, rest []string) error {
 	if len(rest) < 2 || (rest[0] != "columns" && rest[0] != "rows") {
 		return args(n, dirFrame)
 	}
 	f := Frame{Rows: rest[0] == "rows"}
+	percents, sum, weighted := make([]int, 0, len(rest)-1), 0, false
 	for _, w := range rest[1:] {
-		i := strings.LastIndexByte(w, ':')
-		if i <= 0 || len(w)-i != 2 || w[i+1] < '1' || w[i+1] > '9' {
-			return atLine(n, fmt.Errorf("@frame panel %q %w", w, errWeight))
+		sh, err := frameShare(w)
+		if err != nil {
+			return atLine(n, fmt.Errorf("@frame panel %q %w", w, err))
 		}
-		name := w[:i]
-		if slices.Contains(f.Panels, name) {
-			return atLine(n, fmt.Errorf("@frame names %q %w", name, errFrameTwice))
+		if slices.Contains(f.Panels, sh.panel) {
+			return atLine(n, fmt.Errorf("@frame names %q %w", sh.panel, errFrameTwice))
 		}
-		f.Panels = append(f.Panels, name)
-		f.Weights = append(f.Weights, int(w[i+1]-'0'))
+		f.Panels = append(f.Panels, sh.panel)
+		f.Weights = append(f.Weights, sh.weight)
+		percents = append(percents, sh.percent)
+		sum, weighted = sum+sh.percent, weighted || sh.weight > 0
+	}
+	switch {
+	case sum >= 100:
+		return atLine(n, fmt.Errorf("@frame's percents sum to %d, %w", sum, errPercentSum))
+	case !weighted:
+		return atLine(n, errNoWeighted)
+	case sum > 0:
+		f.Percents = percents
 	}
 	p.file.Frame = f
 	return nil
+}
+
+// panelShare is a panel's share in a @frame: its weight or its percent, 0 for the
+// one it lacks.
+type panelShare struct {
+	panel           string
+	weight, percent int
+}
+
+// frameShare reads w, a panel's share in a @frame: <panel>:<weight>, a weight
+// from 1 to 9, or <panel>:<percent>%, a percent from 1 to 99.
+func frameShare(w string) (panelShare, error) {
+	i := strings.LastIndexByte(w, ':')
+	if i <= 0 {
+		return panelShare{}, errWeight
+	}
+	sh, written := panelShare{panel: w[:i]}, w[i+1:]
+	if digits, isPercent := strings.CutSuffix(written, "%"); isPercent {
+		var ok bool
+		if sh.percent, ok = number(digits, 1, 99); !ok {
+			return panelShare{}, errPercent
+		}
+		return sh, nil
+	}
+	if len(written) != 1 || written[0] < '1' || written[0] > '9' {
+		return panelShare{}, errWeight
+	}
+	sh.weight = int(written[0] - '0')
+	return sh, nil
 }
 
 // cells is the open grid's rows so far.
@@ -583,6 +700,9 @@ func markRune(m Mark) rune {
 	case Stretch:
 		return '0' + rune(m.Weight) //nolint:gosec // a weight is 1..9
 	case Tile:
+		if m.Cut {
+			return 'T'
+		}
 		return 't'
 	case Fixed:
 	}
@@ -603,6 +723,8 @@ func (p *parser) endGrid() error {
 		return atLine(og.line, fmt.Errorf("@layer %s %w", layerName(*g), errNoRows))
 	case og.layer == 0 && !hasStretch(pn.Rows):
 		return &LineError{Line: g.Line, Err: fmt.Errorf("the rows %w", errNoStretch)}
+	case og.layer == 0 && misplacedCut(pn.Rows) >= 0:
+		return &LineError{Line: g.Line + misplacedCut(pn.Rows), Err: fmt.Errorf("row mark 'T' %w", errCutAtEnd)}
 	case len(g.Cells) != len(pn.Rows):
 		return rowCount(g, len(g.Cells), len(pn.Rows))
 	}
@@ -751,45 +873,76 @@ func finishOf(words []string) (Meaning, error) {
 }
 
 // pieceOf reads `<entry> [north|south|east|west] [optional <rank>] [wall]
-// [band] [sort-south]`, a piece the floor can place, facing South where no
-// facing is given.
+// [band] [sort-south] [from <w>x<h>]`, a piece the floor can place, facing
+// South where no facing is given.
 func pieceOf(words []string) (Meaning, error) {
 	e := art.BundledFurniture()[words[0]]
 	if e == nil {
 		return Meaning{}, fmt.Errorf("%w %q", errNoEntry, words[0])
 	}
 	m := Meaning{Kind: Piece, Entry: e, Facing: art.South, Desk: e.Has(art.TraitDesk)}
-	faced := false
-	flags := map[string]*bool{wordWall: &m.OnWall, wordBand: &m.OnBand, wordSortSouth: &m.SortSouth}
-	for i := 1; i < len(words); i++ {
-		w := words[i]
-		facing, isFacing := facings[w]
-		flag := flags[w]
-		switch {
-		case isFacing && !faced:
-			m.Facing, faced = facing, true
-		case w == wordOptional && m.Optional == 0:
-			if i+1 == len(words) {
-				return Meaning{}, errRank
-			}
-			i++
-			rank, ok := number(words[i], 1, 9)
-			if !ok {
-				return Meaning{}, errRank
-			}
-			m.Optional = rank
-		case flag != nil && !*flag:
-			*flag = true
-		case isFacing || w == wordOptional || flag != nil:
-			return Meaning{}, errPieceWords
-		default:
-			return Meaning{}, fmt.Errorf("%q %w", w, errFacing)
-		}
+	roomy, err := pieceWords(&m, words)
+	if err != nil {
+		return Meaning{}, err
+	}
+	if roomy && m.Desk {
+		return Meaning{}, errDeskFrom
 	}
 	if err := pieceFault(&m); err != nil {
 		return Meaning{}, err
 	}
 	return m, nil
+}
+
+// pieceWords reads into m the words of a piece's meaning after its entry,
+// words[0], each once: a facing, optional <rank>, wall, band, sort-south and
+// from <w>x<h>. It reports whether from is among them.
+func pieceWords(m *Meaning, words []string) (bool, error) {
+	const facing = " facing" // what every facing word is, as no word can be
+	flags := map[string]*bool{wordWall: &m.OnWall, wordBand: &m.OnBand, wordSortSouth: &m.SortSouth}
+	given := map[string]bool{}
+	for i := 1; i < len(words); i++ {
+		w, kind := words[i], words[i]
+		if _, ok := facings[w]; ok {
+			kind = facing
+		}
+		if given[kind] {
+			return false, errPieceWords
+		}
+		given[kind] = true
+		var err error
+		switch {
+		case kind == facing:
+			m.Facing = facings[w]
+		case w == wordOptional:
+			m.Optional, err = valueAfter(words, &i, errRank, func(s string) (int, bool) { return number(s, 1, 9) })
+		case w == wordFrom:
+			m.From, err = valueAfter(words, &i, errFrom, func(s string) (layout.Size, bool) { return sizeOf(s, 0, maxSide) })
+		case flags[w] != nil:
+			*flags[w] = true
+		default:
+			return false, fmt.Errorf("%q %w", w, errFacing)
+		}
+		if err != nil {
+			return false, err
+		}
+	}
+	return given[wordFrom], nil
+}
+
+// valueAfter is the word after words[*i] as read reads it, *i moved onto it;
+// fault where there is none, or read refuses it.
+func valueAfter[T any](words []string, i *int, fault error, read func(string) (T, bool)) (T, error) {
+	var none T
+	if *i+1 == len(words) {
+		return none, fault
+	}
+	*i++
+	v, ok := read(words[*i])
+	if !ok {
+		return none, fault
+	}
+	return v, nil
 }
 
 // pieceFault is why the floor could never place m, a piece, wherever it stood:
@@ -877,8 +1030,19 @@ func (p *parser) finish() (*File, error) {
 	if err := p.checkDrawn(); err != nil {
 		return nil, err
 	}
+	if n, ok := p.seen[dirDesks]; ok && p.file.Desks == DesksByPod && !p.hasTile() {
+		return nil, atLine(n, errNoPods)
+	}
 	f := p.file
 	return &f, nil
+}
+
+// hasTile reports whether a panel has a tile on either axis.
+func (p *parser) hasTile() bool {
+	isTile := func(m Mark) bool { return m.Kind == Tile }
+	return slices.ContainsFunc(p.panels, func(pn *panel) bool {
+		return slices.ContainsFunc(pn.Cols, isTile) || slices.ContainsFunc(pn.Rows, isTile)
+	})
 }
 
 // checkDrawn finds a legend character no grid draws and no @place places: a

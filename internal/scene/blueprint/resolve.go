@@ -36,9 +36,10 @@ var (
 	errNoOffice   = errors.New("the pane seats no office")
 	errTooLarge   = fmt.Errorf("is over %d pixels on a side, larger than any pane", maxSide)
 	errTooSmall   = errors.New("is smaller than the layout's drawn size")
-	errFrameShape = errors.New("@frame names each panel once, each with a weight from 1 to 9")
+	errFrameShape = errors.New("@frame names each panel once, each with a weight from 1 to 9 or a percent from 1 to 99, " +
+		"the percents under 100 together and a panel at least with a weight")
 	errPanelShape = errors.New("a panel has marks on both axes, and each of its grids a row for each row mark and a cell for each column mark")
-	errBadMark    = errors.New("is no mark: '=', a stretch of weight 1 to 9, or 't'")
+	errBadMark    = errors.New("is no mark: '=', a stretch of weight 1 to 9, 't' or 'T'")
 	errAxisBare   = errors.New("has no stretch mark: each axis of each panel has one")
 	errUnknown    = errors.New("is not in the legend")
 	errWrongLayer = errors.New("a regions layer holds no piece, and a furniture layer only pieces and floor")
@@ -51,7 +52,9 @@ var (
 
 // MinSize is the smallest floor box f fits: each panel's drawn size, summed
 // along the frame and the largest across it, less the apron's rows, which lie
-// above the floor box, where f draws the apron.
+// above the floor box, where f draws the apron. Where a panel takes a percent,
+// the size along the frame is the least from which every larger one gives each
+// panel its drawn size (leastAlong).
 func (f *File) MinSize() layout.Size {
 	if f == nil {
 		return layout.Size{}
@@ -65,12 +68,40 @@ func (f *File) MinSize() layout.Size {
 		along += w
 		across = max(across, h)
 	}
+	along = f.leastAlong(along)
 	drawn := layout.Size{W: along, H: across}
 	if f.Frame.Rows {
 		drawn = layout.Size{W: across, H: along}
 	}
 	if f.Apron {
 		drawn.H = max(drawn.H-apronRows, 0)
+	}
+	return drawn
+}
+
+// leastAlong is the least length of the frame's box along its axis from which,
+// at every length up to the largest a floor can be, each panel's share holds
+// its drawn size (frameFits): drawn, the panels' drawn sizes summed, where no
+// panel takes a percent, as every length from it on then does. With percents
+// what the panels with a weight are left need not grow with the box (at 94 a
+// frame of 30% and 29% leaves 39, at 93 40), so a length that fits below a
+// longer one that doesn't is no least.
+func (f *File) leastAlong(drawn int) int {
+	if !slices.ContainsFunc(f.Frame.Percents, func(n int) bool { return n > 0 }) {
+		return drawn
+	}
+	order, err := f.framed()
+	if err != nil {
+		return drawn
+	}
+	top := maxSide
+	if f.Apron && f.Frame.Rows {
+		top += apronRows
+	}
+	for along := top; along >= drawn; along-- {
+		if !f.frameFits(order, along) {
+			return along + 1
+		}
 	}
 	return drawn
 }
@@ -99,7 +130,7 @@ func (f *File) resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) 
 	if err != nil {
 		return nil, err
 	}
-	r, err := gathered(f, laid)
+	r, err := gathered(f, laid, box)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +140,7 @@ func (f *File) resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) 
 	}
 	fl := &layout.Floor{
 		Viewport: v,
-		Desks:    r.sortedDesks(f.DesksAsWritten),
+		Desks:    r.sortedDesks(f.Desks),
 		Pieces:   r.sortedPieces(),
 		Regions:  regions,
 		Walls:    f.wallEdges(),
@@ -145,9 +176,9 @@ func (f *File) laid(box layout.Bounds) ([]laidPanel, error) {
 	return f.laidOut(order, box)
 }
 
-// gathered is what the grids of f's panels, laid out, hold.
-func gathered(f *File, laid []laidPanel) (*resolver, error) {
-	r := newResolver(f)
+// gathered is what the grids of f's panels, laid out on the floor box, hold.
+func gathered(f *File, laid []laidPanel, floor layout.Bounds) (*resolver, error) {
+	r := newResolver(f, floor)
 	for i := range laid {
 		if err := r.panel(&laid[i]); err != nil {
 			return nil, err
@@ -158,16 +189,16 @@ func gathered(f *File, laid []laidPanel) (*resolver, error) {
 
 // framed is the index in f.Panels of each panel its frame names, in the
 // frame's order, each panel checked to have marks on both axes and grids of
-// their size.
+// their size, the frame to share the floor out (sharesOut).
 func (f *File) framed() ([]int, error) {
 	fr := f.Frame
-	if len(fr.Panels) == 0 || len(fr.Panels) != len(fr.Weights) || len(fr.Panels) != len(f.Panels) {
+	if !fr.sharesOut(len(f.Panels)) {
 		return nil, errFrameShape
 	}
 	order := make([]int, len(fr.Panels))
 	for i, name := range fr.Panels {
 		k := slices.IndexFunc(f.Panels, func(p Panel) bool { return p.Name == name })
-		if k < 0 || fr.Weights[i] < 1 || fr.Weights[i] > 9 || slices.Contains(order[:i], k) {
+		if k < 0 || slices.Contains(order[:i], k) {
 			return nil, errFrameShape
 		}
 		order[i] = k
@@ -179,6 +210,27 @@ func (f *File) framed() ([]int, error) {
 		}
 	}
 	return order, nil
+}
+
+// sharesOut reports whether fr names n panels, each with a weight from 1 to 9
+// or a percent from 1 to 99, the percents under 100 together and a panel at
+// least with a weight.
+func (fr *Frame) sharesOut(n int) bool {
+	if n == 0 || len(fr.Panels) != n || len(fr.Weights) != n || (fr.Percents != nil && len(fr.Percents) != n) {
+		return false
+	}
+	percents, weighted := 0, false
+	for i, w := range fr.Weights {
+		switch pct := fr.percent(i); {
+		case pct == 0 && w >= 1 && w <= 9:
+			weighted = true
+		case w == 0 && pct >= 1 && pct <= 99:
+			percents += pct
+		default:
+			return false
+		}
+	}
+	return percents < 100 && weighted
 }
 
 // holdsTheApron reports whether p can hold the apron: it has more rows than the
@@ -211,6 +263,11 @@ func (p *Panel) checkShape() error {
 // line has one copy, a stretch line 1 + its share wide.
 type line struct {
 	start, width, copies, period int
+	// tiled marks a line of a tile, whose first copy starts at origin. A tile's
+	// last copy may be partial: its lines up to the cut have a copy more than
+	// those after it.
+	tiled  bool
+	origin int
 }
 
 // end is past the last of the line's copies.
@@ -223,11 +280,12 @@ func (l line) span() int { return l.copies * l.width }
 type axis []line
 
 // visit calls fn for each copy of each line in the order they land, with where
-// it starts and how wide it is: a tile's lines a copy at a time.
+// it starts and how wide it is: a tile's lines a copy at a time, its partial
+// copy, the lines up to its cut, last. A tile's first line has the most copies.
 func (a axis) visit(fn func(i, start, width int)) {
 	for i := 0; i < len(a); {
 		l := a[i]
-		if l.copies == 1 {
+		if !l.tiled {
 			fn(i, l.start, l.width)
 			i++
 			continue
@@ -235,7 +293,9 @@ func (a axis) visit(fn func(i, start, width int)) {
 		n := min(l.period, len(a)-i)
 		for k := range l.copies {
 			for o := range n {
-				fn(i+o, a[i+o].start+k*l.period, 1)
+				if k < a[i+o].copies {
+					fn(i+o, a[i+o].start+k*l.period, 1)
+				}
 			}
 		}
 		i += n
@@ -243,7 +303,9 @@ func (a axis) visit(fn func(i, start, width int)) {
 }
 
 // stretched is marks filling size, as "How a panel fills its box" says: tiles
-// take whole copies first, then the stretch marks share what is left by weight.
+// take whole copies first; then, tile by tile, a partial copy up to the
+// furthest of its cuts that fits in what is left; then the stretch marks share
+// what is left by weight.
 func stretched(marks []Mark, size int) (axis, error) {
 	weights, err := weightsOf(marks)
 	if err != nil {
@@ -255,6 +317,15 @@ func stretched(marks []Mark, size int) (axis, error) {
 	for i, n := range tiles {
 		left -= (copies[i] - 1) * n
 	}
+	partial := make([]int, len(tiles))
+	for i, cuts := range cutsOf(marks) {
+		for _, c := range cuts {
+			if c <= left {
+				partial[i] = c
+			}
+		}
+		left -= partial[i]
+	}
 	shares := shareOut(left, weights)
 	a := make(axis, len(marks))
 	start, tile, share := 0, 0, 0
@@ -262,11 +333,15 @@ func stretched(marks []Mark, size int) (axis, error) {
 		width := 1
 		switch marks[i].Kind {
 		case Tile:
-			n, length := copies[tile], tiles[tile]
+			n, length, cut := copies[tile], tiles[tile], partial[tile]
 			for o := range length {
-				a[i+o] = line{start: start + o, width: 1, copies: n, period: length}
+				l := line{start: start + o, width: 1, copies: n, period: length, tiled: true, origin: start}
+				if o < cut {
+					l.copies++
+				}
+				a[i+o] = l
 			}
-			start += n * length
+			start += n*length + cut
 			i += length
 			tile++
 			continue
@@ -316,6 +391,31 @@ func tilesOf(marks []Mark) []int {
 		tiles = append(tiles, n)
 	}
 	return tiles
+}
+
+// cutsOf is, for each tile, each maximal run of tile marks in order, the
+// lengths its partial copy may have, ascending: one after each of its cuts but
+// its last mark, none where every mark of the run is a cut.
+func cutsOf(marks []Mark) [][]int {
+	var cuts [][]int
+	for i := 0; i < len(marks); i++ {
+		if marks[i].Kind != Tile {
+			continue
+		}
+		start, plain := i, false
+		for ; i < len(marks) && marks[i].Kind == Tile; i++ {
+			plain = plain || !marks[i].Cut
+		}
+		var run []int
+		for o := range i - 1 - start {
+			if plain && marks[start+o].Cut {
+				run = append(run, o+1)
+			}
+		}
+		cuts = append(cuts, run)
+		i--
+	}
+	return cuts
 }
 
 // takeCopies is how many copies each tile of the given lengths has once they
@@ -390,25 +490,24 @@ type laidPanel struct {
 }
 
 // laidOut is each panel in its box, as "How panels share the floor" says:
-// along the frame each takes its drawn size and a share of the extra by its
-// weight, across it the whole floor. The first panel's corner is the floor
-// box's.
+// along the frame each takes its size (frameSizes), across it the whole floor.
+// The first panel's corner is the floor box's. It is an error where a panel's
+// size is under its drawn size.
 func (f *File) laidOut(order []int, box layout.Bounds) ([]laidPanel, error) {
 	stacked := f.Frame.Rows
 	along, across := box.W, box.H
 	if stacked {
 		along, across = box.H, box.W
 	}
-	drawn := 0
-	for _, k := range order {
-		drawn += f.Panels[k].drawnAlong(stacked)
+	sizes, ok := f.frameSizes(order, along)
+	if !ok {
+		return nil, fmt.Errorf("the frame's box, %d along its axis, %w: a panel's share is under its drawn size", along, errTooSmall)
 	}
-	shares := shareOut(along-drawn, f.Frame.Weights)
 	laid := make([]laidPanel, len(order))
 	offset := 0
 	for i, k := range order {
 		p := &f.Panels[k]
-		size := p.drawnAlong(stacked) + shares[i]
+		size := sizes[i]
 		lp := laidPanel{Panel: p, x: box.X + offset, y: box.Y, blocks: f.blocksBefore(k)}
 		w, h := size, across
 		if stacked {
@@ -426,6 +525,57 @@ func (f *File) laidOut(order []int, box layout.Bounds) ([]laidPanel, error) {
 		laid[i] = lp
 	}
 	return laid, nil
+}
+
+// frameFits reports whether a frame's box along long gives each panel its
+// drawn size: a panel with a percent floor(along * percent / 100) of it, the
+// panels with a weight what those leave.
+func (f *File) frameFits(order []int, along int) bool {
+	rest, drawn := along, 0
+	for i, k := range order {
+		d := f.Panels[k].drawnAlong(f.Frame.Rows)
+		pct := f.Frame.percent(i)
+		if pct == 0 {
+			drawn += d
+			continue
+		}
+		if along*pct/100 < d {
+			return false
+		}
+		rest -= along * pct / 100
+	}
+	return rest >= drawn
+}
+
+// frameSizes is each panel's size along a frame's box along long, in the
+// frame's order: a panel with a percent floor(along * percent / 100), and each
+// with a weight its drawn size and a share, by weight, of what the panels with
+// a percent and the drawn sizes leave. False where that is not each panel's
+// drawn size at least (frameFits).
+func (f *File) frameSizes(order []int, along int) ([]int, bool) {
+	if !f.frameFits(order, along) {
+		return nil, false
+	}
+	rest, drawn := along, 0
+	var weights []int
+	for i, k := range order {
+		if pct := f.Frame.percent(i); pct > 0 {
+			rest -= along * pct / 100
+			continue
+		}
+		drawn += f.Panels[k].drawnAlong(f.Frame.Rows)
+		weights = append(weights, f.Frame.Weights[i])
+	}
+	shares := shareOut(rest-drawn, weights)
+	sizes := make([]int, len(order))
+	for i, k := range order {
+		if pct := f.Frame.percent(i); pct > 0 {
+			sizes[i] = along * pct / 100
+			continue
+		}
+		sizes[i], shares = f.Panels[k].drawnAlong(f.Frame.Rows)+shares[0], shares[1:]
+	}
+	return sizes, true
 }
 
 // drawnAlong is the panel's drawn size along a frame: its height in a stacked
@@ -487,9 +637,13 @@ type piece struct {
 	layout.Placed
 }
 
-// desk is a desk and the block of furniture it is written in.
+// desk is a desk and the block of furniture it is written in; where it stands
+// in a tile, on either axis, the corner of its copy: where the copy starts on
+// each axis it is tiled on, the panel's edge on the other.
 type desk struct {
-	block int
+	block  int
+	tiled  bool
+	copyAt layout.Point
 	layout.HomeDesk
 }
 
@@ -506,12 +660,14 @@ type resolver struct {
 	desks   []desk
 	pieces  []piece
 	blocked []layout.Bounds
+	floor   layout.Bounds // the floor box, which a piece's From is held against
 }
 
 // newResolver is a resolver for f's legend, in the legend's order: File.Order,
-// then any character the legend has that Order lacks, by value.
-func newResolver(f *File) *resolver {
-	r := &resolver{other: map[rune]int{}}
+// then any character the legend has that Order lacks, by value; on the floor
+// box floor.
+func newResolver(f *File, floor layout.Bounds) *resolver {
+	r := &resolver{other: map[rune]int{}, floor: floor}
 	add := func(c rune) {
 		if _, seen := r.index(c); seen {
 			return
@@ -651,14 +807,17 @@ func (r *resolver) regions(p *laidPanel, g *Grid, earlier []*Grid, blocked [][]b
 
 // addCells adds columns c0 to c1-1 of a row of p, landing at rowAt, to e: the
 // whole run at once where no earlier regions layer could have drawn c there,
-// else cell by cell, those it has left out.
+// else cell by cell, those it has left out. A run's columns reach as far east
+// as the furthest of them: a tile's partial copy takes its first columns past
+// the copies of its last.
 func (r *resolver) addCells(e *extent, p *laidPanel, rowAt line, c rune, row, c0, c1 int, earlier []*Grid) {
 	if len(earlier) == 0 {
-		cells := 0
+		cells, end := 0, 0
 		for col := c0; col < c1; col++ {
 			cells += p.cols[col].span()
+			end = max(end, p.cols[col].end())
 		}
-		e.add(p.x+p.cols[c0].start, p.y+rowAt.start, p.x+p.cols[c1-1].end(), p.y+rowAt.end(), cells*rowAt.span())
+		e.add(p.x+p.cols[c0].start, p.y+rowAt.start, p.x+end, p.y+rowAt.end(), cells*rowAt.span())
 		return
 	}
 	for col := c0; col < c1; col++ {
@@ -704,9 +863,13 @@ func (r *resolver) furniture(p *laidPanel, g *Grid, block int) error {
 
 // place stands m, anchored where col and row land, in p: at their first copy,
 // or at every copy of a tile it stands in, both ways where it stands in a tile
-// of each; a piece on the wall or the band at the copies of its column alone.
-// block is the block of furniture it is written in.
+// of each; a piece on the wall or the band at the copies of its column alone;
+// nowhere, a piece on a floor box narrower or shorter than its From. block is
+// the block of furniture it is written in.
 func (r *resolver) place(m *Meaning, block int, p *laidPanel, col, row line) error {
+	if r.floor.W < m.From.W || r.floor.H < m.From.H {
+		return nil
+	}
 	rows := row.copies
 	if m.OnWall || m.OnBand {
 		rows = 1
@@ -719,7 +882,14 @@ func (r *resolver) place(m *Meaning, block int, p *laidPanel, col, row line) err
 		for k := range col.copies {
 			at := layout.Point{X: p.x + col.start + k*col.period, Y: y}
 			if m.Desk {
-				r.desks = append(r.desks, desk{block, layout.HomeDesk{At: at, Facing: m.Facing}})
+				d := desk{block: block, tiled: col.tiled || row.tiled, copyAt: layout.Point{X: p.x, Y: p.y}, At: at, Facing: m.Facing}
+				if col.tiled {
+					d.copyAt.X += col.origin + k*col.period
+				}
+				if row.tiled {
+					d.copyAt.Y += row.origin + j*row.period
+				}
+				r.desks = append(r.desks, d)
 				continue
 			}
 			placed := layout.Placed{
@@ -797,15 +967,29 @@ func blockedRuns(p *laidPanel, blocked [][]bool) [][]cellRun {
 	return runs
 }
 
-// sortedDesks is the desks top to bottom, then left to right; or, as
-// written, by the order of their blocks of furniture first.
-func (r *resolver) sortedDesks(asWritten bool) []layout.HomeDesk {
+// sortedDesks is the desks in order: drawn, top to bottom, then left to
+// right; written, by the order of their blocks of furniture first; by pod, the
+// tiled desks copy by copy, the copies top to bottom then left to right and
+// each copy's desks as written, then the desks in no tile, as written.
+func (r *resolver) sortedDesks(order DeskOrder) []layout.HomeDesk {
 	slices.SortStableFunc(r.desks, func(a, b desk) int {
-		block := 0
-		if asWritten {
-			block = cmp.Compare(a.block, b.block)
+		drawn := cmp.Or(cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
+		switch order {
+		case DesksWritten:
+			return cmp.Or(cmp.Compare(a.block, b.block), drawn)
+		case DesksByPod:
+			switch {
+			case a.tiled && !b.tiled:
+				return -1
+			case b.tiled && !a.tiled:
+				return 1
+			case !a.tiled:
+				return cmp.Or(cmp.Compare(a.block, b.block), drawn)
+			}
+			return cmp.Or(cmp.Compare(a.copyAt.Y, b.copyAt.Y), cmp.Compare(a.copyAt.X, b.copyAt.X), cmp.Compare(a.block, b.block), drawn)
+		case DesksDrawn:
 		}
-		return cmp.Or(block, cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
+		return drawn
 	})
 	desks := make([]layout.HomeDesk, len(r.desks))
 	for i, d := range r.desks {

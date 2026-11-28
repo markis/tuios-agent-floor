@@ -25,10 +25,14 @@ const (
 var (
 	errNoFallback   = errors.New("its fallback is no layout")
 	errFallbackRing = errors.New("layouts fall back in a ring")
+	errNoExact      = errors.New("which is no layout")
+	errExactLeaf    = errors.New("which is no leaf: an @exact drawing has no @exact or @fallback of its own")
+	errExactLarge   = errors.New("is larger than the floor box it is named for")
 )
 
 // set is every built-in layout, by name. Every fallback names one of them, and
-// no fallbacks make a ring (load).
+// no fallbacks make a ring; every @exact names one of them that is a leaf and
+// fits its floor box (load).
 type set struct {
 	names []string // sorted
 	files map[string]*File
@@ -56,8 +60,10 @@ var bundled = sync.OnceValues(func() (set, error) {
 })
 
 // load parses files, each layout's text by its name, and checks the layouts
-// together: every fallback names a layout, and no fallbacks make a ring. The
-// files are parsed in name order, so the same broken one is reported first.
+// together: every fallback names a layout, no fallbacks make a ring, and every
+// @exact names a layout with no @exact or @fallback of its own whose smallest
+// floor is no larger than the floor box it is named for. The files are parsed
+// in name order, so the same broken one is reported first.
 func load(files map[string]string) (set, error) {
 	s := set{names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files))}
 	for _, name := range s.names {
@@ -77,7 +83,31 @@ func load(files map[string]string) (set, error) {
 			return set{}, fmt.Errorf("%w: %s", errFallbackRing, strings.Join(ring, " -> "))
 		}
 	}
+	for _, name := range s.names {
+		for _, e := range s.files[name].Exacts {
+			if err := s.exactFault(e); err != nil {
+				return set{}, fmt.Errorf("layout %s: %w", name, &LineError{Line: e.Line, Err: err})
+			}
+		}
+	}
 	return s, nil
+}
+
+// exactFault is what is wrong with e, an @exact line: the layout it names is
+// none of s, or has an @exact or a @fallback of its own, or its smallest floor
+// is larger than e's floor box.
+func (s set) exactFault(e Exact) error {
+	t := s.files[e.Layout]
+	switch {
+	case t == nil:
+		return fmt.Errorf("@exact %dx%d names %q, %w", e.Size.W, e.Size.H, e.Layout, errNoExact)
+	case len(t.Exacts) > 0 || t.Fallback != "":
+		return fmt.Errorf("@exact %dx%d names %q, %w", e.Size.W, e.Size.H, e.Layout, errExactLeaf)
+	}
+	if least := t.MinSize(); least.W > e.Size.W || least.H > e.Size.H {
+		return fmt.Errorf("@exact %dx%d names %q, whose smallest floor, %dx%d, %w", e.Size.W, e.Size.H, e.Layout, least.W, least.H, errExactLarge)
+	}
+	return nil
 }
 
 // ringFrom is the ring of fallbacks that name leads into, as the names from
@@ -123,8 +153,9 @@ func Load() error {
 }
 
 // Scene is the office of floor on v under the layout called name: today's office for "",
-// and the built-in layout's for any other name. Where the layout doesn't fit v, or Build
-// refuses it, the layout's fallback is tried, and its fallback in turn. False where none fits.
+// and the built-in layout's for any other name. Where v's floor box is one a layout's @exact
+// line names, that drawing is tried first. Where the layout doesn't fit v, or Build refuses
+// it, the layout's fallback is tried, and its fallback in turn. False where none fits.
 // A built-in layout lays out every floor alike, so only today's office reads floor.
 // maxDesks caps the desks; nil seats every desk the office has.
 func Scene(name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Scene, bool) {
@@ -139,22 +170,41 @@ func Scene(name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Sc
 }
 
 // scene is the office on v of the layout called name, or of the first of its
-// fallbacks that has one there. Whatever stops a layout, a pane it doesn't fit
-// or a floor that Build finds sealed, passes on to its fallback.
+// fallbacks that has one there; for each, where v's floor box is one its
+// @exact lines name, that drawing's office first. Whatever stops a layout, a
+// pane it doesn't fit or a floor that Build finds sealed, passes on: from an
+// exact drawing to the layout's own, from the layout to its fallback.
 func (s set) scene(name string, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
+	box, _ := layout.FloorBox(v)
 	for name != "" {
 		f, ok := s.files[name]
 		if !ok {
 			return nil, false
 		}
-		if fl, err := f.Resolve(v, maxDesks); err == nil {
-			if sc, err := layout.Build(fl); err == nil {
-				return sc, true
+		for _, e := range f.Exacts {
+			if t := s.files[e.Layout]; t != nil && e.Size == (layout.Size{W: box.W, H: box.H}) {
+				if sc, ok := built(t, v, maxDesks); ok {
+					return sc, true
+				}
 			}
+		}
+		if sc, ok := built(f, v, maxDesks); ok {
+			return sc, true
 		}
 		name = f.Fallback
 	}
 	return nil, false
+}
+
+// built is f's office on v; false where f doesn't resolve there or Build
+// refuses its floor.
+func built(f *File, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
+	fl, err := f.Resolve(v, maxDesks)
+	if err != nil {
+		return nil, false
+	}
+	sc, err := layout.Build(fl)
+	return sc, err == nil
 }
 
 // MinSize is the smallest viewport the layout called name lays out on, with no insets:
