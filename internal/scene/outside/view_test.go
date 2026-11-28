@@ -47,7 +47,11 @@ func TestEveryValueOfTheViewShowsInTheWindows(t *testing.T) {
 		var out []pix.RGB
 		for _, m := range moments {
 			mo := momentIn(th, clock.Full.Timing(m.at), m.weather)
-			for _, v := range Views(&Input{Moment: &mo, Wall: wall, Theme: th, View: view, Light: &worldtest.Office().Parts.Light, Window: officeWindow()}) {
+			in := &Input{
+				Moment: &mo, Wall: wall, Theme: th, View: view,
+				Light: &worldtest.Office().Parts.Light, Window: officeWindow(),
+			}
+			for _, v := range Views(in) {
 				v.Each(func(_, _, _ int, c pix.RGB) pix.RGB {
 					out = append(out, c)
 					return c
