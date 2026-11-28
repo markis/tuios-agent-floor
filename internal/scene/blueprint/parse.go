@@ -49,7 +49,7 @@ var usage = map[string]string{
 	dirCols:     "its marks",
 	dirLayer:    "regions or furniture",
 	dirFrame:    "columns or rows, then <panel>:<weight> for each panel",
-	dirDesks:    "drawn or layers",
+	dirDesks:    "drawn or written",
 	dirApron:    "nothing",
 	dirPlace:    "a legend character, a column and a row",
 }
@@ -57,8 +57,8 @@ var usage = map[string]string{
 // The ways @desks numbers the desks: by where they stand, or as the furniture
 // is written.
 const (
-	desksDrawn  = "drawn"
-	desksLayers = "layers"
+	desksDrawn   = "drawn"
+	desksWritten = "written"
 )
 
 // apronRows is how many rows of carpet apron lie between the wall band and the
@@ -138,6 +138,7 @@ var (
 	errNoLane        = errors.New("the file has no @lane")
 	errNoRegion      = errors.New("names no region")
 	errSide          = errors.New("is not north, south, east or west")
+	errDesksWord     = errors.New("is not drawn or written")
 	errDoor          = errors.New("door takes a percent from 0 to 100")
 	errNoPanel       = errors.New("the file has no @panel")
 	errPanelTwice    = errors.New("two panels are called")
@@ -476,12 +477,15 @@ func (p *parser) layer(n int, rest []string) error {
 	return nil
 }
 
-// desks reads `@desks drawn|layers`, how the desks are numbered.
+// desks reads `@desks drawn|written`, how the desks are numbered.
 func (p *parser) desks(n int, rest []string) error {
-	if len(rest) != 1 || (rest[0] != desksDrawn && rest[0] != desksLayers) {
+	switch {
+	case len(rest) != 1:
 		return args(n, dirDesks)
+	case rest[0] != desksDrawn && rest[0] != desksWritten:
+		return atLine(n, fmt.Errorf("@desks %q %w", rest[0], errDesksWord))
 	}
-	p.file.DesksAsWritten = rest[0] == desksLayers
+	p.file.DesksAsWritten = rest[0] == desksWritten
 	return nil
 }
 

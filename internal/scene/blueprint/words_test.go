@@ -111,7 +111,7 @@ func TestDesksAreNumberedByPositionUnlessAsWritten(t *testing.T) {
 	}{
 		{"", []layout.Point{{X: 2, Y: 2}, {X: 30, Y: 20}}},
 		{"@desks drawn\n", []layout.Point{{X: 2, Y: 2}, {X: 30, Y: 20}}},
-		{"@desks layers\n", []layout.Point{{X: 30, Y: 20}, {X: 2, Y: 2}}},
+		{"@desks written\n", []layout.Point{{X: 30, Y: 20}, {X: 2, Y: 2}}},
 	} {
 		fl, box := resolve(t, layoutOf(t, sketched(c.head, panel)), v)
 		wantDesks(t, fl, box, c.want...)
@@ -157,7 +157,7 @@ func TestDesksPlacedAsWrittenKeepTheirLines(t *testing.T) {
 	body := panelText("main", pad("1", 60), pad("1", 40), drawing{fill{'l', 0, 34, 60, 40}},
 		"@place D 30 20", "@place D 2 2", "@place d 40 4")
 	v := paneFor(t, layout.Size{W: 60, H: 40})
-	fl, box := resolve(t, layoutOf(t, laidText("@desks layers\n", "lDd.", body)), v)
+	fl, box := resolve(t, layoutOf(t, laidText("@desks written\n", "lDd.", body)), v)
 	wantDesks(t, fl, box, layout.Point{X: 30, Y: 20}, layout.Point{X: 2, Y: 2}, layout.Point{X: 40, Y: 4})
 	if fl.Desks[2].Facing != art.North {
 		t.Errorf("the third desk faces %d, want north", fl.Desks[2].Facing)
