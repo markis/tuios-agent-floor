@@ -120,6 +120,7 @@ var (
 	errNotFurniture  = errors.New("which only a regions layer holds")
 	errWallRow       = errors.New("hangs on the wall, so it stands in the furniture layer's first row")
 	errRegionShape   = errors.New("is not one filled rectangle")
+	errUndrawn       = errors.New("is in the legend and no grid draws it")
 	errWeight        = errors.New("needs a weight from 1 to 9: <panel>:<weight>")
 	errFrameTwice    = errors.New("twice")
 	errFrameNoPanel  = errors.New("which is no panel")
@@ -149,6 +150,7 @@ type parser struct {
 	name    string
 	file    File
 	regions map[string]bool // the legend's regions so far, by name
+	legends []int           // the line of each legend character, in File.Order's order
 	seen    map[string]int  // the line of each directive given once
 	walls   []int           // the line of each @wall
 	panels  []*panel
@@ -569,6 +571,7 @@ func (p *parser) legendLine(n int, content string) error {
 	}
 	p.file.Legend[c] = m
 	p.file.Order = append(p.file.Order, c)
+	p.legends = append(p.legends, n)
 	return nil
 }
 
@@ -729,8 +732,35 @@ func (p *parser) finish() (*File, error) {
 	if err := p.checkFrame(whole); err != nil {
 		return nil, err
 	}
+	if err := p.checkDrawn(); err != nil {
+		return nil, err
+	}
 	f := p.file
 	return &f, nil
+}
+
+// checkDrawn finds a legend character no grid draws: a piece, a region or a
+// finish the file names and never places. Floor and blocked floor are the
+// format's own, and a file need not use them.
+func (p *parser) checkDrawn() error {
+	drawn := map[rune]bool{}
+	for _, pn := range p.panels {
+		for _, g := range pn.Layers {
+			for _, row := range g.Cells {
+				for col, c := range row {
+					if col == 0 || c != row[col-1] {
+						drawn[c] = true
+					}
+				}
+			}
+		}
+	}
+	for i, c := range p.file.Order {
+		if k := p.file.Legend[c].Kind; k != Floor && k != Blocked && !drawn[c] {
+			return atLine(p.legends[i], fmt.Errorf("%q %w", c, errUndrawn))
+		}
+	}
+	return nil
 }
 
 // checkLegendNames finds a missing @lane, and a @lane or @wall naming no
@@ -801,9 +831,9 @@ type box struct {
 	line                     int
 }
 
-// checkRegions finds a region whose cells in pn's regions layers, together,
-// are not one filled rectangle. Regions are looked at in the order they are
-// first drawn.
+// checkRegions finds a region or a finish whose cells in pn's regions layers,
+// together, are not one filled rectangle. They are looked at in the order
+// they are first drawn.
 func (p *parser) checkRegions(pn *panel) error {
 	var order []rune
 	boxes := map[rune]*box{}
@@ -813,7 +843,7 @@ func (p *parser) checkRegions(pn *panel) error {
 		}
 		for r, row := range g.Cells {
 			for col, c := range row {
-				if p.file.Legend[c].Kind != Region {
+				if k := p.file.Legend[c].Kind; k != Region && k != Finish {
 					continue
 				}
 				b := boxes[c]
@@ -829,11 +859,21 @@ func (p *parser) checkRegions(pn *panel) error {
 	for _, c := range order {
 		b := boxes[c]
 		if at, holed := hole(pn, c, b); holed {
-			return &LineError{Line: b.line, Err: fmt.Errorf("region %q in panel %s %w: column %d, row %d is not it",
-				p.file.Legend[c].Region, pn.Name, errRegionShape, at.col, at.row)}
+			return &LineError{Line: b.line, Err: fmt.Errorf("%s in panel %s %w: column %d, row %d is not it",
+				p.boxName(c), pn.Name, errRegionShape, at.col, at.row)}
 		}
 	}
 	return nil
+}
+
+// boxName names c, a region's or a finish's character: region "lounge", or
+// finish 'r' (runner).
+func (p *parser) boxName(c rune) string {
+	m := p.file.Legend[c]
+	if m.Kind == Region {
+		return fmt.Sprintf("region %q", m.Region)
+	}
+	return fmt.Sprintf("finish %q (%s)", c, m.Entry.Name)
 }
 
 // cell is a cell of a grid.

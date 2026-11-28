@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
@@ -92,33 +93,36 @@ type sketch struct {
 	regions, furniture []drawing
 }
 
-func (s *sketch) text() string {
+// text is the panel's text, each character it draws marked in drawn.
+func (s *sketch) text(drawn map[rune]bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "@panel %s\n@cols  %s\n", s.name, s.cols)
 	for _, d := range s.regions {
-		s.layer(&b, layerRegions, d)
+		s.layer(&b, layerRegions, d, drawn)
 	}
 	for _, d := range s.furniture {
-		s.layer(&b, layerFurniture, d)
+		s.layer(&b, layerFurniture, d, drawn)
 	}
 	return b.String()
 }
 
-func (s *sketch) layer(b *strings.Builder, kind string, d drawing) {
+func (s *sketch) layer(b *strings.Builder, kind string, d drawing, drawn map[rune]bool) {
 	fmt.Fprintf(b, "@layer %s\n", kind)
 	for r, m := range []rune(s.rows) {
 		b.WriteRune(m)
 		b.WriteString("  ")
-		for c := range len(s.cols) {
-			b.WriteRune(d.cell(c, r))
+		for col := range len(s.cols) {
+			c := d.cell(col, r)
+			drawn[c] = true
+			b.WriteRune(c)
 		}
 		b.WriteByte('\n')
 	}
 }
 
-// testLegend is every test layout's legend. Its regions are written lane,
-// work, nook and its finishes runner, area_rug, an order the tests' drawings
-// don't follow.
+// testLegend is the legend test layouts take their lines from, each the lines
+// of the characters it draws. Its regions are written lane, work, nook and its
+// finishes runner, area_rug, an order the tests' drawings don't follow.
 const testLegend = `@legend
   .  floor
   x  blocked
@@ -137,14 +141,23 @@ const testLegend = `@legend
   u  finish area_rug
 `
 
-// sketched is a test layout's text: the legend, the lane, head (a @frame or
-// @walls, or nothing), then the panels.
+// sketched is a test layout's text: the legend's lines for the characters the
+// panels draw, the lane, head (a @frame or @walls, or nothing), then the
+// panels.
 func sketched(head string, panels ...sketch) string {
-	var b strings.Builder
-	b.WriteString("@layout test\n" + testLegend + "@lane lane\n" + head)
+	drawn := map[rune]bool{}
+	var grids strings.Builder
 	for i := range panels {
-		b.WriteString(panels[i].text())
+		grids.WriteString(panels[i].text(drawn))
 	}
+	var b strings.Builder
+	b.WriteString("@layout test\n")
+	for _, line := range strings.SplitAfter(testLegend, "\n") {
+		if c, _ := utf8.DecodeRuneInString(strings.TrimLeft(line, " ")); line != "" && (c == '@' || drawn[c]) {
+			b.WriteString(line)
+		}
+	}
+	b.WriteString("@lane lane\n" + head + grids.String())
 	return b.String()
 }
 
@@ -550,11 +563,15 @@ func TestAFinishIsTheBoxOfItsCells(t *testing.T) {
 		t.Errorf("finishes %+v, want %+v", fl.Finishes, want)
 	}
 
-	// A finish character drawn as two boxes is an error naming its entry.
-	s.regions[1] = append(s.regions[1], fill{'u', 30, 10, 34, 12})
-	f = layoutOf(t, sketched("", s))
-	if _, err := f.Resolve(paneFor(t, layout.Size{W: 64, H: 33}), nil); err == nil || !strings.Contains(err.Error(), "area_rug") {
-		t.Errorf("a rug of two boxes: %v, want an error naming area_rug", err)
+	// A rug over half of a tile is a rectangle as drawn, which is all Parse can
+	// see, and has holes once the tile is copied: an error naming its entry.
+	f = layoutOf(t, sketched("", sketch{
+		name: "main", cols: pad("=tt1", 40), rows: pad("1", 30),
+		regions:   []drawing{{fill{'l', 0, 24, 40, 30}}, {fill{'u', 0, 0, 2, 10}}},
+		furniture: []drawing{{at('D', 10, 12)}},
+	}))
+	if _, err := f.Resolve(paneFor(t, layout.Size{W: 44, H: 30}), nil); err == nil || !strings.Contains(err.Error(), "area_rug") {
+		t.Errorf("a rug a tile's copies leave holes in: %v, want an error naming area_rug", err)
 	}
 }
 
@@ -633,7 +650,7 @@ func TestAPaneTooSmallIsAnError(t *testing.T) {
 	} {
 		fl, err := f.Resolve(c.v, nil)
 		if fl != nil || !errors.Is(err, errTooSmall) || !strings.Contains(err.Error(), c.floor) || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%+v: %v, %v; want an error holding %s and %s", c.v, fl, err, c.floor, c.want)
+			t.Errorf("%+v: a floor %v, error %v; want only an error, holding %s and %s", c.v, fl != nil, err, c.floor, c.want)
 		}
 	}
 	if _, err := f.Resolve(layout.Full(20, 20), nil); err == nil {
@@ -712,6 +729,8 @@ var brokenFiles = map[string]func(f *File){
 	"a frame naming no panel": func(f *File) { f.Frame.Panels = []string{"elsewhere"} },
 	"a frame without weights": func(f *File) { f.Frame.Weights = nil },
 	"a frame weight of 0":     func(f *File) { f.Frame.Weights = []int{0} },
+	"a frame weight of 10":    func(f *File) { f.Frame.Weights = []int{10} },
+	"a stretch weight of 10":  func(f *File) { f.Panels[0].Cols[27].Weight = 10 },
 	"a panel framed twice": func(f *File) {
 		f.Panels = append(f.Panels, f.Panels[0])
 		f.Frame = Frame{Panels: []string{"main", "main"}, Weights: []int{1, 1}}
@@ -725,26 +744,108 @@ var brokenFiles = map[string]func(f *File){
 	"a region in a furniture one": func(f *File) { f.Panels[0].Layers[2].Cells[5][5] = 'a' },
 }
 
+// wrappingWeights is four panels, 79 columns in all, each with a one-pixel
+// tile over a blocked column, framed by weights whose sum wraps round to 1.
+// Unchecked, on a floor whose extra is 1 more than a multiple of 4 (100 and
+// 320 wide both are), a panel takes a share of 2^62 and its tile as many
+// copies.
+func wrappingWeights(t *testing.T) *File {
+	t.Helper()
+	panel := func(name string, w int) sketch {
+		return sketch{
+			name: name, cols: pad("=t1", w), rows: pad("1", 30),
+			regions:   []drawing{{fill{'x', 1, 0, 2, 3}, fill{'l', 0, 24, w, 30}}},
+			furniture: []drawing{{at('D', 3, 10)}},
+		}
+	}
+	f := layoutOf(t, sketched("@frame columns a:1 b:1 c:1 d:1\n", panel("a", 19), panel("b", 20), panel("c", 20), panel("d", 20)))
+	f.Frame.Weights = []int{1 << 62, 1 << 62, 1 << 62, 1<<62 + 1}
+	return f
+}
+
+// resolveWithin is f.Resolve(v, nil), given limit to finish. It runs on a
+// goroutine of its own, so a hang fails t rather than the test binary, and a
+// panic fails t with its stack.
+func resolveWithin(t *testing.T, f *File, v layout.Viewport, limit time.Duration) (*layout.Floor, error) {
+	t.Helper()
+	type result struct {
+		fl     *layout.Floor
+		err    error
+		panics string
+	}
+	done := make(chan result, 1)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				done <- result{panics: fmt.Sprintf("%v\n%s", r, debug.Stack())}
+			}
+		}()
+		fl, err := f.Resolve(v, nil)
+		done <- result{fl: fl, err: err}
+	}()
+	var r result
+	select {
+	case r = <-done:
+	case <-time.After(limit):
+		t.Fatalf("%+v: Resolve still runs after %v", v, limit)
+	}
+	if r.panics != "" {
+		t.Fatalf("%+v: Resolve panicked: %s", v, r.panics)
+	}
+	return r.fl, r.err
+}
+
 func TestAFileParseWouldRefuseIsAnError(t *testing.T) {
 	var none *File
 	if fl, err := none.Resolve(layout.Full(226, 148), nil); fl != nil || err == nil {
-		t.Errorf("a nil File resolved: %v, %v", fl, err)
+		t.Errorf("a nil File: a floor %v, error %v; want only an error", fl != nil, err)
 	}
+	files := map[string]func(t *testing.T) *File{"frame weights whose sum wraps round": wrappingWeights}
 	for name, edit := range brokenFiles {
-		t.Run(name, func(t *testing.T) {
+		files[name] = func(t *testing.T) *File {
+			t.Helper()
 			f := plainFile(t)
 			edit(f)
-			defer func() {
-				if r := recover(); r != nil {
-					t.Fatalf("Resolve panicked: %v\n%s", r, debug.Stack())
-				}
-			}()
+			return f
+		}
+	}
+	for name, file := range files {
+		t.Run(name, func(t *testing.T) {
+			f := file(t)
 			for _, v := range []layout.Viewport{layout.Full(100, 71), layout.Full(320, 220)} {
-				if fl, err := f.Resolve(v, nil); fl != nil || err == nil {
+				if fl, err := resolveWithin(t, f, v, 2*time.Second); fl != nil || err == nil {
 					t.Errorf("%+v: resolved to a floor", v)
 				}
 			}
 		})
+	}
+}
+
+func TestAPaneTooLargeIsAnError(t *testing.T) {
+	// A terminal is at most 1000 by 400 cells, a pane 1000 by 800 pixels: a
+	// floor box over 1024 on a side is refused.
+	f := plainFile(t)
+	if _, err := f.Resolve(layout.Full(1024, 800), nil); err != nil {
+		t.Errorf("at 1024x800: %v", err)
+	}
+	for _, v := range []layout.Viewport{layout.Full(1025, 800), layout.Full(800, 1500)} {
+		if fl, err := f.Resolve(v, nil); fl != nil || !errors.Is(err, errTooLarge) {
+			t.Errorf("%+v, a floor box over 1024 on a side: a floor %v, error %v; want it refused", v, fl != nil, err)
+		}
+	}
+}
+
+func TestTilesCopyingTooManyBlockedBoxesIsAnError(t *testing.T) {
+	// A two-pixel tile on each axis with a blocked cell where they cross: at
+	// 1000x800 it would be 471 times 261 boxes, one a copy, and Resolve refuses.
+	f := layoutOf(t, sketched("", sketch{
+		name: "main", cols: pad("=tt1", 60), rows: pad("=tt1", 40),
+		regions:   []drawing{{fill{'l', 0, 35, 60, 40}}, {at('x', 1, 1)}},
+		furniture: []drawing{{at('D', 20, 10)}},
+	}))
+	fl, err := resolveWithin(t, f, layout.Full(1000, 800), 2*time.Second)
+	if fl != nil || err == nil || !strings.Contains(err.Error(), "blocked boxes") {
+		t.Errorf("a blocked cell copied 122931 times: a floor %v, error %v; want an error", fl != nil, err)
 	}
 }
 
@@ -759,7 +860,7 @@ func TestTilesCopyingTooManyPiecesIsAnError(t *testing.T) {
 	start := time.Now()
 	fl, err := f.Resolve(layout.Full(320, 220), nil)
 	if fl != nil || !errors.Is(err, errTooMany) {
-		t.Errorf("a desk copied 30015 times: %v, %v; want an error", fl, err)
+		t.Errorf("a desk copied 30015 times: a floor %v, error %v; want an error", fl != nil, err)
 	}
 	if took := time.Since(start); took > time.Second {
 		t.Errorf("refusing it took %v", took)
@@ -861,39 +962,51 @@ func randomLayout(s *rng.Stream) string {
 	return sketched("", randomPanel(s, "main", w, h, lane, "", 'w'))
 }
 
-func TestResolveNeverPanics(t *testing.T) {
-	var parsed, resolved, built int
-	for seed := range uint64(300) {
-		f, err := Parse("test", randomLayout(rng.NewStream(seed)))
+// fuzzCounts is how far TestResolveNeverPanics's random layouts get.
+type fuzzCounts struct{ parsed, resolved, built int }
+
+// run draws the layout of seed, parses it, then resolves and builds it at each
+// of randomViewports, counting how far it gets, all under recover: a panic
+// fails t, naming the seed, the step and the pane.
+func (c *fuzzCounts) run(t *testing.T, seed uint64) {
+	t.Helper()
+	step, v := "Parse", layout.Viewport{}
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("seed %d, %s at %+v: panicked: %v\n%s", seed, step, v, r, debug.Stack())
+		}
+	}()
+	f, err := Parse("test", randomLayout(rng.NewStream(seed)))
+	if err != nil {
+		return
+	}
+	c.parsed++
+	for _, v = range randomViewports {
+		step = "Resolve"
+		fl, err := f.Resolve(v, nil)
+		if (fl == nil) == (err == nil) {
+			t.Errorf("seed %d at %+v: Resolve gave a floor %v and error %v, want one of the two", seed, v, fl != nil, err)
+		}
 		if err != nil {
 			continue
 		}
-		parsed++
-		for _, v := range randomViewports {
-			func() {
-				defer func() {
-					if r := recover(); r != nil {
-						t.Errorf("seed %d at %+v: panicked: %v\n%s", seed, v, r, debug.Stack())
-					}
-				}()
-				fl, err := f.Resolve(v, nil)
-				if (fl == nil) == (err == nil) {
-					t.Errorf("seed %d at %+v: Resolve gave %v and %v, want one of a floor and an error", seed, v, fl, err)
-				}
-				if err != nil {
-					return
-				}
-				resolved++
-				if _, err := layout.Build(fl); err == nil {
-					built++
-				}
-			}()
+		c.resolved++
+		step = "Build"
+		if _, err := layout.Build(fl); err == nil {
+			c.built++
 		}
 	}
+}
+
+func TestResolveNeverPanics(t *testing.T) {
+	var c fuzzCounts
+	for seed := range uint64(300) {
+		c.run(t, seed)
+	}
 	t.Logf("of 300 random layouts %d parse; of their %d resolves %d succeed and %d build",
-		parsed, parsed*len(randomViewports), resolved, built)
+		c.parsed, c.parsed*len(randomViewports), c.resolved, c.built)
 	// A fuzz test that never gets past Parse, or past Resolve, tests nothing.
-	if parsed < 150 || built < parsed*len(randomViewports)/5 {
+	if c.parsed < 150 || c.built < c.parsed*len(randomViewports)/5 {
 		t.Errorf("too few random layouts get through to Build to test it")
 	}
 }

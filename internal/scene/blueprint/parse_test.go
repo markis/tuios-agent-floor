@@ -408,6 +408,16 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"a region with a hole", cell(1, 20, 10, '.'), onRow(1, 0), `region "lounge" in panel main is not one filled rectangle`},
 		{"a region in two pieces", cell(2, 0, 50, 'l'), onRow(1, 0), `region "lane" in panel main is not one filled rectangle`},
 
+		// finishes
+		{"a finish with a hole", cell(2, 43, 50, '.'), onRow(2, 0), "finish 'r' (runner) in panel main is not one filled rectangle"},
+		{"a finish in two pieces", cell(2, 10, 50, 'r'), onRow(2, 0), "finish 'r' (runner) in panel main is not one filled rectangle"},
+
+		// what the legend names and no grid draws
+		{"a piece no grid draws", put(lastLegend, "  z  printer"), on("  z"), "'z' is in the legend and no grid draws it"},
+		{"a region no grid draws", put(lastLegend, "  z  region hall"), on("  z"), "'z' is in the legend and no grid draws it"},
+		{"a finish no grid draws", put(lastLegend, "  z  finish area_rug"), on("  z"), "'z' is in the legend and no grid draws it"},
+		{"a piece whose one cell is gone", cell(3, 0, 62, '.'), on("  B"), "'B' is in the legend and no grid draws it"},
+
 		// @frame
 		{"a @frame naming a panel twice", add(append(side, "@frame columns main:1 side:1 main:2")...), last, `@frame names "main" twice`},
 		{"a @frame naming no panel", add("@frame columns main:1 nope:1"), last, `@frame names "nope", which is no panel`},
@@ -433,6 +443,15 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		case le.Line != c.at(lines) || !strings.Contains(err.Error(), c.want):
 			t.Errorf("%s: %v (line %d), want %q on line %d", c.name, err, le.Line, c.want, c.at(lines))
 		}
+	}
+}
+
+func TestFloorAndBlockedNeedNotBeDrawn(t *testing.T) {
+	// floor and blocked floor are the format's own meanings: a file need not
+	// use either.
+	text := strings.Replace(plainText(t), "  r  finish runner", "  r  finish runner\n  y  blocked\n  z  floor", 1)
+	if _, err := Parse("plain", text); err != nil {
+		t.Errorf("a legend with floor and blocked characters no grid draws: %v", err)
 	}
 }
 
