@@ -2,7 +2,8 @@
 // the sprite it is drawn in and the frames of it in its own colors; its place at
 // its desk, what rides on it there, and what the desk shows of it. A look is a
 // function of the theme's figures and the agent's id and working directory
-// alone, a place of the Input alone, and no slot is ever changed.
+// alone, or in a cast of the index it was given (CharacterOf), a place of the
+// Input alone, and no slot is ever changed.
 package figure
 
 import (
@@ -123,10 +124,10 @@ func WorkGlow(s *agent.Slot, glow *theme.ToolGlowColors) *pix.RGB {
 	return new(glow.ForKind(kind))
 }
 
-// CapInk is the ink, one of r's, of the cap a subagent of parent wears: one for
-// its whole team.
-func CapInk(parent agent.ID, r *world.RecolourFigures) pix.RGB {
-	return r.CapInks[rng.Spread(uint64(parent), len(r.CapInks))]
+// CapInk is the ink, one of inks (its theme's figures', world.Figures.CapInks),
+// of the cap a subagent of parent wears: one for its whole team.
+func CapInk(parent agent.ID, inks []pix.RGB) pix.RGB {
+	return inks[rng.Spread(uint64(parent), len(inks))]
 }
 
 // deskView is what shows of base, a pose seen from the front, at a desk whose
@@ -140,4 +141,52 @@ func deskView(base poseName, f art.Facing) poseName {
 		return poseTypingBack
 	}
 	return poseSeatedBack
+}
+
+// CharacterOf is the character, of c's, that an agent given the cast index
+// wears (scene.Engine hands them out), and which of c's recolour sets it wears
+// it in: -1 for its own colors. The first round through the cast wears each
+// character in its own colors, and each round after in the next set. Past the
+// last set the rounds take the sets again from the first, rather than the
+// characters' own colors, which the first round wears: with seven characters
+// and two sets, the eighth agent (index 7) wears the first character in the
+// first set, the fifteenth in the second, and the twenty-second in the first
+// again. With no sets every round wears its own colors.
+func CharacterOf(index int, c *world.CharacterFigures) (int, int) { //nolint:gocritic // (character, set): nonamedreturns forbids names
+	index = max(index, 0)
+	n := len(c.Characters)
+	round := index / n
+	if round == 0 || len(c.RecolourSets) == 0 {
+		return index % n, -1
+	}
+	return index % n, (round - 1) % len(c.RecolourSets)
+}
+
+// castPalette is the recolour set of c's at that index on c's recolour keys;
+// nil for -1, a character's own colors.
+func castPalette(set int, c *world.CharacterFigures) map[rune]art.Pixel {
+	if set < 0 {
+		return nil
+	}
+	over := make(map[rune]art.Pixel, len(c.RecolourKeys))
+	for i, k := range c.RecolourKeys {
+		over[k] = art.Pixel{C: c.RecolourSets[set][i], Opaque: true}
+	}
+	return over
+}
+
+// artOf is the art that draws p, a Placement's piece, for one given the cast
+// index in figures f, of pack: in a cast, the art its character draws the
+// pose p names in (Placement.Piece); else p's own, with figures that recolor
+// or with none.
+func artOf(pack *art.Pack, f *world.Figures, index int, p art.Piece) *art.Sprite {
+	if f != nil && f.Characters != nil {
+		ch, _ := CharacterOf(index, f.Characters)
+		if name, ok := f.Characters.Draws(ch, p.Name()); ok {
+			if s := pack.Named(name); s != nil {
+				return s
+			}
+		}
+	}
+	return pack.Piece(p)
 }

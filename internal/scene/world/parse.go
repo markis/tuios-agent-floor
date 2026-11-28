@@ -58,10 +58,12 @@ func (f *fault) Error() string { return f.msg }
 
 func (f *fault) Unwrap() error { return f.kind }
 
-// invalid is a kind's own check failing: the key it is about, and why.
+// invalid is a kind's own check failing: the key it is about, and why; and
+// for a key that holds a list of tables, which of them, from 1 (0 for none).
 type invalid struct {
-	key string
-	msg string
+	key  string
+	msg  string
+	item int
 }
 
 func invalidf(key, format string, args ...any) *invalid {
@@ -88,10 +90,13 @@ type decoder struct {
 	// lines is the first line of each key, by its table and name, and of each
 	// table's header, by its name and "".
 	lines map[[2]string]int
+	// items is the line of each header of an array of tables ([[name]]), by
+	// its name, in the file's order: one for each of its tables.
+	items map[string][]int
 }
 
 func newDecoder(file, src string) *decoder {
-	d := &decoder{file: file, lines: map[[2]string]int{}}
+	d := &decoder{file: file, lines: map[[2]string]int{}, items: map[string][]int{}}
 	table := ""
 	for i, l := range strings.Split(src, "\n") {
 		var at [2]string
@@ -99,6 +104,9 @@ func newDecoder(file, src string) *decoder {
 		case h != nil:
 			table = h[1]
 			at = [2]string{table, ""}
+			if strings.HasPrefix(strings.TrimSpace(l), "[[") {
+				d.items[table] = append(d.items[table], i+1)
+			}
 		case k != nil:
 			at = [2]string{table, k[1]}
 		default:
@@ -129,6 +137,15 @@ func (d *decoder) lineOf(table, key string, orElse int) int {
 
 // headerOf is the line of table's header, else orElse.
 func (d *decoder) headerOf(table string, orElse int) int { return d.lineOf(table, "", orElse) }
+
+// itemOf is the line of the header of the table at index i of the array of
+// tables list, where the file writes it as one; else orElse.
+func (d *decoder) itemOf(list string, i, orElse int) int {
+	if lines := d.items[list]; i >= 0 && i < len(lines) {
+		return lines[i]
+	}
+	return orElse
+}
 
 // join is the dotted name of key in table.
 func join(table, key string) string {
@@ -227,7 +244,11 @@ func (d *decoder) check(v any, table, where string, line int) error {
 		return nil
 	}
 	if bad := c.check(); bad != nil {
-		return d.errf(d.lineOf(table, bad.key, line), errInvalid, "%s.%s %s", where, bad.key, bad.msg)
+		at := d.lineOf(table, bad.key, line)
+		if bad.item > 0 {
+			at = d.itemOf(join(table, bad.key), bad.item-1, at)
+		}
+		return d.errf(at, errInvalid, "%s.%s %s", where, bad.key, bad.msg)
 	}
 	return nil
 }
@@ -407,7 +428,9 @@ func (d *decoder) list(f reflect.Value, v any, p place) error {
 		f.Set(reflect.MakeSlice(f.Type(), n, n))
 	}
 	for i := range n {
-		if err := d.value(f.Index(i), rv.Index(i).Interface(), p.in(i)); err != nil {
+		at := p.in(i)
+		at.line = d.itemOf(p.table, i, at.line) // a table of an array of tables, at its own header
+		if err := d.value(f.Index(i), rv.Index(i).Interface(), at); err != nil {
 			return err
 		}
 	}

@@ -3,6 +3,7 @@ package figure
 import (
 	"fmt"
 
+	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 )
 
@@ -27,15 +28,25 @@ const (
 	poseTypingBack        poseName = "typing_back"
 )
 
-// piece is the piece in's figures draw p in. A theme's figures name a piece
-// for every pose (world.Load refuses those that do not), so it panics, naming
-// the pose, on figures that were never loaded and lack one.
+// piece is the piece in's figures draw p in: in a cast, p's own, which names
+// the pose its characters' art is for (Input.art). Recoloured figures name a
+// piece for every pose (world.Load refuses those that do not), so it panics,
+// naming the pose, on figures that were never loaded and lack one.
 func (in *Input) piece(p poseName) art.Piece {
-	name := in.Figures.Recolour.Poses[string(p)]
+	name := string(p)
+	if r := in.Figures.Recolour; r != nil {
+		name = r.Poses[string(p)]
+	}
 	for piece := range art.PieceCount {
 		if piece.Name() == name {
 			return piece
 		}
 	}
 	panic(fmt.Sprintf("figure: the theme's figures draw the pose %s in %q, which is no piece", p, name))
+}
+
+// art is the art that draws p, a Placement's piece, for s: in a cast, the art of
+// the character its index gives it for the pose p names; else p's own.
+func (in *Input) art(s *agent.Slot, p art.Piece) *art.Sprite {
+	return artOf(in.Pack, in.Figures, in.Cast[s.ID], p)
 }

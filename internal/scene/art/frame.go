@@ -1,6 +1,11 @@
 package art
 
-import "tuios-office/internal/scene/pix"
+import (
+	"image"
+	"strings"
+
+	"tuios-office/internal/scene/pix"
+)
 
 // Frame is one sprite frame: a row-major grid of Pixels.
 type Frame struct{ pix.Grid[Pixel] }
@@ -96,6 +101,17 @@ func (s *Sprite) Marks(i int) []Mark {
 		return nil
 	}
 	return s.marks[i]
+}
+
+// Head is where the head is, in the pixels of the frame that index shows, and
+// the way it faces; false for a frame that marks none.
+func (s *Sprite) Head(frame int) (image.Point, HeadView, bool) {
+	for _, m := range s.Marks(s.Wrap(frame)) {
+		if view, ok := strings.CutPrefix(m.Name, headMark); ok {
+			return image.Pt(m.X, m.Y), HeadView(view), true
+		}
+	}
+	return image.Point{}, "", false
 }
 
 // FrameMS is how long each frame holds before advancing: a walk with a stride
