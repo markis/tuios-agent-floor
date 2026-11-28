@@ -29,19 +29,21 @@ func meetingRegion(i int) string { return fmt.Sprintf("%s%d", meetingPrefix, i) 
 // s is one of Compute's scenes; no scene lifts to no floor.
 //
 // It says what today's Floor can say, and as nearly as it allows what it can't:
-// Differences(s, Build(Lift(s))) is what is left. The desks are s's, after the
-// north-desk demotion. Each piece stands where today's art does, pinned by its
+// Differences(s, Build(Lift(s))) is what is left. The pane is s's, its insets
+// where s's inner area lies. The desks are s's, after the north-desk demotion
+// and already cut to any cap Compute was given, so the floor seats them all
+// (MaxDesks nil). Each piece stands where today's art does, pinned by its
 // entry's pivot (today's counter and coat rack are pinned elsewhere; their art
 // lands in the same box), in today's roster order but for the stops, which keep
 // the order of today's waypoints. The lounge couch sorts south of its sitters,
 // at its art's south row. A notice board hangs on the band. The plants and the
 // wall decor that stands on the floor drop in the order Compute's ladder drops
-// them. The regions are the lane,
-// each wander zone with its weight (the strip standing in for a missing room is
-// a region of its own over the same box) and each meeting room, which gathers.
-// The walls are each room's, as deriveRoomWalls asks for them. The finishes are
-// the runner and the mats, lying flat, and the rugs, sorted among the pieces
-// where today's sort. The blocked boxes are the
+// them. The regions are the lane, each wander zone with its weight (the strip
+// standing in for a missing room is a region of its own over the same box) and
+// each meeting room, which gathers. The walls are each room's, as
+// deriveRoomWalls asks for them. The finishes are the runner, the doormats and
+// the pantry's mats, lying flat, and the meeting rooms' and the lounge's rugs,
+// which sort among the pieces where today's do. The blocked boxes are the
 // ground today's mask blocks under a seat, which Build leaves to its body.
 func Lift(s *Scene) *Floor {
 	if s == nil {

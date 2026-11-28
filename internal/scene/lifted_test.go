@@ -38,19 +38,22 @@ func liftedOffice(desks int) *agent.Scene {
 	return peopled(append(slots, slot(idle, agent.IdleActivity()))...)
 }
 
-// engineShowing is a test engine that draws s as floor 0 of its pane, through
-// the engine's layout cache, the seam TestABuiltFloorPaintsAndWalks uses.
-func engineShowing(t *testing.T, s *layout.Scene) *Engine {
+// engineShowing is a test engine that draws s as floor 0 of pane v, through the
+// engine's layout cache, the seam TestABuiltFloorPaintsAndWalks uses.
+func engineShowing(t *testing.T, v layout.Viewport, s *layout.Scene) *Engine {
 	t.Helper()
 	e := testEngine(t)
-	e.layouts = []cachedLayout{{key: layoutKey{viewport: layout.Full(s.BufW, s.BufH), floor: 0}, scene: s}}
+	e.layouts = []cachedLayout{{key: layoutKey{viewport: v, floor: 0}, scene: s}}
 	return e
 }
 
-// contextAt is e's frame of floor 0 of office on s at at, stepping it there.
-func contextAt(t *testing.T, e *Engine, s *layout.Scene, office *agent.Scene, at time.Time) *paint.Context {
+// contextAt is e's frame of floor 0 of office on s, pane v, at at, stepping it
+// there.
+func contextAt(t *testing.T, e *Engine, v layout.Viewport, s *layout.Scene, office *agent.Scene, at time.Time) *paint.Context {
 	t.Helper()
-	ctx, _, ok := e.contextOf(sized(live(0, at, office), s.BufW, s.BufH))
+	in := live(0, at, office)
+	in.Viewport = v
+	ctx, _, ok := e.contextOf(in)
 	if !ok || ctx.Scene != s {
 		t.Fatalf("at %v the engine does not draw the scene it was given", at)
 	}
@@ -85,45 +88,81 @@ func pixelsDiffer(a, b *pix.Buffer) string {
 	return fmt.Sprintf("%d pixels, the first (%d,%d): %v today, %v built", n, first%a.W(), first/a.W(), a.Pix()[first], b.Pix()[first])
 }
 
+// liftedPixelCase is one of today's offices the pixel test paints: its pane,
+// floor and desk cap (nil, none).
+type liftedPixelCase struct {
+	v        layout.Viewport
+	floor    int
+	maxDesks *int
+}
+
+func (c liftedPixelCase) String() string {
+	s := fmt.Sprintf("%dx%d", c.v.Size.W, c.v.Size.H)
+	if c.v.Insets != (layout.Insets{}) {
+		s += fmt.Sprintf(" insets %v", c.v.Insets)
+	}
+	s = fmt.Sprintf("%s floor %d", s, c.floor)
+	if c.maxDesks != nil {
+		s += fmt.Sprintf(" at most %d desks", *c.maxDesks)
+	}
+	return s
+}
+
+// liftedPixelCases is floors 0 to 9 at the three reference panes, 300x200 and
+// 226x150 inset on every side, and floor 2 at 168x116 seating at most 5 desks.
+func liftedPixelCases() []liftedPixelCase {
+	var cs []liftedPixelCase
+	for _, v := range []layout.Viewport{
+		layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148), layout.Full(300, 200),
+		{Size: layout.Size{W: 226, H: 150}, Insets: layout.Insets{Top: 3, Right: 5, Bottom: 4, Left: 6}},
+	} {
+		for floor := range 10 {
+			cs = append(cs, liftedPixelCase{v, floor, nil})
+		}
+	}
+	five := 5
+	return append(cs, liftedPixelCase{layout.Full(168, 116), 2, &five})
+}
+
 // A floor lifted out of today's office and built back paints today's pixels. On
-// floors 0 to 9 at the three reference panes and 300x200, with agents at work at
-// every desk up to 12 and one idle, two engines, one showing today's office and
-// one Build(Lift(today)), are stepped a second at a time from nightfall: their
-// frames are the same at nightfall, every 10 seconds after while nobody rests at
-// a stop, and at the first instant someone does, within 30 minutes.
+// each of liftedPixelCases, with agents at work at every desk up to 12 and one
+// idle, two engines, one showing today's office and one Build(Lift(today)), are
+// stepped a second at a time from nightfall: their frames are the same at
+// nightfall, every 10 seconds after while nobody rests at a stop, and at the
+// first instant someone does, within 30 minutes.
 func TestALiftedFloorPaintsTodaysPixels(t *testing.T) {
 	cases, rested := 0, 0
-	for _, v := range []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148), layout.Full(300, 200)} {
-		for floor := range 10 {
-			name := fmt.Sprintf("%dx%d floor %d", v.Size.W, v.Size.H, floor)
-			today, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
-			if !ok {
-				t.Fatalf("%s: premise: today's office lays out", name)
-			}
-			built, err := layout.Build(layout.Lift(today))
-			if err != nil {
-				t.Errorf("%s: the lifted floor does not build: %v", name, err)
+	for _, c := range liftedPixelCases() {
+		today, ok := layout.Compute(c.v, c.maxDesks, layout.FloorSeed(c.floor))
+		if !ok {
+			t.Fatalf("%v: premise: today's office lays out", c)
+		}
+		if c.maxDesks != nil && len(today.HomeDesks) != *c.maxDesks {
+			t.Fatalf("%v: premise: today's office seats %d desks, its cap", c, len(today.HomeDesks))
+		}
+		built, err := layout.Build(layout.Lift(today))
+		if err != nil {
+			t.Errorf("%v: the lifted floor does not build: %v", c, err)
+			continue
+		}
+		cases++
+		office := liftedOffice(len(today.HomeDesks))
+		et, eb := engineShowing(t, c.v, today), engineShowing(t, c.v, built)
+		for at := nightfall; !at.After(nightfall.Add(30 * time.Minute)); at = at.Add(time.Second) {
+			ctx := contextAt(t, et, c.v, today, office, at)
+			other := contextAt(t, eb, c.v, built, office, at)
+			resting := slices.Contains(ctx.Busy, true)
+			if !resting && at.Sub(nightfall)%(10*time.Second) != 0 {
 				continue
 			}
-			cases++
-			office := liftedOffice(len(today.HomeDesks))
-			et, eb := engineShowing(t, today), engineShowing(t, built)
-			for at := nightfall; !at.After(nightfall.Add(30 * time.Minute)); at = at.Add(time.Second) {
-				ctx := contextAt(t, et, today, office, at)
-				other := contextAt(t, eb, built, office, at)
-				resting := slices.Contains(ctx.Busy, true)
-				if !resting && at.Sub(nightfall)%(10*time.Second) != 0 {
-					continue
-				}
-				if d := pixelsDiffer(painted(ctx), painted(other)); d != "" {
-					t.Errorf("%s at %v (%d figures, someone resting %t): the frames differ in %s",
-						name, at.Sub(nightfall), len(ctx.Figures), resting, d)
-					break
-				}
-				if resting {
-					rested++
-					break
-				}
+			if d := pixelsDiffer(painted(ctx), painted(other)); d != "" {
+				t.Errorf("%v at %v (%d figures, someone resting %t): the frames differ in %s",
+					c, at.Sub(nightfall), len(ctx.Figures), resting, d)
+				break
+			}
+			if resting {
+				rested++
+				break
 			}
 		}
 	}
