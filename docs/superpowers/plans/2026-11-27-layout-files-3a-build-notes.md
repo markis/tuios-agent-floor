@@ -81,9 +81,13 @@ cell). The first failing rule wins.
 2. **Desks.** At least one. Each desk's 14x8 art box lies inside the floor.
    A desk's facing is not checked: only North changes anything (seat row,
    chair, art); any other value draws and seats as South.
-3. **Pieces.** Each has an entry. Its art box lies inside the floor, or, for
-   `OnWall`, within the inner area's columns. It faces South unless its entry
-   has seats, the `desk` trait or `flip_back`. A body's `seat` entry exists.
+3. **Pieces.** Each has an entry, without the `desk` trait: a desk is seated
+   through `Desks`, not placed as a piece. Its art box lies inside the floor,
+   or, for `OnWall`, within the inner area's columns. It faces South unless its
+   entry has seats or `flip_back`. A body's `seat` entry exists. Every rest an
+   agent can take on it has a pose the figure shows (`sit`, `side`, `stand`,
+   `stand_side`, `hold_coffee`): a stop's own (no seats, nonzero `dwell_ms`),
+   a body's seat entry's. The error names the piece and the entry.
 4. **Regions.** Each has a name no other has, a box with width and height,
    inside the floor. `Lane` names a region.
 5. **Walls.** Each names a region and one of the four sides. Each door is
@@ -124,18 +128,21 @@ inverted blocked box, a desk facing any value.
 7. Waypoints are each kept piece's rests, in piece order (`Placed.rests`): a
    body (an entry with `seats`) gives one per seat at its `seat` entry, turned
    with the body and ordered west to east; a stop (no seats, nonzero
-   `dwell_ms`) gives one at `standsAt`, facing as placed. A rest whose piece
+   `dwell_ms`) gives one at the middle of its art's box, whatever its pivot,
+   facing as placed. A rest whose piece
    chats (`chat` is not `none`) and stands in a `Gather` region gets
    `Group` = that region's index among the gathering regions, the first that
    holds it. A `chat = "none"` stop never joins (owner's ruling).
 8. `WanderZones`: each region with `Wander > 0`, in region order, with that
    weight; none gives one zone, the whole floor, weight 1.
-9. `Lamps`: each kept piece with the `light` trait that is not a desk, in
-   order, `{standsAt.X, SortRowAt(pivot, standsAt, visual.H)}`.
+9. `Lamps`: each kept piece with the `light` trait, in order,
+   `{standsAt.X, SortRowAt(pivot, standsAt, visual.H)}`. A desk is never a
+   piece, and a desk's own lamp lights it alone, so `Desks` give no lamp.
 10. `Lane`: the lane region's bounds.
 11. `Fixtures()` (below).
-12. `Scene.checkContract`: every waypoint's `Piece` set, a positive total
-    wander weight, `Walkable` and `Reachable` set, a non-empty `Lane`. `Build`
+12. `Scene.checkContract`: every waypoint's `Piece` set and its pose one the
+    figure shows, a positive total wander weight, `Walkable` and `Reachable`
+    set, a non-empty `Lane`. `Build`
     cannot fail it today; it is the loader's net, unit-tested on broken
     Scenes (`TestABuiltScenesContractNamesWhatItLacks`).
 
@@ -229,6 +236,24 @@ out by hand.
   `RoomWalls` and `Doorways` are empty on a built Scene. No production reader
   outside `layout` reads them (the ban test). `CoffeeMachine()` is false on it.
 
+## Rulings from the stage 3A review
+
+- **A placed piece can't be one nobody can be shown resting at.** `Check`
+  refuses a piece with the `desk` trait (desks go in `Floor.Desks`), and any
+  piece whose rest has a pose the figure cannot show: a stop with no seats, a
+  nonzero dwell and a pose not among `sit`, `side`, `stand`, `stand_side`,
+  `hold_coffee`, or a body whose seat entry has such a pose. `checkContract`
+  holds the finished Scene to the same: every waypoint's `Piece.Pose` is one
+  of the five. (Placed as a piece, `desk` had a dwell and no pose, and
+  `figure`'s `seat.pose()` panicked when an agent rested there.)
+- **A stop's waypoint is the middle of its art's box, whatever its pivot**
+  (`Placed.rests`), the point today's `Compute` gives the counter's waypoint.
+  The approach geometry (`approachPoint`, `standPoint`) scans out from a
+  waypoint past its art's half-size, so a waypoint at a corner-pinned
+  counter's corner had a visitor stand on the counter's art. The fixture's
+  `At` and the mask still pin the piece by its entry's pivot. Seats are still
+  offsets from the body's pivot; every body in the catalog is center-pinned.
+
 ## Awkward
 
 - **The zero value of `art.Facing` is North.** A piece with no back must set
@@ -252,31 +277,30 @@ out by hand.
   re-pinned oracle.
 - **`Build` never tests a waypoint's approach.** A stop whose every side is
   blocked is still a waypoint; walk ambles instead when `Approach` returns the
-  stop's own cell. And the approach geometry (`approachPoint`, `standPoint`)
-  treats a waypoint's `Pos` as its piece's center, while a placed piece's stop
-  is at `standsAt`, its pivot: for the two `pivot = "top_left"` stops
-  (`pantry_counter`, `pantry_counter_small`) that is the corner. Today's
-  counter waypoint is the counter's center. Stage 4 needs the stop's point to
-  be the center for every pivot, or the counters center-pinned.
+  stop's own cell.
 - **The pantry counter is two entries**, `pantry_counter` (32x10) and
   `pantry_counter_small` (20x8). Today the room picks one by its width; a file
   names one.
-- **A meeting chair can only face South.** `Check` makes a piece with no seats,
-  desk or `flip_back` face South, but today's chairs face East and West, and
+- **A meeting chair can only face South.** `Check` makes a piece with no seats
+  or `flip_back` face South, but today's chairs face East and West, and
   its painter puts the backrest by `Facing == East`. Stage 4 needs `Check` to
   let such a stop face East or West, or a chair entry per side.
-- **A `desk` entry placed as a piece** becomes a stop (it has a dwell) with no
-  pose, and `figure`'s `seat.pose()` panics when an agent rests there. `Check`
-  does not refuse it (`Lamps` skips a desk). 3B's loader, or `Check`, should
-  refuse a piece whose entry has a dwell and no pose.
-- **Rugs lie flat.** Today's lounge rug sorts just north of its couch's center
-  and a meeting rug at its top row, among the sorted fixtures. A finish is a
-  backdrop, under everything: the couch still sits on its rug, but art north
-  of a rug that reaches over it now paints over the rug, not under it.
-- **The lounge couch sorts one row higher.** Today: its south row, figures on
-  top at a tie. Built: its sitters' row, itself on top at a tie. Against every
-  figure the order is the same; against another fixture on those two rows it
-  is not.
+- **A seat entry placed directly as a piece** (`couch_seat`,
+  `meeting_sofa_seat`, `island_stand`) is an invisible stop: it has a dwell and
+  a pose `Check` accepts, but no sprite or painter, so it draws no fixture.
+  `couch_seat` also blocks its 8x7 footprint. `Check` does not refuse it; a
+  loader may want to.
+- **Accepted difference for stage 4 to list: rugs lie flat.** Today's lounge
+  rug sorts just north of its couch's center and a meeting rug at its top row,
+  among the sorted fixtures. A finish is a backdrop, under everything: the
+  couch still sits on its rug. The stage 3A review found the drawing differs
+  only where today's rug is clamped north by the first desk row (`Lounge.Rug`).
+- **Accepted difference for stage 4 to list: the lounge couch sorts one row
+  higher.** Today: its south row (center row + 3), figures on top at a tie.
+  Built: its sitters' row (center row + 2), itself on top at a tie. Against
+  figures and pets the order is the same in both; only another fixture or a
+  room-wall drawable sorting on the couch's rows cy+2 or cy+3 orders
+  differently (stage 3A review).
 - **A lamp lights from its pivot's column** (`At.X`): for a `top_left` light
   piece that would be its left edge. Only `floor_lamp` (center) is one.
 - **A flipped piece draws centered on `At`** (`blitCentredFlipped`): a

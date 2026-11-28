@@ -69,7 +69,9 @@ var (
 	errFloorNoDesks    = errors.New("floor has no desk")
 	errFloorOutside    = errors.New("lies outside the floor")
 	errFloorNilPiece   = errors.New("has no catalog entry")
-	errFloorFacing     = errors.New("must face south: a piece with no seats, desk or back view has no other side")
+	errFloorFacing     = errors.New("must face south: a piece with no seats or back view has no other side")
+	errFloorDesk       = errors.New("a desk is seated through Desks, not placed as a piece")
+	errFloorPose       = errors.New("is none of the poses an agent rests in: sit, side, stand, stand_side, hold_coffee")
 	errFloorRegionName = errors.New("region needs a name no other region has")
 	errFloorRegionBox  = errors.New("region box is empty")
 	errFloorNoRegion   = errors.New("names no region")
@@ -135,6 +137,9 @@ func (f *Floor) checkPieces(inner, floor Bounds) error {
 		if p.Piece == nil {
 			return fmt.Errorf("piece %d: %w", i, errFloorNilPiece)
 		}
+		if p.Piece.Has(art.TraitDesk) {
+			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorDesk)
+		}
 		box := p.visualBox()
 		if p.OnWall {
 			if box.X < inner.X || box.Right() > inner.Right() {
@@ -143,13 +148,35 @@ func (f *Floor) checkPieces(inner, floor Bounds) error {
 		} else if !floor.hasInside(box) {
 			return fmt.Errorf("piece %d %s at (%d,%d): %w", i, p.Piece.Name, p.At.X, p.At.Y, errFloorOutside)
 		}
-		if p.Facing != art.South && len(p.Piece.Seats) == 0 &&
-			!p.Piece.Has(art.TraitDesk) && !p.Piece.Has(art.TraitFlipBack) {
+		if p.Facing != art.South && len(p.Piece.Seats) == 0 && !p.Piece.Has(art.TraitFlipBack) {
 			return fmt.Errorf("piece %d %s: facing %s; %w", i, p.Piece.Name, facingNames[p.Facing], errFloorFacing)
 		}
-		if len(p.Piece.Seats) > 0 && art.BundledFurniture()[p.Piece.Seat] == nil {
-			return fmt.Errorf("piece %d %s: seat %q %w", i, p.Piece.Name, p.Piece.Seat, errFloorSeatEntry)
+		if err := checkRests(i, p.Piece); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+// restPoses is every pose the figure shows an agent resting in.
+var restPoses = []art.Pose{art.PoseSit, art.PoseSide, art.PoseStand, art.PoseStandSide, art.PoseHoldCoffee}
+
+// checkRests finds what keeps an agent from resting at e, piece i: a body's
+// seat entry the catalog lacks, or a rest whose pose the figure cannot show,
+// the body's seat entry's or a stop's own.
+func checkRests(i int, e *art.Furniture) error {
+	if len(e.Seats) == 0 {
+		if e.DwellMS != ([2]int{}) && !slices.Contains(restPoses, e.Pose) {
+			return fmt.Errorf("piece %d %s: pose %q %w", i, e.Name, e.Pose, errFloorPose)
+		}
+		return nil
+	}
+	seat := art.BundledFurniture()[e.Seat]
+	if seat == nil {
+		return fmt.Errorf("piece %d %s: seat %q %w", i, e.Name, e.Seat, errFloorSeatEntry)
+	}
+	if !slices.Contains(restPoses, seat.Pose) {
+		return fmt.Errorf("piece %d %s: seat %s: pose %q %w", i, e.Name, seat.Name, seat.Pose, errFloorPose)
 	}
 	return nil
 }
@@ -368,16 +395,23 @@ func (p Placed) standsAt(topMargin int) Point {
 // rests is the waypoints an agent rests at on the piece, on a floor whose first
 // row is topMargin: one a seat, at the entry its seat key names, the seats
 // turned to the piece's facing and in turnedSeats's order, west to east; or,
-// where it has no seats but is a stop, one where it stands, facing as it does,
-// at its own entry. None where nobody rests on it. A seat whose entry the
-// catalog lacks has a nil Piece, which Check refuses.
+// where it has no seats but is a stop, one at the middle of its art, facing as
+// it does, at its own entry. None where nobody rests on it. A seat whose entry
+// the catalog lacks has a nil Piece, which Check refuses.
+//
+// A stop's waypoint is its art's middle whatever its pivot, as the approach
+// scans out from a waypoint to past its art's half-size: a counter pinned by
+// its corner is visited from beside it, not from on it.
 func (p Placed) rests(topMargin int) []Waypoint {
 	at := p.standsAt(topMargin)
 	if len(p.Piece.Seats) == 0 {
 		if p.Piece.DwellMS == [2]int{} {
 			return nil
 		}
-		return []Waypoint{{Pos: at, Facing: p.Facing, Piece: p.Piece}}
+		standing := p
+		standing.At = at
+		box := standing.visualBox()
+		return []Waypoint{{Pos: Point{box.X + box.W/2, box.Y + box.H/2}, Facing: p.Facing, Piece: p.Piece}}
 	}
 	entry := art.BundledFurniture()[p.Piece.Seat]
 	seats := turnedSeats(p.Piece.Seats, p.Facing)
