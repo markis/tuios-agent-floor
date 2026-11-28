@@ -74,9 +74,10 @@ const (
 	FixtureNeonSign
 	// FixtureClock is the wall clock.
 	FixtureClock
-	// FixturePiece is a catalog piece a Floor placed (Furniture): a piece or a
-	// finish of a built office, which paint draws by its entry like any kind it
-	// does not name. Waypoint is its stop's, where it is one with no seats.
+	// FixturePiece is a catalog piece of a built office (Furniture): a piece or
+	// a finish its Floor placed, or the exit sign the engine hangs over its
+	// door, which paint draws by its entry like any kind it does not name.
+	// Waypoint is its stop's, where it is one with no seats.
 	FixturePiece
 )
 
