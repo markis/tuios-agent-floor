@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -200,6 +201,14 @@ var facings = map[string]Facing{"north": North, "south": South, "east": East, "w
 // those under [furniture] are errors. sprites is the [sprites] art an entry's
 // sprite may name where it names no piece.
 func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key, sprites map[string]*Sprite) (map[string]*Furniture, error) {
+	return buildCatalogOver(nil, entries, undecoded, sprites)
+}
+
+// buildCatalogOver is base's catalog with entries added: an entry of base's
+// name replaces it whole. Every seat is checked against the whole.
+func buildCatalogOver(base Catalog, entries map[string]furnitureToml, undecoded []toml.Key,
+	sprites map[string]*Sprite,
+) (map[string]*Furniture, error) {
 	var unknown []toml.Key
 	for _, key := range undecoded {
 		if len(key) > 0 && key[0] == "furniture" {
@@ -218,7 +227,8 @@ func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key, sprite
 		names = append(names, n)
 	}
 	sort.Strings(names)
-	out := make(map[string]*Furniture, len(entries))
+	out := make(map[string]*Furniture, len(base)+len(entries))
+	maps.Copy(out, base)
 	for _, n := range names {
 		e := entries[n]
 		_, sprite := sprites[e.Sprite]
@@ -228,7 +238,7 @@ func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key, sprite
 		}
 		out[n] = f
 	}
-	for _, n := range names {
+	for _, n := range slices.Sorted(maps.Keys(out)) {
 		if err := checkSeatEntry(out[n], out); err != nil {
 			return nil, fmt.Errorf("[furniture.%s] %w", n, err)
 		}

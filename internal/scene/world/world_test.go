@@ -54,11 +54,11 @@ var officePack = sync.OnceValues(func() (*art.Pack, error) { return art.LoadPack
 // the office in fsys leaves its pack as embedded, and parsing it again for
 // each of hundreds of loads would only slow the tests.
 func testLoader(fsys fs.FS) *loader {
-	return &loader{fsys: fsys, pack: func(f fs.FS, dir string) (*art.Pack, error) {
+	return &loader{fsys: fsys, pack: func(base *art.Pack, f fs.FS, dir string) (*art.Pack, error) {
 		if dir == "themes/office" {
 			return officePack()
 		}
-		return art.LoadPack(f, dir)
+		return art.LoadPackOver(base, f, dir)
 	}}
 }
 
@@ -434,4 +434,36 @@ func TestAThemeWithNoPackAndNoBaseIsALoadError(t *testing.T) {
 	src := strings.Replace(officeFile(t), `"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"`, `"normal"`, 1)
 	fsys["themes/bare/theme.toml"] = &fstest.MapFile{Data: []byte(src)}
 	loadErr(t, fsys, "bare", errNoPack, "themes/bare/theme.toml", 1)
+}
+
+// A theme with a base and a pack.toml of its own has a pack built on its
+// base's, not a second whole one.
+func TestAThemeWithABaseAndAPackBuildsOnItsBasesPack(t *testing.T) {
+	fsys := officeFS(t)
+	fsys["themes/derived/theme.toml"] = &fstest.MapFile{Data: []byte(derivedFile)}
+	fsys["themes/derived/variants/dusk.toml"] = fsys["themes/office/variants/dracula.toml"]
+	fsys["themes/derived/pack.toml"] = &fstest.MapFile{Data: []byte("[palette]\n\"F\" = \"#ff00ff\"\n")}
+	l := testLoader(fsys)
+	w, err := l.load("derived")
+	if err != nil {
+		t.Fatal(err)
+	}
+	office, err := l.load("office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.Pack == office.Pack || w.Pack.Theme() != "derived" {
+		t.Fatalf("the pack is the base's, or not the theme's own (%q)", w.Pack.Theme())
+	}
+	if _, ok := w.Pack.Palette().IndexOf('F'); !ok {
+		t.Error("the theme's palette key is missing")
+	}
+	if w.Pack.Piece(art.Desk) != office.Pack.Piece(art.Desk) {
+		t.Error("the desk is not the base's")
+	}
+	// a key its base defines is its load error
+	fsys["themes/derived/pack.toml"] = &fstest.MapFile{Data: []byte("[palette]\n\"H\" = \"#ff00ff\"\n")}
+	if _, err := testLoader(fsys).load("derived"); err == nil || !strings.Contains(err.Error(), "themes/derived/pack.toml:2") {
+		t.Errorf("a redefined key: %v", err)
+	}
 }
