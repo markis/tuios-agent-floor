@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
@@ -107,4 +108,25 @@ func groundTint(t *world.GroundTints, w Weather) *pix.RGB {
 		Clear: &t.Clear, Rain: &t.Rain, Storm: &t.Storm, Snow: &t.Snow,
 		Fog: &t.Fog, Overcast: &t.Overcast, Windy: &t.Windy, Smog: &t.Smog,
 	}[w]
+}
+
+// A sky with no city resolves the tones a city-sky of the same sky's values
+// does: the washes, the casts and the stars are the sky's, not the city's.
+func TestASkyWithNoCityResolvesItsSkysTones(t *testing.T) {
+	s := officeView().CitySky.Sky
+	bare := &world.View{Kind: "sky", Sky: &s}
+	th := theme.ByName("dracula")
+	for _, h := range []int{0, 6, 12, 18, 21} {
+		for w := Clear; w <= Smog; w++ {
+			at := atWith(atHour(h), w)
+			if got, want := ResolveTones(at, th, bare, officeLight()), ResolveTones(at, th, officeView(), officeLight()); got != want {
+				t.Errorf("at %d:00 under %v: %+v, want the city-sky's %+v", h, w, got, want)
+			}
+		}
+	}
+	for _, gy := range []float32{0, 3, 9, 40} {
+		if got, want := HorizonShare(bare, gy, 30), HorizonShare(officeView(), gy, 30); got != want {
+			t.Errorf("HorizonShare at %v: %v, want %v", gy, got, want)
+		}
+	}
 }

@@ -1,6 +1,9 @@
 package world
 
-import "tuios-office/internal/scene/pix"
+import (
+	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/theme"
+)
 
 // Parts is what the painters draw the room from, one field per part. Each
 // part is a Kind and one pointer per kind it may take, the pointer tagged
@@ -8,7 +11,8 @@ import "tuios-office/internal/scene/pix"
 // leaves the others nil. A later kind is one more pointer and its struct.
 //
 // In theme.toml a part is a table under [parts], its kind's name at kind and
-// its kind's values beside it, each the snake_case of its field. A theme
+// its kind's values beside it, each the snake_case of its field; the fields
+// of a struct a kind embeds are its own (CitySky's Sky, Dial's Hands). A theme
 // that sets a part sets all of it: kind and values come from one theme,
 // never part from its base.
 //
@@ -32,6 +36,18 @@ type Parts struct {
 type Floor struct {
 	Kind    string
 	Speckle *Speckle `kind:"speckle"`
+	Tiles   *Tiles   `kind:"tiles"`
+}
+
+// Tiles is a surface laid from the pack's art, repeated: the floor's from its
+// top-left both ways, cast by the weather's ground tint as the speckle is
+// (Sky.GroundTintShare); the wall's along its band from the band's foot, the
+// tile's last row on the band's last and, above its top, its rows from the
+// first through the one its repeat_y mark names (else all of them) again and
+// again, its posts and trim the tile's own. Its colors are the art's, so the
+// hour's ground wash falls on it, as on the carpet.
+type Tiles struct {
+	Sprite string // the pack's piece or [sprites] art, its first frame with no transparent cell
 }
 
 // Speckle is a carpet whose tone at each pixel is a hash of x and y modulo
@@ -62,8 +78,9 @@ func (s *Speckle) check() *invalid {
 
 // Wall is the north wall's band, its posts and its trim.
 type Wall struct {
-	Kind string
-	Band *Band `kind:"band"`
+	Kind  string
+	Band  *Band  `kind:"band"`
+	Tiles *Tiles `kind:"tiles"`
 }
 
 // Band is the wall as one flat band over the windows' rows, posts between its
@@ -73,8 +90,9 @@ type Band struct{}
 
 // Window is a window in the wall.
 type Window struct {
-	Kind  string
-	Frame *Frame `kind:"frame"`
+	Kind   string
+	Frame  *Frame        `kind:"frame"`
+	Sprite *SpriteWindow `kind:"sprite"`
 }
 
 // Frame is a window framed on every side, with a mullion down its middle and
@@ -83,18 +101,74 @@ type Frame struct {
 	TransomPct int `range:"0,100"` // layout.transomPct
 }
 
+// SpriteWindow is a window framed by the pack's art, no wider than the
+// room's narrowest window, over each window's whole box: stretched to it by
+// repeating a column and a row, those its stretch_x and stretch_y marks name,
+// else its middle ones, and fit to a shorter window by dropping rows from that
+// row down. A transparent cell between the first and the last opaque cell of
+// its row is glass, and shows the view; one outside them shows the wall. The
+// frame takes the hour's ground wash, as the wall it is set in.
+type SpriteWindow struct {
+	Sprite string // the pack's piece or [sprites] art
+}
+
 // View is what the windows look out on.
 type View struct {
 	Kind    string
 	CitySky *CitySky `kind:"city-sky"`
+	Sky     *Sky     `kind:"sky"`
+}
+
+// TheSky is the sky of v, whichever kind it is: a city-sky's own, or a sky.
+func (v *View) TheSky() *Sky {
+	if v.CitySky != nil {
+		return &v.CitySky.Sky
+	}
+	return v.Sky
 }
 
 // CitySky is today's view: a dithered sky with its stars, sun and moon, a
 // city in three planes, and the clouds, each moving with the hour. Its
 // fields are the fixed colors and constants of the outside, sky, skyline
 // and clouds packages; the sky's own clock (when the sun rises, the moon's
-// month) stays in sky.
+// month) stays in sky. Its sky's keys sit beside its city's in theme.toml.
 type CitySky struct {
+	Sky
+
+	// The city (skyline).
+	CityDepths    [3]CityDepth // skyline.depths, far, mid and near
+	LitDayPct     int          `range:"0,100"` // skyline.litDayPct
+	LitDayGlow    float32      // skyline.litDayGlow
+	DarkGlassTone float32      // skyline.darkGlassTone
+	BlinkOffIn    int          `range:"1,1024"` // skyline.blinkOffIn
+	BeaconRed     pix.RGB      // skyline.beaconRed
+	BeaconIn      int          `range:"1,1024"` // skyline.beaconIn
+	BlockW        [2]int       `range:"1,64"`   // skyline.blockW
+	BlockHPct     [2]int       `range:"0,100"`  // skyline.blockHPct
+	WestJitter    int          `range:"1,64"`   // skyline.westJitter
+
+	// How far each of a building's materials sits from its facade
+	// (skyline.colorsOf).
+	MaterialStops MaterialStops
+
+	// The clouds (clouds/light.go, clouds/layer.go): each light's lit, body and
+	// shade tones, and the city's glow on a night's shade.
+	CloudDay     [3]pix.RGB // clouds.day.tones
+	CloudSunset  [3]pix.RGB // clouds.sunset.tones
+	CloudNight   [3]pix.RGB // clouds.night.tones
+	CityGlow     pix.RGB    // clouds.cityGlow
+	CityGlowStep float32    // clouds.cityGlowStep
+	GlowNight    float32    // clouds.glowNight
+	GlowGrain    float32    `range:"0.01,1024"` // clouds.glowGrain
+	GlowShare    float32    // clouds.glowShare
+	CloudSkyMix  [3]float32 // how far a far, mid and near cloud leans to the sky behind it, clouds.depth.skyMix
+}
+
+// Sky is today's sky with no city before it and no clouds in it: the
+// dithered sky, its stars, its sun and its moon, moving with the hour, and
+// what it casts on the room. It is a city-sky's values less the city's and
+// the clouds'.
+type Sky struct {
 	// The sky (outside/sky.go, sky/tones.go).
 	SkyBands           int        `range:"2,16"` // outside.skyBands
 	BlazeMin           float32    // outside.blazeMin
@@ -129,42 +203,23 @@ type CitySky struct {
 	MinDiscVis  float32 // outside.minDiscVis
 	HorizonFade float32 `range:"0.001,1"` // outside.horizonFade
 	MoonShadow  pix.RGB // outside.moonShadow
-
-	// The city (skyline).
-	CityDepths    [3]CityDepth // skyline.depths, far, mid and near
-	LitDayPct     int          `range:"0,100"` // skyline.litDayPct
-	LitDayGlow    float32      // skyline.litDayGlow
-	DarkGlassTone float32      // skyline.darkGlassTone
-	BlinkOffIn    int          `range:"1,1024"` // skyline.blinkOffIn
-	BeaconRed     pix.RGB      // skyline.beaconRed
-	BeaconIn      int          `range:"1,1024"` // skyline.beaconIn
-	BlockW        [2]int       `range:"1,64"`   // skyline.blockW
-	BlockHPct     [2]int       `range:"0,100"`  // skyline.blockHPct
-	WestJitter    int          `range:"1,64"`   // skyline.westJitter
-
-	// How far each of a building's materials sits from its facade
-	// (skyline.colorsOf).
-	MaterialStops MaterialStops
-
-	// The clouds (clouds/light.go, clouds/layer.go): each light's lit, body and
-	// shade tones, and the city's glow on a night's shade.
-	CloudDay     [3]pix.RGB // clouds.day.tones
-	CloudSunset  [3]pix.RGB // clouds.sunset.tones
-	CloudNight   [3]pix.RGB // clouds.night.tones
-	CityGlow     pix.RGB    // clouds.cityGlow
-	CityGlowStep float32    // clouds.cityGlowStep
-	GlowNight    float32    // clouds.glowNight
-	GlowGrain    float32    `range:"0.01,1024"` // clouds.glowGrain
-	GlowShare    float32    // clouds.glowShare
-	CloudSkyMix  [3]float32 // how far a far, mid and near cloud leans to the sky behind it, clouds.depth.skyMix
 }
 
-// check refuses a twinkle that shines more phases than it has, and a span
-// whose least is past its most.
-func (v *CitySky) check() *invalid {
-	switch {
-	case v.StarTwinkleShown > v.StarTwinklePhases:
+// check refuses a twinkle that shines more phases than it has.
+func (v *Sky) check() *invalid {
+	if v.StarTwinkleShown > v.StarTwinklePhases {
 		return invalidf("star_twinkle_shown", "is %d of only %d phases", v.StarTwinkleShown, v.StarTwinklePhases)
+	}
+	return nil
+}
+
+// check refuses what its sky refuses, and a span whose least is past its
+// most.
+func (v *CitySky) check() *invalid {
+	if bad := v.Sky.check(); bad != nil {
+		return bad
+	}
+	switch {
 	case v.BlockW[0] > v.BlockW[1]:
 		return invalidf("block_w", "is least %d, past its most %d", v.BlockW[0], v.BlockW[1])
 	case v.BlockHPct[0] > v.BlockHPct[1]:
@@ -206,8 +261,37 @@ type CityDepth struct {
 
 // Sign is the sign on the wall.
 type Sign struct {
-	Kind string
-	Neon *Neon `kind:"neon"`
+	Kind   string
+	Neon   *Neon       `kind:"neon"`
+	Sprite *SpriteSign `kind:"sprite"`
+}
+
+// SpriteSign is a sign drawn from the pack's art, the room's neon panel's
+// size, with the board's brand written on it in the variant's color Ink, and
+// in AlertInk while someone on its floor waits on their user, where the theme
+// shows NeonAlert. It has no tube, no halo and no dimming: it lights nothing,
+// and takes the hour's wash as the furniture does. Each ink is a variant's
+// color as its file spells it, its table and its key ("ui.neon_brand").
+type SpriteSign struct {
+	Sprite   string // the pack's piece or [sprites] art
+	Ink      string
+	AlertInk string
+}
+
+// check refuses an ink that is no color of a variant.
+func (s *SpriteSign) check() *invalid {
+	return inksOf(map[string]string{"ink": s.Ink, "alert_ink": s.AlertInk})
+}
+
+// inksOf refuses the first key, in key order, of inks whose ink is no color
+// of a variant (theme.IsColor).
+func inksOf(inks map[string]string) *invalid {
+	for _, key := range sortedKeys(inks) {
+		if !theme.IsColor(inks[key]) {
+			return invalidf(key, "is %q, no color of a variant (a table and its key, as \"ui.neon_brand\")", inks[key])
+		}
+	}
+	return nil
 }
 
 // Neon is today's sign: a tube driven by the room's mood, a faintly tinted
@@ -270,19 +354,40 @@ type Elevator struct {
 
 // Clock is the clock on the wall.
 type Clock struct {
-	Kind string
-	Dial *Dial `kind:"dial"`
+	Kind        string
+	Dial        *Dial        `kind:"dial"`
+	SpriteHands *SpriteHands `kind:"sprite-hands"`
 }
 
 // Dial is a code-drawn clock face: Rows draws it, R its rim and F its face in
-// the variant's clock colors, and two hands from its middle point to the
-// nearest of eight directions (paint.paintClock).
+// the variant's clock colors, and its Hands in the variant's clock hand
+// (paint.paintClock).
 type Dial struct {
-	Rows                []string // paint.clockDial
-	HourReach           int      `range:"0,16"` // the hour hand's length past the middle
-	MinuteReach         int      `range:"0,16"` // the minute hand's at a cardinal
-	DiagonalMinuteReach int      `range:"0,16"` // the minute hand's at a diagonal
+	Rows []string // paint.clockDial
+	Hands
 }
+
+// Hands are a clock's two hands, from its face's middle point to the nearest
+// of eight directions: how far each reaches past the middle. Their keys sit
+// beside their clock's in theme.toml.
+type Hands struct {
+	HourReach           int `range:"0,16"` // the hour hand's
+	MinuteReach         int `range:"0,16"` // the minute hand's at a cardinal
+	DiagonalMinuteReach int `range:"0,16"` // the minute hand's at a diagonal
+}
+
+// SpriteHands is a clock face drawn from the pack's art, the room's clock's
+// size, with today's Hands over it in the variant's color Hand, spelled as a
+// SpriteSign's ink is. It lights nothing, and takes the hour's wash as the
+// furniture does.
+type SpriteHands struct {
+	Sprite string // the pack's piece or [sprites] art
+	Hand   string
+	Hands
+}
+
+// check refuses a hand that is no color of a variant.
+func (h *SpriteHands) check() *invalid { return inksOf(map[string]string{"hand": h.Hand}) }
 
 // check refuses a dial that is not a rectangle of rim, face and nothing.
 func (d *Dial) check() *invalid {

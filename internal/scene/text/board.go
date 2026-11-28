@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/tally"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // The wall board: the lines the terminal writes inside the neon sign's dark
@@ -79,6 +80,30 @@ type Board struct {
 	Brand   Segment
 	Mood    []Segment
 	Context []Segment
+	// Waiting is whether someone on its floor waits on their user.
+	Waiting bool
+	// Ink is what the brand is written in on a sign that writes it in an ink of
+	// its own (WriteOn); nil writes it in its tone's, the neon's.
+	Ink *pix.RGB
+}
+
+// WriteOn has b written as the theme's sign writes it, in th's colors: on a
+// neon in the neon's brand hue, as it is; on a sign of art in the sign's ink,
+// or in its alert ink while someone waits, where signals show the neon's
+// alert.
+func (b *Board) WriteOn(sign *world.Sign, signals *world.Signals, th *theme.Theme) {
+	s := sign.Sprite
+	if s == nil {
+		return
+	}
+	field := s.Ink
+	if b.Waiting && signals.NeonAlert {
+		field = s.AlertInk
+	}
+	// A color of every variant (world.Load).
+	if c, ok := th.Color(field); ok {
+		b.Ink = &c
+	}
 }
 
 // Place is where a floor stands in its building: its index, 0 the ground floor,
@@ -387,6 +412,7 @@ func BuildBoard(c tally.Counts, uptimeSecs uint64, place Place, headline string,
 		Brand:   Segment{Text: BoardBrand, Tone: ToneBrand},
 		Mood:    boardMoodAt(c, beat.MS(), width),
 		Context: context,
+		Waiting: tally.MoodOf(c).Kind == tally.MoodAlert,
 	}
 }
 
@@ -404,9 +430,9 @@ func WallBoard(floor *agent.Scene, place Place, timing clock.Timing, width int) 
 	return BuildBoard(c, sceneUptimeSecs(floor, timing.Now), place, headline, timing.Beat, width)
 }
 
-// Runs is b's lines as a frame shows them on board, the neon sign's dark interior:
-// the brand at its top-left, in bold, then the mood and the context a cell row
-// each, every cell keeping its own background.
+// Runs is b's lines as a frame shows them on board, the sign's text box: the
+// brand at its top-left, in bold and in b's ink where it has one, then the mood
+// and the context a cell row each, every cell keeping its own background.
 func (b *Board) Runs(th *theme.Theme, board layout.Bounds) []Run {
 	spans := func(segs ...Segment) []Span {
 		out := make([]Span, len(segs))
@@ -416,8 +442,12 @@ func (b *Board) Runs(th *theme.Theme, board layout.Bounds) []Run {
 		return out
 	}
 	line := func(n int) layout.Point { return layout.Point{X: board.X, Y: board.Y + n*layout.CellRows} }
+	brand := spans(b.Brand)
+	if b.Ink != nil {
+		brand[0].Ink = *b.Ink
+	}
 	return []Run{
-		{At: line(0), Align: Left, Spans: spans(b.Brand), Bold: true},
+		{At: line(0), Align: Left, Spans: brand, Bold: true},
 		{At: line(1), Align: Left, Spans: spans(b.Mood...)},
 		{At: line(2), Align: Left, Spans: spans(b.Context...)},
 	}

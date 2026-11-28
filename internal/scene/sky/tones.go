@@ -66,7 +66,7 @@ func Resolve(s Sky, th *theme.Theme, view *world.View, lit *world.Light, altitud
 // the weather's cast; the light gives how far the window spill leans at most,
 // at the low-sun extremes.
 func ResolveTones(s Sky, th *theme.Theme, view *world.View, lit *world.Light) Tones {
-	v := view.CitySky
+	v := view.TheSky()
 	light := s.Light()
 	interior, exterior := light.Interior, light.Exterior
 	body := s.Body()
@@ -118,7 +118,7 @@ func ResolveTones(s Sky, th *theme.Theme, view *world.View, lit *world.Light) To
 
 // GroundTintShare is how far the weather's cast pulls the ground toward
 // Tones.GroundTint's color. The theme's view holds it too
-// (world.CitySky.GroundTintShare), and TestTheOfficeThemeHoldsTodaysValues
+// (world.Sky.GroundTintShare), and TestTheOfficeThemeHoldsTodaysValues
 // holds the two equal; the painter reads this one until it reads the view's.
 const GroundTintShare float32 = 0.15
 
@@ -169,5 +169,5 @@ func nightStarStrength(s Sky, darkness float32) float32 {
 // rows down a glass glassH tall, 0..1: it reaches the horizon's color
 // view.HorizonAt of the way down.
 func HorizonShare(view *world.View, gy float32, glassH uint16) float32 {
-	return min(gy/float32(float32(glassH)*view.CitySky.HorizonAt), 1.0)
+	return min(gy/float32(float32(glassH)*view.TheSky().HorizonAt), 1.0)
 }

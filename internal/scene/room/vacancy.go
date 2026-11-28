@@ -27,8 +27,8 @@ type State struct {
 }
 
 // parts is what a floor's light takes from its theme, for reading only: its
-// sign, the light whose lamps a vacant floor dims, and which of its live signals
-// the floor shows.
+// sign's neon (nil for a sign with no tube), the light whose lamps a vacant
+// floor dims, and which of its live signals the floor shows.
 type parts struct {
 	sign    *world.Neon
 	lit     *world.Falloff
@@ -47,6 +47,10 @@ func (s *State) Step(
 ) (float32, light.NeonLevels) {
 	p := parts{sign: sign.Neon, lit: lit.Falloff, signals: signals}
 	level := s.vacancy.tick(p, !occupied, now)
+	if p.sign == nil {
+		// A sign of art: no tube to light.
+		return level, light.NeonLevels{}
+	}
 	// The room's verdict, not its level, which trails it by the length of its ease.
 	return level, s.sign.tick(p, tally.MoodOf(counts), s.vacancy.dimmed(), t.Beat, now)
 }
@@ -94,7 +98,8 @@ func (v *vacancy) snap(lit *world.Falloff) {
 // at the instant its target changed, not at the floor's last frame before it: a
 // vacant floor's as its debounce ends, a refilled one's in the frame that sees it
 // full. A floor that was not drawn for longer than its sign's fade has nothing to
-// ease up from, and is lit at once, as its sign is.
+// ease up from, and is lit at once, as its sign is; one whose sign has no tube
+// to fade eases up from where it was.
 func (v *vacancy) tick(p parts, vacant bool, now time.Time) float32 {
 	lit := p.lit
 	var step time.Duration
@@ -112,7 +117,7 @@ func (v *vacancy) tick(p parts, vacant bool, now time.Time) float32 {
 		v.wait = 0
 	case vacant:
 		v.wait -= step
-	case v.vacant && step.Milliseconds() > int64(p.sign.FadeMS):
+	case v.vacant && p.sign != nil && step.Milliseconds() > int64(p.sign.FadeMS):
 		v.level = 1
 	case v.vacant:
 		step = 0

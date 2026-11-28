@@ -9,7 +9,7 @@ import (
 // celestial.rs:492 a_star_twinkles_only_on_beats_across_its_cycle_range, under
 // the office theme's view.
 func TestAStarTwinklesOnlyOnBeatsAcrossItsCycleRange(t *testing.T) {
-	v := officeView().CitySky
+	v := officeView().TheSky()
 	base, span := uint64(v.StarCycleBaseBeats), uint64(v.StarCycleSpanBeats)
 	cycles := map[uint64]bool{}
 	for x := range 48 {

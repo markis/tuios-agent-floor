@@ -20,18 +20,79 @@ import (
 
 // wall is the north wall as its windows cut it: the columns they tile, the band
 // bandH tall, and the windows it shows, in the room whose wall it is, each framed
-// as the theme's window part frames one.
+// as the theme's window part frames one: by a frame, or by framed, art.
 type wall struct {
-	room  *art.Room
-	frame *world.Frame
-	span  layout.Span
-	bandH int
-	bays  []layout.WindowBay
+	room   *art.Room
+	frame  *world.Frame
+	framed *frameArt
+	span   layout.Span
+	bandH  int
+	bays   []layout.WindowBay
 }
 
-// wallOf is the wall of s, its windows window.
-func wallOf(s *layout.Scene, window *world.Window) wall {
-	return wall{room: s.Room(), frame: window.Frame, span: s.WallSpan(), bandH: s.WallBandH(), bays: s.WindowBays()}
+// wallOf is the wall of s, its windows window, whose art is pack's.
+func wallOf(s *layout.Scene, window *world.Window, pack *art.Pack) wall {
+	w := wall{room: s.Room(), frame: window.Frame, span: s.WallSpan(), bandH: s.WallBandH(), bays: s.WindowBays()}
+	if a := window.Sprite; a != nil {
+		w.framed = frameArtOf(pack.Named(a.Sprite))
+	}
+	return w
+}
+
+// frameArt is a window's frame of art as it is laid over a window: its first
+// frame, the column and the row a window wider or taller than it repeats, and
+// each row's first and last opaque column, -1 for a row with none.
+type frameArt struct {
+	f           *art.Frame
+	sx, sy      int
+	first, last []int
+}
+
+// frameArtOf is s's first frame as a window's frame: it repeats the column its
+// stretch_x mark names and the row its stretch_y mark names, else its middle
+// ones (world.SpriteWindow).
+func frameArtOf(s *art.Sprite) *frameArt {
+	f := s.FrameAt(0)
+	a := &frameArt{f: f, sx: f.W() / 2, sy: f.H() / 2, first: make([]int, f.H()), last: make([]int, f.H())}
+	for _, m := range s.Marks(0) {
+		switch m.Name {
+		case "stretch_x":
+			a.sx = min(max(m.X, 0), f.W()-1)
+		case "stretch_y":
+			a.sy = min(max(m.Y, 0), f.H()-1)
+		}
+	}
+	for y := range f.H() {
+		a.first[y], a.last[y] = -1, -1
+		for x := range f.W() {
+			if p, _ := f.Get(x, y); p.Opaque {
+				if a.first[y] < 0 {
+					a.first[y] = x
+				}
+				a.last[y] = x
+			}
+		}
+	}
+	return a
+}
+
+// fit is the cell of art n cells long that cell i of a span length cells long
+// shows: the art stretched to a longer span by repeating its cell at, and fit
+// to a shorter one by dropping its cells from at on, as many as it must.
+func fit(i, length, n, at int) int {
+	if extra := length - n; extra >= 0 {
+		switch {
+		case i <= at:
+			return i
+		case i <= at+extra:
+			return at
+		}
+		return i - extra
+	}
+	if i < min(at, length) {
+		return i
+	}
+	return i + n - length
 }
 
 // carpet is the carpet one frame lays: its speckle's hash, and the tone it lays
@@ -75,18 +136,29 @@ func (c carpet) at(x, y int) pix.RGB {
 	return c.tones[hash%uint32(len(c.tones))] //nolint:gosec // the period, from 1 to 1024 (world.Load)
 }
 
-// paintGroundAndWalls paints the ground, its carpet the floor part's of parts,
-// and the wall's band, the posts between its windows included, over the whole of
-// buf.
-func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme, parts *world.Parts) {
+// paintGroundAndWalls paints the ground as parts' floor lays it, and the wall's
+// band as parts' wall does, the posts between its windows included, over the
+// whole of buf, the art of either pack's.
+func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Theme, parts *world.Parts, pack *art.Pack) {
 	bandH := min(w.bandH, buf.H())
-	fill(buf, layout.Bounds{W: buf.W(), H: bandH}, th.Surface.Wall)
-	carpet := carpetOf(parts.Floor.Speckle, parts.View.CitySky.GroundTintShare, tones, th)
-	for y := bandH; y < buf.H(); y++ {
-		for x := range buf.W() {
-			buf.Put(x, y, carpet.at(x, y))
+	share := parts.View.TheSky().GroundTintShare
+	if t := parts.Floor.Tiles; t != nil {
+		paintFloorTiles(buf, bandH, pack.Named(t.Sprite).FrameAt(0), tones.GroundTint, share)
+	} else {
+		carpet := carpetOf(parts.Floor.Speckle, share, tones, th)
+		for y := bandH; y < buf.H(); y++ {
+			for x := range buf.W() {
+				buf.Put(x, y, carpet.at(x, y))
+			}
 		}
 	}
+	if t := parts.Wall.Tiles; t != nil {
+		paintWallTiles(buf, w.bandH, pack.Named(t.Sprite))
+		// Its colors are the art's, which nothing else darkens: the night's wash.
+		paintGroundWash(buf, 0, bandH, tones.GroundWash)
+		return
+	}
+	fill(buf, layout.Bounds{W: buf.W(), H: bandH}, th.Surface.Wall)
 	rows := layout.WindowRows(w.room, w.bandH)
 	for _, post := range layout.WindowPosts(w.room, w.span) {
 		fill(buf, layout.Bounds{X: post.Start, Y: rows.Start, W: post.Len(), H: rows.Len()}, th.Surface.WindowFrame)
@@ -94,11 +166,56 @@ func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Th
 	fill(buf, layout.Bounds{Y: layout.WallTrimRow(w.room, w.bandH), W: buf.W(), H: w.room.TrimH}, th.Surface.WallTrim)
 }
 
+// paintFloorTiles lays tile over the ground below the band's top rows, from
+// its top-left both ways, each color cast share of the way to tint.
+func paintFloorTiles(buf *pix.Buffer, top int, tile *art.Frame, tint pix.RGB, share float32) {
+	tw, th := tile.W(), tile.H()
+	cast := make([]pix.RGB, tw*th)
+	for i, p := range tile.Cells() {
+		cast[i] = p.C.Mix(tint, share)
+	}
+	for y := top; y < buf.H(); y++ {
+		row := cast[(y-top)%th*tw:]
+		for x := range buf.W() {
+			buf.Put(x, y, row[x%tw])
+		}
+	}
+}
+
+// paintWallTiles lays tile's first frame along a band bandH rows tall: its
+// last row on the band's, and above its top its rows from the first through
+// the one its repeat_y mark names, else all of them, again and again.
+func paintWallTiles(buf *pix.Buffer, bandH int, tile *art.Sprite) {
+	f := tile.FrameAt(0)
+	tw, th := f.W(), f.H()
+	repeat := th - 1
+	for _, m := range tile.Marks(0) {
+		if m.Name == "repeat_y" {
+			repeat = min(max(m.Y, 0), th-1)
+		}
+	}
+	cells := f.Cells()
+	for y := range min(bandH, buf.H()) {
+		ty := th - bandH + y // the tile's row, counted down from its top
+		if ty < 0 {
+			ty = repeat - (-ty-1)%(repeat+1)
+		}
+		row := cells[ty*tw:]
+		for x := range buf.W() {
+			buf.Put(x, y, row[x%tw].C)
+		}
+	}
+}
+
 // paintWindows paints the wall's windows: their frames, and on the glass what
 // views show, a view to each window in order. With none, the glass is flat in the
 // sky's zenith color.
 func paintWindows(buf *pix.Buffer, w wall, views []outside.View, tones *sky.Tones, th *theme.Theme) {
 	rows := layout.WindowRows(w.room, w.bandH)
+	if w.framed != nil {
+		paintFramedWindows(buf, w, rows, views, tones)
+		return
+	}
 	for i, bay := range w.bays {
 		size := layout.Size{W: bay.W, H: rows.Len()}
 		for dy := range size.H {
@@ -109,6 +226,32 @@ func paintWindows(buf *pix.Buffer, w wall, views []outside.View, tones *sky.Tone
 					continue
 				}
 				buf.Put(x, y, glassOf(views, i, dx, dy, tones))
+			}
+		}
+	}
+}
+
+// paintFramedWindows lays the wall's frame of art over each of its windows,
+// whole, stretched to fit the rows they span: an opaque cell its own color
+// under the hour's ground wash, as the wall it is set in; a transparent cell
+// between its row's opaque ends the glass, showing what views show; any other
+// the wall, left as it is.
+func paintFramedWindows(buf *pix.Buffer, w wall, rows layout.Span, views []outside.View, tones *sky.Tones) {
+	a := w.framed
+	fw, fh := a.f.W(), a.f.H()
+	cells := a.f.Cells()
+	for i, bay := range w.bays {
+		for dy := range rows.Len() {
+			ty := fit(dy, rows.Len(), fh, a.sy)
+			for dx := range bay.W {
+				tx := fit(dx, bay.W, fw, a.sx)
+				x, y := bay.X+dx, rows.Start+dy
+				switch p := cells[ty*fw+tx]; {
+				case p.Opaque:
+					buf.Put(x, y, washObject(p.C, tones.GroundWash))
+				case tx > a.first[ty] && tx < a.last[ty]:
+					buf.Put(x, y, glassOf(views, i, dx, dy, tones))
+				}
 			}
 		}
 	}
@@ -217,9 +360,8 @@ func paintNeonPanel(buf *pix.Buffer, panel layout.Bounds, border int, look neonL
 }
 
 // paintClock paints the wall clock at at, telling now in now's own zone: the
-// theme's dial d, R its rim and F its face, and hands from its middle that
-// quantize to 8 directions, drawn as multi-pixel rays so they read clearly at
-// this size.
+// theme's dial d, R its rim and F its face, and its hands in the variant's
+// clock hand.
 func paintClock(buf *pix.Buffer, at layout.Point, now time.Time, th *theme.Theme, d *world.Dial) {
 	o := &th.Office
 	for dy, row := range d.Rows {
@@ -233,22 +375,38 @@ func paintClock(buf *pix.Buffer, at layout.Point, now time.Time, th *theme.Theme
 		}
 	}
 	// The dial's middle pixel: a theme's dial has a row at least (world.Load).
-	mid := layout.Point{X: at.X + len(d.Rows[0])/2, Y: at.Y + len(d.Rows)/2}
+	paintHands(buf, layout.Point{X: at.X + len(d.Rows[0])/2, Y: at.Y + len(d.Rows)/2}, now, o.ClockHand, &d.Hands)
+}
+
+// paintArtClock paints the wall clock at at, telling now in now's own zone: the
+// theme's face of art, and over it, from its middle, the hands of h in the
+// variant's color h.Hand names.
+func paintArtClock(buf *pix.Buffer, at layout.Point, now time.Time, th *theme.Theme, face *art.Frame, h *world.SpriteHands) {
+	art.Blit(face, at.X, at.Y, buf)
+	// A color of every variant (world.Load).
+	ink, _ := th.Color(h.Hand)
+	paintHands(buf, layout.Point{X: at.X + face.W()/2, Y: at.Y + face.H()/2}, now, ink, &h.Hands)
+}
+
+// paintHands paints a clock's hands from mid in ink, telling now in now's own
+// zone: each quantized to 8 directions, drawn as a multi-pixel ray so it reads
+// clearly at this size, as far as h has it reach.
+func paintHands(buf *pix.Buffer, mid layout.Point, now time.Time, ink pix.RGB, h *world.Hands) {
 	hand := func(dx, dy, reach int) {
 		for step := 0; step <= reach; step++ {
-			buf.Put(mid.X+dx*step, mid.Y+dy*step, o.ClockHand)
+			buf.Put(mid.X+dx*step, mid.Y+dy*step, ink)
 		}
 	}
 	hour, minute := float32(now.Hour()%12), float32(now.Minute())
-	h := octantOffset((hour + minute/60) / 12)
-	hand(h[0], h[1], d.HourReach)
+	o := octantOffset((hour + minute/60) / 12)
+	hand(o[0], o[1], h.HourReach)
 	m := octantOffset(minute / 60)
 	// A round dial has a wider face at its cardinals than at its diagonals, so a
 	// diagonal minute hand as long as a cardinal one would overwrite the rim and gap
 	// the border.
-	reach := d.MinuteReach
+	reach := h.MinuteReach
 	if m[0] != 0 && m[1] != 0 {
-		reach = d.DiagonalMinuteReach
+		reach = h.DiagonalMinuteReach
 	}
 	hand(m[0], m[1], reach)
 }
