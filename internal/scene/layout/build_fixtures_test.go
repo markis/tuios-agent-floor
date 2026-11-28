@@ -334,6 +334,36 @@ func TestAPieceOnTheBandOverTheDoorDrops(t *testing.T) {
 	}
 }
 
+// A piece on the band whose art would come within a column of a piece kept on
+// the wall drops, as today's notice boards keep clear of its wall decor; one a
+// column clear of it stays, and the wall piece stays either way.
+func TestAPieceOnTheBandBesideAWallPieceDrops(t *testing.T) {
+	v := Full(120, 100)
+	plain := mustBuild(t, floorOn(t, v))
+	hungBox := func(p Placed) Bounds {
+		p.At = p.standsAt(plain.TopMargin)
+		return p.visualBox()
+	}
+	screen := Placed{Piece: catalogPiece(t, "meeting_screen"), At: Point{20, 0}, Facing: art.South, OnWall: true}
+	wall := hungBox(screen)
+	for _, gap := range []int{0, 1} {
+		board := Placed{Piece: catalogPiece(t, "notice_board"), Facing: art.South, OnBand: true}
+		board.At.X = wall.Right() + gap - hungBox(board).X
+		if got := hungBox(board); got.X != wall.Right()+gap || !got.SharesColumns(Bounds{0, 0, v.Size.W, 1}) {
+			t.Fatalf("premise: the board's art %v is not %d columns east of the screen's %v", got, gap, wall)
+		}
+		f := floorOn(t, v)
+		f.Pieces = []Placed{screen, board}
+		s := mustBuild(t, f)
+		if got := fixturesOf(s.Fixtures(), "meeting_screen"); len(got) != 1 {
+			t.Fatalf("premise: the screen on the wall at %v: fixtures %+v, want one", wall, got)
+		}
+		if got, want := len(fixturesOf(s.Fixtures(), "notice_board")), min(gap, 1); got != want {
+			t.Errorf("a board on the band %d columns clear of a screen on the wall: %d boards, want %d", gap, got, want)
+		}
+	}
+}
+
 // A couch facing the windows sorts at its sitters' row and hides them, its back
 // to us; one that sorts south sorts at its art's south row, as today's lounge
 // couch does, still flipped, with its sitters over it at a tie.
