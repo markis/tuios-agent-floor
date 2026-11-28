@@ -20,7 +20,7 @@ set, fallbacks, `Scene`, `MinSize`).
 
 ### Text
 
-A file is UTF-8, at most 256 KiB (`maxFileSize`). `\r\n` is read as `\n`. `#`
+A file is UTF-8, at most 256 KiB (`maxFileSize`). `\r\n` is read as `\n`, and a UTF-8 byte-order mark at the start is skipped. `#`
 starts a comment to the end of the line, in any line but a grid row (a row is
 cut at `#` too: `parse.go` `line` cuts every line at the first `#`, so `#`
 can't be a cell, and it can't be a legend character either, with one
@@ -64,6 +64,15 @@ panel and the legend.
   1..9 (`@frame` reads exactly one character after the colon). It must name
   every panel exactly once. A file of several panels with no `@frame` is an
   error (`checkFrame`); one panel with none gets weight 1.
+
+### Wall pieces
+
+`Build` drops an `OnWall` piece whose art would overlap the neon sign's panel,
+the elevator door's box (`DoorRect`) or the exit sign's (`ExitSignPos`, where
+there is one) before anything is built from it (`clearOfTheSign`,
+`build.go`). A bookshelf in `open-floor` and in `testdata/plain.layout` survives
+at every pane size they fit (counted over widths 100 to 230 by 2 and every
+height up to 150: 5478 and 5280 sizes, a shelf at each).
 
 ### Grids
 
@@ -198,6 +207,18 @@ of the pane height). For a name no layout has it is the zero size.
 `@fallback <layout> below <w>x<h>`, which is not built.
 
 ## 2. What the format can't yet say that today's office needs
+
+The structural problem, stated plainly. A file's drawn size is its smallest
+size. Today's office at its smallest pane (55x45) lacks most of what it has at
+the reference panes. A plain file can copy and stretch what is drawn, but it
+cannot make a piece appear as the pane grows, so today's variants need either
+conditional appearance in the format or chains of drawings, each joined to the
+next by `@fallback`.
+
+Floors 0 to 4 are the five variants with one seed each (`floorVariantOf` maps
+them to distinct variants), so a fixed drawing can match each of them. Seeded
+`pick` and `scatter` matter only for floors 5 to 9, which repeat the looks with
+other seeds.
 
 Sources: the 3A notes' "Gaps stage 4 must close" and "What `Build` does not
 do that `Compute` does", the spec's "Placement features" table, and the code
@@ -553,6 +574,10 @@ the drawn grid, not on pixels); the cost is `Build` (the mask, the reach flood,
 the fixtures), which `Compute` pays too, so a file floor costs 1.1x to 1.4x
 `Compute`. Both are under the spec's budget (`floor.Capacities` lays out ten
 floors on every resize: about 5 ms at 226x148 today, so, if Build dominates as it does at one floor, roughly 5 to 7 ms with files; that sum was not measured).
+Ten floors of `open-floor` at 1000x798 take 128 ms against today's 148 ms.
+`floor.Capacities` builds a file layout ten times for ten identical floors, as
+a file draws every floor alike; building one and reusing it would save nine
+builds.
 A file with a large tile count at 1000x800 was not timed (the limits above
 refuse over 16384 desks and pieces); time one before stage 4's files, which
 tile the pod grid on both axes, are called on a large pane.
