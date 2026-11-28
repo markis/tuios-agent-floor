@@ -58,7 +58,7 @@ var loungeDrawings = []struct {
 // the constant with it.
 const (
 	loungeSameDeskCount        = 131 // of 131 floor-panes, today's desk count
-	loungeIdenticalOrFurniture = 6   // identical, or different only in furniture
+	loungeIdenticalOrFurniture = 6   // identical, or different only in furniture and stops
 )
 
 func TestTheLoungeOfficeBuildsWhereverTodaysDoes(t *testing.T) {
@@ -116,11 +116,12 @@ func TestTheLoungeOfficeIsThisClose(t *testing.T) {
 	if same < loungeSameDeskCount {
 		t.Errorf("today's desk count on %d of %d floor-panes; it was %d", same, c.Panes, loungeSameDeskCount)
 	}
-	near := c.Identical + c.FurnitureOnly
+	near := c.Identical + c.FurnitureOnly + c.StopsDiffer // the desks, lane, zones, walls and lamps today's
 	if near < loungeIdenticalOrFurniture {
-		t.Errorf("identical or different only in furniture on %d of %d floor-panes; it was %d", near, c.Panes, loungeIdenticalOrFurniture)
+		t.Errorf("identical or different only in furniture and stops on %d of %d floor-panes; it was %d",
+			near, c.Panes, loungeIdenticalOrFurniture)
 	}
 	if same > loungeSameDeskCount || near > loungeIdenticalOrFurniture {
-		t.Logf("closer than recorded: today's desk count on %d, identical or furniture only on %d; raise the constants", same, near)
+		t.Logf("closer than recorded: today's desk count on %d, identical or furniture and stops only on %d; raise the constants", same, near)
 	}
 }

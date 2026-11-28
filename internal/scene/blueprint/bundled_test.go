@@ -76,6 +76,10 @@ func TestWhatIsWrongWithTheSetOfLayouts(t *testing.T) {
 			map[string]string{"b": layoutText(t, "a", "")},
 			[]string{"b"},
 		},
+		"a file named office, the name that gives each floor its variant's file": {
+			map[string]string{"office": layoutText(t, "office", "")},
+			[]string{"office", "the name office is taken"},
+		},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

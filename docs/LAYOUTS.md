@@ -544,7 +544,7 @@ Use it where the pieces of two panels must interleave, as the built-in office's 
 
 `@desks pods` numbers the desks tile copy by tile copy: whole pods and the row at the foot first, then the part-pods at the east edge. First come the copies that are whole along the columns, top to bottom, then left to right, by where each copy starts, so a row of pods the tile cuts part-way at the foot comes in place, after the pod rows above it. Then come the copies cut part-way along the columns, at the east edge, top to bottom, the corner copy cut both ways last. Within a copy, the desks go in the order the file writes them, as `@desks written` orders them. Desks in no tile come after all the rest, in the order written. A file with `@desks pods` has a tile.
 
-Use it where desks repeat in a tile as pods, and agents should fill one pod before the next, as they do in the built-in office. A pod of four desks copied three across and two down is numbered:
+Use it where desks repeat in a tile as pods, and agents should fill one pod before the next, as they do in the built-in office. The built-in `office` drawings do not use it: they tile the last pod, so `pods` would number the tiled desks before the fixed ones and a drawing would not be exact at its own pane; they say `@desks written`. A pod of four desks copied three across and two down is numbered:
 
 ```
  0  1 |  4  5 |  8  9
@@ -736,7 +736,7 @@ A file that parses can still be refused when it is stretched to a pane, for the 
 
 Each of those five is a chain of drawings joined by `@fallback`, each exact at the pane it was drawn at and following today's office as the pane changes with the marks described under "Following the pane as today's office does". `office-standard` also names three drawings of floor 0 with `@exact`, for the floor boxes of the 100x78, 168x116 and 226x148 reference panes, so floor 0 of `office` is today's office exactly there, and the reference images hold over it. The numbered fallbacks (`office-standard-2` and so on) and the exact drawings are loadable but not listed among the names you can choose.
 
-Elsewhere `office` is close to today's office and not the same: some desk rows stand a row off, the lamp beside the couch can be a few columns off, and pieces dealt by today's seeded shuffle stay where they were drawn. `docs/office-files-differences.md` measures this and lists what stays different by design. With no layout chosen, the office is still today's, drawn by the program, not by files.
+Elsewhere `office` is recognisably today's office and often not the same. Over the sweep's panes (up to 320x220 pixels) it seats today's number of desks on 97% to 100% of panes, but every desk stands at today's place in today's order on only about a third, so agents often sit at other desks; the stops agents walk to differ on about half or more (a printer or phone booth missing, a printer or standing desk repeated); and on panes larger than the sweep the desk count often differs too. Some desk rows stand a row off, the lamp beside the couch can be a few columns off, and pieces dealt by today's seeded shuffle stay where they were drawn. `docs/office-files-differences.md` measures this and lists what stays different by design. With no layout chosen, the office is still today's, drawn by the program, not by files.
 
 ## Starting from today's office
 

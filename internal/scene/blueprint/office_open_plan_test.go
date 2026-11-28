@@ -52,7 +52,7 @@ var openPlanDrawings = []struct {
 // the constant with it.
 const (
 	openPlanSameDeskCount        = 130 // of 131 floor-panes, today's desk count
-	openPlanIdenticalOrFurniture = 3   // identical, or different only in furniture
+	openPlanIdenticalOrFurniture = 3   // identical, or different only in furniture and stops
 )
 
 func TestTheOpenPlanOfficeBuildsWhereverTodaysDoes(t *testing.T) {
@@ -110,11 +110,12 @@ func TestTheOpenPlanOfficeIsThisClose(t *testing.T) {
 	if same < openPlanSameDeskCount {
 		t.Errorf("today's desk count on %d of %d floor-panes; it was %d", same, c.Panes, openPlanSameDeskCount)
 	}
-	near := c.Identical + c.FurnitureOnly
+	near := c.Identical + c.FurnitureOnly + c.StopsDiffer // the desks, lane, zones, walls and lamps today's
 	if near < openPlanIdenticalOrFurniture {
-		t.Errorf("identical or different only in furniture on %d of %d floor-panes; it was %d", near, c.Panes, openPlanIdenticalOrFurniture)
+		t.Errorf("identical or different only in furniture and stops on %d of %d floor-panes; it was %d",
+			near, c.Panes, openPlanIdenticalOrFurniture)
 	}
 	if same > openPlanSameDeskCount || near > openPlanIdenticalOrFurniture {
-		t.Logf("closer than recorded: today's desk count on %d, identical or furniture only on %d; raise the constants", same, near)
+		t.Logf("closer than recorded: today's desk count on %d, identical or furniture and stops only on %d; raise the constants", same, near)
 	}
 }

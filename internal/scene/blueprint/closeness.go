@@ -1,6 +1,7 @@
 package blueprint
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -13,23 +14,49 @@ import (
 // DeskDelta is how many desks a layout seats more (+) or fewer (-) than
 // today's office, over the floor-panes it built.
 type DeskDelta struct {
-	Mean  float64 // the mean of (layout's desks - today's)
+	Mean  float64 // the signed mean of (layout's desks - today's): a pane with one more and one with one fewer cancel
 	Worst int     // the value furthest from 0 (the first, on a tie)
 }
 
+// firstSeats is how many desks FirstSeatsSame compares: the seats the first
+// agents on a floor take.
+const firstSeats = 6
+
 // Closeness is how one layout's office compares with today's over a set of
 // panes and floors. Every floor-pane where today's office lays out is one of
-// Panes; each is exactly one of Unbuilt, Identical, FurnitureOnly or counted
-// under one FirstPart kind, so those add up to Panes.
+// Panes; each is exactly one of Unbuilt, Identical, FurnitureOnly, StopsDiffer
+// or counted under one FirstPart kind, so those add up to Panes. A floor-pane
+// where the layout builds an office and today's does not is not compared.
+//
+// DeskCountSame, DeskPlacesSame, DesksSame, FirstSeatsSame and StopsSame are
+// not exclusive: each counts the built floor-panes where that part is today's,
+// whatever else differs.
 type Closeness struct {
 	Layout        string
 	Floors        []int
 	Panes         int            // floor-panes compared: those where today's office lays out
 	Unbuilt       int            // of those, the layout gave no office
 	Identical     int            // layout.Differences found nothing
-	FurnitureOnly int            // differences, all of the furniture kinds (see firstPart)
+	FurnitureOnly int            // differences, all of the furniture kinds (see firstPart), and the stops today's
+	StopsDiffer   int            // differences, all of the furniture kinds, but the stops not today's (see sameStops)
 	FirstPart     map[string]int // the rest, by the kind of the first non-furniture difference
-	DeskDelta     DeskDelta      // over the built floor-panes
+	// DeskCountSame is the built floor-panes with today's number of desks.
+	DeskCountSame int
+	// DeskPlacesSame is the built floor-panes whose desks stand at today's
+	// places, facing today's ways, in whatever order.
+	DeskPlacesSame int
+	// DesksSame is the built floor-panes where every desk is today's, at its
+	// place and facing its way, in today's order: each agent gets today's desk.
+	DesksSame int
+	// FirstSeatsSame is the built floor-panes whose first six desks are
+	// today's first six, in today's order (where an office has fewer than six,
+	// all its desks, so both have as many): the seats the first agents on the
+	// floor take.
+	FirstSeatsSame int
+	// StopsSame is the built floor-panes whose stops are today's: the same
+	// pieces agents walk to, as many of each, wherever they stand.
+	StopsSame int
+	DeskDelta DeskDelta // over the built floor-panes
 	// WalkableAgree is, over the built floor-panes, the share of cells of the
 	// floor's box (layout.FloorBox: not the wall band, not the insets) that are
 	// walkable in both offices or in neither. A floor-pane whose two masks differ
@@ -70,6 +97,9 @@ func measure(scene func(v layout.Viewport, floor int) (*layout.Scene, bool), nam
 			if abs(delta) > abs(c.DeskDelta.Worst) {
 				c.DeskDelta.Worst = delta
 			}
+			c.countSameDesks(today.HomeDesks, got.HomeDesks)
+			stopsSame := sameStops(today, got)
+			c.StopsSame += oneIf(stopsSame)
 			t := walkableAgreement(v, today, got)
 			agree += t.agree
 			cells += t.cells
@@ -77,8 +107,10 @@ func measure(scene func(v layout.Viewport, floor int) (*layout.Scene, bool), nam
 			switch kind, furniture := firstPart(diffs); {
 			case len(diffs) == 0:
 				c.Identical++
-			case furniture:
+			case furniture && stopsSame:
 				c.FurnitureOnly++
+			case furniture:
+				c.StopsDiffer++
 			default:
 				c.FirstPart[kind]++
 			}
@@ -91,6 +123,65 @@ func measure(scene func(v layout.Viewport, floor int) (*layout.Scene, bool), nam
 		c.WalkableAgree = float64(agree) / float64(cells)
 	}
 	return c
+}
+
+// countSameDesks counts where b, a layout's desks, are a, today's: their
+// number, their places, all of them in order, and the first six in order.
+func (c *Closeness) countSameDesks(a, b []layout.HomeDesk) {
+	c.DeskCountSame += oneIf(len(a) == len(b))
+	c.DeskPlacesSame += oneIf(sameDeskPlaces(a, b))
+	c.DesksSame += oneIf(slices.Equal(a, b))
+	c.FirstSeatsSame += oneIf(slices.Equal(a[:min(len(a), firstSeats)], b[:min(len(b), firstSeats)]))
+}
+
+// oneIf is 1 where ok, 0 where not.
+func oneIf(ok bool) int {
+	if ok {
+		return 1
+	}
+	return 0
+}
+
+// sameDeskPlaces is whether a and b are the same desks, each at its place and
+// facing its way, in any order.
+func sameDeskPlaces(a, b []layout.HomeDesk) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	byPlace := func(d, e layout.HomeDesk) int {
+		if n := cmp.Compare(d.At.Y, e.At.Y); n != 0 {
+			return n
+		}
+		if n := cmp.Compare(d.At.X, e.At.X); n != 0 {
+			return n
+		}
+		return cmp.Compare(d.Facing, e.Facing)
+	}
+	a, b = slices.Clone(a), slices.Clone(b)
+	slices.SortFunc(a, byPlace)
+	slices.SortFunc(b, byPlace)
+	return slices.Equal(a, b)
+}
+
+// sameStops is whether a and b have the same stops: the same catalog pieces
+// among their waypoints, as many of each, wherever they stand.
+func sameStops(a, b *layout.Scene) bool { return maps.Equal(stops(a), stops(b)) }
+
+// stops is how many of s's waypoints rest at each catalog piece, by its name.
+func stops(s *layout.Scene) map[string]int {
+	n := map[string]int{}
+	for i := range s.Waypoints {
+		n[pieceName(&s.Waypoints[i])]++
+	}
+	return n
+}
+
+// pieceName is the name of the catalog piece w rests at, or "" for none.
+func pieceName(w *layout.Waypoint) string {
+	if w.Piece == nil {
+		return ""
+	}
+	return w.Piece.Name
 }
 
 func abs(n int) int {
@@ -129,9 +220,12 @@ func walkableAgreement(v layout.Viewport, a, b *layout.Scene) tally {
 // The kinds of part that are furniture, as kindOf names them: what a layout
 // file may draw differently from today's office without moving a desk, the lane,
 // a zone, a wall or a lamp. Waypoints (Differences' "waypoint ..."), fixtures
-// ("fixture ...", "extra fixture ...", "fixtures", "paint order of fixtures ..."),
+// ("fixture ...", "extra fixture ...", "fixtures", "paint order of fixtures ...":
+// today's part names, where "extra" and "paint" begin only fixtures' parts),
 // the mask, the reach set and the routing graph. A "more ..." line, which counts
-// what a section's cap held back, is of the section's kind.
+// what a section's cap held back, is of the section's kind. A floor-pane whose
+// differences are all of these kinds is FurnitureOnly where its stops are
+// today's and StopsDiffer where they are not.
 const (
 	kindWaypoint = "waypoint"
 	kindFixture  = "fixture"
@@ -185,29 +279,42 @@ func firstPart(diffs []layout.Difference) (string, bool) {
 	return "", true
 }
 
-// Markdown is the report for several layouts: the method, as the caller
-// states it, then a table for each layout. Its output depends on nothing but
-// its arguments.
-func Markdown(cs []Closeness, method string) string {
+// Markdown is the report for several layouts: the lead and the method, as the
+// caller states them, then two tables for each layout. Its output depends on
+// nothing but its arguments.
+func Markdown(cs []Closeness, lead, method string) string {
 	var b strings.Builder
 	b.WriteString("# How close the office files are to today's office\n\n")
+	if lead = strings.TrimSpace(lead); lead != "" {
+		b.WriteString(lead + "\n\n")
+	}
 	b.WriteString("## How it was measured\n\n")
 	b.WriteString(strings.TrimSpace(method))
 	b.WriteString("\n\n")
-	for _, c := range cs {
+	for i := range cs {
+		c := &cs[i]
 		fmt.Fprintf(&b, "## %s\n\n", c.Layout)
 		fmt.Fprintf(&b, "Measured on floors %s. %d floor-panes were compared; the layout built no office on %d of them.\n\n",
 			floorList(c.Floors), c.Panes, c.Unbuilt)
-		b.WriteString("| Measure | Floor-panes | Share |\n|---|---:|---:|\n")
 		row := func(label string, n int) {
 			fmt.Fprintf(&b, "| %s | %d | %s |\n", label, n, share(n, c.Panes))
 		}
+		b.WriteString("Each floor-pane is counted in exactly one row of this table.\n\n")
+		b.WriteString("| Measure | Floor-panes | Share |\n|---|---:|---:|\n")
 		row("identical", c.Identical)
-		row("furniture only", c.FurnitureOnly)
+		row("furniture only (the stops today's)", c.FurnitureOnly)
+		row("stops differ (otherwise furniture only)", c.StopsDiffer)
 		row("no office built", c.Unbuilt)
 		for _, k := range slices.Sorted(maps.Keys(c.FirstPart)) {
 			row(k, c.FirstPart[k])
 		}
+		b.WriteString("\nEach of these counts every floor-pane where that part is today's, whatever else differs.\n\n")
+		b.WriteString("| Today's on | Floor-panes | Share |\n|---|---:|---:|\n")
+		row("today's desk count", c.DeskCountSame)
+		row("the desks at today's places, in any order", c.DeskPlacesSame)
+		row("every desk at today's place, in today's order", c.DesksSame)
+		row("the first six desks today's (the seats the first agents take)", c.FirstSeatsSame)
+		row("the stops today's (the same pieces, as many of each)", c.StopsSame)
 		fmt.Fprintf(&b, "\nDesks against today's, over the floor-panes built: mean %+.2f, worst %+d.\n", c.DeskDelta.Mean, c.DeskDelta.Worst)
 		fmt.Fprintf(&b, "Walkable cells in agreement: %.1f%%.\n\n", 100*c.WalkableAgree)
 	}

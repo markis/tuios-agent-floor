@@ -350,6 +350,10 @@ func TestWhatIsWrongWithTheSecondRoundsWordsNamesItsLine(t *testing.T) {
 			"a lane share over stacked panels", strings.Replace(plain, "@lane lane", "@lane lane 10%", 1) + side + "@frame rows main:1 side:1\n",
 			"@lane", "@lane's share grows the lane in panels side by side, and @frame stacks them",
 		},
+		{
+			"a lane share over one stacked panel", strings.Replace(plain, "@lane lane", "@lane lane 10%", 1) + "@frame rows main:1\n",
+			"@lane", "@lane's share grows the lane in panels side by side, and @frame stacks them",
+		},
 
 		// pieces numbered
 		{

@@ -73,7 +73,7 @@ var denseDrawings = []struct {
 const (
 	denseSameDeskCount        = 130 // of 131 floor-panes, today's desk count
 	denseSameLane             = 131 // today's lane
-	denseIdenticalOrFurniture = 9   // identical, or different only in furniture
+	denseIdenticalOrFurniture = 9   // identical, or different only in furniture and stops
 )
 
 func TestTheDenseOfficeBuildsWhereverTodaysDoes(t *testing.T) {
@@ -185,12 +185,13 @@ func TestTheDenseOfficeIsThisClose(t *testing.T) {
 	if lane < denseSameLane {
 		t.Errorf("today's lane on %d of %d floor-panes; it was %d", lane, c.Panes, denseSameLane)
 	}
-	near := c.Identical + c.FurnitureOnly
+	near := c.Identical + c.FurnitureOnly + c.StopsDiffer // the desks, lane, zones, walls and lamps today's
 	if near < denseIdenticalOrFurniture {
-		t.Errorf("identical or different only in furniture on %d of %d floor-panes; it was %d", near, c.Panes, denseIdenticalOrFurniture)
+		t.Errorf("identical or different only in furniture and stops on %d of %d floor-panes; it was %d",
+			near, c.Panes, denseIdenticalOrFurniture)
 	}
 	if same > denseSameDeskCount || lane > denseSameLane || near > denseIdenticalOrFurniture {
 		t.Logf("closer than recorded: today's desk count on %d, today's lane on %d, "+
-			"identical or furniture only on %d; raise the constants", same, lane, near)
+			"identical or furniture and stops only on %d; raise the constants", same, lane, near)
 	}
 }

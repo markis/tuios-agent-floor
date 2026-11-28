@@ -4,6 +4,8 @@ Each picture is `snap` at one pane size with six sample agents (`--agents 6`), t
 
 `snap` has no way to choose a floor and always draws floor 0, so these are floor 0 only, drawn as the standard variant. Floors 1 to 4 are not pictured; their differences are counted in `docs/office-files-differences.md`. Floors 0 at the six panes below were looked at by eye (the 280x90 pair in two halves, downscaled).
 
+The pictures show single panes. How often what they show happens is counted in `docs/office-files-differences.md`: on floor 0, over the sweep's 619 panes, the agents' desks are all today's, in today's order, on 184 (30%), and the stops agents walk to are today's on 290 (47%); the missing printer at 200x66 is one of those stop differences. The repeated fish tanks and floor lamps below are furniture, not stops: agents do not walk to them.
+
 ## The three reference panes: 100x40, 168x59, 226x75 cells
 
 Each pair is byte for byte the same file (checked with `cmp` on the two PNGs; all three report no difference). Nothing differs.

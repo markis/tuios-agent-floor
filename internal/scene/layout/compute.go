@@ -769,8 +769,9 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 
 // VariantName is the name of the hand-authored geometry Compute gives floor:
 // "standard", "senior", "open-plan", "lounge" or "dense". The table is
-// Compute's own (floorVariantOf over FloorSeed), so floors past 4 and below 0
-// repeat the looks of floors 0 to 4.
+// Compute's own (floorVariantOf over FloorSeed): floors 0 to 4 take the five in
+// that order, and every other floor one of the five by the same hash, not in
+// turn (floor 5 is standard, 6 dense, 7 standard, 8 senior).
 func VariantName(floor int) string {
 	switch floorVariantOf(FloorSeed(floor)) {
 	case floorOpenPlan:
