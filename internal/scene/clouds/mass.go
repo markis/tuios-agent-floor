@@ -20,7 +20,7 @@ import (
 type lobe struct{ x, y, r float32 }
 
 // depth is how deep in the sky a mass hangs: a far one leans most to the sky
-// behind (clouds.rs:46 Layer).
+// behind (clouds.rs:46 Layer), by the view's CloudSkyMix, which it indexes.
 type depth int
 
 // The depths, far to near.
@@ -32,18 +32,6 @@ const (
 
 // depths is every depth, far to near: the order a layer lays its masses in.
 var depths = [...]depth{far, mid, near}
-
-// skyMix is how much a mass at d leans to its row's sky (clouds.rs:55).
-func (d depth) skyMix() float32 {
-	switch d {
-	case far:
-		return 0.55
-	case mid:
-		return 0.25
-	case near:
-	}
-	return 0
-}
 
 // mass is one cloud: its lobes over a flat base (clouds.rs:73 Mass, no weather
 // and no drift: a layer lays it at its slice's column).

@@ -8,7 +8,8 @@ import (
 )
 
 // The office theme's view holds the clouds' own values: their tones under the
-// three lights, and the city's glow on a night's shade.
+// three lights, the city's glow on a night's shade, and how far each depth
+// leans to the sky behind it.
 func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 	w, err := world.Load("office")
 	if err != nil {
@@ -27,6 +28,7 @@ func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 		{"glow_night", v.GlowNight, clouds.GlowNight},
 		{"glow_grain", v.GlowGrain, clouds.GlowGrain},
 		{"glow_share", v.GlowShare, clouds.GlowShare},
+		{"cloud_sky_mix", v.CloudSkyMix, clouds.CloudSkyMix},
 	} {
 		if c.got != c.want {
 			t.Errorf("view %s is %v, want %v", c.name, c.got, c.want)

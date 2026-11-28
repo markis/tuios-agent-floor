@@ -13,54 +13,52 @@ import (
 	"tuios-office/internal/scene/world"
 )
 
+// The most bands and halo tones a frame's sky holds: the most a theme's view
+// and light may set (world.CitySky.SkyBands, world.Falloff.FalloffTones), so
+// a frame's sky resolves without an allocation.
 const (
-	// skyBands is the flat bands the window sky steps through, zenith first
-	// (celestial.rs:246).
-	skyBands = 4
-	// blazeMin is the golden hour below which the blaze is too faint to paint
-	// (celestial.rs:253).
-	blazeMin float32 = 0.05
-	// blazeShare is how far a full golden hour pulls open sky toward blaze
-	// (celestial.rs:255).
-	blazeShare float32 = 0.35
-)
-
-// blaze is the golden hour's color, and blazeLean how far each channel leans
-// toward it: red most, so the cast reads orange over any sky tone
-// (celestial.rs:258-263).
-var (
-	blaze     = pix.RGB{R: 255, G: 160, B: 60}
-	blazeLean = [3]float32{0.4, 0.25, 0.1}
+	maxSkyBands  = 16
+	maxHaloTones = 16
 )
 
 // skyTones is the sky one frame shows, its tones resolved once so a cell only
 // picks among them (celestial.rs SkyView).
 type skyTones struct {
-	bands [skyBands]pix.RGB
-	// stars is whether the night shows stars; star is their tone per band.
-	stars bool
-	star  [skyBands]pix.RGB
-	// disc is the sun or the moon, if one shows; lit, dark and halo are its tones
-	// per band, the halo by the light's falloff tones.
-	disc      disc
-	hasDisc   bool
-	lit, dark [skyBands]pix.RGB
-	halo      [skyBands][]pix.RGB
+	// view is the theme's view through the windows: its stars, its blaze and the
+	// rows its city leaves clear.
+	view *world.View
 	// falloff is the theme's light, whose dither the bands step by.
 	falloff *world.Light
-	beat    clock.Beat
+	// n is the flat bands the sky steps through, the view's SkyBands
+	// (celestial.rs:246); bands are their tones, zenith first.
+	n     int
+	bands [maxSkyBands]pix.RGB
+	// stars is whether the night shows stars; star is their tone per band.
+	stars bool
+	star  [maxSkyBands]pix.RGB
+	// disc is the sun or the moon, if one shows; lit, dark and halo are its tones
+	// per band, the halo by the light's falloff tones, haloN of them.
+	disc      disc
+	hasDisc   bool
+	lit, dark [maxSkyBands]pix.RGB
+	halo      [maxSkyBands][maxHaloTones]pix.RGB
+	haloN     int
+	beat      clock.Beat
 	// blaze is the share of the golden hour's cast over open sky; 0 for none.
 	blaze float32
 }
 
-// skyOf resolves the sky of m on w under th, stepped in lit (celestial.rs:306).
-func skyOf(m *sky.Moment, th *theme.Theme, lit *world.Light, w Wall) skyTones {
+// skyOf resolves the sky of m on w under th and the theme's view, stepped in
+// its light lit (celestial.rs:306).
+func skyOf(m *sky.Moment, th *theme.Theme, view *world.View, lit *world.Light, w Wall) skyTones {
+	v := view.CitySky
 	t := &m.Tones
-	s := skyTones{beat: m.Timing.Beat, stars: t.StarStrength > 0, falloff: lit}
-	for k := range s.bands {
-		s.bands[k] = t.GlassZenith.Mix(t.GlassHorizon, float32(k)/float32(skyBands-1))
+	n, tones := min(v.SkyBands, maxSkyBands), min(lit.Falloff.FalloffTones, maxHaloTones)
+	s := skyTones{view: view, falloff: lit, n: n, haloN: tones, beat: m.Timing.Beat, stars: t.StarStrength > 0}
+	for k := range n {
+		s.bands[k] = t.GlassZenith.Mix(t.GlassHorizon, float32(k)/float32(n-1))
 	}
-	s.disc, s.hasDisc = discOf(&m.Sky, w)
+	s.disc, s.hasDisc = discOf(&m.Sky, v, w)
 	core := th.Lighting.SunCore
 	var vis, peak float32
 	if s.hasDisc {
@@ -69,18 +67,18 @@ func skyOf(m *sky.Moment, th *theme.Theme, lit *world.Light, w Wall) skyTones {
 		}
 		vis, peak = s.disc.vis, s.disc.haloPeak()
 	}
-	for k, b := range s.bands {
-		s.star[k] = pix.Blend(b, starColor, t.StarStrength*starAlphaMax)
+	for k, b := range s.bands[:n] {
+		s.star[k] = pix.Blend(b, v.StarColor, t.StarStrength*v.StarAlphaMax)
 		s.lit[k] = pix.Blend(b, core, vis)
-		s.dark[k] = pix.Blend(b, moonShadow, vis)
-		tones := lit.Falloff.FalloffTones
-		s.halo[k] = make([]pix.RGB, tones)
-		for j := range s.halo[k] {
+		s.dark[k] = pix.Blend(b, v.MoonShadow, vis)
+		for j := range tones {
 			s.halo[k][j] = pix.Blend(b, core, peak*float32(j+1)/float32(tones))
 		}
 	}
-	if t.GoldenHour > blazeMin {
-		s.blaze = t.GoldenHour * blazeShare
+	// Below the view's BlazeMin the golden hour is too faint to paint; a full one
+	// pulls open sky BlazeShare of the way to the blaze (celestial.rs:253-255).
+	if t.GoldenHour > v.BlazeMin {
+		s.blaze = t.GoldenHour * v.BlazeShare
 	}
 	return s
 }
@@ -88,7 +86,8 @@ func skyOf(m *sky.Moment, th *theme.Theme, lit *world.Light, w Wall) skyTones {
 // band is the band of the cell (x, y), gy rows down a glass glassH tall, its
 // edge dithered.
 func (s *skyTones) band(x, y, gy, glassH int) int {
-	share := sky.HorizonShare(float32(gy), uint16(glassH)) //nolint:gosec // a glass is a few dozen rows
+	skyBands := s.n
+	share := sky.HorizonShare(s.view, float32(gy), uint16(glassH)) //nolint:gosec // a glass is a few dozen rows
 	return light.Nearest(s.falloff, share*float32(skyBands-1), x, y)
 }
 
@@ -105,26 +104,35 @@ func (s *skyTones) color(bay layout.WindowBay, x, y, gy, glassH int) pix.RGB {
 		case partDark:
 			return s.dark[i]
 		case partHalo:
-			if k := int(math.Round(float64(f * float32(len(s.halo[i]))))); k > 0 {
+			if k := int(math.Round(float64(f * float32(s.haloN)))); k > 0 {
 				return s.halo[i][k-1]
 			}
 		case partNone:
 		}
 	}
-	if s.stars && gy < skyline.ClearRows(glassH) && starExists(x, y) && starTwinkle(x, y, s.beat) {
+	if s.stars && gy < skyline.ClearRows(s.view, glassH) && s.starAt(x, y) {
 		return s.star[i]
 	}
 	return s.bands[i]
 }
 
-// over is c under the blaze, if there is one.
+// starAt is whether a star shines at the absolute cell (x, y) on the frame's
+// beat.
+func (s *skyTones) starAt(x, y int) bool {
+	v := s.view.CitySky
+	return starExists(v, x, y) && starTwinkle(v, x, y, s.beat)
+}
+
+// over is c under the blaze, if there is one: the view's blaze color, each
+// channel leaning toward it by its own share (celestial.rs:258-263).
 func (s *skyTones) over(c pix.RGB) pix.RGB {
 	if s.blaze == 0 {
 		return c
 	}
+	v := s.view.CitySky
 	return pix.RGB{
-		R: pix.Blend(c, blaze, s.blaze*blazeLean[0]).R,
-		G: pix.Blend(c, blaze, s.blaze*blazeLean[1]).G,
-		B: pix.Blend(c, blaze, s.blaze*blazeLean[2]).B,
+		R: pix.Blend(c, v.Blaze, s.blaze*v.BlazeLean[0]).R,
+		G: pix.Blend(c, v.Blaze, s.blaze*v.BlazeLean[1]).G,
+		B: pix.Blend(c, v.Blaze, s.blaze*v.BlazeLean[2]).B,
 	}
 }

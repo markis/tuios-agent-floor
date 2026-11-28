@@ -1,35 +1,49 @@
 package outside
 
-import "tuios-office/internal/scene/clock"
+import (
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/rng"
+)
 
-// What the external tests ask of the window view's own values: the office
-// theme's view must hold each of them.
+// Today's window view, as the code held it before the theme's view did: the
+// office theme's view must hold each value (celestial.rs:46-66, 150-263).
 const (
-	SkyBands           = skyBands
-	BlazeMin           = blazeMin
-	BlazeShare         = blazeShare
-	StarSparsity       = starSparsity
-	StarAlphaMax       = starAlphaMax
-	StarCycleBaseBeats = starCycleBaseBeats
-	StarCycleSpanBeats = starCycleSpanBeats
-	DiscRadius         = discRadius
-	GlowRadius         = glowRadius
-	GlowAlpha          = glowAlpha
-	HorizonFrac        = horizonFrac
-	ArcRiseFrac        = arcRiseFrac
-	MinDiscVis         = minDiscVis
-	HorizonFade        = horizonFade
+	SkyBands                   = 4
+	BlazeMin           float32 = 0.05
+	BlazeShare         float32 = 0.35
+	StarSparsity               = 47
+	StarAlphaMax       float32 = 0.55
+	StarCycleBaseBeats         = 16
+	StarCycleSpanBeats         = 24
+	DiscRadius         float32 = 5
+	GlowRadius         float32 = 3
+	GlowAlpha          float32 = 0.55
+	HorizonFrac        float32 = 0.55
+	ArcRiseFrac        float32 = 0.80
+	MinDiscVis         float32 = 0.08
+	HorizonFade        float32 = 0.1
 )
 
-// The view's fixed colors.
+// Today's fixed colors of the view.
 var (
-	Blaze, BlazeLean = blaze, blazeLean
-	StarColor        = starColor
-	MoonShadow       = moonShadow
+	Blaze      = pix.RGB{R: 255, G: 160, B: 60}
+	BlazeLean  = [3]float32{0.4, 0.25, 0.1}
+	StarColor  = pix.RGB{R: 255, G: 255, B: 255}
+	MoonShadow = pix.RGB{R: 30, G: 34, B: 52}
 )
 
-// StarTwinkle is starTwinkle.
-func StarTwinkle(x, y int, b clock.Beat) bool { return starTwinkle(x, y, b) }
+// TodaysTwinkle is whether the star at (x, y) shone on the beat b before the
+// theme's view held its twinkle: seven phases in ten of a cycle of 16 to 39
+// beats (celestial.rs:229-236).
+func TodaysTwinkle(x, y int, b clock.Beat) bool {
+	seed := starSeed(x, y)
+	cycle := (StarCycleBaseBeats + seed%StarCycleSpanBeats) * clock.FullTickMS
+	return (seed+b.MS()/cycle)*rng.GoldenGamma%10 < 7
+}
+
+// StarTwinkle is starTwinkle under the office theme's view.
+func StarTwinkle(x, y int, b clock.Beat) bool { return starTwinkle(officeView().CitySky, x, y, b) }
 
 // StarSeed is starSeed.
 func StarSeed(x, y int) uint64 { return starSeed(x, y) }
