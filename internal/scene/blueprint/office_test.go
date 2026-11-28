@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 )
@@ -44,7 +45,7 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 			t.Fatalf("floor %d: no variant %q", floor, variant)
 		}
 		v := layout.Full(head.w, head.h)
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
 		if !ok {
 			t.Fatalf("floor %d: today's office does not lay out at %v", floor, v)
 		}
@@ -73,7 +74,7 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 func TestTheOfficeIsExactAtTheReferencePanes(t *testing.T) {
 	for _, p := range []layout.Size{{W: 100, H: 78}, {W: 168, H: 116}, {W: 226, H: 148}} {
 		v := layout.Full(p.W, p.H)
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(0))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 		if !ok {
 			t.Fatalf("premise: today's floor 0 does not lay out at %v", v)
 		}

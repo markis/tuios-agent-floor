@@ -48,7 +48,7 @@ func (f *Floor) snapBack(
 		if ok && elapsedMS(now, sl.StateStartedAt) < snapBackMS {
 			// To the chair, not the desk origin: the chair is offset, so a
 			// desk-origin gate re-fires forever once the agent settles on it.
-			seat := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+			seat := layout.DeskWalkAnchorFacing(s.Pack(), desk.At, desk.Facing, s.Inner)
 			if abs(prev.X-seat.X)+abs(prev.Y-seat.Y) >= snapBackMinDist {
 				st.snapBack = &leg{
 					startedAt: sl.StateStartedAt,

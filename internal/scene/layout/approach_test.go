@@ -33,7 +33,7 @@ func sign(v int) int {
 }
 
 func TestOverhangingObstacleStandClearanceUsesVisualNotFootprint(t *testing.T) {
-	booth := Def(PhoneBooth)
+	booth := Def(art.Bundled(), PhoneBooth)
 	ext, ok := approachClearanceExtent(booth)
 	if !ok {
 		t.Fatal("booth is an approachable obstacle")
@@ -44,7 +44,7 @@ func TestOverhangingObstacleStandClearanceUsesVisualNotFootprint(t *testing.T) {
 	if ext.H <= booth.Footprint.H {
 		t.Errorf("visual extent %d must exceed the shallow footprint's %d", ext.H, booth.Footprint.H)
 	}
-	if ext, ok := approachClearanceExtent(Def(StandingDesk)); !ok || ext.H != Def(StandingDesk).Visual.H {
+	if ext, ok := approachClearanceExtent(Def(art.Bundled(), StandingDesk)); !ok || ext.H != Def(art.Bundled(), StandingDesk).Visual.H {
 		t.Errorf("standing desk: %v %v", ext, ok)
 	}
 }
@@ -53,7 +53,7 @@ func TestOverhangingObstacleStandClearanceUsesVisualNotFootprint(t *testing.T) {
 // the pad the mask gives a waypoint.
 func maskWithObstacle(pos Point, fw, fh int) *Mask {
 	b := newOpen(100, 100)
-	b.MarkBlocked(pos.X-fw/2, pos.Y-fh/2, fw, fh, Def(Pantry).Pad)
+	b.MarkBlocked(pos.X-fw/2, pos.Y-fh/2, fw, fh, Def(art.Bundled(), Pantry).Pad)
 	return b.Freeze()
 }
 
@@ -61,7 +61,7 @@ func TestPantryStandIsWalkableAndOffCenter(t *testing.T) {
 	pos := Point{50, 50}
 	m := maskWithObstacle(pos, 32, 10)
 	reach := ReachFromMask(m, Point{5, 5})
-	s := standPoint(Def(Pantry), pos, m, Point{50, 8}, art.South, reach)
+	s := standPoint(Def(art.Bundled(), Pantry), pos, m, Point{50, 8}, art.South, reach)
 	if !m.Walkable(s.X, s.Y) || s == pos {
 		t.Errorf("stand cell %v must be walkable and off the blocked center", s)
 	}
@@ -75,7 +75,7 @@ func TestPantryStandFollowsOriginSide(t *testing.T) {
 	m := maskWithObstacle(pos, 32, 10)
 	reach := ReachFromMask(m, Point{5, 5})
 	stand := func(origin Point) Point {
-		return standPoint(Def(Pantry), pos, m, origin, art.South, reach)
+		return standPoint(Def(art.Bundled(), Pantry), pos, m, origin, art.South, reach)
 	}
 	if s := stand(Point{50, 95}); s.Y <= pos.Y {
 		t.Errorf("south origin, south stand, got %v", s)
@@ -90,7 +90,7 @@ func TestSeatKindsPassThroughPos(t *testing.T) {
 	m := maskWithObstacle(pos, 20, 7)
 	reach := ReachFromMask(m, Point{10, 10})
 	for _, kind := range []FurnitureKind{Couch, MeetingSofa, MeetingChair} {
-		if got := standPoint(Def(kind), pos, m, Point{10, 10}, art.South, reach); got != pos {
+		if got := standPoint(Def(art.Bundled(), kind), pos, m, Point{10, 10}, art.South, reach); got != pos {
 			t.Errorf("kind %d: pos is already the seat cell, got %v", kind, got)
 		}
 	}
@@ -126,7 +126,7 @@ func TestRealLayoutStandPointsAreWalkable(t *testing.T) {
 func TestRealLayoutObstacleStandIsAReachableAllowedOffVisualCell(t *testing.T) {
 	for _, size := range []Size{{160, 120}, {192, 160}, {240, 160}, {256, 200}, {200, 140}} {
 		for seed := range uint64(16) {
-			l, ok := Compute(Full(size.W, size.H), new(6), seed)
+			l, ok := Compute(art.Bundled(), Full(size.W, size.H), new(6), seed)
 			if !ok {
 				continue
 			}
@@ -175,7 +175,7 @@ func TestRealLayoutObstacleStandIsAReachableAllowedOffVisualCell(t *testing.T) {
 // is found, exercising the negative-coordinate break.
 func TestStandPointBreaksOnNegativeCoordsNearTheOriginCorner(t *testing.T) {
 	pos := Point{2, 2}
-	counter := Def(Pantry)
+	counter := Def(art.Bundled(), Pantry)
 	counter.Visual, counter.Footprint = Size{4, 4}, Size{4, 4}
 	m := maskWithObstacle(pos, counter.Visual.W, counter.Visual.H)
 	// Seeded from the far-open corner, so the reach filter is a no-op.
@@ -197,7 +197,7 @@ func TestPicksOnlyOpenSideWhenWalled(t *testing.T) {
 	b.MarkBlocked(0, 0, 100, 54, 0)
 	m := b.Freeze()
 	reach := ReachFromMask(m, Point{50, 80})
-	s := standPoint(Def(VendingMachine), pos, m, Point{50, 5}, art.South, reach)
+	s := standPoint(Def(art.Bundled(), VendingMachine), pos, m, Point{50, 5}, art.South, reach)
 	if !m.Walkable(s.X, s.Y) || s.Y <= pos.Y {
 		t.Errorf("only south is open, got %v", s)
 	}
@@ -209,14 +209,14 @@ func TestApproachPointSeatNeverApproachesThroughTheBack(t *testing.T) {
 	pos := Point{50, 50}
 	m := newOpen(100, 100).Freeze()
 	reach := ReachFromMask(m, Point{5, 5})
-	s := approachPoint(Def(MeetingSofa), pos, art.South, m, Point{50, 5}, reach)
+	s := approachPoint(Def(art.Bundled(), MeetingSofa), pos, art.South, m, Point{50, 5}, reach)
 	if s == pos || !reach.Reaches(s) {
 		t.Errorf("got %v", s)
 	}
 	if s.X == pos.X && s.Y < pos.Y {
 		t.Errorf("south-facing sofa back is north, must not approach due-north: %v", s)
 	}
-	n := approachPoint(Def(MeetingSofa), pos, art.North, m, Point{50, 95}, reach)
+	n := approachPoint(Def(art.Bundled(), MeetingSofa), pos, art.North, m, Point{50, 95}, reach)
 	if n == pos || !reach.Reaches(n) {
 		t.Errorf("got %v", n)
 	}
@@ -228,7 +228,7 @@ func TestApproachPointSeatNeverApproachesThroughTheBack(t *testing.T) {
 func TestSeatApproachIsNeverBehindTheBackrestOnRealLayouts(t *testing.T) {
 	for _, size := range []Size{{120, 96}, {160, 120}, {192, 160}, {240, 160}} {
 		for seed := range uint64(4) {
-			l, ok := Compute(Full(size.W, size.H), new(4), seed)
+			l, ok := Compute(art.Bundled(), Full(size.W, size.H), new(4), seed)
 			if !ok {
 				continue
 			}
@@ -262,7 +262,7 @@ func TestApproachPointSeatNeverApproachesFromTheBackEvenWhenWalledIn(t *testing.
 	b.markWalkable(48, 54, 5, 44) // a corridor SOUTH, behind the backrest
 	m := b.Freeze()
 	reach := ReachFromMask(m, Point{50, 90})
-	if s := approachPoint(Def(MeetingSofa), pos, art.North, m, Point{50, 95}, reach); s != pos {
+	if s := approachPoint(Def(art.Bundled(), MeetingSofa), pos, art.North, m, Point{50, 95}, reach); s != pos {
 		t.Errorf("only the backrest side is reachable: no valid approach, return pos (skip), got %v", s)
 	}
 }
@@ -295,7 +295,7 @@ func TestTheMaskStampsACountersBaseAndAStopsGround(t *testing.T) {
 		{"island_stand", Bounds{}},
 	} {
 		obs := bareObstacles(100, 100)
-		obs.waypoints = []Waypoint{{Pos: pos, Facing: art.South, Piece: catalogEntry(c.name)}}
+		obs.waypoints = []Waypoint{{Pos: pos, Facing: art.South, Piece: catalogEntry(art.Bundled(), c.name)}}
 		got := buildWalkableMask(&obs)
 		for y := range 100 {
 			for x := range 100 {
@@ -311,7 +311,7 @@ func TestTheMaskStampsACountersBaseAndAStopsGround(t *testing.T) {
 // Every stop a visitor stands beside has a ground to stand clear of.
 func TestApproachableObstacleResolvesClearanceExtent(t *testing.T) {
 	for _, name := range waypointEntries {
-		def := defOf(catalogEntry(name))
+		def := defOf(catalogEntry(art.Bundled(), name))
 		if !def.OccupiesPos {
 			if _, ok := approachClearanceExtent(def); !ok {
 				t.Errorf("%s: an approachable obstacle must resolve a clearance extent", name)
@@ -323,7 +323,7 @@ func TestApproachableObstacleResolvesClearanceExtent(t *testing.T) {
 // A zero range would silently collapse the dwell jitter.
 func TestDwellRangeIsNonzero(t *testing.T) {
 	for _, name := range waypointEntries {
-		if defOf(catalogEntry(name)).Dwell.RangeMS <= 0 {
+		if defOf(catalogEntry(art.Bundled(), name)).Dwell.RangeMS <= 0 {
 			t.Errorf("%s: dwell range must be positive", name)
 		}
 	}
@@ -381,7 +381,7 @@ func TestTodaysStopsRestAtTheirElevenEntries(t *testing.T) {
 	seen := map[string]bool{}
 	for _, size := range []Size{{100, 80}, {168, 116}, {226, 150}, {320, 200}} {
 		for floor := range 10 {
-			s, ok := Compute(Full(size.W, size.H), nil, FloorSeed(floor))
+			s, ok := Compute(art.Bundled(), Full(size.W, size.H), nil, FloorSeed(floor))
 			if !ok {
 				continue
 			}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/paint"
 	"tuios-office/internal/scene/pix"
@@ -133,7 +134,7 @@ func liftedPixelCases() []liftedPixelCase {
 func TestALiftedFloorPaintsTodaysPixels(t *testing.T) {
 	cases, rested := 0, 0
 	for _, c := range liftedPixelCases() {
-		today, ok := layout.Compute(c.v, c.maxDesks, layout.FloorSeed(c.floor))
+		today, ok := layout.Compute(art.Bundled(), c.v, c.maxDesks, layout.FloorSeed(c.floor))
 		if !ok {
 			t.Fatalf("%v: premise: today's office lays out", c)
 		}

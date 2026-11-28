@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/sky"
@@ -36,7 +37,7 @@ func momentIn(th *theme.Theme, timing clock.Timing, w sky.Weather) sky.Moment {
 
 func sceneOf(tb testing.TB, w, h int) *layout.Scene {
 	tb.Helper()
-	s, ok := layout.Compute(layout.Full(w, h), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(art.Bundled(), layout.Full(w, h), nil, layout.FloorSeed(0))
 	if !ok {
 		tb.Fatalf("%dx%d must lay out", w, h)
 	}

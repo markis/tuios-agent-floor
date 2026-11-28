@@ -55,7 +55,10 @@ var (
 )
 
 func main() {
-	of := &office{term: &tui.Terminal{}, pack: art.LoadBundled, start: startSource, sample: startCPU}
+	// The engine draws with the pack the layouts are resolved against, so the
+	// program parses one pack, once it draws an office.
+	bundled := func() (*art.Pack, error) { return art.Bundled(), nil }
+	of := &office{term: &tui.Terminal{}, pack: bundled, start: startSource, sample: startCPU}
 	os.Exit(command(os.Args[1:], os.Getenv, os.Stderr, of))
 }
 

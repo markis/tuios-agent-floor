@@ -64,8 +64,8 @@ func builtFixtures(s *Scene, finishes []Finish, kept []Placed) []Fixture {
 	for _, fin := range finishes {
 		out = append(out, fin.fixture())
 	}
-	desks := homeDeskFixtures(s.HomeDesks, s.Inner.Bottom())
-	desks = append(desks, deskChairFixtures(s.HomeDesks, s.Inner)...)
+	desks := homeDeskFixtures(s.pack, s.HomeDesks, s.Inner.Bottom())
+	desks = append(desks, deskChairFixtures(s.pack, s.HomeDesks, s.Inner)...)
 	for i := range desks {
 		desks[i].castsShadow()
 	}
@@ -74,10 +74,10 @@ func builtFixtures(s *Scene, finishes []Finish, kept []Placed) []Fixture {
 	// piece's rests in this order.
 	stop := 0
 	for _, p := range kept {
-		if f, ok := p.fixture(s.TopMargin, stop); ok {
+		if f, ok := p.fixture(s.pack, s.TopMargin, stop); ok {
 			out = append(out, f)
 		}
-		stop += len(p.rests(s.TopMargin))
+		stop += len(p.rests(s.pack, s.TopMargin))
 	}
 	return out
 }
@@ -98,8 +98,8 @@ func (fin Finish) fixture() Fixture {
 // where the band has no room for it over the door's floor indicator, or where
 // it would cross the neon sign. It hangs on the wall, casting no shadow.
 func (s *Scene) exitSign() (Fixture, bool) {
-	pos, ok := ExitSignPos(s.Door, s.Inner.Y)
-	size := Def(ExitSign).Visual
+	pos, ok := ExitSignPos(s.pack, s.Door, s.Inner.Y)
+	size := Def(s.pack, ExitSign).Visual
 	box := boxed(pos, size)
 	if !ok || s.BoardPanel().Overlaps(box) {
 		return Fixture{}, false
@@ -123,7 +123,7 @@ func (s *Scene) exitSign() (Fixture, bool) {
 // floor, as today's roster has it: anything but an area piece, which lies flat,
 // a piece hung on the wall with no footprint to reach the floor, and a piece
 // hung on the band, high off it.
-func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
+func (p Placed) fixture(pack *art.Pack, topMargin, waypoint int) (Fixture, bool) {
 	e := p.Piece
 	if !e.HasArt() {
 		return Fixture{}, false
@@ -133,7 +133,7 @@ func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
 		Kind: FixturePiece, At: at, Pivot: pivot, Visual: boxed(AnchoredTopLeft(pivot, at, size.W, size.H), size),
 		SortRow: SortRowAt(pivot, at, size.H), Piece: e.Piece, HasPiece: e.HasPiece, Furniture: e.Name, Facing: p.Facing,
 	}
-	if sitsOn(e) && !p.SortSouth {
+	if sitsOn(pack, e) && !p.SortSouth {
 		f.SortRow = SeatedSortRow(at)
 	}
 	if p.Facing == art.North && e.Has(art.TraitFlipBack) {
@@ -153,11 +153,11 @@ func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
 
 // sitsOn reports whether an agent resting at e sits at seat height, as the
 // figure seats one (pose sit or side): on e itself where it is a stop, on its
-// seats where it is a body.
-func sitsOn(e *art.Furniture) bool {
+// seats, an entry of pack's catalog, where it is a body.
+func sitsOn(pack *art.Pack, e *art.Furniture) bool {
 	rest := e
 	if len(e.Seats) > 0 {
-		rest = art.BundledFurniture()[e.Seat]
+		rest = pack.Catalog()[e.Seat]
 	}
 	if rest == nil || rest.DwellMS == ([2]int{}) {
 		return false

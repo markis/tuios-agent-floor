@@ -26,7 +26,8 @@ func meetingRegion(i int) string { return fmt.Sprintf("%s%d", meetingPrefix, i) 
 
 // Lift is the plain floor s is an office of: every desk, placed piece, region,
 // walled edge, finish and blocked box Compute laid on it, as Build takes them.
-// s is one of Compute's scenes; no scene lifts to no floor.
+// s is one of Compute's scenes, and the floor names its pack's entries; no
+// scene, or one with no pack to name entries of, lifts to no floor.
 //
 // It says what today's Floor can say, and as nearly as it allows what it can't:
 // Differences(s, Build(Lift(s))) is what is left. The pane is s's, its insets
@@ -46,10 +47,11 @@ func meetingRegion(i int) string { return fmt.Sprintf("%s%d", meetingPrefix, i) 
 // which sort among the pieces where today's do. The blocked boxes are the
 // ground today's mask blocks under a seat, which Build leaves to its body.
 func Lift(s *Scene) *Floor {
-	if s == nil {
+	if s == nil || s.pack == nil {
 		return nil
 	}
 	return &Floor{
+		Pack: s.pack,
 		Viewport: Viewport{
 			Size:   Size{s.BufW, s.BufH},
 			Insets: Insets{Top: s.Inner.Y, Right: s.BufW - s.Inner.Right(), Bottom: s.BufH - s.Inner.Bottom(), Left: s.Inner.X},
@@ -73,7 +75,7 @@ func liftPieces(s *Scene) []Placed {
 	var slots []int
 	var stops []Placed
 	for i, p := range pieces {
-		if len(p.rests(s.TopMargin)) > 0 {
+		if len(p.rests(s.pack, s.TopMargin)) > 0 {
 			slots = append(slots, i)
 			stops = append(stops, p)
 		}
@@ -88,7 +90,7 @@ func liftPieces(s *Scene) []Placed {
 // waypointIndex is the index of the waypoint of s that is p's first rest, or
 // one past the last where none is.
 func waypointIndex(s *Scene, p Placed) int {
-	first := p.rests(s.TopMargin)[0]
+	first := p.rests(s.pack, s.TopMargin)[0]
 	if i := slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Pos == first.Pos && w.Piece == first.Piece }); i >= 0 {
 		return i
 	}
@@ -102,7 +104,7 @@ func waypointIndex(s *Scene, p Placed) int {
 // and the notice boards. The exit sign is the engine's, which Build hangs
 // itself; the desks, their cabinets and chairs come from the desks.
 func rosterPieces(s *Scene) []Placed {
-	var l pieceList
+	l := pieceList{pack: s.pack}
 	l.meetingTrios(s.MeetingRooms)
 	l.pantry(s.Pantry)
 	if lo := s.Lounge; lo != nil {
@@ -118,7 +120,7 @@ func rosterPieces(s *Scene) []Placed {
 	for _, p := range s.Plants {
 		// Compute's ladder drops the aisle's plants first, the others last.
 		rank := 3
-		if plantGroundInBounds(p, s.CubicleAisle) {
+		if plantGroundInBounds(s.pack, p, s.CubicleAisle) {
 			rank = 1
 		}
 		l.add(CatalogName(p.Kind.Kind()), p.Pos, art.South).Optional = rank
@@ -135,24 +137,27 @@ func rosterPieces(s *Scene) []Placed {
 		l.add(CatalogName(FishTank), *lo.FishTank, art.South)
 	}
 	for _, r := range s.MeetingRooms {
-		if pole, ok := r.CoatRackPos(); ok {
+		if pole, ok := r.CoatRackPos(s.pack); ok {
 			// Pinned by its corner, where today's roster pins it by its pole top.
-			b := CoatRackRectAt(pole)
+			b := CoatRackRectAt(s.pack, pole)
 			l.add(coatRackEntry, Point{b.X, b.Y}, art.South)
 		}
 	}
 	l.wallDecor(s)
-	return l
+	return l.pieces
 }
 
-// pieceList is pieces being lifted, in order.
-type pieceList []Placed
+// pieceList is pieces being lifted, in order, each an entry of pack's catalog.
+type pieceList struct {
+	pack   *art.Pack
+	pieces []Placed
+}
 
 // add appends the piece of the entry called name, its pivot at at, facing
 // facing, and returns it to be given what else it has.
 func (l *pieceList) add(name string, at Point, facing art.Facing) *Placed {
-	*l = append(*l, Placed{Piece: catalogEntry(name), At: at, Facing: facing})
-	return &(*l)[len(*l)-1]
+	l.pieces = append(l.pieces, Placed{Piece: catalogEntry(l.pack, name), At: at, Facing: facing})
+	return &l.pieces[len(l.pieces)-1]
 }
 
 // meetingTrios adds each room's two sofas, each facing its table, then each
@@ -187,10 +192,10 @@ func (l *pieceList) pantry(p *PantryRoom) {
 	if p.KitchenIsland != nil {
 		l.add(CatalogName(KitchenIsland), *p.KitchenIsland, art.South)
 	}
-	if b, ok := p.WaterCoolerRect(); ok {
+	if b, ok := p.WaterCoolerRect(l.pack); ok {
 		l.add(waterCoolerEntry, Point{b.X, b.Y}, art.South)
 	}
-	if b, ok := p.TrashBinRect(); ok {
+	if b, ok := p.TrashBinRect(l.pack); ok {
 		l.add(trashBinEntry, Point{b.X, b.Y}, art.South)
 	}
 }
@@ -207,7 +212,7 @@ func (l *pieceList) stations(s *Scene) {
 			l.add(w.Piece.Name, w.Pos, w.Facing)
 		case s.Pantry != nil:
 			// Pinned by its corner, where today's roster pins it by its middle.
-			if b, ok := s.Pantry.CounterRect(); ok {
+			if b, ok := s.Pantry.CounterRect(s.pack); ok {
 				l.add(w.Piece.Name, Point{b.X, b.Y}, w.Facing)
 			}
 		}
@@ -225,7 +230,7 @@ func (l *pieceList) wallDecor(s *Scene) {
 		// The whiteboard stands in the aisle; the rest hang on the wall.
 		p.OnWall = d.Kind != WallWhiteboard
 		// Compute's ladder drops what stands on the floor after the aisle's plants.
-		if d.Kind.StandsOnFloor() {
+		if d.Kind.StandsOnFloor(s.pack) {
 			p.Optional = 2
 		}
 	}
@@ -318,7 +323,7 @@ func liftWalls(s *Scene) []WallEdge {
 func liftFinishes(s *Scene) []Finish {
 	var out []Finish
 	add := func(name string, b Bounds) *Finish {
-		out = append(out, Finish{Piece: catalogEntry(name), Bounds: b})
+		out = append(out, Finish{Piece: catalogEntry(s.pack, name), Bounds: b})
 		return &out[len(out)-1]
 	}
 	add(runnerEntry, s.Corridor)

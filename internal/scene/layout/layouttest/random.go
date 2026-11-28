@@ -30,12 +30,13 @@ type pane struct {
 	inner, floor layout.Bounds
 }
 
-// panes is each of Viewports as a pane. Today's office on it gives its top
-// margin, the floor's first row, which Build finds as Compute does.
+// panes is each of Viewports as a pane. Today's office on it, laid out from the
+// office pack, gives its top margin, the floor's first row, which Build finds as
+// Compute does.
 var panes = sync.OnceValue(func() []*pane {
 	out := make([]*pane, 0, len(Viewports))
 	for _, v := range Viewports {
-		s, ok := layout.Compute(v, nil, 0)
+		s, ok := layout.Compute(art.Bundled(), v, nil, 0)
 		if !ok {
 			panic(fmt.Sprintf("layouttest: today's office does not lay out on %v", v))
 		}
@@ -45,14 +46,14 @@ var panes = sync.OnceValue(func() []*pane {
 	return out
 })
 
-// catalog is the catalog's entries, each list sorted by name: every entry;
-// those a floor places as a piece, which Check takes (no desk, no area, no seat
-// with no art of its own); those agents rest at, a stop or a body; and those a
-// floor lays as a finish.
+// catalog is the office pack's catalog's entries, each list sorted by name:
+// every entry; those a floor places as a piece, which Check takes (no desk, no
+// area, no seat with no art of its own); those agents rest at, a stop or a
+// body; and those a floor lays as a finish.
 type catalog struct{ all, pieces, rests, finishes []*art.Furniture }
 
 var entries = sync.OnceValue(func() catalog {
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	var c catalog
 	for _, name := range slices.Sorted(maps.Keys(cat)) {
 		e := cat[name]
@@ -89,8 +90,8 @@ func (d draws) one(k int) bool { return d.n(k) == 0 }
 // of is one of xs.
 func of[T any](d draws, xs []T) T { return xs[d.n(len(xs))] }
 
-// RandomFloor is a floor drawn from seed on one of Viewports: a lane, a few
-// rooms, some walled with a door, desks, catalog pieces, finishes, blocked
+// RandomFloor is a floor drawn from seed on one of Viewports, of the office
+// pack: a lane, a few rooms, some walled with a door, desks, catalog pieces, finishes, blocked
 // boxes and now and then a desk cap. What it draws is mostly what Check takes,
 // pieces standing where their art and rests stay on the floor, but a floor in
 // four has one fault, most of them ones Check refuses (spoilers), and pieces
@@ -99,7 +100,7 @@ func of[T any](d draws, xs []T) T { return xs[d.n(len(xs))] }
 func RandomFloor(seed uint64) *layout.Floor {
 	d := draws{rng.NewStream(seed)}
 	p := of(d, panes())
-	f := &layout.Floor{Viewport: p.viewport, Lane: "lane"}
+	f := &layout.Floor{Pack: art.Bundled(), Viewport: p.viewport, Lane: "lane"}
 	regions(d, p, f)
 	desks(d, p, f)
 	c := entries()

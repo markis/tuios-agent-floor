@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/route"
@@ -150,7 +151,7 @@ func TestANonTripCycleStaysSeated(t *testing.T) {
 	}
 	sl := idleSlot(path, t0)
 	r := newRig(t, sl, stub(), clock.Full)
-	for ms := 0; ms <= int(seatedDwellMS(sl.ID))+1000; ms += pollStepMS {
+	for ms := 0; ms <= int(seatedDwellMS(art.Bundled(), sl.ID))+1000; ms += pollStepMS {
 		if fr := r.advance(at(int64(ms))); fr.phase != phaseSeated {
 			t.Fatalf("phase %d at %d", fr.phase, ms)
 		}
@@ -239,7 +240,7 @@ func TestARepeatAtTheSameNowChangesNothing(t *testing.T) {
 // walk/tests.rs:593 bootstrap_fast_forwards_cycle_n.
 func TestTheBootstrapFastForwardsTheCycle(t *testing.T) {
 	sl := idleSlot("/p/bootstrap.jsonl", t0)
-	sl.StateStartedAt = t0.Add(-time.Duration(10*estWanderCycleMS(sl.ID)) * time.Millisecond)
+	sl.StateStartedAt = t0.Add(-time.Duration(10*estWanderCycleMS(art.Bundled(), sl.ID)) * time.Millisecond)
 	r := newRig(t, sl, stub(), clock.Full)
 	r.advance(t0)
 	if c := r.wander().cycle; c != 10 {
@@ -250,7 +251,7 @@ func TestTheBootstrapFastForwardsTheCycle(t *testing.T) {
 // walk/tests.rs:614 stale_resume_resyncs_without_replay.
 func TestAStaleResumeResyncsWithoutReplay(t *testing.T) {
 	r, t1 := tripTour(t, "stale", stub())
-	est := estWanderCycleMS(r.sl.ID)
+	est := estWanderCycleMS(art.Bundled(), r.sl.ID)
 	if 20*est <= staleResumeGapMS(r.sl.ID) {
 		t.Fatal("gap not stale")
 	}
@@ -409,7 +410,7 @@ func TestAFloorWithoutWaypointsKeepsEveryoneSeated(t *testing.T) {
 	s.Waypoints = nil
 	r.s = &s
 	var fr wanderFrame
-	for ms := uint64(0); ms <= seatedDwellMS(r.sl.ID)+1000; ms += pollStepMS {
+	for ms := uint64(0); ms <= seatedDwellMS(art.Bundled(), r.sl.ID)+1000; ms += pollStepMS {
 		fr = r.advance(t0.Add(millis(ms)))
 	}
 	if fr.phase != phaseSeated || r.wander().cycle != 1 {

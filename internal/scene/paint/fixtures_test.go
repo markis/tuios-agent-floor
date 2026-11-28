@@ -120,7 +120,7 @@ func TestAFixturePaintsOnlyInsideItsPaintBox(t *testing.T) {
 	reached := map[string]*paintReach{}
 	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
 		for floor := range 5 {
-			s, ok := layout.Compute(layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(art.Bundled(), layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				t.Fatalf("%dx%d floor %d must lay out", wh[0], wh[1], floor)
 			}
@@ -191,7 +191,7 @@ func paintsInsideItsPaintBox(t *testing.T, name string, s *layout.Scene, reached
 			paintFixture(ctx, buf, f)
 		}
 		got, ok := paintedBox(buf, blank)
-		box := layout.PaintBox(f)
+		box := layout.PaintBox(art.Bundled(), f)
 		if !ok {
 			continue
 		}
@@ -482,7 +482,7 @@ func applianceAt(tb testing.TB, station layout.Station, p art.Piece, th *theme.T
 // In every theme, each appliance role lands on the cells the 1x vending art
 // draws in it.
 func TestAVendingMachineTakesItsThemesColours(t *testing.T) {
-	vis := layout.Def(layout.VendingMachine).Visual
+	vis := layout.Def(art.Bundled(), layout.VendingMachine).Visual
 	vx, vy := 30-vis.W/2, 30-vis.H/2
 	for _, th := range theme.All {
 		a := th.Appliance
@@ -507,7 +507,7 @@ func TestAVendingMachineTakesItsThemesColours(t *testing.T) {
 }
 
 func TestAPrinterTakesItsThemesColours(t *testing.T) {
-	vis := layout.Def(layout.Printer).Visual
+	vis := layout.Def(art.Bundled(), layout.Printer).Visual
 	px, py := 30-vis.W/2, 30-vis.H/2
 	for _, th := range theme.All {
 		a := th.Appliance

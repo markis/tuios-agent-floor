@@ -208,64 +208,76 @@ const (
 	FurnitureKindCount
 )
 
-// catalogTable is what the catalog says of each kind.
+// catalogTable is what one pack's catalog says of each kind.
 type catalogTable struct {
 	defs   [FurnitureKindCount]FurnitureDef
 	repels [FurnitureKindCount]bool
 }
 
-// table is the furniture catalog by kind, built once from the pack. A
-// sync.OnceValue so the package-level initialisers that call Def can run it
-// in any order.
-var table = sync.OnceValue(func() catalogTable {
-	var t catalogTable
-	cat := art.BundledFurniture()
-	for kind := range FurnitureKindCount {
-		f, ok := cat[CatalogName(kind)]
-		if !ok {
-			panic("layout: the catalog has no entry for " + CatalogName(kind))
+// tables is each pack's catalogTable, keyed by its *art.Pack: built the first
+// time the pack's is asked for, never as the package starts, and kept for the
+// process.
+var tables sync.Map
+
+// table is pack's catalog by kind. It panics where the catalog lacks a kind's
+// entry.
+func table(pack *art.Pack) *catalogTable {
+	if v, ok := tables.Load(pack); ok {
+		if t, isTable := v.(*catalogTable); isTable {
+			return t
 		}
+	}
+	t := newCatalogTable(pack)
+	tables.Store(pack, t)
+	return t
+}
+
+// newCatalogTable is what pack's catalog says of each kind.
+func newCatalogTable(pack *art.Pack) *catalogTable {
+	t := &catalogTable{}
+	for kind := range FurnitureKindCount {
+		f := catalogEntry(pack, CatalogName(kind))
 		t.defs[kind] = defOf(f)
 		t.repels[kind] = f.Has(art.TraitPlantRepel)
 	}
 	return t
-})
+}
 
 // RepelsPlants reports whether a scatter plant must keep clearance from this
 // kind when it appears as a NON-waypoint singleton: the plant-obstacle census's
-// per-kind authority, the catalog's plant_repel trait.
-func RepelsPlants(kind FurnitureKind) bool {
+// per-kind authority, pack's catalog's plant_repel trait.
+func RepelsPlants(pack *art.Pack, kind FurnitureKind) bool {
 	if kind < 0 || kind >= FurnitureKindCount {
 		panic("layout: unknown furniture kind")
 	}
-	return table().repels[kind]
+	return table(pack).repels[kind]
 }
 
-// Def is THE furniture table, one row per kind, read from the pack's
+// Def is THE furniture table, one row per kind, read from pack's
 // [furniture.*] catalog: the single source of truth for ground shape, sprite
 // size, occupancy, dwell and approach. Never re-type those numbers elsewhere.
-func Def(kind FurnitureKind) FurnitureDef {
+func Def(pack *art.Pack, kind FurnitureKind) FurnitureDef {
 	if kind < 0 || kind >= FurnitureKindCount {
 		panic("layout: unknown furniture kind")
 	}
-	return table().defs[kind]
+	return table(pack).defs[kind]
 }
 
 // DeskFurnitureDef is the home desk descriptor, sugar over the Desk row, kept
 // because the desk is per-agent rather than a waypoint.
-func DeskFurnitureDef() FurnitureDef { return Def(Desk) }
+func DeskFurnitureDef(pack *art.Pack) FurnitureDef { return Def(pack, Desk) }
 
 // DeskGroundW is the desk's blocked-GROUND width: the full sprite width (side
 // cabinets included), read from the ONE table row so the pod grid's band-edge
 // clamps price the honest ground, not the DeskW slot width.
-func DeskGroundW() int { return DeskFurnitureDef().Footprint.W }
+func DeskGroundW(pack *art.Pack) int { return DeskFurnitureDef(pack).Footprint.W }
 
 // DeskGroundH is the desk's blocked-GROUND SOUTH edge from its NW corner,
 // deliberately NOT the footprint height: GroundEnd anchors the shallow
 // footprint strip to the sprite BASE, so its south edge sits the full visual
 // height below the corner.
-func DeskGroundH() int {
-	d := DeskFurnitureDef()
+func DeskGroundH(pack *art.Pack) int {
+	d := DeskFurnitureDef(pack)
 	return d.GroundY.Offset(d.Visual.H, d.Footprint.H) + d.Footprint.H
 }
 
@@ -315,18 +327,19 @@ const seatNudgePx = 2
 // the walk that ends there all derive from. It centers on the PAINTED desk,
 // whose sprite is wider than DeskW, and carries a per-desk nudge so a pod does
 // not read as a stamped grid.
-func seatCenterX(desk Point, inner Bounds) int {
-	base := desk.X + DeskFurnitureDef().Visual.W/2
+func seatCenterX(pack *art.Pack, desk Point, inner Bounds) int {
+	base := desk.X + DeskFurnitureDef(pack).Visual.W/2
 	seed := pointSeed(desk, inner.X)
 	span := uint64(seatNudgePx*2 + 1)
 	nudge := int(rng.SplitMix64(seed)%span) - seatNudgePx
 	return max(base+nudge, 0)
 }
 
-// DeskWalkAnchorFacing is where an agent walks to and from for its home desk
-// (East and West never occur, and take the South arrangement).
-func DeskWalkAnchorFacing(desk Point, facing art.Facing, inner Bounds) Point {
-	return Point{seatCenterX(desk, inner), DeskSeatRow(desk, facing)}
+// DeskWalkAnchorFacing is where an agent walks to and from for its home desk,
+// a desk of pack's catalog (East and West never occur, and take the South
+// arrangement).
+func DeskWalkAnchorFacing(pack *art.Pack, desk Point, facing art.Facing, inner Bounds) Point {
+	return Point{seatCenterX(pack, desk, inner), DeskSeatRow(desk, facing)}
 }
 
 // DeskSeatRow is the row DeskWalkAnchorFacing's seat lies on.
@@ -387,9 +400,9 @@ func (w WallDecor) Kind() FurnitureKind {
 }
 
 // StandsOnFloor reports whether it stands on the floor rather than hanging on
-// the wall: it has a footprint, which the mask stamps and a sealed lane can drop
-// it for.
-func (w WallDecor) StandsOnFloor() bool { return Def(w.Kind()).HasFootprint }
+// the wall: pack's catalog gives it a footprint, which the mask stamps and a
+// sealed lane can drop it for.
+func (w WallDecor) StandsOnFloor(pack *art.Pack) bool { return Def(pack, w.Kind()).HasFootprint }
 
 // entry is its catalog entry: its kind's, but for the whiteboard, which hangs
 // as its own entry, pinned by its corner and still.

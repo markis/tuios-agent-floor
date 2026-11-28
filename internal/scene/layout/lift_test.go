@@ -74,7 +74,7 @@ func liftCases() []liftCase {
 			cs = append(cs, liftCase{v, floor, maxDesks})
 		}
 	}
-	for _, v := range goldenViewports {
+	for _, v := range goldenViewports() {
 		add(v, nil)
 	}
 	step := stride(1, 5)
@@ -86,7 +86,7 @@ func liftCases() []liftCase {
 	if step != 1 {
 		return cs
 	}
-	least := MinSize()
+	least := MinSize(art.Bundled())
 	for w := sweepMaxW + sweepStepW; w <= liftMaxW; w += sweepStepW {
 		for h := least.H; h <= liftMaxH; h += sweepStepH {
 			add(Full(w, h), nil)
@@ -103,7 +103,7 @@ func liftCases() []liftCase {
 		}
 	}
 	for _, n := range liftDeskCaps {
-		for _, v := range goldenViewports {
+		for _, v := range goldenViewports() {
 			add(v, &n)
 		}
 	}
@@ -114,7 +114,7 @@ func liftCases() []liftCase {
 // lays one out.
 func eachComputedFloor(do func(c liftCase, s *Scene)) {
 	for _, c := range liftCases() {
-		if s, ok := Compute(c.v, c.maxDesks, FloorSeed(c.floor)); ok {
+		if s, ok := Compute(art.Bundled(), c.v, c.maxDesks, FloorSeed(c.floor)); ok {
 			do(c, s)
 		}
 	}
@@ -189,7 +189,7 @@ func TestALiftedFloorHasTodaysDesksAndPieces(t *testing.T) {
 		for i, w := range s.Waypoints {
 			var by []int
 			for k, p := range f.Pieces {
-				if slices.ContainsFunc(p.rests(s.TopMargin), func(r Waypoint) bool { return r.Pos == w.Pos && r.Piece == w.Piece }) {
+				if slices.ContainsFunc(p.rests(art.Bundled(), s.TopMargin), func(r Waypoint) bool { return r.Pos == w.Pos && r.Piece == w.Piece }) {
 					by = append(by, k)
 				}
 			}
@@ -532,7 +532,7 @@ func fieldDiffs(w, g *Fixture) []Difference {
 	out := make([]Difference, 0, len(fw))
 	for i := range fw {
 		name := fw[i].name
-		if fw[i].text == fg[i].text || !PainterReads(w, name) && !PainterReads(g, name) {
+		if fw[i].text == fg[i].text || !PainterReads(art.Bundled(), w, name) && !PainterReads(art.Bundled(), g, name) {
 			continue
 		}
 		out = append(out, Difference{name, name + "=" + fw[i].text, name + "=" + fg[i].text})
@@ -578,7 +578,8 @@ func overlapGaps(want, got []Fixture, pairs []int, x int) []fixtureGap {
 	wx, bx := &want[x], &got[gx]
 	for y := x + 1; y < len(want); y++ {
 		gy := pairs[y]
-		if gy < 0 || !PaintBox(wx).Overlaps(PaintBox(&want[y])) && !PaintBox(bx).Overlaps(PaintBox(&got[gy])) {
+		pack := art.Bundled()
+		if gy < 0 || !PaintBox(pack, wx).Overlaps(PaintBox(pack, &want[y])) && !PaintBox(pack, bx).Overlaps(PaintBox(pack, &got[gy])) {
 			continue
 		}
 		first := paintsBefore(wx, x, &want[y], y)

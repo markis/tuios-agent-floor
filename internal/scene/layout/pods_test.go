@@ -3,6 +3,8 @@ package layout
 import (
 	"slices"
 	"testing"
+
+	"tuios-office/internal/scene/art"
 )
 
 // bareGrid is a pod grid on band, cols by rows pods big, no couch above it.
@@ -24,13 +26,13 @@ func TestMinBandWIsThePlacersOwnFirstDeskBoundary(t *testing.T) {
 		w, h  int
 		seats bool
 	}{
-		{deskBandMinW(), 200, true},
-		{deskBandMinW() - 1, 200, false},
-		{200, deskBandMinH(), true},
-		{200, deskBandMinH() - 1, false},
+		{deskBandMinW(art.Bundled()), 200, true},
+		{deskBandMinW(art.Bundled()) - 1, 200, false},
+		{200, deskBandMinH(art.Bundled()), true},
+		{200, deskBandMinH(art.Bundled()) - 1, false},
 	} {
 		// The forced single pod of a narrow band (both counts floor at 1).
-		desks := computePodDesks(nil, bareGrid(Bounds{5, 5, c.w, c.h}, 1, 1))
+		desks := computePodDesks(art.Bundled(), nil, bareGrid(Bounds{5, 5, c.w, c.h}, 1, 1))
 		if got := len(desks) > 0; got != c.seats {
 			t.Errorf("a %dx%d band: expected seats=%v, placed %d desk(s)", c.w, c.h, c.seats, len(desks))
 		}
@@ -41,17 +43,17 @@ func TestMinBandWIsThePlacersOwnFirstDeskBoundary(t *testing.T) {
 // test could only copy.
 func TestNoInterPodBandRowIsGroundADeskBlocks(t *testing.T) {
 	grid := bareGrid(Bounds{0, 0, 400, 400}, 2, 3)
-	desks := computePodDesks(nil, grid)
+	desks := computePodDesks(art.Bundled(), nil, grid)
 	if len(desks) == 0 {
 		t.Fatal("the fixture grid must place desks")
 	}
-	bands := grid.interPodYBands()
+	bands := grid.interPodYBands(art.Bundled())
 	if len(bands) == 0 {
 		t.Fatal("a 3-row grid has bands between its rows")
 	}
 	for _, b := range bands {
 		for _, d := range desks {
-			g0, g1 := d.At.Y, d.At.Y+DeskGroundH()
+			g0, g1 := d.At.Y, d.At.Y+DeskGroundH(art.Bundled())
 			if b.Start < g1 && b.End > g0 {
 				t.Errorf("band %v overlaps desk %v's ground rows %d..%d", b, d, g0, g1)
 			}
@@ -73,22 +75,22 @@ func TestAPodSlotSlidesClearOfTheDeskArtOrDrops(t *testing.T) {
 	reach := InterPodAisleX / 2
 
 	// Art covering the centered piece's west n columns: it lands exactly n east.
-	free := computePodDecor(grid(2), 0, nil)
-	w := Def(free[0].Kind.Kind()).Visual.W
+	free := computePodDecor(art.Bundled(), grid(2), 0, nil)
+	w := Def(art.Bundled(), free[0].Kind.Kind()).Visual.W
 	n := reach / 2
 	artWest := free[0].Pos.X - w/2
-	slid := computePodDecor(grid(2), 0, []Rect{wall(0, artWest+n)})
+	slid := computePodDecor(art.Bundled(), grid(2), 0, []Rect{wall(0, artWest+n)})
 	if want := (Point{free[0].Pos.X + n, free[0].Pos.Y}); slid[0].Pos != want {
 		t.Errorf("slid to %v, want %v", slid[0].Pos, want)
 	}
 
 	// A gap one column narrower than slot 0's piece over its whole reach: slot 0
 	// drops, and slot 1 still deals its own kind.
-	free = computePodDecor(grid(3), 0, nil)
-	w = Def(free[0].Kind.Kind()).Visual.W
+	free = computePodDecor(art.Bundled(), grid(3), 0, nil)
+	w = Def(art.Bundled(), free[0].Kind.Kind()).Visual.W
 	artWest = free[0].Pos.X - w/2
 	narrow := []Rect{wall(0, artWest), wall(artWest+w-1, free[0].Pos.X+reach+w)}
-	if got := computePodDecor(grid(3), 0, narrow); !slices.Equal(got, free[1:]) {
+	if got := computePodDecor(art.Bundled(), grid(3), 0, narrow); !slices.Equal(got, free[1:]) {
 		t.Errorf("got %v, want %v", got, free[1:])
 	}
 }
@@ -156,7 +158,7 @@ func TestNoTwoAdjacentAisleSlotsShareAKind(t *testing.T) {
 func TestDeskCapacityObeysTheRequestLaw(t *testing.T) {
 	for _, size := range []Size{{50, 80}, {96, 100}, {120, 96}, {192, 158}, {320, 180}} {
 		for seed := range uint64(4) {
-			full, ok := Compute(Full(size.W, size.H), nil, seed)
+			full, ok := Compute(art.Bundled(), Full(size.W, size.H), nil, seed)
 			if !ok {
 				continue
 			}

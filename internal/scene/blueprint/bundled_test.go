@@ -311,7 +311,7 @@ func TestNoLayoutChosenStillBuildsWhereverTodaysOfficeDid(t *testing.T) {
 	}
 	for _, v := range layouttest.ShortPanes() {
 		for floor := range 10 {
-			if _, ok := layout.Compute(v, nil, layout.FloorSeed(floor)); !ok {
+			if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor)); !ok {
 				continue
 			}
 			if _, ok := Scene("", v, floor, nil); !ok {
@@ -345,7 +345,7 @@ func TestNoLayoutChosenCapsTheDesksAsBefore(t *testing.T) {
 					t.Errorf("%dx%d floor %d, cap %d: desks %v; want the first %d of %v",
 						v.Size.W, v.Size.H, floor, most, capped.HomeDesks, len(want), whole.HomeDesks)
 				}
-				today, ok := layout.Compute(v, &most, layout.FloorSeed(floor))
+				today, ok := layout.Compute(art.Bundled(), v, &most, layout.FloorSeed(floor))
 				if !ok || len(capped.HomeDesks) != len(today.HomeDesks) {
 					t.Errorf("%dx%d floor %d, cap %d: %d desks; today's office seated %d",
 						v.Size.W, v.Size.H, floor, most, len(capped.HomeDesks), len(today.HomeDesks))

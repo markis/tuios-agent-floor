@@ -1106,7 +1106,7 @@ func TestResolveIsAsFastAsCompute(t *testing.T) {
 		}
 	})
 	today := median(50, func() {
-		if _, ok := layout.Compute(v, nil, layout.FloorSeed(0)); !ok {
+		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0)); !ok {
 			t.Fatal("today's office doesn't lay out at 226x148")
 		}
 	})

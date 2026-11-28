@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+
+	"tuios-office/internal/scene/art"
 )
 
 // The plant and whiteboard tests of the reference's layout/placement_sweep.rs
@@ -11,11 +13,11 @@ import (
 
 // Positions are arbitrary: only presence and absence in the census matter.
 func TestPlantObstacleCensusHonorsRepelsPlants(t *testing.T) {
-	rects := plantObstacleRects(&Point{10, 10}, &Point{50, 50}, &Point{60, 60}, &Point{80, 40}, nil)
+	rects := plantObstacleRects(art.Bundled(), &Point{10, 10}, &Point{50, 50}, &Point{60, 60}, &Point{80, 40}, nil)
 	if len(rects) != 4 {
 		t.Errorf("every lounge and pantry singleton repels a plant: %v", rects)
 	}
-	if rects := plantObstacleRects(nil, nil, nil, nil, nil); len(rects) != 0 {
+	if rects := plantObstacleRects(art.Bundled(), nil, nil, nil, nil, nil); len(rects) != 0 {
 		t.Errorf("no singleton, no census: %v", rects)
 	}
 }
@@ -25,7 +27,7 @@ func TestAPlantsSpotVariesByFloor(t *testing.T) {
 	for _, size := range []Size{{96, 70}, {160, 120}, {192, 158}} {
 		seen := map[string]bool{}
 		for f := range maxFloors {
-			if l, ok := Compute(Full(size.W, size.H), nil, FloorSeed(f)); ok {
+			if l, ok := Compute(art.Bundled(), Full(size.W, size.H), nil, FloorSeed(f)); ok {
 				seen[fmt.Sprint(l.Plants)] = true
 			}
 		}
@@ -39,7 +41,7 @@ func TestAPlantsSpotVariesByFloor(t *testing.T) {
 // against the divider and sealed the desks' south: no spot there clears the
 // column, so the floor stands no board.
 func TestTheWidthFloorStandsNoWhiteboard(t *testing.T) {
-	l := mustCompute(t, Full(minLayoutW(), 120), nil, 3)
+	l := mustCompute(t, Full(minLayoutW(art.Bundled()), 120), nil, 3)
 	if pos, ok := wallDecorOf(l, WallWhiteboard); ok {
 		t.Errorf("a lone pod column has no spot that hides nothing, got %v", pos)
 	}
@@ -93,7 +95,9 @@ func TestThePlantsStepAroundEveryStopButEitherCounter(t *testing.T) {
 		}
 	}
 	stops := []Waypoint{
-		{Piece: catalogEntry("pantry_counter")}, {Piece: catalogEntry("printer")}, {Piece: catalogEntry("pantry_counter_small")},
+		{Piece: catalogEntry(art.Bundled(), "pantry_counter")},
+		{Piece: catalogEntry(art.Bundled(), "printer")},
+		{Piece: catalogEntry(art.Bundled(), "pantry_counter_small")},
 	}
 	if got := plantClearedStops(stops); len(got) != 1 || got[0].Piece.Name != "printer" {
 		t.Errorf("both counters among the stops: the plants clear %v, want the printer alone", pieceNames(got))

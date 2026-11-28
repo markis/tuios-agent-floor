@@ -92,7 +92,7 @@ func wantItsReadersServed(t *testing.T, seed uint64, s *layout.Scene) {
 		if !layout.SouthSeatRoutable(s, d) {
 			t.Errorf("seed %d: desk %d at %v: its South seat is not routable", seed, i, d.At)
 		}
-		if seat := layout.DeskWalkAnchorFacing(d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
+		if seat := layout.DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
 			t.Errorf("seed %d: desk %d at %v facing %d: no approach to its seat %v", seed, i, d.At, d.Facing, seat)
 		}
 	}

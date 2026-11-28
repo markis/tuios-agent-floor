@@ -51,8 +51,8 @@ func bandH(inner Bounds, viewportH int) int {
 // seatsADesk reports whether the area inner of a viewport viewportH tall seats a
 // desk: its band holds the first pod row past the couch's gap, the y-clamp's
 // three terms.
-func seatsADesk(inner Bounds, viewportH int) bool {
-	return bandH(inner, viewportH) >= deskBandMinH()+couchToDeskExtra(inner.Bottom())
+func seatsADesk(pack *art.Pack, inner Bounds, viewportH int) bool {
+	return bandH(inner, viewportH) >= deskBandMinH(pack)+couchToDeskExtra(inner.Bottom())
 }
 
 // wallDepthPct is a look choice approved on the terminal, not derived from the
@@ -140,25 +140,26 @@ func widestMidXPct() int {
 // of the neon. They are solved on each call, a few dozen steps, rather than as
 // the package starts, so the program, which never lays out today's office, links
 // none of it (TestTheProgramLinksNoneOfTodaysOffice).
-func minLayoutW() int {
-	w := max(deskBandMinW(), NeonDoorWallW)
-	for bandW(w, widestMidXPct()) < deskBandMinW() {
+func minLayoutW(pack *art.Pack) int {
+	w := max(deskBandMinW(pack), NeonDoorWallW)
+	for bandW(w, widestMidXPct()) < deskBandMinW(pack) {
 		w++
 	}
 	return w
 }
 
-func minLayoutH() int {
-	h := deskBandMinH()
-	for !seatsADesk(Bounds{H: h}, h) {
+func minLayoutH(pack *art.Pack) int {
+	h := deskBandMinH(pack)
+	for !seatsADesk(pack, Bounds{H: h}, h) {
 		h++
 	}
 	return h
 }
 
-// MinSize is the smallest viewport no inset frames that today's office lays out
-// on, for a painter that has to TELL the user why it draws no office.
-func MinSize() Size { return Size{minLayoutW(), minLayoutH()} }
+// MinSize is the smallest viewport no inset frames that today's office, laid out
+// from pack's catalog, lays out on, for a painter that has to TELL the user why
+// it draws no office.
+func MinSize(pack *art.Pack) Size { return Size{minLayoutW(pack), minLayoutH(pack)} }
 
 // meetingFurnitureMinW is the width a meeting room needs to host the sofa body
 // with enough walkable margin for the coarse router to reach the seats buried in
@@ -168,8 +169,8 @@ const meetingFurnitureMinW = 30
 // roomFitsFurniture reports whether a meeting room's bounds can host its
 // sofa/table trio: wide enough for the sofa body and router margin AND tall
 // enough for the trio.
-func roomFitsFurniture(b Bounds) bool {
-	return b.W >= meetingFurnitureMinW && b.H >= trioFitH()
+func roomFitsFurniture(pack *art.Pack, b Bounds) bool {
+	return b.W >= meetingFurnitureMinW && b.H >= trioFitH(pack)
 }
 
 // floorVariant is a hand-authored floor geometry. A floor's seed selects one;
@@ -253,6 +254,8 @@ func (g floorGeometry) midXPct() int {
 // plants and decor are placed in them: the side rooms west of the divider, and
 // the cubicle band with its aisle east of it.
 type floorPlan struct {
+	// pack is the pack whose catalog sizes the floor's pieces.
+	pack *art.Pack
 	// inner is the area inside the insets, which every zone divides.
 	inner     Bounds
 	topMargin int
@@ -272,7 +275,7 @@ type floorPlan struct {
 
 // newFloorPlan is the zones the area inner inside the insets of a viewport
 // viewportH tall divides into, on a floor of floorSeed's variant.
-func newFloorPlan(inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
+func newFloorPlan(pack *art.Pack, inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
 	topMargin := topMarginOf(viewportH, inner.Y)
 	usableH := inner.Bottom() - topMargin
 
@@ -286,9 +289,9 @@ func newFloorPlan(inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
 
 	// Large counter and a routing clearance each side, else the compact fallback.
 	const counterSideClearance = 2
-	counter := compactCounter()
-	if hasPantry && leftW >= PantryCounterLargeW+2*counterSideClearance {
-		counter = largeCounter
+	counter := compactCounter(pack)
+	if hasPantry && leftW >= PantryCounterLargeW(pack)+2*counterSideClearance {
+		counter = largeCounter(pack)
 	}
 
 	// CONTENT-FIT: the meeting room donates the surplus below ALL-OR-NOTHING, as a
@@ -296,7 +299,8 @@ func newFloorPlan(inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
 	// still couldn't use.
 	halfSplit := usableH / 2
 	meetingH := halfSplit
-	if donated := max(usableH-pantryContentFitH(counter), 0); hasMeeting && !hasDual && donated >= trioFitH() && donated < halfSplit {
+	donated := max(usableH-pantryContentFitH(pack, counter), 0)
+	if hasMeeting && !hasDual && donated >= trioFitH(pack) && donated < halfSplit {
 		meetingH = donated
 	}
 	midYSplit := topMargin + meetingH
@@ -307,8 +311,8 @@ func newFloorPlan(inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
 	var rooms []MeetingRoom
 	addRoom := func(b Bounds) {
 		room := MeetingRoom{Bounds: b}
-		if roomFitsFurniture(b) {
-			trio := placeTrio(b, len(rooms) != 0)
+		if roomFitsFurniture(pack, b) {
+			trio := placeTrio(pack, b, len(rooms) != 0)
 			room.Trio = &trio
 		}
 		rooms = append(rooms, room)
@@ -342,6 +346,7 @@ func newFloorPlan(inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
 	strideX, strideY := podW+InterPodAisleX, podH+InterPodAisleY
 	extra := couchToDeskExtra(inner.Bottom())
 	return &floorPlan{
+		pack:            pack,
 		inner:           inner,
 		topMargin:       topMargin,
 		usableH:         usableH,
@@ -372,9 +377,9 @@ func (p *floorPlan) firstMeetingRoom() *MeetingRoom {
 // officeArea is the area inside the viewport's insets an office lays out in;
 // false where it is narrower than the smallest office, or seats no desk below the
 // top margin, a share of the whole canvas.
-func officeArea(v Viewport) (Bounds, bool) {
+func officeArea(pack *art.Pack, v Viewport) (Bounds, bool) {
 	inner, ok := v.Inner()
-	return inner, ok && inner.W >= minLayoutW() && seatsADesk(inner, v.Size.H)
+	return inner, ok && inner.W >= minLayoutW(pack) && seatsADesk(pack, inner, v.Size.H)
 }
 
 // FloorSeed is a floor's layout seed, from its index: the ONE definition every
@@ -384,36 +389,36 @@ func FloorSeed(floor int) uint64 {
 }
 
 // Compute is the office of floor floorSeed on viewport v, laid out inside its
-// insets; false where that area is narrower than the smallest office, or seats no
-// desk below the top margin. maxDesks caps the desk count: nil fills the office
-// to its physical capacity. The pod grid's geometry is always the room's true
-// capacity regardless of the cap.
+// insets from pack's catalog; false where that area is narrower than the
+// smallest office, or seats no desk below the top margin. maxDesks caps the desk
+// count: nil fills the office to its physical capacity. The pod grid's geometry
+// is always the room's true capacity regardless of the cap.
 //
 // It panics if the office is still sealed once the #566 guard has dropped every
 // decor that can seal it: a layout bug no size is known to reach.
-func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
-	inner, ok := officeArea(v)
+func Compute(pack *art.Pack, v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
+	inner, ok := officeArea(pack, v)
 	if !ok {
 		return nil, false
 	}
 	bufW, bufH := v.Size.W, v.Size.H
-	plan := newFloorPlan(inner, bufH, floorSeed)
+	plan := newFloorPlan(pack, inner, bufH, floorSeed)
 
-	podDesks := computePodDesks(maxDesks, plan.podGrid)
+	podDesks := computePodDesks(pack, maxDesks, plan.podGrid)
 	deskPoints := make([]Point, len(podDesks))
 	for i, d := range podDesks {
 		deskPoints[i] = d.At
 	}
 	var deskArt []Rect
-	for _, b := range deskBoxes(deskPoints, inner.Bottom()) {
+	for _, b := range deskBoxes(pack, deskPoints, inner.Bottom()) {
 		deskArt = append(deskArt, asRect(b))
 	}
 	for _, d := range podDesks {
-		if chair, ok := deskChairBox(d, inner); ok {
+		if chair, ok := deskChairBox(pack, d, inner); ok {
 			deskArt = append(deskArt, asRect(chair))
 		}
 	}
-	podDecor := computePodDecor(plan.podGrid, floorSeed, deskArt)
+	podDecor := computePodDecor(pack, plan.podGrid, floorSeed, deskArt)
 
 	// Dense's inter-meeting wall is deliberately solid (#557 door policy).
 	roomWalls, doorways := deriveRoomWalls(plan.meetingRooms, plan.pantry)
@@ -426,11 +431,11 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
 	door, doorThreshold := dw.door, dw.threshold
 
 	// #566: every lounge piece's padded ground ends west of the threshold column.
-	couch := couchPos(plan.podGrid.band, plan.topMargin, plan.loungeWestClear)
+	couch := couchPos(pack, plan.podGrid.band, plan.topMargin, plan.loungeWestClear)
 	var lounge *Lounge
 	var fishTank, floorLamp, sideTable *Point
-	if east, blocks := loungeEastGround(couch); !blocks || east <= doorThreshold.X {
-		l := placeLounge(couch, door)
+	if east, blocks := loungeEastGround(pack, couch); !blocks || east <= doorThreshold.X {
+		l := placeLounge(pack, couch, door)
 		lounge = &l
 		fishTank, floorLamp, sideTable = l.FishTank, &l.FloorLamp, &l.SideTable
 	}
@@ -443,18 +448,19 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
 	var kitchenIsland *Point
 	if plan.pantry != nil {
 		var stands []Waypoint
-		kitchenIsland, stands = placeKitchenIsland(*plan.pantry, plan.pantryCounterSize)
+		kitchenIsland, stands = placeKitchenIsland(pack, *plan.pantry, plan.pantryCounterSize)
 		waypoints = append(waypoints, stands...)
-		waypoints = append(waypoints, placeSnackShelf(*plan.pantry, plan.pantryCounterSize)...)
+		waypoints = append(waypoints, placeSnackShelf(pack, *plan.pantry, plan.pantryCounterSize)...)
 	}
 
 	// Settle the plants only now, AFTER every waypoint exists.
-	singletons := plantObstacleRects(fishTank, floorLamp, sideTable, kitchenIsland, plan.meetingRooms)
+	singletons := plantObstacleRects(pack, fishTank, floorLamp, sideTable, kitchenIsland, plan.meetingRooms)
 	plants := settlePlants(candidates, deskArt, plantClearedStops(waypoints), singletons, plan, floorSeed)
 
 	pieces := wallPieces(roomWalls, doorways, plan.topMargin)
 	buildMask := func(plants []PlantItem, wallDecor []WallDecorItem) *Mask {
 		return buildWalkableMask(&maskObstacles{
+			pack:            pack,
 			bufW:            bufW,
 			bufH:            bufH,
 			inner:           inner,
@@ -474,7 +480,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
 	}
 	// connected is the router's reach of a connected mask; nil while it is severed.
 	connected := func(mask *Mask) *ReachSet {
-		reach, _ := connectedReach(mask, doorThreshold, deskPoints, inner)
+		reach, _ := connectedReach(pack, mask, doorThreshold, deskPoints, inner)
 		return reach
 	}
 
@@ -486,13 +492,13 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
 	if reachable == nil {
 		// The pocket cells sit ACROSS the drain from the seal-causing plant, so target
 		// by "settled into the aisle", not "borders the pocket".
-		plants = slices.DeleteFunc(plants, func(p PlantItem) bool { return plantGroundInBounds(p, plan.cubicleAisle) })
+		plants = slices.DeleteFunc(plants, func(p PlantItem) bool { return plantGroundInBounds(pack, p, plan.cubicleAisle) })
 		walkable = buildMask(plants, wallDecor)
 		reachable = connected(walkable)
 		// Next rung: only a wall decor that TOUCHES THE FLOOR can seal a lane, so drop
 		// those (by footprint, not by kind) before the drastic clear-all-plants.
 		if reachable == nil {
-			wallDecor = slices.DeleteFunc(wallDecor, func(d WallDecorItem) bool { return d.Kind.StandsOnFloor() })
+			wallDecor = slices.DeleteFunc(wallDecor, func(d WallDecorItem) bool { return d.Kind.StandsOnFloor(pack) })
 			walkable = buildMask(plants, wallDecor)
 			reachable = connected(walkable)
 		}
@@ -508,10 +514,11 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
 			"seal cause needs its own fix")
 	}
 
-	demoteWalledNorthDesks(podDesks, inner, walkable, reachable)
+	demoteWalledNorthDesks(pack, podDesks, inner, walkable, reachable)
 
 	corridor := Bounds{inner.X, plan.cubicleAisle.Y, inner.W, plan.cubicleAisle.H}
 	s := &Scene{
+		pack:          pack,
 		BufW:          bufW,
 		BufH:          bufH,
 		Inner:         inner,
@@ -567,7 +574,7 @@ type floorSeal struct {
 // ROUTER granularity, not just the pixel flood's: a 3 px channel is
 // pixel-connected and coarse-IMPASSABLE (#566). The seed is the door, where
 // agents enter, so it is always in the main component.
-func connectedReach(mask *Mask, threshold Point, desks []Point, inner Bounds) (*ReachSet, floorSeal) {
+func connectedReach(pack *art.Pack, mask *Mask, threshold Point, desks []Point, inner Bounds) (*ReachSet, floorSeal) {
 	if cells := unreachableWalkableCells(mask, threshold); len(cells) > 0 {
 		return nil, floorSeal{cells: cells, desk: -1}
 	}
@@ -575,7 +582,7 @@ func connectedReach(mask *Mask, threshold Point, desks []Point, inner Bounds) (*
 	// South is where demoteWalledNorthDesks retreats, so a reachable south seat
 	// proves no decor arrangement strands a desk.
 	for i, d := range desks {
-		if !deskRoutable(d, art.South, inner, mask, reach) {
+		if !deskRoutable(pack, d, art.South, inner, mask, reach) {
 			return nil, floorSeal{desk: i}
 		}
 	}
@@ -585,9 +592,9 @@ func connectedReach(mask *Mask, threshold Point, desks []Point, inner Bounds) (*
 // demoteWalledNorthDesks turns South each North desk whose seat has no
 // approach: a narrow band can wall off a back-turned desk's SOUTH front.
 // Demote, don't drop.
-func demoteWalledNorthDesks(desks []HomeDesk, inner Bounds, mask *Mask, reach *ReachSet) {
+func demoteWalledNorthDesks(pack *art.Pack, desks []HomeDesk, inner Bounds, mask *Mask, reach *ReachSet) {
 	for i, d := range desks {
-		if d.Facing == art.North && !deskRoutable(d.At, d.Facing, inner, mask, reach) {
+		if d.Facing == art.North && !deskRoutable(pack, d.At, d.Facing, inner, mask, reach) {
 			desks[i].Facing = art.South
 		}
 	}
@@ -596,9 +603,9 @@ func demoteWalledNorthDesks(desks []HomeDesk, inner Bounds, mask *Mask, reach *R
 // deskRoutable reports whether the seat of the desk at desk, facing facing, has
 // an approach: approachPoint returns the probed cell itself as its "no side"
 // sentinel.
-func deskRoutable(desk Point, facing art.Facing, inner Bounds, mask *Mask, reach *ReachSet) bool {
-	chair := DeskWalkAnchorFacing(desk, facing, inner)
-	return approachPoint(DeskFurnitureDef(), chair, facing, mask, chair, reach) != chair
+func deskRoutable(pack *art.Pack, desk Point, facing art.Facing, inner Bounds, mask *Mask, reach *ReachSet) bool {
+	chair := DeskWalkAnchorFacing(pack, desk, facing, inner)
+	return approachPoint(DeskFurnitureDef(pack), chair, facing, mask, chair, reach) != chair
 }
 
 // unreachableWalkableCells is the walkable cells NOT reachable from seed by
@@ -667,14 +674,14 @@ func corridorCenterY(aisle Bounds, h int) int {
 // its art off every home desk's workstation: the desk and its filing cabinet, and
 // its sitter, since a south-row sitter hangs into the aisle, over the art's top.
 // Both facings, since a narrow band demotes a back-turned desk after this runs.
-func clearsTheWorkstations(kind FurnitureKind, pos Point, desks []Point, inner Bounds) bool {
-	piece := centered(pos, Def(kind).Visual)
-	if slices.ContainsFunc(deskBoxes(desks, inner.Bottom()), piece.Overlaps) {
+func clearsTheWorkstations(pack *art.Pack, kind FurnitureKind, pos Point, desks []Point, inner Bounds) bool {
+	piece := centered(pos, Def(pack, kind).Visual)
+	if slices.ContainsFunc(deskBoxes(pack, desks, inner.Bottom()), piece.Overlaps) {
 		return false
 	}
 	for _, desk := range desks {
 		for _, facing := range [2]art.Facing{art.North, art.South} {
-			foot := DeskWalkAnchorFacing(desk, facing, inner)
+			foot := DeskWalkAnchorFacing(pack, desk, facing, inner)
 			sitter := Bounds{max(foot.X-CharacterSpriteW/2, 0), max(foot.Y-WalkingYOff, 0), CharacterSpriteW, CharacterSpriteH}
 			if piece.Overlaps(sitter) {
 				return false
@@ -688,14 +695,14 @@ func clearsTheWorkstations(kind FurnitureKind, pos Point, desks []Point, inner B
 // band's west edge, a pod's stride at most, off a workstation standing over it;
 // false in an aisle too small for it, so nothing keeps off a machine that isn't
 // there.
-func vendingSpot(aisle Bounds, west, stride int, desks []Point, inner Bounds) (Point, bool) {
+func vendingSpot(pack *art.Pack, aisle Bounds, west, stride int, desks []Point, inner Bounds) (Point, bool) {
 	if aisle.H < vendingMinAisleH || aisle.W <= vendingMinAisleW {
 		return Point{}, false
 	}
-	vis := Def(VendingMachine).Visual
+	vis := Def(pack, VendingMachine).Visual
 	for dx := 0; dx <= stride; dx++ {
 		p := Point{west + vendingWestGap + vis.W/2 + dx, corridorCenterY(aisle, vis.H)}
-		if clearsTheWorkstations(VendingMachine, p, desks, inner) {
+		if clearsTheWorkstations(pack, VendingMachine, p, desks, inner) {
 			return p, true
 		}
 	}
@@ -707,18 +714,19 @@ func vendingSpot(aisle Bounds, west, stride int, desks []Point, inner Bounds) (P
 // sitter stands over it, and off the columns of the vending machine, nil where
 // there is none; false in an aisle too small for it.
 func printerSpot(plan *floorPlan, vending *Point, desks []Point) (Point, bool) {
+	pack := plan.pack
 	const cornerInset = 10
 	aisle := plan.cubicleAisle
 	if aisle.H < printerMinAisleH || aisle.W <= printerMinAisleW {
 		return Point{}, false
 	}
-	vis := Def(Printer).Visual
+	vis := Def(pack, Printer).Visual
 	for dx := 0; dx <= plan.podGrid.strideX; dx++ {
 		p := Point{max(plan.podGrid.band.Right()-(cornerInset+dx), 0), corridorCenterY(aisle, vis.H)}
-		if !clearsTheWorkstations(Printer, p, desks, plan.inner) {
+		if !clearsTheWorkstations(pack, Printer, p, desks, plan.inner) {
 			continue
 		}
-		if vending == nil || !centered(p, vis).SharesColumns(centered(*vending, Def(VendingMachine).Visual)) {
+		if vending == nil || !centered(p, vis).SharesColumns(centered(*vending, Def(pack, VendingMachine).Visual)) {
 			return p, true
 		}
 	}
@@ -728,40 +736,41 @@ func printerSpot(plan *floorPlan, vending *Point, desks []Point) (Point, bool) {
 // computeWaypoints is every waypoint but the pantry's island and snack-shelf
 // slots; the meeting rooms' sofa and chair slots are the only ones with a room.
 func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, desks []Point) []Waypoint {
+	pack := plan.pack
 	var waypoints []Waypoint
 	stop := func(pos Point, piece *art.Furniture, facing art.Facing) {
 		waypoints = append(waypoints, Waypoint{Pos: pos, Facing: facing, Piece: piece})
 	}
 	if lounge != nil {
-		couchSeat := seatEntryOf(loungeCouchEntry)
+		couchSeat := seatEntryOf(pack, loungeCouchEntry)
 		// The couch faces North, its sitters looking at the window.
-		for _, seat := range turnedSeats(catalogEntry(loungeCouchEntry).Seats, art.North) {
+		for _, seat := range turnedSeats(catalogEntry(pack, loungeCouchEntry).Seats, art.North) {
 			stop(Point{max(lounge.CouchCenter.X+seat.DX, 0), lounge.CouchCenter.Y}, couchSeat, seat.Facing)
 		}
 	}
 	if plan.pantry != nil {
-		if pos, ok := pantryCounterCenter(*plan.pantry, plan.pantryCounterSize); ok {
-			stop(pos, catalogEntry(pantryCounterEntry(plan.pantryCounterSize.W)), art.South)
+		if pos, ok := pantryCounterCenter(pack, *plan.pantry, plan.pantryCounterSize); ok {
+			stop(pos, catalogEntry(pack, pantryCounterEntry(pack, plan.pantryCounterSize.W)), art.South)
 		}
 	}
 	// A pod piece whose entry has a dwell is a stop too.
 	for _, d := range podDecor {
-		if piece := catalogEntry(CatalogName(d.Kind.Kind())); piece.DwellMS != ([2]int{}) {
+		if piece := catalogEntry(pack, CatalogName(d.Kind.Kind())); piece.DwellMS != ([2]int{}) {
 			stop(d.Pos, piece, art.South)
 		}
 	}
 	var vending *Point
-	if pos, ok := vendingSpot(plan.cubicleAisle, plan.podGrid.band.X, plan.podGrid.strideX, desks, plan.inner); ok {
+	if pos, ok := vendingSpot(pack, plan.cubicleAisle, plan.podGrid.band.X, plan.podGrid.strideX, desks, plan.inner); ok {
 		vending = &pos
-		stop(pos, catalogEntry(CatalogName(VendingMachine)), art.South)
+		stop(pos, catalogEntry(pack, CatalogName(VendingMachine)), art.South)
 	}
 	if pos, ok := printerSpot(plan, vending, desks); ok {
-		stop(pos, catalogEntry(CatalogName(Printer)), art.South)
+		stop(pos, catalogEntry(pack, CatalogName(Printer)), art.South)
 	}
 
 	// Group is the room's TRUE index: a trio-less room keeps its slot, so it never
 	// shifts.
-	sofaSeat, chair := seatEntryOf(CatalogName(MeetingSofaBody)), catalogEntry(CatalogName(MeetingChair))
+	sofaSeat, chair := seatEntryOf(pack, CatalogName(MeetingSofaBody)), catalogEntry(pack, CatalogName(MeetingChair))
 	for id, room := range plan.meetingRooms {
 		if room.Trio == nil {
 			continue
@@ -775,7 +784,7 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 			if sofa.Y < table.Y {
 				facing = art.South
 			}
-			for _, dx := range seatDX() {
+			for _, dx := range seatDX(pack) {
 				seat(sofa.X+dx, sofa.Y, sofaSeat, facing)
 			}
 		}

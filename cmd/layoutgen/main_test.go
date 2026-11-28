@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 )
@@ -43,7 +44,7 @@ func TestLayoutgenWritesTodaysOffice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	today, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+	today, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 	if d := layout.Differences(today, built); len(d) > 0 {
 		t.Errorf("the file's office differs from today's: %s: want %s, got %s", d[0].Part, d[0].Want, d[0].Got)
 	}
@@ -82,7 +83,7 @@ func TestLayoutgenWritesAPaneInPixels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	today, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+	today, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 	if d := layout.Differences(today, built); len(d) > 0 {
 		t.Errorf("the file's office differs from today's: %s: want %s, got %s", d[0].Part, d[0].Want, d[0].Got)
 	}
@@ -149,7 +150,7 @@ func TestLayoutgenRefusesWhatItCannotWrite(t *testing.T) {
 // writes nothing, where it once wrote a file Parse refuses.
 func TestLayoutgenRefusesAFileItsHeadingTakesOverTheCap(t *testing.T) {
 	const name, capBytes = "floor-2-304x118", 256 << 10
-	s, ok := layout.Compute(layout.Full(304, 234), nil, layout.FloorSeed(2))
+	s, ok := layout.Compute(art.Bundled(), layout.Full(304, 234), nil, layout.FloorSeed(2))
 	if !ok {
 		t.Fatal("premise: floor 2 lays out at 304x234")
 	}

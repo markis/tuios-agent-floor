@@ -74,9 +74,9 @@ func hasSide(approach string, side byte) bool {
 	return false
 }
 
-// seatsOf is the seats the catalog gives kind's entry.
-func seatsOf(kind FurnitureKind) []art.Seat {
-	return art.BundledFurniture()[CatalogName(kind)].Seats
+// seatsOf is the seats pack's catalog gives kind's entry.
+func seatsOf(pack *art.Pack, kind FurnitureKind) []art.Seat {
+	return pack.Catalog()[CatalogName(kind)].Seats
 }
 
 // The catalog entries no FurnitureKind names: pieces the office lays by
@@ -104,29 +104,30 @@ const loungeCouchEntry = "lounge_couch"
 // entry at the size a pantry too narrow for the large one stands.
 const pantryCounterSmallEntry = "pantry_counter_small"
 
-// catalogEntry is the catalog entry called name.
-func catalogEntry(name string) *art.Furniture {
-	f, ok := art.BundledFurniture()[name]
+// catalogEntry is the entry called name in pack's catalog.
+func catalogEntry(pack *art.Pack, name string) *art.Furniture {
+	f, ok := pack.Catalog()[name]
 	if !ok {
 		panic("layout: the catalog has no entry for " + name)
 	}
 	return f
 }
 
-// seatEntryOf is the entry an agent rests at on the body called name.
-func seatEntryOf(name string) *art.Furniture {
-	cat := art.BundledFurniture()
+// seatEntryOf is the entry an agent rests at on the body called name, in pack's
+// catalog.
+func seatEntryOf(pack *art.Pack, name string) *art.Furniture {
+	cat := pack.Catalog()
 	return cat[cat[name].Seat]
 }
 
-// visualOf is the visual size the catalog gives the entry called name.
-func visualOf(name string) Size {
-	f := catalogEntry(name)
+// visualOf is the visual size pack's catalog gives the entry called name.
+func visualOf(pack *art.Pack, name string) Size {
+	f := catalogEntry(pack, name)
 	return Size{f.Visual.X, f.Visual.Y}
 }
 
 // flipsBack reports whether kind's piece is drawn mirrored where we see its
-// back: the catalog's flip_back trait.
-func flipsBack(kind FurnitureKind) bool {
-	return art.BundledFurniture()[CatalogName(kind)].Has(art.TraitFlipBack)
+// back: pack's catalog gives its entry the flip_back trait.
+func flipsBack(pack *art.Pack, kind FurnitureKind) bool {
+	return pack.Catalog()[CatalogName(kind)].Has(art.TraitFlipBack)
 }

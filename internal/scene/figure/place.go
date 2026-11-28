@@ -136,14 +136,14 @@ func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
 // atHome is s seated at the desk of that index.
 func atHome(in *Input, s *agent.Slot, index int) Placement {
 	desk := in.Scene.HomeDesks[index]
-	piece, _ := deskSeat(desk, in.Scene.Inner).spriteFor(poseOf(s))
+	piece, _ := deskSeat(in.Scene, desk).spriteFor(poseOf(s))
 	p := Placement{ID: s.ID, Desk: index, Piece: piece, Glow: WorkGlow(s, &in.Theme.ToolGlow)}
 	sprite := in.Pack.Piece(p.Piece)
 	if s.State.Kind == agent.ActivityRunning {
 		// of the art the seat resolved to, a back view's own loop included
 		p.Frame = typingFrame(s.StateStartedAt, in.Beat, sprite)
 	}
-	at := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, in.Scene.Inner)
+	at := layout.DeskWalkAnchorFacing(in.Scene.Pack(), desk.At, desk.Facing, in.Scene.Inner)
 	p.SortRow = at.Y
 	f := sprite.FrameAt(p.Frame)
 	fitted := keepInside(seatTopLeft(at), f.W(), f.H(), in.Scene.Inner)

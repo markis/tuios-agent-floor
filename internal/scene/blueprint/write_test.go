@@ -22,7 +22,7 @@ var writePanes = []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), 
 // widths from the least by 7 to 320, crossed with heights from the least by 11
 // to 220.
 func todaysSweep() []layout.Viewport {
-	least := layout.MinSize()
+	least := layout.MinSize(art.Bundled())
 	var vs []layout.Viewport
 	for w := least.W; w <= 320; w += 7 {
 		for h := least.H; h <= 220; h += 11 {
@@ -35,7 +35,7 @@ func todaysSweep() []layout.Viewport {
 // todays is today's office of floor at v, failing t where it doesn't lay out.
 func todays(t *testing.T, v layout.Viewport, floor int) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
 	if !ok {
 		t.Fatalf("today's office doesn't lay out floor %d at %v", floor, v.Size)
 	}
@@ -63,7 +63,7 @@ func readBack(t *testing.T, name, text string, v layout.Viewport, maxDesks *int)
 // office doesn't lay out or Write refuses the floor.
 func writesBack(t *testing.T, floor int, v layout.Viewport) bool {
 	t.Helper()
-	s, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
 	if !ok {
 		return false
 	}
@@ -339,7 +339,7 @@ func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 		}, "fish_tank"},
 		{"a file over the size a layout holds", "gen", func(*testing.T) *layout.Floor {
 			desk := layout.HomeDesk{At: layout.Point{X: box.X + 2, Y: box.Y + 2}, Facing: art.South}
-			f := &layout.Floor{Viewport: big, Lane: "lane", Desks: []layout.HomeDesk{desk}}
+			f := &layout.Floor{Pack: art.Bundled(), Viewport: big, Lane: "lane", Desks: []layout.HomeDesk{desk}}
 			for i := range 9 {
 				f.Regions = append(f.Regions, layout.Region{Name: fmt.Sprintf("r%d", i), Bounds: box})
 			}
@@ -480,7 +480,7 @@ func TestAFloorDifferenceKnowsEveryField(t *testing.T) {
 		v      any
 		fields int
 	}{
-		{layout.Floor{}, 9},
+		{layout.Floor{}, 10},
 		{layout.Placed{}, 7},
 		{layout.HomeDesk{}, 2},
 		{layout.Region{}, 4},

@@ -41,7 +41,7 @@ type liveRun struct {
 // atHome puts it, before the breath lifts it a row.
 func seatPlace(s *layout.Scene, d int) layout.Point {
 	desk := s.HomeDesks[d]
-	return fitted(s, layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner))
+	return fitted(s, layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, s.Inner))
 }
 
 // standSlack is how many pixels from a stop's point a standing figure still

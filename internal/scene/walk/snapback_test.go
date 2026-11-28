@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
@@ -29,7 +30,7 @@ func laid(s *layout.Scene, r route.Router) *Floor {
 func plus(p layout.Point, dx, dy int) layout.Point { return layout.Point{X: p.X + dx, Y: p.Y + dy} }
 
 func chairOf(l *layout.Scene, i int) layout.Point {
-	return layout.DeskWalkAnchorFacing(l.HomeDesks[i].At, l.HomeDesks[i].Facing, l.Inner)
+	return layout.DeskWalkAnchorFacing(art.Bundled(), l.HomeDesks[i].At, l.HomeDesks[i].Facing, l.Inner)
 }
 
 // pose/tests.rs:110 a snap-back from a seat starts at the seat.
@@ -316,7 +317,7 @@ func TestAWanderInterruptedByWorkDoesNotTeleport(t *testing.T) {
 
 // pixel_painter/tests.rs:4655 a working agent releases its seat.
 func TestAWorkingAgentReleasesItsSeat(t *testing.T) {
-	l, ok := layout.Compute(layout.Full(192, 160), new(16), 0)
+	l, ok := layout.Compute(art.Bundled(), layout.Full(192, 160), new(16), 0)
 	if !ok {
 		t.Fatal("no layout")
 	}

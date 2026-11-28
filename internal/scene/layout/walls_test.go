@@ -2,28 +2,35 @@ package layout
 
 import (
 	"slices"
+	"sync"
 	"testing"
+
+	"tuios-office/internal/scene/art"
 )
 
 // censusSizes spans the layout's sizes: the least one, a spread of window-grid
 // widths and a few that place a lounge and an island (layout/roster/tests.rs).
-var censusSizes = []Size{
-	{minLayoutW(), minLayoutH()},
-	{minLayoutW(), 80},
-	{96, 60},
-	{120, 72},
-	{140, 80},
-	{160, 96},
-	{192, 108},
-	{200, 120},
-	{240, 135},
-	{240, 144},
-	{320, 180},
-	{160, 192},
-	{176, 99},
-	{208, 176},
-	{231, 130},
-}
+// A function, so the least size is solved from the pack when a test asks, not
+// as the test binary starts.
+var censusSizes = sync.OnceValue(func() []Size {
+	return []Size{
+		{minLayoutW(art.Bundled()), minLayoutH(art.Bundled())},
+		{minLayoutW(art.Bundled()), 80},
+		{96, 60},
+		{120, 72},
+		{140, 80},
+		{160, 96},
+		{192, 108},
+		{200, 120},
+		{240, 135},
+		{240, 144},
+		{320, 180},
+		{160, 192},
+		{176, 99},
+		{208, 176},
+		{231, 130},
+	}
+})
 
 func horizontal(y, x0, x1 int) WallSegment { return WallSegment{Horizontal, y, x0, x1} }
 func vertical(x, y0, y1 int) WallSegment   { return WallSegment{Vertical, x, y0, y1} }
@@ -211,7 +218,7 @@ func TestOpenPlanRequestsNothing(t *testing.T) {
 
 func TestAWallsSortBandsTileItsGlassNoneSortingSouthOfItsRawEnd(t *testing.T) {
 	met := 0
-	for _, size := range censusSizes {
+	for _, size := range censusSizes() {
 		for seed := range uint64(12) {
 			l := mustCompute(t, Full(size.W, size.H), nil, seed)
 			for _, piece := range l.WallPieces {

@@ -11,6 +11,8 @@
 // large, so sums are not clamped above.
 package layout
 
+import "tuios-office/internal/scene/art"
+
 // maxCoord is the largest u16 coordinate, the cap the reference puts on a
 // union's size.
 const maxCoord = 65535
@@ -231,8 +233,8 @@ func FloorIndicatorRows(doorY, innerTop int) Span {
 // ExitSignPos is where the exit sign hangs over a door at door: centered above
 // its floor indicator; false where that would climb above the row WindowTop
 // under innerTop.
-func ExitSignPos(door Point, innerTop int) (Point, bool) {
-	sign := Def(ExitSign).Visual
+func ExitSignPos(pack *art.Pack, door Point, innerTop int) (Point, bool) {
+	sign := Def(pack, ExitSign).Visual
 	y := FloorIndicatorRows(door.Y, innerTop).Start - sign.H
 	if y < 0 || y < innerTop+WindowTop {
 		return Point{}, false

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/refimg"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 )
@@ -40,7 +41,7 @@ func TestTheReferenceImagesHoldOverTheOfficeFiles(t *testing.T) {
 			if rep.Share() != 1 {
 				t.Errorf("share %.6f (%d of %d); worst %v", rep.Share(), rep.Within, rep.Compared, rep.Worst)
 			}
-			today, ok := layout.Compute(in.Viewport, nil, layout.FloorSeed(in.Floor))
+			today, ok := layout.Compute(art.Bundled(), in.Viewport, nil, layout.FloorSeed(in.Floor))
 			if !ok {
 				t.Fatalf("premise: today's office lays out at %v", in.Viewport.Size)
 			}

@@ -8,6 +8,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"tuios-office/assets"
 	"tuios-office/internal/scene/pix"
@@ -170,11 +171,16 @@ func (k *Pack) Head(p Piece, frame int) (image.Point, HeadView, bool) {
 // LoadBundled loads the office theme's pack, embedded in the binary.
 func LoadBundled() (*Pack, error) { return LoadPack(assets.FS, officeDir) }
 
+// packLoads counts LoadPack's calls in this process, which the tests read to
+// show that nothing parses a pack as the program starts.
+var packLoads atomic.Int64
+
 // LoadPack loads the pack in the directory dir of fsys: its manifest,
 // dir/pack.toml, and the frame files the manifest names, each a plain file name
 // in dir/sprites. It skips the manifest's density variants (`@Nx`), and reads
 // no frame file of theirs.
 func LoadPack(fsys fs.FS, dir string) (*Pack, error) {
+	packLoads.Add(1)
 	file := path.Join(dir, manifestName)
 	src, err := fs.ReadFile(fsys, file)
 	if err != nil {

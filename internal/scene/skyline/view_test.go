@@ -22,7 +22,7 @@ func TestBothPanesOfAWindowShowOneStrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, ok := layout.Compute(layout.Full(140, 84), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(art.Bundled(), layout.Full(140, 84), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("140x84 must lay out")
 	}

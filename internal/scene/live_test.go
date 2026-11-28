@@ -88,7 +88,7 @@ func todays(t *testing.T, e *Engine, in *Input) *Input {
 	if slices.ContainsFunc(e.layouts, func(c cachedLayout) bool { return c.key == key }) {
 		return in
 	}
-	s, ok := layout.Compute(in.Viewport, nil, layout.FloorSeed(in.Floor))
+	s, ok := layout.Compute(art.Bundled(), in.Viewport, nil, layout.FloorSeed(in.Floor))
 	if !ok {
 		t.Fatalf("floor %d: today's office does not lay out at %v", in.Floor, in.Viewport.Size)
 	}

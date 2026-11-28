@@ -1,5 +1,7 @@
 package layout
 
+import "tuios-office/internal/scene/art"
+
 // Walkable-mask construction: stamps every obstacle into a MaskBuilder and
 // freezes it into the Mask routes run over.
 
@@ -60,6 +62,7 @@ const baseboardH = 3
 
 // maskObstacles is the placed-piece inventory the mask stamps.
 type maskObstacles struct {
+	pack       *art.Pack
 	bufW, bufH int
 	// inner is the area inside the insets, the only one walked on.
 	inner           Bounds
@@ -78,22 +81,23 @@ type maskObstacles struct {
 }
 
 func buildWalkableMask(obs *maskObstacles) *Mask {
+	pack := obs.pack
 	mask := newFloorMask(obs.bufW, obs.bufH, obs.inner, obs.topMargin, obs.wallPieces)
-	stampDesks(mask, obs.homeDesks)
+	stampDesks(pack, mask, obs.homeDesks)
 
 	for _, room := range obs.meetingRooms {
 		if room.Trio == nil {
 			continue
 		}
 		for _, sofa := range room.Trio.Sofas {
-			stampGround(mask, Def(MeetingSofaBody), PivotCenter, sofa)
+			stampGround(mask, Def(pack, MeetingSofaBody), PivotCenter, sofa)
 		}
-		stampGround(mask, Def(MeetingTable), PivotCenter, room.Trio.Table)
+		stampGround(mask, Def(pack, MeetingTable), PivotCenter, room.Trio.Table)
 	}
 
 	stampAt := func(kind FurnitureKind, pos *Point) {
 		if pos != nil {
-			stampGround(mask, Def(kind), PivotCenter, *pos)
+			stampGround(mask, Def(pack, kind), PivotCenter, *pos)
 		}
 	}
 	stampAt(KitchenIsland, obs.kitchenIsland)
@@ -107,7 +111,7 @@ func buildWalkableMask(obs *maskObstacles) *Mask {
 	}
 
 	for _, p := range obs.plants {
-		stampGround(mask, Def(p.Kind.Kind()), PivotCenter, p.Pos)
+		stampGround(mask, Def(pack, p.Kind.Kind()), PivotCenter, p.Pos)
 	}
 
 	stampAt(FloorLamp, obs.floorLamp)
@@ -115,13 +119,13 @@ func buildWalkableMask(obs *maskObstacles) *Mask {
 	stampAt(FishTank, obs.fishTank)
 
 	for _, d := range obs.wallDecor {
-		stampGround(mask, Def(d.Kind.Kind()), PivotTopLeft, d.Pos)
+		stampGround(mask, Def(pack, d.Kind.Kind()), PivotTopLeft, d.Pos)
 	}
 
 	// The phone booth and standing desk double-block as waypoints too, which
 	// changes nothing.
 	for _, d := range obs.podDecor {
-		stampGround(mask, Def(d.Kind.Kind()), PivotCenter, d.Pos)
+		stampGround(mask, Def(pack, d.Kind.Kind()), PivotCenter, d.Pos)
 	}
 
 	return mask.Freeze()
@@ -169,8 +173,8 @@ func newFloorMask(bufW, bufH int, inner Bounds, topMargin int, walls []WallPiece
 // shallow south strip at the sprite base, so the monitor overhangs NORTH and a
 // walker behind it is occluded by the desk's own y-sorted sprite. Stamped
 // top-left: the desk's pos IS its NW corner.
-func stampDesks(mask *MaskBuilder, desks []Point) {
+func stampDesks(pack *art.Pack, mask *MaskBuilder, desks []Point) {
 	for _, desk := range desks {
-		stampGround(mask, DeskFurnitureDef(), PivotTopLeft, desk)
+		stampGround(mask, DeskFurnitureDef(pack), PivotTopLeft, desk)
 	}
 }

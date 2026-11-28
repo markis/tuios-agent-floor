@@ -14,7 +14,7 @@ func CutOff(s *Scene) []Point { return unreachableWalkableCells(s.Walkable, s.Do
 // SouthSeatRoutable reports whether d, a desk of s, has an approach to its South
 // seat: the guard's question, where a North desk retreats.
 func SouthSeatRoutable(s *Scene, d HomeDesk) bool {
-	return deskRoutable(d.At, art.South, s.Inner, s.Walkable, s.Reachable)
+	return deskRoutable(art.Bundled(), d.At, art.South, s.Inner, s.Walkable, s.Reachable)
 }
 
 // Digest is digest(s), the golden records' text of s, which layouttest.Digest
@@ -22,7 +22,7 @@ func SouthSeatRoutable(s *Scene, d HomeDesk) bool {
 func Digest(s *Scene) string { return digest(s) }
 
 // GoldenPanes is the golden record's viewports, which layouttest's panes restate.
-func GoldenPanes() []Viewport { return goldenViewports }
+func GoldenPanes() []Viewport { return goldenViewports() }
 
 // SweepPanes is the sweep's viewports, which layouttest's panes restate.
 func SweepPanes() []Viewport { return sweepViewports() }

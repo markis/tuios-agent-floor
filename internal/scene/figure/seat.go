@@ -22,9 +22,9 @@ func waypointSeat(w *layout.Waypoint) seat {
 	return seat{piece: w.Piece, pos: w.Pos, facing: w.Facing}
 }
 
-// deskSeat is the chair of home desk d (seat.rs Seat::at_desk).
-func deskSeat(d layout.HomeDesk, inner layout.Bounds) seat {
-	return seat{desk: true, pos: layout.DeskWalkAnchorFacing(d.At, d.Facing, inner), facing: d.Facing}
+// deskSeat is the chair of home desk d of scene (seat.rs Seat::at_desk).
+func deskSeat(scene *layout.Scene, d layout.HomeDesk) seat {
+	return seat{desk: true, pos: layout.DeskWalkAnchorFacing(scene.Pack(), d.At, d.Facing, scene.Inner), facing: d.Facing}
 }
 
 // pose is the pose of a waypoint seat's piece. It panics, naming the piece, on a
@@ -133,7 +133,7 @@ func settleSeat(scene *layout.Scene, cell layout.Point) (seat, bool) {
 		}
 	}
 	for _, d := range scene.HomeDesks {
-		if s := deskSeat(d, scene.Inner); s.pos == cell {
+		if s := deskSeat(scene, d); s.pos == cell {
 			return s, true
 		}
 	}

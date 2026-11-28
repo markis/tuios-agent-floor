@@ -134,7 +134,7 @@ func takeCancelledWalkout(st *state, now time.Time, door layout.Point, live *lay
 func (f *Floor) exitPose(
 	sl *agent.Slot, exitingAt, now time.Time, s *layout.Scene, desk layout.HomeDesk, p planner,
 ) (Pose, layout.Point, bool) {
-	chair := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+	chair := layout.DeskWalkAnchorFacing(s.Pack(), desk.At, desk.Facing, s.Inner)
 	// endpoints is the leg's route start and the chair to rise off, rebuilt
 	// from the stored origin so they match the snapshotted profile.
 	endpoints := func(from layout.Point) (layout.Point, settle) {

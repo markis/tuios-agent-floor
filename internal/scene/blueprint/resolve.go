@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 )
 
@@ -208,6 +209,8 @@ func (f *File) resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) 
 		return nil, err
 	}
 	fl := &layout.Floor{
+		// The pack Parse resolved the entries in.
+		Pack:     art.Bundled(),
 		Viewport: v,
 		Desks:    r.sortedDesks(f.Desks),
 		Pieces:   r.sortedPieces(f.PiecesNumbered),

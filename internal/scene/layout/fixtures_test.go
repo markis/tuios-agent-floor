@@ -70,7 +70,7 @@ func offices(tb testing.TB) []*Scene {
 	var out []*Scene
 	for _, wh := range [][2]int{{96, 60}, {160, 120}, {192, 158}, {240, 160}, {320, 180}} {
 		for seed := range uint64(12) {
-			if s, ok := Compute(Full(wh[0], wh[1]), nil, seed); ok {
+			if s, ok := Compute(art.Bundled(), Full(wh[0], wh[1]), nil, seed); ok {
 				out = append(out, s)
 			}
 		}
@@ -88,10 +88,10 @@ type censusScene struct {
 
 func census(tb testing.TB) []censusScene {
 	tb.Helper()
-	out := make([]censusScene, 0, len(censusSizes)*censusSeeds)
-	for _, sz := range censusSizes {
+	out := make([]censusScene, 0, len(censusSizes())*censusSeeds)
+	for _, sz := range censusSizes() {
 		for seed := range uint64(censusSeeds) {
-			s, ok := Compute(Full(sz.W, sz.H), nil, seed)
+			s, ok := Compute(art.Bundled(), Full(sz.W, sz.H), nil, seed)
 			if !ok {
 				tb.Fatalf("%dx%d seed %d: a census size lays out", sz.W, sz.H, seed)
 			}
@@ -111,7 +111,7 @@ const censusGridStep = 11
 func censusGrid(tb testing.TB) []censusScene {
 	tb.Helper()
 	widest, tallest := 0, 0
-	for _, sz := range censusSizes {
+	for _, sz := range censusSizes() {
 		widest, tallest = max(widest, sz.W), max(tallest, sz.H)
 	}
 	var seeds []uint64
@@ -125,10 +125,10 @@ func censusGrid(tb testing.TB) []censusScene {
 	}
 	var out []censusScene
 	step := stride(censusGridStep, 3*censusGridStep)
-	for w := minLayoutW(); w <= widest; w += step {
-		for h := minLayoutH(); h <= tallest; h += step {
+	for w := minLayoutW(art.Bundled()); w <= widest; w += step {
+		for h := minLayoutH(art.Bundled()); h <= tallest; h += step {
 			for _, seed := range seeds {
-				s, ok := Compute(Full(w, h), nil, seed)
+				s, ok := Compute(art.Bundled(), Full(w, h), nil, seed)
 				if !ok {
 					tb.Fatalf("%dx%d seed %d: refused above the floors", w, h, seed)
 				}
@@ -234,8 +234,8 @@ func TestThePantryUprightsSortAtTheirSouthRow(t *testing.T) {
 	if s.Pantry == nil {
 		t.Fatal("a pantry")
 	}
-	cooler, coolerOK := s.Pantry.WaterCoolerRect()
-	bin, binOK := s.Pantry.TrashBinRect()
+	cooler, coolerOK := s.Pantry.WaterCoolerRect(art.Bundled())
+	bin, binOK := s.Pantry.TrashBinRect(art.Bundled())
 	for _, c := range []struct {
 		kind FixtureKind
 		rect Bounds
@@ -288,7 +288,7 @@ func TestFixtureAtReachesEveryFixtureNotPaintedOver(t *testing.T) {
 		w, h int
 		seed uint64
 	}{{160, 200, 0}, {160, 200, 3}, {240, 160, 5}} {
-		s, ok := Compute(Full(c.w, c.h), new(16), c.seed)
+		s, ok := Compute(art.Bundled(), Full(c.w, c.h), new(16), c.seed)
 		if !ok {
 			continue
 		}
@@ -328,12 +328,12 @@ func paintedOver(fs []Fixture, i int) bool {
 func TestOnlyANorthFacingDeskStandsAChair(t *testing.T) {
 	bare := Bounds{W: maxCoord, H: maxCoord}
 	desk := HomeDesk{At: Point{40, 30}, Facing: art.North}
-	if _, ok := deskChairBox(desk, bare); !ok {
+	if _, ok := deskChairBox(art.Bundled(), desk, bare); !ok {
 		t.Error("a north-facing desk stands a chair")
 	}
 	for _, facing := range []art.Facing{art.South, art.East, art.West} {
 		desk.Facing = facing
-		if _, ok := deskChairBox(desk, bare); ok {
+		if _, ok := deskChairBox(art.Bundled(), desk, bare); ok {
 			t.Errorf("facing %v stands a chair", facing)
 		}
 	}
@@ -344,20 +344,20 @@ func TestTheCoffeeMachineFollowsTheCounterSize(t *testing.T) {
 	if s.Pantry == nil {
 		t.Fatal("a pantry")
 	}
-	for _, w := range []int{PantryCounterLargeW, 20} {
+	for _, w := range []int{PantryCounterLargeW(art.Bundled()), 20} {
 		s.Pantry.CounterSize.W = w
-		counter, ok := s.Pantry.CounterRect()
+		counter, ok := s.Pantry.CounterRect(art.Bundled())
 		if !ok {
 			t.Fatalf("%d: a counter", w)
 		}
-		cols := coffeeMachineCols(w)
+		cols := coffeeMachineCols(art.Bundled(), w)
 		want := counter
 		want.X, want.W = counter.X+cols.Start, cols.End-cols.Start
 		if got, ok := s.CoffeeMachine(); !ok || got != want {
 			t.Errorf("%d: coffee machine %v, %v; want %v", w, got, ok, want)
 		}
 	}
-	if coffeeMachineCols(PantryCounterLargeW) == coffeeMachineCols(20) {
+	if coffeeMachineCols(art.Bundled(), PantryCounterLargeW(art.Bundled())) == coffeeMachineCols(art.Bundled(), 20) {
 		t.Error("the two counters share a coffee machine")
 	}
 	s.Pantry = nil
@@ -442,7 +442,7 @@ func TestOnlyFixturesStandingOnTheFloorCastAShadow(t *testing.T) {
 				t.Errorf("%s casts none", kindKey(f.Kind))
 			}
 		case f.Kind == FixtureWall:
-			if want := s.WallDecor[f.Item].Kind.StandsOnFloor(); f.HasContact != want {
+			if want := s.WallDecor[f.Item].Kind.StandsOnFloor(art.Bundled()); f.HasContact != want {
 				t.Errorf("wall decor %d: contact %v, want %v", f.Item, f.HasContact, want)
 			}
 		default:
@@ -808,7 +808,7 @@ func applianceArtAndWorkstations(s *Scene) ([]applianceArt, []Bounds) {
 	for _, d := range s.HomeDesks {
 		// The desk sitter keeps the upright top-left: their seat cell is the walk
 		// anchor the arrival settles on.
-		seat := DeskWalkAnchorFacing(d.At, d.Facing, s.Inner)
+		seat := DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner)
 		work = append(work, Bounds{max(seat.X-CharacterSpriteW/2, 0), max(seat.Y-WalkingYOff, 0), CharacterSpriteW, CharacterSpriteH})
 	}
 	return arts, work
@@ -868,7 +868,7 @@ var tallCorners = [][2]int{{tallNarrowest, 0}, {tallWidest, tallSeeds - 1}}
 
 func layOutTall(t *testing.T, w, h, seed int) *Scene {
 	t.Helper()
-	s, ok := Compute(Full(w, h), nil, uint64(seed))
+	s, ok := Compute(art.Bundled(), Full(w, h), nil, uint64(seed))
 	if !ok {
 		t.Fatalf("%dx%d seed %d lays out", w, h, seed)
 	}
@@ -965,14 +965,14 @@ func tallWidths(t *testing.T, h int, rows aisleRows, apart bool, placed *int) []
 func TestThePantryMatKeepsToThePantrysColumns(t *testing.T) {
 	t.Parallel()
 	tallest := 0
-	for _, sz := range censusSizes {
+	for _, sz := range censusSizes() {
 		tallest = max(tallest, sz.H)
 	}
 	met := 0
-	for w := minLayoutW(); w < minLayoutW()+censusGridStep; w++ {
-		for h := minLayoutH(); h <= tallest; h += stride(1, 5) {
+	for w := minLayoutW(art.Bundled()); w < minLayoutW(art.Bundled())+censusGridStep; w++ {
+		for h := minLayoutH(art.Bundled()); h <= tallest; h += stride(1, 5) {
 			for seed := range uint64(censusSeeds) {
-				s, ok := Compute(Full(w, h), nil, seed)
+				s, ok := Compute(art.Bundled(), Full(w, h), nil, seed)
 				if !ok {
 					t.Fatalf("%dx%d seed %d: refused above the floors", w, h, seed)
 				}
@@ -997,7 +997,7 @@ func TestThePantryMatKeepsToThePantrysColumns(t *testing.T) {
 // under it.
 func TestADeskSortsBetweenAWalkerBehindItAndOneInFront(t *testing.T) {
 	var desk Fixture
-	for _, f := range deskFixtures([]Point{{40, 40}}, maxCoord) {
+	for _, f := range deskFixtures(art.Bundled(), []Point{{40, 40}}, maxCoord) {
 		if f.Kind == FixtureDesk {
 			desk = f
 		}
@@ -1034,7 +1034,7 @@ func TestTheRosterListsEveryBoxTheLayoutClearedForDesks(t *testing.T) {
 				got = append(got, f.Visual)
 			}
 		}
-		if want := deskBoxes(points, s.Inner.Bottom()); !slices.Equal(got, want) {
+		if want := deskBoxes(art.Bundled(), points, s.Inner.Bottom()); !slices.Equal(got, want) {
 			t.Fatalf("%dx%d: desk fixtures %v, deskBoxes %v", s.BufW, s.BufH, got, want)
 		}
 	}
@@ -1083,7 +1083,7 @@ func expectPlaced(t *testing.T, f *Fixture, p art.Piece, at Point, pivot Pivot) 
 // short office stands its wall at the minimum.
 func TestTheWallsMinimumHoldsItsTallestPieceWithNoRowToSpare(t *testing.T) {
 	clocks := 0
-	for _, w := range []int{minLayoutW(), 96} {
+	for _, w := range []int{minLayoutW(art.Bundled()), 96} {
 		s := mustCompute(t, Full(w, 60), nil, 0)
 		if s.TopMargin != minWallDepth {
 			t.Errorf("%d: the wall stands at %d, not its minimum %d", w, s.TopMargin, minWallDepth)
@@ -1131,7 +1131,7 @@ func TestEveryMeetingRugEndsBeforeTheRunner(t *testing.T) {
 	southRooms := 0
 	for _, wh := range [][2]int{{96, 60}, {160, 96}, {160, 120}, {192, 158}, {240, 144}, {240, 160}, {320, 180}} {
 		for seed := range uint64(8) {
-			s, ok := Compute(Full(wh[0], wh[1]), nil, seed)
+			s, ok := Compute(art.Bundled(), Full(wh[0], wh[1]), nil, seed)
 			if !ok {
 				continue
 			}

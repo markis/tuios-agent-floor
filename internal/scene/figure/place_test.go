@@ -31,16 +31,16 @@ var facings = []art.Facing{art.North, art.South, art.East, art.West}
 
 func officeOf(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(layout.Full(160, 96), nil, 0)
+	s, ok := layout.Compute(art.Bundled(), layout.Full(160, 96), nil, 0)
 	if !ok {
 		t.Fatal("160x96 lays out no office")
 	}
 	return s
 }
 
-// oneDesk is an office of one desk and nothing else.
+// oneDesk is an office of one desk and nothing else, the office pack's.
 func oneDesk(at layout.Point, f art.Facing, inner layout.Bounds) *layout.Scene {
-	return &layout.Scene{HomeDesks: []layout.HomeDesk{{At: at, Facing: f}}, Inner: inner}
+	return (&layout.Scene{HomeDesks: []layout.HomeDesk{{At: at, Facing: f}}, Inner: inner}).WithPack(art.Bundled())
 }
 
 func atDesk(id agent.ID, desk int, state agent.Activity) *agent.Slot {

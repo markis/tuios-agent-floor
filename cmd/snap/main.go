@@ -157,13 +157,11 @@ func checkLayout(fs *flag.FlagSet, name string) error {
 	return nil
 }
 
-// loadArt is the bundled art, once the built-in layouts have loaded beside it.
+// loadArt is the bundled art, the pack the layouts are resolved against, once
+// the built-in layouts have loaded beside it.
 func loadArt() (*art.Pack, error) {
-	pack, err := art.LoadBundled()
-	if err != nil {
-		return nil, fmt.Errorf("loading the bundled art: %w", err)
-	}
-	if err = blueprint.Load(); err != nil {
+	pack := art.Bundled()
+	if err := blueprint.Load(); err != nil {
 		return nil, fmt.Errorf("loading the built-in layouts: %w", err)
 	}
 	return pack, nil

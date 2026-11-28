@@ -100,7 +100,7 @@ func (w *wanderState) sitDown(total uint64) {
 
 // stepSeated is walk/mod.rs:334-366.
 func (w *wanderState) stepSeated(c *wanderCtx) {
-	seatedDur := seatedDwellMS(c.id)
+	seatedDur := seatedDwellMS(c.s.Pack(), c.id)
 	if !c.may || c.elapsed < seatedDur {
 		return
 	}
@@ -187,7 +187,7 @@ func (f *Floor) advanceWander(sl *agent.Slot, now time.Time, s *layout.Scene, de
 		// there rushed through expired legs one transition per frame
 		// (walk/mod.rs:309-321). The target is left as it was.
 		w.phase = phaseSeated
-		w.cycle = elapsedMS(now, sl.StateStartedAt) / estWanderCycleMS(id)
+		w.cycle = elapsedMS(now, sl.StateStartedAt) / estWanderCycleMS(s.Pack(), id)
 		w.phaseStartedAt = now
 	}
 

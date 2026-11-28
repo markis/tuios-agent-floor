@@ -3,6 +3,7 @@ package blueprint
 import (
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 )
@@ -63,10 +64,10 @@ const (
 func TestTheStandardOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 	// The short sweep, and the smallest pane today's office lays out on, which
 	// the chain's last drawing must fit whatever the sweep holds.
-	least := layout.MinSize()
+	least := layout.MinSize(art.Bundled())
 	panes := append(layouttest.ShortPanes(), layout.Full(least.W, least.H))
 	for _, v := range panes {
-		if _, ok := layout.Compute(v, nil, layout.FloorSeed(0)); !ok {
+		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0)); !ok {
 			continue
 		}
 		if _, ok := Scene(standardOffice, v, 0, nil); !ok {
@@ -78,7 +79,7 @@ func TestTheStandardOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 func TestTheStandardOfficeIsExactWhereItWasDrawn(t *testing.T) {
 	for _, d := range standardDrawings {
 		v := layout.Full(d.w, d.h)
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(0))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 		if !ok {
 			t.Fatalf("premise: today's floor 0 does not lay out at %dx%d", d.w, d.h)
 		}
@@ -104,7 +105,7 @@ func TestTheStandardOfficeIsThisClose(t *testing.T) {
 	}
 	same := 0
 	for _, v := range panes {
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(0))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 		if !ok {
 			continue
 		}

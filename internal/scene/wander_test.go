@@ -270,7 +270,7 @@ func TestABubbleHangsOverItsSpeakersBadge(t *testing.T) {
 // classicWander is the office the reference's pixel painter tests lay out.
 func classicWander(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
+	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
 	if !ok {
 		t.Fatal("192x160 lays out no office")
 	}

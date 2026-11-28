@@ -29,7 +29,7 @@ func TestTheCatalogsChatIsTheClass(t *testing.T) {
 }
 
 func TestAGroupPieceSharesOneVenueAndASoloKeepsItsOwn(t *testing.T) {
-	s, ok := layout.Compute(layout.Full(226, 150), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(art.Bundled(), layout.Full(226, 150), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("no floor")
 	}

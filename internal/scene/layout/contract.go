@@ -39,7 +39,7 @@ func lamps(s *Scene) []Point {
 		return nil
 	}
 	lamp := s.Lounge.FloorLamp
-	return []Point{{lamp.X, SortRowAt(PivotCenter, lamp, Def(FloorLamp).Visual.H)}}
+	return []Point{{lamp.X, SortRowAt(PivotCenter, lamp, Def(s.pack, FloorLamp).Visual.H)}}
 }
 
 // Stand is where an agent's sprite renders when it visits w, coming from origin:
@@ -63,6 +63,6 @@ func (s *Scene) SeatFoot(w *Waypoint) (Point, bool) {
 // DeskApproach is the route's goal cell for desk's own seat; the seat's cell
 // where there is none.
 func (s *Scene) DeskApproach(desk HomeDesk) Point {
-	chair := DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
-	return approachPoint(DeskFurnitureDef(), chair, desk.Facing, s.Walkable, chair, s.Reachable)
+	chair := DeskWalkAnchorFacing(s.pack, desk.At, desk.Facing, s.Inner)
+	return approachPoint(DeskFurnitureDef(s.pack), chair, desk.Facing, s.Walkable, chair, s.Reachable)
 }

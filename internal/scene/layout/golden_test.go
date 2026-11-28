@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"tuios-office/internal/scene/art"
@@ -32,24 +33,28 @@ const (
 	sweepGoldenPath = "testdata/floors-sweep.golden"
 )
 
-// goldenViewports is the pane sizes the record covers.
-var goldenViewports = []Viewport{
-	Full(100, 80),
-	Full(168, 116),
-	Full(226, 150),
-	Full(192, 158),
-	Full(300, 200),
-	Full(MinSize().W, MinSize().H),
-	{Size: Size{226, 150}, Insets: Insets{Top: 2, Right: 3, Bottom: 2, Left: 3}},
-	// The reference images' panes (100x40, 168x59 and 226x75 cells plus the
-	// footer's row); 168x116 is above.
-	Full(100, 78),
-	Full(226, 148),
-}
+// goldenViewports is the pane sizes the record covers. A function, so the
+// smallest office is laid out from the pack when a test asks, not as the test
+// binary starts.
+var goldenViewports = sync.OnceValue(func() []Viewport {
+	return []Viewport{
+		Full(100, 80),
+		Full(168, 116),
+		Full(226, 150),
+		Full(192, 158),
+		Full(300, 200),
+		Full(MinSize(art.Bundled()).W, MinSize(art.Bundled()).H),
+		{Size: Size{226, 150}, Insets: Insets{Top: 2, Right: 3, Bottom: 2, Left: 3}},
+		// The reference images' panes (100x40, 168x59 and 226x75 cells plus the
+		// footer's row); 168x116 is above.
+		Full(100, 78),
+		Full(226, 148),
+	}
+})
 
 func TestTheGoldenRecordHoldsTheReferenceSizes(t *testing.T) {
 	for _, want := range []Viewport{Full(100, 78), Full(168, 116), Full(226, 148)} {
-		if !slices.Contains(goldenViewports, want) {
+		if !slices.Contains(goldenViewports(), want) {
 			t.Errorf("goldenViewports lacks the reference size %v", want)
 		}
 	}
@@ -73,7 +78,7 @@ var sweepExtras = []Size{{75, 80}, {96, 45}}
 
 // sweepViewports is the sweep's viewports: the grid, then each extra not on it.
 func sweepViewports() []Viewport {
-	least := MinSize()
+	least := MinSize(art.Bundled())
 	var vs []Viewport
 	onGrid := map[Size]bool{}
 	for w := least.W; w <= sweepMaxW; w += sweepStepW {
@@ -171,10 +176,10 @@ func digest(s *Scene) string {
 func TestTodaysFloorsAreTheGoldenOnes(t *testing.T) {
 	var lines []string
 	digests := map[string]string{}
-	for _, v := range goldenViewports {
+	for _, v := range goldenViewports() {
 		for floor := range goldenFloors {
 			key := fmt.Sprintf("%v floor %d", v, floor)
-			s, ok := Compute(v, nil, FloorSeed(floor))
+			s, ok := Compute(art.Bundled(), v, nil, FloorSeed(floor))
 			if !ok {
 				lines = append(lines, key+" none")
 				continue
@@ -202,7 +207,7 @@ func TestTodaysFloorsAcrossTheSweepAreTheGoldenOnes(t *testing.T) {
 		var all strings.Builder
 		for floor := range goldenFloors {
 			d := "none\n"
-			if s, ok := Compute(v, nil, FloorSeed(floor)); ok {
+			if s, ok := Compute(art.Bundled(), v, nil, FloorSeed(floor)); ok {
 				d = digest(s)
 			}
 			fmt.Fprintf(&all, "floor %d\n%s", floor, d)
@@ -282,7 +287,7 @@ func reportMismatch(t *testing.T, n int, got, want, key string, digests map[stri
 
 func computedFloor(t *testing.T) *Scene {
 	t.Helper()
-	s, ok := Compute(Full(226, 150), nil, FloorSeed(0))
+	s, ok := Compute(art.Bundled(), Full(226, 150), nil, FloorSeed(0))
 	if !ok {
 		t.Fatal("floor 0 at 226x150 does not lay out")
 	}

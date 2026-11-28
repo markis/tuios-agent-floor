@@ -663,7 +663,7 @@ var newSyntax = []string{"@apron", "@place", "@desks", " band", " sort-south", "
 // words (secondRoundText).
 func newSyntaxTexts(t *testing.T) []syntaxText {
 	t.Helper()
-	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(art.Bundled(), layout.Full(168, 116), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("today's floor 0 does not lay out at 168x116")
 	}
