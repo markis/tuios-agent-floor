@@ -452,8 +452,8 @@ type fixtureGap struct{ kind, entry, want, got string }
 //     whatever its entry, where "Furniture" differs.
 //   - "<Field>": a field of a matched pair that differs, among those the
 //     painter reads of either (PainterReads), which Differences compares.
-//   - "paint order: overlapping fixtures": two matched fixtures whose art
-//     overlaps, which paint draws in the other order.
+//   - "paint order: overlapping fixtures": two matched fixtures whose
+//     PaintBoxes overlap, which paint draws in the other order.
 //   - "paint order: a fixture and a wall band": a matched fixture whose art
 //     overlaps a band of a room wall, which paint draws on the other side of it.
 //   - "paint order: a fixture and a figure": a matched fixture that a figure
@@ -570,7 +570,7 @@ func paintOrderGaps(want, got []Fixture, pairs []int, walls []WallPiece) []fixtu
 	return out
 }
 
-// overlapGaps is each matched fixture after want[x] whose art overlaps its
+// overlapGaps is each matched fixture after want[x] whose PaintBox overlaps its
 // own, in either office, which paint draws on the other side of it.
 func overlapGaps(want, got []Fixture, pairs []int, x int) []fixtureGap {
 	var out []fixtureGap
@@ -578,7 +578,7 @@ func overlapGaps(want, got []Fixture, pairs []int, x int) []fixtureGap {
 	wx, bx := &want[x], &got[gx]
 	for y := x + 1; y < len(want); y++ {
 		gy := pairs[y]
-		if gy < 0 || !wx.Visual.Overlaps(want[y].Visual) && !bx.Visual.Overlaps(got[gy].Visual) {
+		if gy < 0 || !PaintBox(wx).Overlaps(PaintBox(&want[y])) && !PaintBox(bx).Overlaps(PaintBox(&got[gy])) {
 			continue
 		}
 		first := paintsBefore(wx, x, &want[y], y)
