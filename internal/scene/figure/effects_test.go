@@ -123,7 +123,7 @@ func TestACapSitsOnTheBaseHeadsBrowInEveryFrame(t *testing.T) {
 			e, worn := capOn(in, child, p, i, effectAt, false)
 			want := Effect{
 				Kind: SubagentCap, At: layout.Point{X: effectAt.X + head.X, Y: effectAt.Y + head.Y},
-				Ink: CapInk(lead, officeLooks()), Line: line.C, View: view,
+				Ink: CapInk(lead, officeLooks().CapInks), Line: line.C, View: view,
 			}
 			if !worn || e != want {
 				t.Errorf("%s frame %d: %+v, %v, want %+v", p.Name(), i, e, worn, want)
@@ -190,13 +190,13 @@ func TestATeamSharesItsCapInkAndTeamsCanDiffer(t *testing.T) {
 	}
 	lead, first := idOf("/team/lead.jsonl"), idOf("/team/child-0.jsonl")
 	var sibling agent.ID
-	for n := 1; n < 64 && (sibling == 0 || CapInk(sibling, officeLooks()) == CapInk(first, officeLooks())); n++ {
+	for n := 1; n < 64 && (sibling == 0 || CapInk(sibling, officeLooks().CapInks) == CapInk(first, officeLooks().CapInks)); n++ {
 		sibling = idOf(fmt.Sprintf("/team/child-%d.jsonl", n))
 	}
-	if CapInk(sibling, officeLooks()) == CapInk(first, officeLooks()) {
+	if CapInk(sibling, officeLooks().CapInks) == CapInk(first, officeLooks().CapInks) {
 		t.Fatal("two children whose own ids pick different inks")
 	}
-	if inkOn(first, lead) != inkOn(sibling, lead) || inkOn(first, lead) != CapInk(lead, officeLooks()) {
+	if inkOn(first, lead) != inkOn(sibling, lead) || inkOn(first, lead) != CapInk(lead, officeLooks().CapInks) {
 		t.Error("siblings wear different inks")
 	}
 	inks := map[pix.RGB]bool{}
@@ -323,7 +323,7 @@ func TestAZStaysOnTheCanvas(t *testing.T) {
 // The cap as it is seen from each side: # its ink, % a step of shade, o its line,
 // which runs over it and beside it but never under its brow, the last row here.
 func TestACapsLook(t *testing.T) {
-	ink, line := CapInk(1, officeLooks()), pix.RGB{R: 0x16, G: 0x12, B: 0x1a}
+	ink, line := CapInk(1, officeLooks().CapInks), pix.RGB{R: 0x16, G: 0x12, B: 0x1a}
 	inks := map[pix.RGB]rune{ink: '#', ink.Ramp(-1): '%', line: 'o'}
 	if len(inks) != 3 {
 		t.Fatal("the inks must differ")

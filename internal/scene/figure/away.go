@@ -61,11 +61,12 @@ func ambler(in *Input, s *agent.Slot, desk int, spot layout.Point) Placement {
 	return away(in, s, desk, in.piece(poseStanding), false, top, top.Y+room.WalkingYOff)
 }
 
-// away is s standing or sitting still as piece, unmoving, its frame fitted
-// inside the insets and its badge hung from the fitted frame; the breath comes
-// after the fit and never moves the badge (sim/mod.rs:1143-1163).
+// away is s standing or sitting still as piece, unmoving, its frame (of the art
+// s is drawn in, Input.art) fitted inside the insets and its badge hung from the
+// fitted frame; the breath comes after the fit and never moves the badge
+// (sim/mod.rs:1143-1163).
 func away(in *Input, s *agent.Slot, desk int, piece art.Piece, flip bool, top layout.Point, sortRow int) Placement {
-	f := in.Pack.Piece(piece).FrameAt(0)
+	f := in.art(s, piece).FrameAt(0)
 	fitted := keepInside(top, f.W(), f.H(), in.Scene.Inner)
 	p := Placement{
 		ID: s.ID, Desk: desk, Piece: piece, Flip: flip, SortRow: sortRow,

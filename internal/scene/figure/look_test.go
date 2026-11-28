@@ -132,7 +132,7 @@ func TestAnAgentsColorsFollowItsIDAndItsWorkingDirectory(t *testing.T) {
 		if got, want := hexOf(o.Skin), pickOf(wantSkins, n, 13); got != want {
 			t.Fatalf("id %s has skin %s, want %s", id, got, want)
 		}
-		if got, want := hexOf(CapInk(id, officeLooks())), pickOf(wantCaps, n, 1); got != want {
+		if got, want := hexOf(CapInk(id, officeLooks().CapInks)), pickOf(wantCaps, n, 1); got != want {
 			t.Fatalf("a team led by %s wears %s, want %s", id, got, want)
 		}
 
