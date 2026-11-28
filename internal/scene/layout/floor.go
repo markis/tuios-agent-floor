@@ -53,10 +53,19 @@ type WallEdge struct {
 	Doors []int
 }
 
-// Finish is a flat area drawn under everything: a rug, a mat, the runner.
+// Finish is a flat area: a rug, a mat, the runner. It is drawn under everything
+// unless it is sorted.
 type Finish struct {
 	Piece  *art.Furniture // an entry with the area trait
 	Bounds Bounds
+	// Sorted lays the finish among the pieces, sorting at its top row less Lead,
+	// under the figures it ties with there, as today's rugs do: a piece sorting
+	// north of that row paints under it, one south of it over it. Unset, it lies
+	// flat under everything, in finish order.
+	Sorted bool
+	// Lead is how many rows north of its top row a sorted finish sorts at, as
+	// today's lounge rug sorts under its couch: 0 or more, and 0 unless Sorted.
+	Lead int
 }
 
 // Floor is one floor at one pane size, as a layout resolves to it.
@@ -117,6 +126,8 @@ var (
 	errFloorBandWall   = errors.New("hangs on the wall or on the band, not both")
 	errFloorBandRest   = errors.New("a stop or a body hangs on no band: agents rest on the floor")
 	errFloorBandShort  = errors.New("the band is too short to hang it above its sill")
+	errFloorLeadFlat   = errors.New("lies flat: only a sorted finish has a lead")
+	errFloorLeadBelow  = errors.New("a sorted finish sorts at its top row or north of it, not south")
 )
 
 // Check reports what is wrong with f before anything is built from it: the first
@@ -129,7 +140,9 @@ var (
 // catalog's own, no desk, no seat placed alone, where it stands, its facing, a
 // sitter for it to sort south of, its rests' poses, its rests on the floor); the
 // regions, region by region, then
-// the lane; the walls, edge by edge; the finishes, finish by finish; the
+// the lane; the walls, edge by edge; the finishes, finish by finish (an entry,
+// the catalog's own, an area, a box on the floor, a lead only where sorted and
+// none below 0); the
 // threshold, under the pieces, then the blocked boxes, then the desks; and last
 // two exclusive rests on one cell, piece by piece.
 func (f *Floor) Check() error {
@@ -487,6 +500,10 @@ func (f *Floor) checkFinishes(floor Bounds) error {
 			return fmt.Errorf("finish %d %s: %v %w", i, fin.Piece.Name, fin.Bounds, errFloorFinishBox)
 		case !floor.hasInside(fin.Bounds):
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorOutside)
+		case fin.Lead != 0 && !fin.Sorted:
+			return fmt.Errorf("finish %d %s: lead %d: %w", i, fin.Piece.Name, fin.Lead, errFloorLeadFlat)
+		case fin.Lead < 0:
+			return fmt.Errorf("finish %d %s: lead %d: %w", i, fin.Piece.Name, fin.Lead, errFloorLeadBelow)
 		}
 	}
 	return nil

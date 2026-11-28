@@ -62,7 +62,7 @@ func builtFixtures(s *Scene, finishes []Finish, kept []Placed) []Fixture {
 		out = append(out, sign)
 	}
 	for _, fin := range finishes {
-		out = append(out, *backdropFixture(FixturePiece, fin.Piece.Name, fin.Bounds))
+		out = append(out, fin.fixture())
 	}
 	desks := homeDeskFixtures(s.HomeDesks, s.Inner.Bottom())
 	desks = append(desks, deskChairFixtures(s.HomeDesks, s.Inner)...)
@@ -80,6 +80,17 @@ func builtFixtures(s *Scene, finishes []Finish, kept []Placed) []Fixture {
 		stop += len(p.rests(s.TopMargin))
 	}
 	return out
+}
+
+// fixture is the finish as the painter draws it: lying flat under everything,
+// or where it is sorted, among the pieces at its top row less its lead, under
+// the figures it ties with, as today's rugs are. Either way it casts nothing.
+func (fin Finish) fixture() Fixture {
+	f := backdropFixture(FixturePiece, fin.Piece.Name, fin.Bounds)
+	if fin.Sorted {
+		f.Backdrop, f.SortRow = false, fin.Bounds.Y-fin.Lead
+	}
+	return *f
 }
 
 // exitSign is the exit sign the engine hangs over s's door, where today's

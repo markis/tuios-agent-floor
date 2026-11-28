@@ -98,6 +98,12 @@ func wrongFloors() []wrongFloor {
 		{"a finish with no width", func(f *Floor) {
 			f.Finishes = []Finish{{Piece: cat["area_rug"], Bounds: Bounds{10, 40, 0, 10}}}
 		}, []string{"finish 0 area_rug", "empty"}},
+		{"a finish leading the row it sorts at, lying flat", func(f *Floor) {
+			f.Finishes = []Finish{{Piece: cat["area_rug"], Bounds: Bounds{19, 36, 22, 7}, Lead: 2}}
+		}, []string{"finish 0 area_rug", "lead 2", "only a sorted finish has a lead"}},
+		{"a sorted finish leading by -1", func(f *Floor) {
+			f.Finishes = []Finish{{Piece: cat["area_rug"], Bounds: Bounds{19, 36, 22, 7}, Sorted: true, Lead: -1}}
+		}, []string{"finish 0 area_rug", "lead -1", "sorts at its top row or north of it"}},
 		{"a finish with a negative box", func(f *Floor) {
 			f.Finishes = []Finish{{Piece: cat["area_rug"], Bounds: Bounds{10, 40, 10, -4}}}
 		}, []string{"finish 0 area_rug", "empty"}},

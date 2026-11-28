@@ -178,8 +178,8 @@ func dressedFloor(t *testing.T) *Floor {
 	t.Helper()
 	f := plainFloor(t)
 	f.Finishes = []Finish{
-		{catalogPiece(t, "area_rug"), Bounds{19, 36, 22, 7}},
-		{catalogPiece(t, "runner"), f.Regions[1].Bounds},
+		{Piece: catalogPiece(t, "area_rug"), Bounds: Bounds{19, 36, 22, 7}},
+		{Piece: catalogPiece(t, "runner"), Bounds: f.Regions[1].Bounds},
 	}
 	f.Pieces = append(f.Pieces,
 		Placed{Piece: catalogPiece(t, "bookshelf"), At: Point{70, 60}, Facing: art.South, OnWall: true},
@@ -200,6 +200,45 @@ func TestABuiltFloorsFinishesLieFlatAfterTheEnginesOwn(t *testing.T) {
 		if got.Kind != FixturePiece || !got.Backdrop || got.Visual != fin.Bounds || got.Furniture != fin.Piece.Name || got.HasContact {
 			t.Errorf("finish %d's fixture %+v, want a backdrop %s over %v casting nothing", i, got, fin.Piece.Name, fin.Bounds)
 		}
+	}
+}
+
+// A sorted finish lies among the pieces, as today's rugs do: it sorts at its top
+// row less its lead, under the figures it ties with, still casting nothing and
+// listed where the finishes are. One that is not sorted lies flat as before.
+func TestASortedFinishSortsAmongThePieces(t *testing.T) {
+	f := dressedFloor(t)
+	rug := f.Finishes[0]
+	fixtureOf := func(f *Floor) Fixture {
+		t.Helper()
+		fixtures := mustBuild(t, f).Fixtures()
+		i := slices.IndexFunc(fixtures, func(x Fixture) bool { return x.Furniture == rug.Piece.Name && x.Visual == rug.Bounds })
+		if i < 0 {
+			t.Fatalf("no fixture of the rug over %v: %q", rug.Bounds, fixtureNames(fixtures))
+		}
+		if fixtures[i+1].Furniture != "runner" {
+			t.Errorf("the rug's fixture is not followed by the runner's, the next finish: %q", fixtureNames(fixtures))
+		}
+		return fixtures[i]
+	}
+	flat := fixtureOf(f)
+	if !flat.Backdrop {
+		t.Fatalf("premise: an unsorted rug lies flat: %+v", flat)
+	}
+	f.Finishes[0].Sorted = true
+	sorted := fixtureOf(f)
+	if sorted.Backdrop || sorted.SortRow != rug.Bounds.Y || sorted.Tie != FigureOver {
+		t.Errorf("a sorted rug: backdrop %t, row %d, tie %d; want sorted at its top row %d, under figures",
+			sorted.Backdrop, sorted.SortRow, sorted.Tie, rug.Bounds.Y)
+	}
+	f.Finishes[0].Lead = 2
+	led := fixtureOf(f)
+	if led.Backdrop || led.SortRow != rug.Bounds.Y-2 {
+		t.Errorf("a rug sorted with a lead of 2: backdrop %t, row %d; want sorted at row %d", led.Backdrop, led.SortRow, rug.Bounds.Y-2)
+	}
+	led.Backdrop, led.SortRow = flat.Backdrop, flat.SortRow
+	if led != flat {
+		t.Errorf("sorting the rug changed more than its row and its lying flat:\n%+v\nwant\n%+v", led, flat)
 	}
 }
 
