@@ -2,6 +2,7 @@ package scene
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -56,6 +57,30 @@ func TestAFrameOfAThemeOfAnotherPackIsTheCallersMistake(t *testing.T) {
 	}
 	if said := mistake(t, testEngine(t), inputAt(168, 116)); said != "" {
 		t.Errorf("a frame of the engine's theme says %q", said)
+	}
+}
+
+// A theme a part of which, or whose figures, lack their kind's values is the
+// caller's mistake: the engine names the part before a painter reads through
+// a nil, which world.Load never hands it but a World built by hand can.
+func TestAFrameOfAPartWithoutItsKindsValuesIsTheCallersMistake(t *testing.T) {
+	parts := reflect.TypeFor[world.Parts]()
+	for i := -1; i < parts.NumField(); i++ {
+		w := *officeWorld()
+		v, name := reflect.ValueOf(&w.Figures).Elem(), "[figures]"
+		if i >= 0 {
+			v, name = reflect.ValueOf(&w.Parts).Elem().Field(i), "[parts."+strings.ToLower(parts.Field(i).Name)+"]"
+		}
+		for f := range v.NumField() {
+			if _, ok := v.Type().Field(f).Tag.Lookup("kind"); ok {
+				v.Field(f).SetZero()
+			}
+		}
+		in := inputAt(168, 116)
+		in.World = &w
+		if said := mistake(t, testEngine(t), in); !strings.Contains(said, "Input.World") || !strings.Contains(said, name) {
+			t.Errorf("a theme whose %s lacks its kind's values says %q; want it to name Input.World and the part", name, said)
+		}
 	}
 }
 

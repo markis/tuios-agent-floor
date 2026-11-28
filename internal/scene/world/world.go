@@ -185,10 +185,80 @@ func (l *loader) build(name, dir string, tf *themeFile, base *node) (*node, erro
 		return nil, err
 	}
 	n.w.Pack, n.w.Variants = pack, variants
+	if err := n.checkKinds(); err != nil {
+		return nil, err
+	}
 	if err := n.checkArt(); err != nil {
 		return nil, err
 	}
 	return n, nil
+}
+
+// Check is what keeps a painter from reading w: a part, or the figures, whose
+// Kind names none of its kinds, or whose kind's values are nil, which a
+// painter would read through. Load returns no world that fails it; a World
+// built by hand may.
+func (w *World) Check() error {
+	if bad := w.unkinded(); bad != nil {
+		return fmt.Errorf("the theme %w: %s %s", errKindValues, label(tableOf(bad.key)), bad.msg)
+	}
+	return nil
+}
+
+// checkKinds refuses a theme that fails Check, naming the table of the part
+// in the file that set it.
+func (n *node) checkKinds() error {
+	bad := n.w.unkinded()
+	if bad == nil {
+		return nil
+	}
+	d, table := n.from[bad.key], tableOf(bad.key)
+	return d.errf(d.headerOf(table, 1), errKindValues, "%s %s", label(table), bad.msg)
+}
+
+// unkinded is w's first part whose Kind names none of its kinds or whose
+// kind's values are nil, by its key (topFigures for the figures), and why;
+// nil for none.
+func (w *World) unkinded() *invalid {
+	parts := reflect.ValueOf(&w.Parts).Elem()
+	for i, key := range partKeys {
+		if why := kindless(parts.Field(i)); why != "" {
+			return &invalid{key: key, msg: why}
+		}
+	}
+	if why := kindless(reflect.ValueOf(&w.Figures).Elem()); why != "" {
+		return &invalid{key: topFigures, msg: why}
+	}
+	return nil
+}
+
+// kindless is what is wrong with the part v: its Kind names none of its
+// kinds, or the values of the kind it names are nil; "" for nothing.
+func kindless(v reflect.Value) string {
+	kind := v.FieldByName("Kind").String()
+	var kinds []string
+	for i := range v.NumField() {
+		name, ok := v.Type().Field(i).Tag.Lookup("kind")
+		switch {
+		case !ok:
+		case name != kind:
+			kinds = append(kinds, name)
+		case v.Field(i).IsNil():
+			return fmt.Sprintf("is of kind %q, and its %s values are nil", kind, kind)
+		default:
+			return ""
+		}
+	}
+	return fmt.Sprintf("is of kind %q, not one of %s", kind, strings.Join(kinds, ", "))
+}
+
+// tableOf is the table in theme.toml the part key is: topFigures's own, or
+// one under [parts].
+func tableOf(key string) string {
+	if key == topFigures {
+		return topFigures
+	}
+	return join(topParts, key)
 }
 
 // inherit sets n's layout, parts, figures and signals: each tf's where it
@@ -287,15 +357,22 @@ func (l *loader) variantsOf(dir string, tf *themeFile) ([]*theme.Theme, error) {
 	return out, nil
 }
 
-// checkArt refuses a part that names art the pack does not draw, a dial
-// that does not fit the room's clock, or figures recolored by keys the
-// pack's palette lacks.
+// checkArt refuses a part that names art the pack does not draw, a door of
+// too few frames, a dial that does not fit the room's clock, or figures or
+// furniture recolored by keys the pack's palette lacks.
 func (n *node) checkArt() error {
 	p := n.w.Pack
-	if e := n.w.Parts.Door.Elevator; e != nil && !drawn(p, e.Sprite) {
+	if e := n.w.Parts.Door.Elevator; e != nil {
 		d := n.from["door"]
-		return d.errf(d.lineOf("parts.door", "sprite", d.headerOf("parts.door", 1)), errArt,
-			"[parts.door] sprite %q is no piece or sprite of the pack", e.Sprite)
+		line := d.lineOf("parts.door", "sprite", d.headerOf("parts.door", 1))
+		drawing := artOf(p, e.Sprite)
+		switch {
+		case drawing == nil:
+			return d.errf(line, errArt, "[parts.door] sprite %q is no piece or sprite of the pack", e.Sprite)
+		case len(drawing.Frames()) < doorFrames:
+			return d.errf(line, errArt, "[parts.door] sprite %q draws %d frames: a door is drawn shut, opening and open, %d",
+				e.Sprite, len(drawing.Frames()), doorFrames)
+		}
 	}
 	if dial := n.w.Parts.Clock.Dial; dial != nil {
 		room := p.Room()
@@ -318,8 +395,15 @@ func (n *node) checkArt() error {
 			return err
 		}
 	}
+	if f := n.w.Parts.Furniture.Recolour; f != nil {
+		return n.checkFurnitureKeys(f)
+	}
 	return nil
 }
+
+// doorFrames is how many frames a door's art draws at the least: shut,
+// opening and open.
+const doorFrames = 3
 
 // checkKeys refuses a figure key that is no key of the pack's palette: a
 // figure drawn in it would keep the pack's color, whoever it is.
@@ -337,8 +421,55 @@ func (n *node) checkKeys(k *FigureKeys) error {
 	return nil
 }
 
-// drawn reports whether name is a piece or a [sprites] art of p.
-func drawn(p *art.Pack, name string) bool { return isPiece(name) || p.Sprite(name) != nil }
+// checkFurnitureKeys refuses a key of the furniture's that is no key of the
+// pack's palette: art drawn in it would keep the pack's color, whatever the
+// variant.
+func (n *node) checkFurnitureKeys(f *RecolourFurniture) error {
+	const table = "parts.furniture"
+	a := &f.ApplianceKeys
+	for _, key := range [...]struct {
+		name string
+		key  rune
+	}{
+		{"desk_bulb_key", f.DeskBulbKey},
+		{"clock_face_key", f.ClockFaceKey},
+		{"cup_key", f.CupKey},
+		{"cup_shade_key", f.CupShadeKey},
+		{"paper_key", f.PaperKey},
+		{"paper_shade_key", f.PaperShadeKey},
+		{"appliance_keys.vending_body", a.VendingBody},
+		{"appliance_keys.vending_panel", a.VendingPanel},
+		{"appliance_keys.vending_drinks[0]", a.VendingDrinks[0]},
+		{"appliance_keys.vending_drinks[1]", a.VendingDrinks[1]},
+		{"appliance_keys.vending_drinks[2]", a.VendingDrinks[2]},
+		{"appliance_keys.vending_drinks[3]", a.VendingDrinks[3]},
+		{"appliance_keys.vending_trim", a.VendingTrim},
+		{"appliance_keys.vending_dark", a.VendingDark},
+		{"appliance_keys.printer_body", a.PrinterBody},
+		{"appliance_keys.printer_top", a.PrinterTop},
+		{"appliance_keys.printer_glass", a.PrinterGlass},
+		{"appliance_keys.printer_paper", a.PrinterPaper},
+		{"appliance_keys.printer_tray", a.PrinterTray},
+	} {
+		if _, ok := n.w.Pack.Palette().IndexOf(key.key); !ok {
+			d := n.from["furniture"]
+			field, _, _ := strings.Cut(key.name, ".")
+			return d.errf(d.lineOf(table, field, d.headerOf(table, 1)), errKey,
+				"[%s] %s %q is no key of the pack's palette", table, key.name, string(key.key))
+		}
+	}
+	return nil
+}
+
+// artOf is the piece or the [sprites] art of p called name; nil for none.
+func artOf(p *art.Pack, name string) *art.Sprite {
+	for piece := range art.PieceCount {
+		if piece.Name() == name {
+			return p.Piece(piece)
+		}
+	}
+	return p.Sprite(name)
+}
 
 // isPiece reports whether name keys a piece, which every pack draws.
 func isPiece(name string) bool {
