@@ -45,11 +45,12 @@ func TestTheOfficeShowsTheFiguresSignals(t *testing.T) {
 }
 
 // A theme without the monitor glow leaves a running agent's screen dark, which
-// leaves its halo unthrown, and shows the other two.
+// leaves its halo unthrown and its face untinted (the tint is the screen's light,
+// whatever face_tint says), and shows the papers.
 func TestAThemeWithoutTheMonitorGlowLeavesTheScreenDark(t *testing.T) {
 	in := editorUnder(t, func(s *world.Signals) { s.MonitorGlow = false })
-	if got := shownBy(t, in); got != (shown{false, true, true}) {
-		t.Errorf("it shows %+v, want only the screen dark", got)
+	if got := shownBy(t, in); got != (shown{false, false, true}) {
+		t.Errorf("it shows %+v, want the screen dark and the face untinted", got)
 	}
 }
 
