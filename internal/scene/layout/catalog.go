@@ -100,6 +100,19 @@ const whiteboardWallEntry = "whiteboard_wall"
 // the window.
 const loungeCouchEntry = "lounge_couch"
 
+// pantryCounterSmallEntry is the compact pantry counter, the Pantry kind's
+// entry at the size a pantry too narrow for the large one stands.
+const pantryCounterSmallEntry = "pantry_counter_small"
+
+// catalogEntry is the catalog entry called name.
+func catalogEntry(name string) *art.Furniture {
+	f, ok := art.BundledFurniture()[name]
+	if !ok {
+		panic("layout: the catalog has no entry for " + name)
+	}
+	return f
+}
+
 // seatEntryOf is the entry an agent rests at on the body called name.
 func seatEntryOf(name string) *art.Furniture {
 	cat := art.BundledFurniture()
@@ -108,10 +121,7 @@ func seatEntryOf(name string) *art.Furniture {
 
 // visualOf is the visual size the catalog gives the entry called name.
 func visualOf(name string) Size {
-	f, ok := art.BundledFurniture()[name]
-	if !ok {
-		panic("layout: the catalog has no entry for " + name)
-	}
+	f := catalogEntry(name)
 	return Size{f.Visual.X, f.Visual.Y}
 }
 

@@ -24,7 +24,8 @@ type legacySeat struct {
 
 // legacySeats is every waypoint piece at every facing, generated once from the
 // kind switches figure/seat.go held before the pose did. A test-only oracle:
-// never regenerate it from the code it checks.
+// never regenerate it from the code it checks. The compact counter was the
+// pantry kind there, so it takes the pantry counter's rows.
 var legacySeats = []legacySeat{
 	{"couch_seat", art.North, true, true, false, art.BackCouch, false},
 	{"couch_seat", art.South, true, false, false, art.Seated, false},
@@ -34,6 +35,10 @@ var legacySeats = []legacySeat{
 	{"pantry_counter", art.South, false, false, false, art.HoldingCoffee, false},
 	{"pantry_counter", art.East, false, false, false, art.HoldingCoffee, false},
 	{"pantry_counter", art.West, false, false, false, art.HoldingCoffee, false},
+	{"pantry_counter_small", art.North, false, false, false, art.HoldingCoffee, false},
+	{"pantry_counter_small", art.South, false, false, false, art.HoldingCoffee, false},
+	{"pantry_counter_small", art.East, false, false, false, art.HoldingCoffee, false},
+	{"pantry_counter_small", art.West, false, false, false, art.HoldingCoffee, false},
 	{"phone_booth", art.North, false, false, false, art.Standing, false},
 	{"phone_booth", art.South, false, false, false, art.Standing, false},
 	{"phone_booth", art.East, false, false, false, art.Standing, false},

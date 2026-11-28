@@ -155,10 +155,6 @@ const WallBandToTopMargin = 4
 // keep the margin above it.
 func WallBandH(topMargin int) int { return topMargin - WallBandToTopMargin }
 
-// PantryFootprintDepth is how many pixels of the pantry counter actually sit
-// on the floor: only the southern base contacts the ground.
-const PantryFootprintDepth = 3
-
 // DeskW is the desk BODY width in SLOT units, the grid-pitch pricing. The
 // blocked ground is the full sprite width (DeskGroundW).
 const DeskW = 10

@@ -129,7 +129,7 @@ func TestKitchenIslandPlacesOnRoomyPantriesAndRefusesSmall(t *testing.T) {
 	if island.X < pr.X || island.X >= pr.Right() {
 		t.Errorf("island %v outside pantry %v", island, pr)
 	}
-	stands := waypointsOf(l, islandWaypoint)
+	stands := waypointsOf(l, IslandStand)
 	if len(stands) != 4 {
 		t.Fatalf("E + W flanks + 2 bartenders, got %d stands", len(stands))
 	}
@@ -154,7 +154,7 @@ func TestKitchenIslandPlacesOnRoomyPantriesAndRefusesSmall(t *testing.T) {
 	if s.Pantry == nil || s.Pantry.KitchenIsland != nil {
 		t.Error("26-wide pantry refuses the island")
 	}
-	if len(waypointsOf(s, islandWaypoint)) != 0 {
+	if len(waypointsOf(s, IslandStand)) != 0 {
 		t.Error("no island, no island stands")
 	}
 }
@@ -166,7 +166,7 @@ func TestMeetingRoomDonatesSurplusHeightToThePantry(t *testing.T) {
 	if l.Pantry == nil || l.Pantry.KitchenIsland == nil {
 		t.Fatal("island must place on the short floor after the height transfer")
 	}
-	if len(waypointsOf(l, snackShelfWaypoint)) == 0 {
+	if len(waypointsOf(l, SnackShelf)) == 0 {
 		t.Error("snack shelf must place too (its y-bound is the island's)")
 	}
 	mr, ok := l.meetingRoomBounds(0)
@@ -210,11 +210,11 @@ func TestIslandBartendersApproachFromBehindNeverThroughTheFront(t *testing.T) {
 			island := *l.Pantry.KitchenIsland
 			exercised = true
 			origin := l.HomeDesks[0].At
-			for _, wp := range waypointsOf(l, islandWaypoint) {
+			for _, wp := range waypointsOf(l, IslandStand) {
 				if wp.Facing != art.South {
 					continue
 				}
-				a := l.approachAt(wp.kind.Kind(), wp.Pos, origin, wp.Facing)
+				a := l.Approach(&wp, origin)
 				if a == wp.Pos {
 					t.Errorf("%v seed %d: bartender slot has no approach", size, seed)
 				}
@@ -234,7 +234,7 @@ func TestSnackShelfHugsTheWestWallAndRefusesNarrowRooms(t *testing.T) {
 	if l.Pantry == nil {
 		t.Fatal("pantry")
 	}
-	shelves := waypointsOf(l, snackShelfWaypoint)
+	shelves := waypointsOf(l, SnackShelf)
 	if len(shelves) == 0 {
 		t.Fatal("roomy pantry hosts the shelf")
 	}
@@ -244,7 +244,7 @@ func TestSnackShelfHugsTheWestWallAndRefusesNarrowRooms(t *testing.T) {
 	// Seed 11 at the narrowest buffer leaves the pantry under the shelf's width
 	// gate: the gate is a property of size AND seed, not of size alone.
 	s := mustCompute(t, Full(minLayoutW, 100), nil, 11)
-	if len(waypointsOf(s, snackShelfWaypoint)) != 0 {
+	if len(waypointsOf(s, SnackShelf)) != 0 {
 		t.Error("a pantry under the shelf's width gate must refuse it")
 	}
 }

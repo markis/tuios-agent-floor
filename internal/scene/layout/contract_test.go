@@ -3,7 +3,6 @@ package layout
 import (
 	"fmt"
 	"slices"
-	"strings"
 	"testing"
 
 	"tuios-office/internal/scene/art"
@@ -28,10 +27,18 @@ func TestEveryWaypointCarriesItsPiece(t *testing.T) {
 	eachContractFloor(t, func(s *Scene) {
 		for i, w := range s.Waypoints {
 			if w.Piece == nil {
-				t.Fatalf("waypoint %d (%v at %v) has no piece", i, w.kind, w.Pos)
+				t.Fatalf("waypoint %d at %v has no piece", i, w.Pos)
 			}
-			if want := CatalogName(w.kind.Kind()); w.Piece.Name != want {
-				t.Errorf("waypoint %d: piece %q, want %q", i, w.Piece.Name, want)
+			if !slices.Contains(waypointEntries, w.Piece.Name) {
+				t.Errorf("waypoint %d: piece %q is no stop of today's office", i, w.Piece.Name)
+			}
+			// The counter's piece is the room's counter, the one as wide as it.
+			if isA(w, Pantry) {
+				counter := s.Pantry.CounterSize
+				if got := (Size{w.Piece.Visual.X, w.Piece.Visual.Y}); got != counter || w.Piece.Piece != PantryCounterPiece(counter.W) {
+					t.Errorf("waypoint %d: counter piece %q is %v %v, the room's counter %v %v",
+						i, w.Piece.Name, got, w.Piece.Piece, counter, PantryCounterPiece(counter.W))
+				}
 			}
 			meeting := w.Piece.Name == "meeting_sofa_seat" || w.Piece.Name == "meeting_chair"
 			if w.HasGroup != meeting {
@@ -50,65 +57,69 @@ func TestEveryWaypointCarriesItsPiece(t *testing.T) {
 	})
 }
 
-func TestTheWaypointMethodsAreTheKindOnes(t *testing.T) {
-	eachContractFloor(t, func(s *Scene) {
-		for _, d := range s.HomeDesks {
-			for _, w := range s.Waypoints {
-				if got, want := s.Stand(&w, d.At), s.standAt(w.kind, w.Pos, d.At, w.Facing); got != want {
-					t.Errorf("Stand(%v at %v) = %v, want %v", w.kind, w.Pos, got, want)
+// A waypoint built outside Compute, from its place, its facing and its piece
+// alone, answers as the one Compute made: there is nothing else to read.
+func TestAHandBuiltWaypointAnswersAsItsPiece(t *testing.T) {
+	s := mustCompute(t, Full(226, 150), nil, FloorSeed(0))
+	maskWith := func(w Waypoint) *Mask {
+		obs := bareObstacles(s.BufW, s.BufH)
+		obs.waypoints = []Waypoint{w}
+		return buildWalkableMask(&obs)
+	}
+	for _, name := range []string{"printer", "couch_seat", "meeting_chair", "island_stand", "pantry_counter"} {
+		t.Run(name, func(t *testing.T) {
+			i := slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Piece.Name == name })
+			if i < 0 {
+				t.Fatalf("premise: no %s on floor 0", name)
+			}
+			w := s.Waypoints[i]
+			built := Waypoint{Pos: w.Pos, Facing: w.Facing, Piece: art.BundledFurniture()[name]}
+			for _, d := range s.HomeDesks {
+				if got, want := s.Stand(&built, d.At), s.Stand(&w, d.At); got != want {
+					t.Errorf("from %v: Stand %v, Compute's %v", d.At, got, want)
 				}
-				if got, want := s.Approach(&w, d.At), s.approachAt(w.kind.Kind(), w.Pos, d.At, w.Facing); got != want {
-					t.Errorf("Approach(%v at %v) = %v, want %v", w.kind, w.Pos, got, want)
+				if got, want := s.Approach(&built, d.At), s.Approach(&w, d.At); got != want {
+					t.Errorf("from %v: Approach %v, Compute's %v", d.At, got, want)
 				}
 			}
-			chair := DeskWalkAnchorFacing(d.At, d.Facing, s.Inner)
-			if got, want := s.DeskApproach(d), s.approachAt(Desk, chair, chair, d.Facing); got != want {
-				t.Errorf("DeskApproach(%v) = %v, want %v", d.At, got, want)
-			}
-		}
-		for _, w := range s.Waypoints {
-			gotP, gotOK := s.SeatFoot(&w)
-			wantP, wantOK := seatedFootCell(w.kind.Kind(), w.Pos, s.Inner)
+			gotP, gotOK := s.SeatFoot(&built)
+			wantP, wantOK := s.SeatFoot(&w)
 			if gotP != wantP || gotOK != wantOK {
-				t.Errorf("SeatFoot(%v at %v) = %v,%v, want %v,%v", w.kind, w.Pos, gotP, gotOK, wantP, wantOK)
+				t.Errorf("SeatFoot %v,%v, Compute's %v,%v", gotP, gotOK, wantP, wantOK)
 			}
-		}
-	})
+			if !slices.Equal(maskWith(built).open.Cells(), maskWith(w).open.Cells()) {
+				t.Error("the mask stamps it otherwise than Compute's")
+			}
+		})
+	}
 }
 
-// A waypoint built outside Compute, its piece set and its kind not, stops the
-// office rather than take the couch's geometry.
-func TestAWaypointWithNoKindPanicsRatherThanAnswer(t *testing.T) {
+// A seat's foot is a sitter's height below its place, a stander's is its place,
+// and a piece no one occupies has none: the pose and occupies of its entry say
+// which.
+func TestASeatFootIsItsPosesHeight(t *testing.T) {
 	s := mustCompute(t, Full(226, 150), nil, FloorSeed(0))
-	i := slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Piece.Name == "printer" })
-	if i < 0 {
-		t.Fatal("premise: no printer on floor 0")
-	}
-	printer := s.Waypoints[i]
-	w := Waypoint{Pos: printer.Pos, Facing: printer.Facing, Piece: art.BundledFurniture()["printer"]}
-	origin := s.HomeDesks[0].At
+	cat := art.BundledFurniture()
+	pos := Point{50, 60}
+	seated := Point{pos.X, pos.Y + WalkingYOff - SeatRenderYOff}
 	for _, c := range []struct {
 		name string
-		call func()
+		want Point
 	}{
-		{"Stand", func() { s.Stand(&w, origin) }},
-		{"Approach", func() { s.Approach(&w, origin) }},
-		{"SeatFoot", func() { s.SeatFoot(&w) }},
-		{"the mask", func() {
-			obs := bareObstacles(s.BufW, s.BufH)
-			obs.waypoints = []Waypoint{w}
-			buildWalkableMask(&obs)
-		}},
+		{"couch_seat", seated}, {"meeting_sofa_seat", seated}, {"meeting_chair", seated}, {"island_stand", pos},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			defer func() {
-				msg, _ := recover().(string)
-				if !strings.Contains(msg, "unknown waypoint kind") {
-					t.Errorf("%s answered for a waypoint with no kind (recovered %q)", c.name, msg)
-				}
-			}()
-			c.call()
-		})
+		w := Waypoint{Pos: pos, Piece: cat[c.name]}
+		if got, ok := s.SeatFoot(&w); !ok || got != c.want {
+			t.Errorf("%s (%s): seat foot %v,%v, want %v", c.name, cat[c.name].Pose, got, ok, c.want)
+		}
+	}
+	for _, name := range []string{
+		"printer", "vending_machine", "pantry_counter", "pantry_counter_small", "snack_shelf", "phone_booth", "standing_desk",
+	} {
+		w := Waypoint{Pos: pos, Piece: cat[name]}
+		if got, ok := s.SeatFoot(&w); ok {
+			t.Errorf("%s: an agent stands beside it, yet its seat foot is %v", name, got)
+		}
 	}
 }
 

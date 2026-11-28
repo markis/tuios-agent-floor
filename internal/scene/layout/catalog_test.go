@@ -33,7 +33,7 @@ func TestNoCatalogEntryIsAStray(t *testing.T) {
 	}
 	for _, name := range []string{
 		areaRugEntry, doormatEntry, runnerEntry, waterCoolerEntry, trashBinEntry,
-		coatRackEntry, noticeBoardEntry, whiteboardWallEntry, loungeCouchEntry,
+		coatRackEntry, noticeBoardEntry, whiteboardWallEntry, loungeCouchEntry, pantryCounterSmallEntry,
 	} {
 		known[name] = true
 	}
@@ -123,15 +123,15 @@ var legacyDefs = [FurnitureKindCount]FurnitureDef{
 
 	Pantry: {
 		Pad:          1,
-		Footprint:    Size{0, 0},
-		Visual:       Size{0, 0},
-		HasFootprint: false,
+		Footprint:    Size{32, 3},
+		Visual:       Size{32, 10},
+		HasFootprint: true,
 		OccupiesPos:  false,
 		Exclusive:    false,
 		Dwell:        DwellWindow{10000, 8000},
 		Approach:     ApproachSides{N: true, S: true, E: true, W: true},
 		GroundX:      GroundCenter,
-		GroundY:      GroundCenter,
+		GroundY:      GroundEnd,
 	},
 
 	PhoneBooth: {
@@ -515,11 +515,12 @@ func TestTheSeatsAreTheCatalogs(t *testing.T) {
 	if island == nil {
 		t.Fatal("the island was refused")
 	}
+	stand := art.BundledFurniture()["island_stand"]
 	want := []Waypoint{
-		{Pos: Point{island.X - 13, island.Y}, kind: islandWaypoint, Facing: art.East},
-		{Pos: Point{island.X + 13, island.Y}, kind: islandWaypoint, Facing: art.West},
-		{Pos: Point{island.X - 5, island.Y}, kind: islandWaypoint, Facing: art.South},
-		{Pos: Point{island.X + 5, island.Y}, kind: islandWaypoint, Facing: art.South},
+		{Pos: Point{island.X - 13, island.Y}, Facing: art.East, Piece: stand},
+		{Pos: Point{island.X + 13, island.Y}, Facing: art.West, Piece: stand},
+		{Pos: Point{island.X - 5, island.Y}, Facing: art.South, Piece: stand},
+		{Pos: Point{island.X + 5, island.Y}, Facing: art.South, Piece: stand},
 	}
 	if !slices.Equal(stands, want) {
 		t.Errorf("stands = %v, want %v", stands, want)

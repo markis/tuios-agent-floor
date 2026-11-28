@@ -2,8 +2,8 @@ package layout
 
 import "tuios-office/internal/scene/art"
 
-// Per-furniture approach geometry: where does an agent stand when it visits a
-// waypoint? The waypoint's pos is the furniture's geometric CENTER, which for
+// Per-piece approach geometry: where does an agent stand when it visits a
+// waypoint? The waypoint's pos is its piece's geometric CENTER, which for
 // obstacle furniture is a blocked cell; standPoint resolves the walkable cell
 // just off the footprint, on the side nearest the agent's home desk.
 
@@ -20,29 +20,16 @@ func squaredDistance(a, b Point) int {
 	return dx*dx + dy*dy
 }
 
-// obstacleFootprint is the ground footprint the walkable mask stamps for a
-// waypoint; false for slots that add no obstacle. The pantry is special-cased:
-// its counter scales with the terminal's width, so it is no static table row.
-func obstacleFootprint(kind waypointKind, pantryCounterSize Size) (Size, bool) {
-	if kind == pantryWaypoint {
-		return pantryCounterSize, true
-	}
-	def := Def(kind.Kind())
-	return def.Footprint, def.HasFootprint
-}
-
-// standPoint is where an agent stands to use the furniture of kind centered at
-// pos: a seat (OccupiesPos) its own pos, OBSTACLE furniture the walk goal
+// standPoint is where an agent stands to use the piece def centered at pos: a
+// seat (OccupiesPos) its own pos, OBSTACLE furniture the walk goal
 // approachPoint returns (else the sprite pops onto a different face on
 // arrival), the "no valid approach" sentinel pos included.
-func standPoint(
-	kind waypointKind, pos Point, pantryCounterSize Size, mask *Mask, origin Point, facing art.Facing, reachable *ReachSet,
-) Point {
+func standPoint(def FurnitureDef, pos Point, mask *Mask, origin Point, facing art.Facing, reachable *ReachSet) Point {
 	// approachPoint would return the off-side approach cell, not the seat.
-	if Def(kind.Kind()).OccupiesPos {
+	if def.OccupiesPos {
 		return pos
 	}
-	return approachPoint(kind.Kind(), pos, facing, pantryCounterSize, mask, origin, reachable)
+	return approachPoint(def, pos, facing, mask, origin, reachable)
 }
 
 // seatApproachScan is standScan's twin for a seat: its body (a sofa) is wider
@@ -79,21 +66,17 @@ func firstReachableOnSide(mask *Mask, reachable *ReachSet, origin Point, dx, dy 
 // approachClearanceExtent is the extent approachPoint scans past for obstacle
 // furniture: the VISUAL (whole sprite), so the approach cell lands clear of
 // everything drawn, NOT the mask footprint, a shallow south strip that would
-// pull the user INSIDE the sprite. False for kinds with no ground footprint.
+// pull the user INSIDE the sprite. False for a piece with no ground footprint.
 //
 // The half-extent derived from this assumes PivotCenter placement.
-func approachClearanceExtent(kind FurnitureKind, pantryCounterSize Size) (Size, bool) {
-	if kind == Pantry {
-		return pantryCounterSize, true
-	}
-	def := Def(kind)
+func approachClearanceExtent(def FurnitureDef) (Size, bool) {
 	return def.Visual, def.HasFootprint
 }
 
 // approachPoint is the walkable, ROUTABLE cell a route goes to when an agent at
-// origin visits furniture kind at pos. It honors the furniture's allowed
-// approach sides, rotated by facing, AND the coarse grid's reachability, so a
-// route never targets a walled-off cell.
+// origin visits the piece def at pos. It honors the piece's allowed approach
+// sides, rotated by facing, AND the coarse grid's reachability, so a route
+// never targets a walled-off cell.
 //
 //   - OccupiesPos seat or desk: an allowed-side reachable cell adjacent to the
 //     seat, nearest origin. The back (excluded) side is never scanned.
@@ -103,10 +86,7 @@ func approachClearanceExtent(kind FurnitureKind, pantryCounterSize Size) (Size, 
 // It returns the blocked pos as a "no valid approach" sentinel when no allowed
 // reachable side exists; callers MUST treat it as "skip this furniture", as
 // routing to pos would let the router snap onto the back.
-func approachPoint(
-	kind FurnitureKind, pos Point, facing art.Facing, pantryCounterSize Size, mask *Mask, origin Point, reachable *ReachSet,
-) Point {
-	def := Def(kind)
+func approachPoint(def FurnitureDef, pos Point, facing art.Facing, mask *Mask, origin Point, reachable *ReachSet) Point {
 	best, found, bestD2 := pos, false, 0
 	consider := func(c Point) {
 		if d2 := squaredDistance(c, origin); !found || d2 < bestD2 {
@@ -124,7 +104,7 @@ func approachPoint(
 		}
 		return best
 	}
-	extent, ok := approachClearanceExtent(kind, pantryCounterSize)
+	extent, ok := approachClearanceExtent(def)
 	if !ok {
 		return pos
 	}

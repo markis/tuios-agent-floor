@@ -22,10 +22,11 @@ func l240(t *testing.T) *layout.Scene {
 	return s
 }
 
-// pantryIndex is the first pantry waypoint's index in s.
+// pantryIndex is the first pantry waypoint's index in s: its counter, large or
+// small.
 func pantryIndex(s *layout.Scene) int {
 	for i, w := range s.Waypoints {
-		if w.Piece.Name == "pantry_counter" {
+		if w.Piece.Name == "pantry_counter" || w.Piece.Name == "pantry_counter_small" {
 			return i
 		}
 	}

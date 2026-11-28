@@ -46,3 +46,24 @@ func TestTheWidthFloorStandsNoWhiteboard(t *testing.T) {
 		t.Errorf("the two far-south plants survive, the guard spends nothing here: %v", l.Plants)
 	}
 }
+
+// The scatter plants settle blind to the pantry's counter. At 75x80 the
+// corridor flower's authored spot, across the divider, lies within a plant's
+// clearance of the counter's box: stepping around the counter would stand the
+// flower at x 29, past that box grown by the clearance, where sliding stands it
+// at x 28.
+func TestThePlantsSettleBlindToThePantrysCounter(t *testing.T) {
+	s := mustCompute(t, Full(75, 80), nil, FloorSeed(0))
+	if s.Pantry == nil {
+		t.Fatal("premise: a pantry")
+	}
+	for _, p := range s.Plants {
+		if p.Kind == PlantKindFlower && p.Pos.Y >= s.CubicleAisle.Y {
+			if p.Pos != (Point{28, 76}) {
+				t.Errorf("the corridor's flower stands at %v, want {28 76}", p.Pos)
+			}
+			return
+		}
+	}
+	t.Fatalf("premise: no corridor flower among %v", s.Plants)
+}

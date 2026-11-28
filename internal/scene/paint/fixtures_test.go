@@ -712,7 +712,7 @@ func TestTheCatalogsLoopsAndBusyLoops(t *testing.T) {
 	busy := map[string]bool{
 		layout.CatalogName(layout.VendingMachine): true, layout.CatalogName(layout.Printer): true,
 	}
-	steam := map[string]bool{layout.CatalogName(layout.Pantry): true}
+	steam := map[string]bool{layout.CatalogName(layout.Pantry): true, "pantry_counter_small": true}
 	for name, e := range catalog {
 		if got := e.Has(art.TraitBusy); got != busy[name] {
 			t.Errorf("%s: busy trait %v, want %v", name, got, busy[name])
