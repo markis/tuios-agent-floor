@@ -357,7 +357,7 @@ func TestADensityVariantIsSkipped(t *testing.T) {
 }
 
 func TestOverridesTakeTheThemeColours(t *testing.T) {
-	th := theme.All[0]
+	th := theme.All()[0]
 	a := ApplianceOverrides(&th.Appliance)
 	if len(a) != 13 || a['Ч'].C != th.Appliance.VendingDrinks[0] {
 		t.Errorf("appliances %v", a)
@@ -373,7 +373,7 @@ func TestEveryOverrideKeyIsAnOpaqueKeyOfTheBundledPalette(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	th := theme.All[0]
+	th := theme.All()[0]
 	for _, m := range []map[rune]Pixel{ApplianceOverrides(&th.Appliance), DeskPropOverrides(th)} {
 		for k := range m {
 			if px, ok := pack.Palette().Get(k); !ok || !px.Opaque {

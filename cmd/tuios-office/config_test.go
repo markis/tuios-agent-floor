@@ -49,15 +49,17 @@ func TestTheFlagBeatsTheConfigBeatsTheDefaultForTheTheme(t *testing.T) {
 		args   []string
 		want   string
 	}{
-		{"", nil, "normal"},
-		{"theme = \"gruvbox\"\n", nil, "gruvbox"},
-		{"theme = \"gruvbox\"\n", []string{"--theme", "dracula"}, "dracula"},
+		{"", nil, "office"},
+		{"theme = \"gruvbox\"\n", nil, "office/gruvbox"},
+		{"theme = \"gruvbox\"\n", []string{"--theme", "dracula"}, "office/dracula"},
 		// A flag that says what the default is still says it.
-		{"theme = \"gruvbox\"\n", []string{"--theme", "normal"}, "normal"},
-		{"theme = \"nope\"\n", nil, "normal"},
-		{"theme = \"nope\"\n", []string{"--theme", "dracula"}, "dracula"},
+		{"theme = \"gruvbox\"\n", []string{"--theme", "office"}, "office"},
+		{"theme = \"gruvbox\"\n", []string{"--theme", "normal"}, "office/normal"},
+		{"theme = \"nope\"\n", nil, "office"},
+		{"theme = \"nope\"\n", []string{"--theme", "dracula"}, "office/dracula"},
+		{"theme = \"office/tokyo-night\"\n", []string{"--theme", "office/dracula"}, "office/dracula"},
 	} {
-		if got := options0(t, withConfig(t, tc.config), tc.args...).theme.Name; got != tc.want {
+		if got := options0(t, withConfig(t, tc.config), tc.args...).theme.String(); got != tc.want {
 			t.Errorf("%q %v: theme %s, want %s", tc.config, tc.args, got, tc.want)
 		}
 	}
@@ -97,8 +99,8 @@ func TestABadConfigValueIsAWarningEvenWhereAFlagWins(t *testing.T) {
 			t.Errorf("warning %d is %q, want %q", i, o.warnings[i], w)
 		}
 	}
-	if o.theme.Name != "dracula" || o.motion != clock.Full || o.maxDesks != 2 {
-		t.Errorf("the flags win: %s %v %d", o.theme.Name, o.motion, o.maxDesks)
+	if o.theme.String() != "office/dracula" || o.motion != clock.Full || o.maxDesks != 2 {
+		t.Errorf("the flags win: %s %v %d", o.theme, o.motion, o.maxDesks)
 	}
 }
 
@@ -148,8 +150,9 @@ func TestMaxDesksIsTheFlagThenTheConfig(t *testing.T) {
 
 func TestAMalformedConfigIsNoErrorAndResetsAll(t *testing.T) {
 	o := options0(t, withConfig(t, "theme = \"gruvbox\"\nmotion = \"still\"\nnot toml {{"))
-	if o.theme.Name != "normal" || o.motion != clock.Full || len(o.warnings) != 1 || !strings.Contains(o.warnings[0], "ALL settings reset") {
-		t.Errorf("%s %v %q", o.theme.Name, o.motion, o.warnings)
+	if o.theme.String() != "office" || o.motion != clock.Full || len(o.warnings) != 1 ||
+		!strings.Contains(o.warnings[0], "ALL settings reset") {
+		t.Errorf("%s %v %q", o.theme, o.motion, o.warnings)
 	}
 }
 
@@ -163,7 +166,7 @@ func TestTheOptionsReadNoConfigButWhereTheEnvironmentNames(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, ".config", "tuios-office", "config.toml"), []byte("theme = \"gruvbox\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := options0(t, env("HOME", t.TempDir(), "XDG_RUNTIME_DIR", t.TempDir())).theme.Name; got != "normal" {
+	if got := options0(t, env("HOME", t.TempDir(), "XDG_RUNTIME_DIR", t.TempDir())).theme.String(); got != "office" {
 		t.Errorf("theme %s from the working directory", got)
 	}
 }
@@ -180,7 +183,7 @@ func TestConfigWarningsReachStderrAndTheLogSafely(t *testing.T) {
 	of := program("the terminal's opening")
 	ordered := &orderedTerminal{terminal: of.term, shown: &shown}
 	of.term = ordered
-	if err := run(o, getenv, &shown, of); !errors.Is(err, tui.ErrCrashed) {
+	if err := run(&o, getenv, &shown, of); !errors.Is(err, tui.ErrCrashed) {
 		t.Fatalf("run = %v", err)
 	}
 	lines := strings.Split(strings.TrimSuffix(shown.String(), "\n"), "\n")
@@ -226,7 +229,7 @@ func TestTheWarningsComeBeforeTheCheckOfTheEnvironment(t *testing.T) {
 	getenv := withConfig(t, "max-desks = 0\n", "NO_COLOR", "1", "TERM", "xterm-256color")
 	o := options0(t, getenv)
 	var shown strings.Builder
-	if err := run(o, getenv, &shown, program("the terminal's opening")); err == nil || errors.Is(err, tui.ErrCrashed) {
+	if err := run(&o, getenv, &shown, program("the terminal's opening")); err == nil || errors.Is(err, tui.ErrCrashed) {
 		t.Fatalf("run = %v, want the refusal", err)
 	}
 	if !strings.HasPrefix(shown.String(), "⚠ tuios-office: max-desks = 0") {
@@ -265,7 +268,7 @@ func TestAStateDirectoryThatCannotBeWrittenIsSaid(t *testing.T) {
 		of := program("the terminal's opening")
 		ordered := &orderedTerminal{terminal: of.term, shown: &shown}
 		of.term = ordered
-		if err := run(o, getenv, &shown, of); !errors.Is(err, tui.ErrCrashed) {
+		if err := run(&o, getenv, &shown, of); !errors.Is(err, tui.ErrCrashed) {
 			t.Fatalf("%s: run = %v", name, err)
 		}
 		warned := strings.Split(strings.TrimSuffix(ordered.atOpen, "\n"), "\n")

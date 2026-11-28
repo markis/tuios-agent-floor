@@ -33,7 +33,7 @@ func TestTheSamplerRunsWithTheOfficeAndEndsWithIt(t *testing.T) {
 	getenv := h.getenv()
 	o := options0(t, getenv, "--motion", "still")
 	ended := make(chan error, 1)
-	go func() { ended <- run(o, getenv, io.Discard, of) }()
+	go func() { ended <- run(&o, getenv, io.Discard, of) }()
 	var scr *mockScreen
 	select {
 	case scr = <-term.opened:

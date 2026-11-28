@@ -218,7 +218,7 @@ func TestEveryBadgeInkReadsOnItsPlateInEveryTheme(t *testing.T) {
 		tones := inEveryTone(of(source, "repo", running()))
 		agents = append(agents, tones[:]...)
 	}
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		plate := NewBadge(layout.Point{}, agents[0], nil, officeBadgeCells(), th).Plate
 		if plate != th.UI.TooltipBg {
 			t.Errorf("%s: the plate is %v, not the tooltip's", th.Name, plate)
