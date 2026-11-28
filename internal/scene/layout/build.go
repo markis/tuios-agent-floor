@@ -1,0 +1,174 @@
+package layout
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+
+	"tuios-office/internal/scene/art"
+)
+
+// Building an office from a Floor: its desks, its walls, the stops its pieces
+// give, the mask they block and the guard that keeps every cell and desk in
+// reach of the door.
+
+// What can stop a valid floor from being an office.
+var (
+	errFloorCutOff        = errors.New("cut off from the door")
+	errFloorThresholdWall = errors.New("is no floor: a wall or the baseboard covers it")
+)
+
+// floorBuild is what every mask of one floor shares, whatever optional pieces
+// it keeps.
+type floorBuild struct {
+	bufW, bufH int
+	inner      Bounds
+	topMargin  int
+	desks      []Point
+	walls      []WallPiece
+	blocked    []Bounds
+}
+
+// Build is the office of f. It returns an error where f is not a valid floor,
+// or where no way of dropping its optional pieces leaves every walkable cell
+// and every desk reachable from the door.
+func Build(f *Floor) (*Scene, error) {
+	if err := f.Check(); err != nil {
+		return nil, err
+	}
+	inner, _ := f.Viewport.Inner()
+	topMargin := topMarginOf(f.Viewport.Size.H, inner.Y)
+	dw, _ := doorOf(topMargin, inner)
+	threshold := dw.threshold
+
+	desks := f.homeDesks()
+	b := &floorBuild{
+		bufW:      f.Viewport.Size.W,
+		bufH:      f.Viewport.Size.H,
+		inner:     inner,
+		topMargin: topMargin,
+		desks:     make([]Point, len(desks)),
+		blocked:   f.Blocked,
+	}
+	for i, d := range desks {
+		b.desks[i] = d.At
+	}
+	b.walls = f.wallPieces(inner, topMargin, b.bufH)
+
+	// Check keeps every piece, desk and blocked box off the threshold, so only a
+	// wall or the floor's edge covers it, and no drop opens it.
+	kept := f.Pieces
+	mask := b.mask(kept)
+	if !mask.Walkable(threshold.X, threshold.Y) {
+		return nil, fmt.Errorf("the door's threshold (%d,%d) %w", threshold.X, threshold.Y, errFloorThresholdWall)
+	}
+	reach, seal := connectedReach(mask, threshold, b.desks, inner)
+	ranks := optionalRanks(kept)
+	for _, rank := range ranks {
+		if reach != nil {
+			break
+		}
+		kept = slices.DeleteFunc(slices.Clone(kept), func(p Placed) bool { return p.Optional == rank })
+		mask = b.mask(kept)
+		reach, seal = connectedReach(mask, threshold, b.desks, inner)
+	}
+	if reach == nil {
+		return nil, seal.err(desks, inner, len(ranks) > 0)
+	}
+
+	demoteWalledNorthDesks(desks, inner, mask, reach)
+	return &Scene{
+		BufW:          b.bufW,
+		BufH:          b.bufH,
+		Inner:         inner,
+		TopMargin:     topMargin,
+		Door:          dw.door,
+		DoorThreshold: threshold,
+		HomeDesks:     desks,
+		Waypoints:     stopsOf(kept, topMargin, f.Regions),
+		WallPieces:    b.walls,
+		Walkable:      mask,
+		Reachable:     reach,
+	}, nil
+}
+
+// homeDesks is f's desks in order, cut to MaxDesks; a cap below 0 seats none.
+func (f *Floor) homeDesks() []HomeDesk {
+	n := len(f.Desks)
+	if f.MaxDesks != nil {
+		n = min(n, max(*f.MaxDesks, 0))
+	}
+	return slices.Clone(f.Desks[:n])
+}
+
+// wallPieces is f's wall edges as the office's wall pieces: each a run along
+// its side of its region, its door cut, run on to the canvas's edge where it
+// meets the floor's, as Compute's room walls are.
+func (f *Floor) wallPieces(inner Bounds, topMargin, canvasH int) []WallPiece {
+	bounds := f.regionBounds()
+	requests := make([]wallRequest, 0, len(f.Walls))
+	for _, w := range f.Walls {
+		run, _ := edgeOf(bounds[w.Region], w.Side)
+		// A clone: the resolver appends to a merged run's doors.
+		requests = append(requests, wallRequest{run: run, doors: slices.Clone(w.Doors)})
+	}
+	walls, doorways := resolveWalls(requests)
+	reachCanvasEdge(walls, inner, canvasH)
+	return wallPieces(walls, doorways, topMargin)
+}
+
+// optionalRanks is the ranks pieces drop at, lowest first. Only a rank above 0
+// drops.
+func optionalRanks(pieces []Placed) []int {
+	var ranks []int
+	for _, p := range pieces {
+		if p.Optional > 0 && !slices.Contains(ranks, p.Optional) {
+			ranks = append(ranks, p.Optional)
+		}
+	}
+	slices.Sort(ranks)
+	return ranks
+}
+
+// stopsOf is the waypoints pieces give on a floor whose first row is topMargin,
+// in piece order. A stop whose piece chats, standing in a gathering region,
+// joins that region's group: its index among the gathering regions, the first
+// where they overlap.
+func stopsOf(pieces []Placed, topMargin int, regions []Region) []Waypoint {
+	var gathers []Bounds
+	for _, r := range regions {
+		if r.Gather {
+			gathers = append(gathers, r.Bounds)
+		}
+	}
+	var waypoints []Waypoint
+	for _, p := range pieces {
+		for _, w := range p.rests(topMargin) {
+			if w.Piece.Chat != art.ChatNone {
+				if g := slices.IndexFunc(gathers, func(b Bounds) bool { return b.Contains(w.Pos) }); g >= 0 {
+					w.Group, w.HasGroup = g, true
+				}
+			}
+			waypoints = append(waypoints, w)
+		}
+	}
+	return waypoints
+}
+
+// err says what cuts the floor of desks off from its door: how many walkable
+// cells and the first, or else the first desk, by its South seat, which the
+// guard asks for. dropped says every optional piece was dropped first.
+func (s floorSeal) err(desks []HomeDesk, inner Bounds, dropped bool) error {
+	tail := ""
+	if dropped {
+		tail = ", with every optional piece dropped"
+	}
+	if len(s.cells) > 0 {
+		c := s.cells[0]
+		return fmt.Errorf("%d walkable cells are %w, the first at (%d,%d)%s", len(s.cells), errFloorCutOff, c.X, c.Y, tail)
+	}
+	d := desks[s.desk].At
+	seat := DeskWalkAnchorFacing(d, art.South, inner)
+	return fmt.Errorf("desk %d at (%d,%d) is %w: its seat (%d,%d) has no approach%s",
+		s.desk, d.X, d.Y, errFloorCutOff, seat.X, seat.Y, tail)
+}

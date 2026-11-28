@@ -371,7 +371,7 @@ func FloorSeed(floor int) uint64 {
 //
 // It panics if the office is still sealed once the #566 guard has dropped every
 // decor that can seal it: a layout bug no size is known to reach.
-func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nolint:gocyclo // follows the reference's compute
+func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) {
 	inner, ok := officeArea(v)
 	if !ok {
 		return nil, false
@@ -397,16 +397,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 
 	// Dense's inter-meeting wall is deliberately solid (#557 door policy).
 	roomWalls, doorways := deriveRoomWalls(plan.meetingRooms, plan.pantry)
-	// The strips under the insets are floor inside the rooms, so a wall that runs to
-	// the floor's edge runs on to the canvas's.
-	for i := range roomWalls {
-		switch w := &roomWalls[i]; {
-		case w.Axis == Vertical && w.End == inner.Bottom():
-			w.End = bufH
-		case w.Axis == Horizontal && w.Start == inner.X:
-			w.Start = 0
-		}
-	}
+	reachCanvasEdge(roomWalls, inner, bufH)
 
 	dw, doorFits := doorOf(plan.topMargin, inner)
 	if !doorFits {
@@ -462,21 +453,8 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		})
 	}
 	// connected is the router's reach of a connected mask; nil while it is severed.
-	// ROUTER granularity, not just the pixel flood's: a 3 px channel is
-	// pixel-connected and coarse-IMPASSABLE (#566). The seed is the door, where
-	// agents enter, so it is always in the main component.
 	connected := func(mask *Mask) *ReachSet {
-		if len(unreachableWalkableCells(mask, doorThreshold)) > 0 {
-			return nil
-		}
-		reach := ReachFromMask(mask, doorThreshold)
-		// South is where the demotion pass below retreats, so a reachable south seat
-		// proves no decor arrangement strands a desk.
-		for _, d := range deskPoints {
-			if !deskRoutable(d, art.South, inner, mask, reach) {
-				return nil
-			}
-		}
+		reach, _ := connectedReach(mask, doorThreshold, deskPoints, inner)
 		return reach
 	}
 
@@ -510,13 +488,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 			"seal cause needs its own fix")
 	}
 
-	// A narrow band can wall off a back-turned desk's SOUTH front: demote, don't
-	// drop.
-	for i, d := range podDesks {
-		if d.Facing == art.North && !deskRoutable(d.At, d.Facing, inner, walkable, reachable) {
-			podDesks[i].Facing = art.South
-		}
-	}
+	demoteWalledNorthDesks(podDesks, inner, walkable, reachable)
 
 	corridor := Bounds{inner.X, plan.cubicleAisle.Y, inner.W, plan.cubicleAisle.H}
 	s := &Scene{
@@ -558,6 +530,47 @@ func plantClearedStops(waypoints []Waypoint) []Waypoint {
 	return slices.DeleteFunc(slices.Clone(waypoints), func(w Waypoint) bool {
 		return w.Piece.Name == CatalogName(Pantry) || w.Piece.Name == pantryCounterSmallEntry
 	})
+}
+
+// floorSeal is what cuts a floor off from its door: the walkable cells a flood
+// from the door's threshold misses, row by row, or else desk, the first desk
+// whose South seat has no approach; desk is -1 where none is.
+type floorSeal struct {
+	cells []Point
+	desk  int
+}
+
+// connectedReach is the router's reach of mask from the door's threshold where
+// the floor is one piece: no walkable cell cut off from the threshold and every
+// desk's South seat routable. Otherwise it is nil, with what cuts the floor.
+//
+// ROUTER granularity, not just the pixel flood's: a 3 px channel is
+// pixel-connected and coarse-IMPASSABLE (#566). The seed is the door, where
+// agents enter, so it is always in the main component.
+func connectedReach(mask *Mask, threshold Point, desks []Point, inner Bounds) (*ReachSet, floorSeal) {
+	if cells := unreachableWalkableCells(mask, threshold); len(cells) > 0 {
+		return nil, floorSeal{cells: cells, desk: -1}
+	}
+	reach := ReachFromMask(mask, threshold)
+	// South is where demoteWalledNorthDesks retreats, so a reachable south seat
+	// proves no decor arrangement strands a desk.
+	for i, d := range desks {
+		if !deskRoutable(d, art.South, inner, mask, reach) {
+			return nil, floorSeal{desk: i}
+		}
+	}
+	return reach, floorSeal{desk: -1}
+}
+
+// demoteWalledNorthDesks turns South each North desk whose seat has no
+// approach: a narrow band can wall off a back-turned desk's SOUTH front.
+// Demote, don't drop.
+func demoteWalledNorthDesks(desks []HomeDesk, inner Bounds, mask *Mask, reach *ReachSet) {
+	for i, d := range desks {
+		if d.Facing == art.North && !deskRoutable(d.At, d.Facing, inner, mask, reach) {
+			desks[i].Facing = art.South
+		}
+	}
 }
 
 // deskRoutable reports whether the seat of the desk at desk, facing facing, has
