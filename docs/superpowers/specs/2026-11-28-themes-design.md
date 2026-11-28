@@ -157,7 +157,7 @@ Stage 1 is on the branch `themes-1` (plan: `docs/superpowers/plans/2026-11-28-th
   - `art.Bundled` and `art.LoadBundled` are gone for the same reason. The tools load the office with `world.Load`, and the tests use `worldtest.Office().Pack`.
 - **The room's geometry is on the pack (`art.Room`, `[room]` in `pack.toml`), not in `theme.toml`.** So `layout` needs only the pack, and does not depend on `world`, which would be an import cycle.
 - **The package is `world`, not `theme`.** `theme.Theme` stays the colour palette type, one variant, and `world.World` is the whole theme. This avoided renaming about 30 files, and a cycle (`art` imports `theme`).
-- **A theme's pack is its own or its base's, whole.** Replacing a base's pieces one by one is stage 2's first task.
+- **A theme's pack was its own or its base's, whole.** Stage 2 changed this: a pack with a `base` builds on the base's pack (see "Stage 2, as built").
 - **The `--theme` usage lists `theme/variant` pairs in name order, not picker order.** The order is in `theme.toml`, and the dock and open processes don't parse it.
 
 **What is left for stage 2 and later.**
@@ -167,6 +167,7 @@ Stage 1 is on the branch `themes-1` (plan: `docs/superpowers/plans/2026-11-28-th
   - the art part kinds (tiles, sprite frames, a sprite sign and clock face);
   - the `characters` figures kind, with arrival order;
   - the `study-room` theme, with its variants and its own records.
+  - All four are done; see "Stage 2, as built".
 - **What is still chosen in code.** Stage 1 did not move these into theme data. A theme such as stage 2's study room cannot change them from its files.
   - Three palette keys:
     - `art.DeskBulbKey` and `art.ClockFaceKey`. The theme's `desk_bulb_key` and `clock_face_key` are parsed, but nothing reads them: the pack is parsed before the parts, and it finds its bulbs and its clock face by the constants.
@@ -181,3 +182,39 @@ Stage 1 is on the branch `themes-1` (plan: `docs/superpowers/plans/2026-11-28-th
   - No painter yet reads a part's `kind` to choose what to draw: each part has one kind in stage 1.
 - **The furniture's recolour keys are not checked against the pack's palette at load:** the cup, the paper and the appliances. The figures' keys are checked.
 - **Pets are not theme data yet.** Nothing draws a pet so far.
+
+## Stage 2, as built (2026-11-28)
+
+Stage 2 is on the branch `themes-2` (plan: `docs/superpowers/plans/2026-11-28-themes-2-study-room.md`; record: `docs/superpowers/plans/2026-11-28-themes-2-study-room-notes.md`).
+
+**What is there.**
+
+- **The `study-room` theme** is data under `assets/themes/study-room/`, with `base = "office"`, the layout `study-room` and the variants `day` and `night`. It takes the office's glass, furniture colours and every piece of the pack it does not draw anew. Its characters and art are original.
+- **A pack builds on its base's** (`art.LoadPackOver`). Palette keys add, and a key the base defines is an error naming both files and lines. Pieces, `[sprites]`, furniture entries and buildings replace by name, and `[room]` keys replace one by one. A frame file is read from the theme's `sprites/` first, then the base's. A theme with a base and no `pack.toml` has the base's pack.
+- **Six art kinds:** floor `tiles`, wall `tiles`, window `sprite`, view `sky`, sign `sprite` and clock `sprite-hands`. Each is checked as the theme loads: a missing sprite, a tile with a hole, a sign or clock face of the wrong size, a window wider than the room's narrowest are all refused at the part's line. The office stays pixel-identical.
+- **A `characters` figures kind.** A theme lists characters, each drawn in all 13 poses (an alias may stand in for a pose), and the engine hands them out in arrival order, by `Slot.Seq`. The seven study-room characters go to the first seven agents. Past the cast agents take the recolour sets in turn (the 8th agent is the first character in set 0, the 15th in set 1, the 22nd in set 0 again). A subagent wears its parent's character and keeps it if the parent leaves. A cast lights no face. Every pose's art must exist at load, and a walk needs a stride.
+- **A stable arrival order.** `agent.Slot.Seq`, from `Scene.Arrivals` and `NextSeq`, numbers each slot as it is made, from 0. A pane listed again while leaving is not leaving.
+- **The study room's own frame net,** `TestTheStudyRoomDrawsItsFrames` (30 frames), beside the office's.
+
+**Rulings and departures.**
+
+- **The `sky` view has no city and no clouds.** The engine skips both for it. Themes may drop live signals, and keeping the clouds would need changes in `clouds`, `skyline` and the engine.
+- **Stage 1's "no overlay" is changed:** the pack overlay is in.
+- **The art kinds take the hours' wash.** The tiled wall dims at night, and so do an art sign, an art clock face and an art window frame. Only a neon sign and a dial, which light themselves, are spared.
+- **`sprite-hands` carries the hands' three reaches** (`Hands`, shared with `Dial`), because a theme's values live in the theme.
+- **Palette fields are named by table and key** (`"ui.neon_brand"`) wherever a part names an ink, and `world.Load` refuses a name that is no colour.
+- **Only the sign's brand line takes the sign's ink.** The tally and context lines keep their colours.
+- **The art clock face is not recoloured.** Only its hands take the variant's colour.
+- **The characters kind has `cap_inks`,** the subagents' cap colours, which the study room sets to four of its own so that a cap shows on every character.
+- **The study room has its own `[parts.light]`,** the office's values with `screen_idle_max = 0`, because `idle_dim` also gates the standby tint, which turned the study desk's books blue at night.
+- **A character's sprites are flat files** (`<character>_<pose>.sprite`), because a pack's frame names are plain file names.
+- **A cast's missing recolour key is `errKey`,** like a figure's or furniture's.
+
+**What is left.**
+
+- **Clouds in the study room's sky.** A `sky` option would give `Sky` the cloud values and make `skyline.ClearRows` return the whole glass when there is no city; the engine's `outsideOf` is where the clouds were skipped.
+- **The light part is a full copy.** The study room copies the office's whole `[parts.light]` to change one value, so a later change to the office's light does not reach it.
+- **The palette is at 228 of 256 keys,** and the next theme or sprite with new colours has 28 left.
+- **Sprite errors did not name the theme** when stage 2 was built; after the merge with stage 1's fixes a bad frame file is named by its full path (`themes/study-room/sprites/sign.sprite:9`).
+- **The study room's twilight hues are faint,** and `twilight_share` made no visible change.
+- **The Hawkthorne follow-up** (`docs/FOLLOW-UPS.md`) is not started. The study room's art is original, and a theme that copies the game's sprites needs the attribution and the licence terms that item records (CC BY-NC 3.0 for the art).

@@ -27,11 +27,16 @@ The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/
 
 ## Themes
 
-A theme is the whole look of the office: its layout, its room and furniture, how its agents look, which live signals it shows, and its colour variants. Themes are built into the binary, each a directory under `assets/themes/`. There is one so far, `office`: the office as it has always been drawn. Its variants are `normal`, `cyberpunk`, `dracula`, `tokyo-night`, `catppuccin` and `gruvbox`, and `normal` is its first.
+A theme is the whole look of the office: its layout, its room and furniture, how its agents look, which live signals it shows, and its colour variants. Themes are built into the binary, each a directory under `assets/themes/`. There are two:
 
-Choose a theme and a variant with `theme = "office/dracula"` in the config file or `--theme office/dracula` on the command line. A theme's name alone, `office`, draws its first variant. A variant's name alone, `theme = "dracula"`, is that variant of `office`, so a config written before there were themes keeps working. A theme or variant the office doesn't have gives a warning in the config file and falls back to `office`; on the command line it is an error that lists every `theme/variant` pair, as `tuios-office --help` does.
+- `office`: the office as it has always been drawn. Its variants are `normal`, `cyberpunk`, `dracula`, `tokyo-night`, `catppuccin` and `gruvbox`, and `normal` is its first.
+- `study-room`: a library's study room around one long wooden table, with a plank floor, a wainscoted wall, arched windows onto a sky with no city, a carved sign and a brass clock. Its variants are `day` and `night`, and `day` is its first. It is built on `office` and takes from it what it doesn't draw anew, and its layout is the built-in `study-room`.
+
+Choose a theme and a variant with `theme = "office/dracula"` in the config file or `--theme office/dracula` on the command line, or `theme = "study-room"` and `"study-room/night"` for the study room. A theme's name alone, `office` or `study-room`, draws its first variant. A variant's name alone, `theme = "dracula"`, is that variant of `office`, so a config written before there were themes keeps working. A theme or variant the office doesn't have gives a warning in the config file and falls back to `office`; on the command line it is an error that lists every `theme/variant` pair, as `tuios-office --help` does.
 
 The theme's layout is the default. `layout =` in the config and `--layout` still choose another, and it is checked against the theme's furniture catalog as the office starts: a layout that uses a piece the theme lacks is refused there, with the piece named (see `docs/LAYOUTS.md`).
+
+A theme can bring its own characters. The study room has seven, each drawn in every pose, and they are handed out in the order the agents arrive: the first agent to appear is the first character, the second the second, and so on. A character stays the same while its agent runs, and a character freed when its agent leaves goes to the next to arrive. Past the seventh agent the characters come round again in other colours. A subagent wears its parent's character. The office's agents are not characters in this sense: each looks as its outfit seed makes it. The study room's characters and all its art are original.
 
 ## Layouts
 
