@@ -68,6 +68,7 @@ var (
 	errFloorViewport   = errors.New("viewport seats no office")
 	errFloorNoDesks    = errors.New("floor has no desk")
 	errFloorOutside    = errors.New("lies outside the floor")
+	errFloorAboveFloor = errors.New("a piece stands on the floor, the row its art stands on the top margin or below")
 	errFloorNilPiece   = errors.New("has no catalog entry")
 	errFloorFacing     = errors.New("must face south: a piece with no seats or back view has no other side")
 	errFloorDesk       = errors.New("a desk is seated through Desks, not placed as a piece")
@@ -104,7 +105,7 @@ func (f *Floor) Check() error {
 	if err := f.checkDesks(floor); err != nil {
 		return err
 	}
-	if err := f.checkPieces(inner, floor); err != nil {
+	if err := f.checkPieces(inner, topMargin); err != nil {
 		return err
 	}
 	if err := f.checkRegions(floor); err != nil {
@@ -132,7 +133,7 @@ func (f *Floor) checkDesks(floor Bounds) error {
 	return nil
 }
 
-func (f *Floor) checkPieces(inner, floor Bounds) error {
+func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 	for i, p := range f.Pieces {
 		if p.Piece == nil {
 			return fmt.Errorf("piece %d: %w", i, errFloorNilPiece)
@@ -140,13 +141,8 @@ func (f *Floor) checkPieces(inner, floor Bounds) error {
 		if p.Piece.Has(art.TraitDesk) {
 			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorDesk)
 		}
-		box := p.visualBox()
-		if p.OnWall {
-			if box.X < inner.X || box.Right() > inner.Right() {
-				return fmt.Errorf("piece %d %s at column %d: %w", i, p.Piece.Name, p.At.X, errFloorOutside)
-			}
-		} else if !floor.hasInside(box) {
-			return fmt.Errorf("piece %d %s at (%d,%d): %w", i, p.Piece.Name, p.At.X, p.At.Y, errFloorOutside)
+		if err := p.checkStanding(i, inner, topMargin); err != nil {
+			return err
 		}
 		if p.Facing != art.South && len(p.Piece.Seats) == 0 && !p.Piece.Has(art.TraitFlipBack) {
 			return fmt.Errorf("piece %d %s: facing %s; %w", i, p.Piece.Name, facingNames[p.Facing], errFloorFacing)
@@ -154,6 +150,30 @@ func (f *Floor) checkPieces(inner, floor Bounds) error {
 		if err := checkRests(i, p.Piece); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// checkStanding finds what is wrong with where p, piece i, stands in an office
+// whose inner area is inner and whose floor starts on row topMargin. A piece on
+// the wall keeps to the inner area's columns. Any other keeps its art inside the
+// inner area and stands on the floor: the row its art stands on, its south row,
+// is the top margin or below. Its art may reach up onto the apron above, as
+// today's fish tank and floor lamp do.
+func (p Placed) checkStanding(i int, inner Bounds, topMargin int) error {
+	box := p.visualBox()
+	if p.OnWall {
+		if box.X < inner.X || box.Right() > inner.Right() {
+			return fmt.Errorf("piece %d %s at column %d: %w", i, p.Piece.Name, p.At.X, errFloorOutside)
+		}
+		return nil
+	}
+	if !inner.hasInside(box) {
+		return fmt.Errorf("piece %d %s at (%d,%d): %w", i, p.Piece.Name, p.At.X, p.At.Y, errFloorOutside)
+	}
+	if south := box.Y + max(box.H, 1) - 1; south < topMargin {
+		return fmt.Errorf("piece %d %s at (%d,%d): its art stands on row %d, above the floor's first, %d: %w",
+			i, p.Piece.Name, p.At.X, p.At.Y, south, topMargin, errFloorAboveFloor)
 	}
 	return nil
 }
