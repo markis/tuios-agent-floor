@@ -165,7 +165,7 @@ type Input struct {
 // the clouds over it, the city before them both, so a cloud never paints a cell
 // the city fills.
 func Views(in *Input) []View {
-	tones := skyOf(in.Moment, in.Theme, in.Wall)
+	tones := skyOf(in.Moment, in.Theme, in.Light, in.Wall)
 	run, glassH := in.Wall.Run(), in.Wall.GlassH()
 	rows := in.Wall.Rows()
 	front := func(x, gy int) bool {

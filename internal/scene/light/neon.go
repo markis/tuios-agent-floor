@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/world"
 )
 
 // NeonLevels is the neon sign's light for one frame, theme-free: how lit and
@@ -15,7 +16,8 @@ type NeonLevels struct {
 	Power float32
 }
 
-// The sign's moods.
+// The sign's moods, today's, which room picks the sign's levels among. The
+// lights read none of them: a halo is thrown by the theme's sign (world.Neon).
 var (
 	// NeonAlert is someone waiting on the user.
 	NeonAlert = NeonLevels{Alert: 1, Power: 1}
@@ -29,41 +31,31 @@ var (
 	NeonFlash = NeonLevels{Alert: 0, Power: 0.9}
 )
 
-const (
-	neonHaloBrand float32 = 0.44
-	neonHaloAlert float32 = 0.58
-	// neonBreathMS and its floor are the slow brand breath: the alert breath is
-	// faster and deeper, urgency without a strobe.
-	neonBreathMS         = 6_000
-	neonBreathFloor      = float32(0.85)
-	neonAlertBreathMS    = 3_000
-	neonAlertBreathFloor = float32(0.62)
-	// neonDaylightMin is the share of its halo daylight leaves a neon at noon;
-	// at night it keeps all of it.
-	neonDaylightMin float32 = 0.5
+// tau is a whole turn, in radians.
+const tau float32 = 2 * math.Pi
 
-	tau float32 = 2 * math.Pi
-)
-
-// neonBreath is a 0..1 sine breath with trough floor. The ms reduce by INTEGER
-// modulo before any float cast: at wall-clock magnitude an f32 of the raw ms
-// cannot tell two frames apart.
-func neonBreath(elapsedMS, periodMS uint64, floor float32) float32 {
-	phase := float32(elapsedMS%periodMS) / float32(periodMS)
+// neonBreath is a 0..1 sine breath with trough floor, periodMS long. The ms
+// reduce by INTEGER modulo before any float cast: at wall-clock magnitude an f32
+// of the raw ms cannot tell two frames apart.
+func neonBreath(elapsedMS uint64, periodMS int, floor float32) float32 {
+	period := uint64(periodMS) //nolint:gosec // a theme's breath is 1 to 600000 ms (world)
+	phase := float32(elapsedMS%period) / float32(period)
 	wave := float32(sin32(float32(tau*phase))*0.5) + 0.5
 	return floor + float32((1-floor)*wave)
 }
 
-// neonHaloStrength is the neon halo's strength at the tube: breathing, dimmed by
-// daylight, and none from a tube driven no harder than it is starved.
-func neonHaloStrength(l NeonLevels, beat clock.Beat, darkness float32) float32 {
+// neonHaloStrength is the halo n throws at its tube, lit at l: breathing, the
+// brand breath slow and the alert one faster and deeper (urgency without a
+// strobe), dimmed by daylight down to n's share at noon, and none from a tube
+// driven no harder than it is starved.
+func neonHaloStrength(n *world.Neon, l NeonLevels, beat clock.Beat, darkness float32) float32 {
 	ms := beat.MS()
-	brand := neonHaloBrand * neonBreath(ms, neonBreathMS, neonBreathFloor)
-	alert := neonHaloAlert * neonBreath(ms, neonAlertBreathMS, neonAlertBreathFloor)
-	daylight := neonDaylightMin + float32((1-neonDaylightMin)*min(max(darkness, 0), 1))
+	brand := n.HaloBrand * neonBreath(ms, n.BreathMS, n.BreathFloor)
+	alert := n.HaloAlert * neonBreath(ms, n.AlertBreathMS, n.AlertBreathFloor)
+	daylight := n.DaylightMin + float32((1-n.DaylightMin)*min(max(darkness, 0), 1))
 	// A tube only throws light ABOVE its starved level: one darker than the wall
 	// it hangs on has none to give.
-	starved := NeonVacant.Power
+	starved := n.Vacant.Power
 	throw := max((l.Power-starved)/(1-starved), 0)
 	return float32(throw*(brand+float32((alert-brand)*l.Alert))) * daylight
 }

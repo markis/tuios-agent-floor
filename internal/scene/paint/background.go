@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // What lies flat under the sorted scene: the ground, the north wall and its
@@ -136,46 +137,46 @@ func blendGroundBand(buf *pix.Buffer, top, bottom int, wash sky.Wash) {
 	}
 }
 
-// blendTone blends c over the pixel at (x, y) by level, stepped to one of
-// FalloffTones tones of peak.
-func blendTone(buf *pix.Buffer, x, y int, c pix.RGB, level, peak float32) {
-	if tone := light.Stepped(level, peak, light.FalloffTones, x, y); tone > 0 {
+// blendTone blends c over the pixel at (x, y) by level, stepped to one of lit's
+// falloff tones of peak.
+func blendTone(buf *pix.Buffer, lit *world.Light, x, y int, c pix.RGB, level, peak float32) {
+	if tone := light.Stepped(lit, level, peak, x, y); tone > 0 {
 		buf.Put(x, y, pix.Blend(buf.At(x, y), c, tone))
 	}
 }
 
 // paintLight blends e's light in c over what is already painted, at the level
-// the model gives each cell, the window glass included.
-func paintLight(buf *pix.Buffer, e light.Emitter, c pix.RGB) {
+// the model gives each cell stepped in lit, the window glass included.
+func paintLight(buf *pix.Buffer, lit *world.Light, e light.Emitter, c pix.RGB) {
 	if e.Strength <= 0 {
 		return
 	}
 	b, peak := e.Bounds(), e.Peak()
 	for y := b.Y; y < min(b.Bottom(), buf.H()); y++ {
 		for x := b.X; x < min(b.Right(), buf.W()); x++ {
-			blendTone(buf, x, y, c, e.LevelAt(x, y), peak)
+			blendTone(buf, lit, x, y, c, e.LevelAt(x, y), peak)
 		}
 	}
 }
 
 // paintMonitorHalos paints each halo over a lit monitor in the hue of the work on
 // it. On dark themes only: on a light one the tint reads as grime.
-func paintMonitorHalos(buf *pix.Buffer, th *theme.Theme, halos []light.Emitter) {
+func paintMonitorHalos(buf *pix.Buffer, lit *world.Light, th *theme.Theme, halos []light.Emitter) {
 	if th.Kind != theme.Dark {
 		return
 	}
 	for _, h := range halos {
-		paintLight(buf, h, h.Hue)
+		paintLight(buf, lit, h, h.Hue)
 	}
 }
 
 // paintShadows lays the floor's shadows in c, strength deep at a shadow's
-// center.
-func paintShadows(buf *pix.Buffer, depths *pix.Grid[float32], strength float32, c pix.RGB) {
+// center, stepped in lit.
+func paintShadows(buf *pix.Buffer, lit *world.Light, depths *pix.Grid[float32], strength float32, c pix.RGB) {
 	w := depths.W()
 	for i, d := range depths.Cells() {
 		if d > 0 {
-			blendTone(buf, i%w, i/w, c, d*strength, strength)
+			blendTone(buf, lit, i%w, i/w, c, d*strength, strength)
 		}
 	}
 }

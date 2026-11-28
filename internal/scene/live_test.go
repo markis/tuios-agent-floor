@@ -238,10 +238,12 @@ func TestAMonitorHaloHangsOverEachLitScreenOnly(t *testing.T) {
 		for _, in := range []*Input{live(0, nightfall, agents), still(live(0, nightfall, agents))} {
 			in.Theme = th
 			ctx, _, _ := e.contextOf(in)
-			at := f.Layout.HomeDesks[north[0]].At
+			at, fall := f.Layout.HomeDesks[north[0]].At, in.World.Parts.Light.Falloff
 			want := []light.Emitter{{
-				Kind: light.MonitorHalo, Light: light.Patch{Center: layout.Point{X: at.X + 6, Y: at.Y - 1}}, Strength: 0.8,
-				Hue: th.ToolGlow.Edit,
+				Kind: light.MonitorHalo, Strength: 0.8, Hue: th.ToolGlow.Edit,
+				Light: light.Patch{
+					Center: layout.Point{X: at.X + 6, Y: at.Y - 1}, W: fall.MonitorHaloW, H: fall.MonitorHaloH, Share: fall.MonitorHaloShare,
+				},
 			}}
 			if !slices.Equal(ctx.Lights.MonitorHalos, want) {
 				t.Errorf("%s: halos %+v, want %+v", th.Name, ctx.Lights.MonitorHalos, want)
