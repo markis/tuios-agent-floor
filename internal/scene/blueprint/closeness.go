@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 )
 
@@ -71,12 +72,13 @@ type Closeness struct {
 // nothing, so it does not link today's office.
 type Yardstick func(v layout.Viewport, floor int) (*layout.Scene, bool)
 
-// Measure compares the layout called name with today's office for floors, over
-// panes, in one pass. A floor-pane is compared only where today's office lays
-// out; where the layout then gives none it is Unbuilt and nothing else.
-func Measure(name string, floors []int, panes []layout.Viewport, today Yardstick) Closeness {
+// Measure compares the layout called name, parsed against pack, with today's
+// office for floors, over panes, in one pass; today is laid out with the same
+// pack. A floor-pane is compared only where today's office lays out; where the
+// layout then gives none it is Unbuilt and nothing else.
+func Measure(pack *art.Pack, name string, floors []int, panes []layout.Viewport, today Yardstick) Closeness {
 	return measure(func(v layout.Viewport, floor int) (*layout.Scene, bool) {
-		return Scene(name, v, floor, nil)
+		return Scene(pack, name, v, floor, nil)
 	}, today, name, floors, panes)
 }
 

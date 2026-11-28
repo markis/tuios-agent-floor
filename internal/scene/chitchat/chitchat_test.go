@@ -191,7 +191,7 @@ func TestUpdateExpiresOldChats(t *testing.T) {
 
 // chitchat.rs:538 multi_slot_venues_collapse_to_first_of_their_own_kind.
 func TestGroupVenuesCollapseToTheFirstOfTheirOwnKind(t *testing.T) {
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	wp := func(piece string, x int) layout.Waypoint {
 		return layout.Waypoint{Pos: layout.Point{X: x, Y: 10}, Piece: catalog[piece]}
 	}
@@ -220,7 +220,7 @@ var waypointPieces = []string{
 
 // chitchat.rs:568 supports_chitchat_kinds.
 func TestSupportsChitchatKinds(t *testing.T) {
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	for _, name := range waypointPieces {
 		w := layout.Waypoint{Piece: catalog[name]}
 		want := name != "phone_booth" && name != "standing_desk"
@@ -232,7 +232,7 @@ func TestSupportsChitchatKinds(t *testing.T) {
 
 // chitchat.rs:582 exactly_two_waypoint_kinds_are_group_venues.
 func TestExactlyTwoKindsAreGroupVenues(t *testing.T) {
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	n := 0
 	for _, name := range waypointPieces {
 		if catalog[name].Chat == art.ChatGroup {

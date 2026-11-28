@@ -140,7 +140,7 @@ func TestLiftNeverPanics(t *testing.T) {
 // the exit sign over it, which Build hangs itself), no desk, filing cabinet or
 // desk chair (Build makes them from the desks) and no finish.
 func liftedAsAPiece(f *Fixture) bool {
-	e := art.BundledFurniture()[f.Furniture]
+	e := art.Bundled().Catalog()[f.Furniture]
 	switch {
 	case e == nil, e.Name == CatalogName(ExitSign):
 		return false

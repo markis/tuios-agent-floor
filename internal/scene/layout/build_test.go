@@ -21,7 +21,7 @@ func mustBuild(t *testing.T, f *Floor) *Scene {
 
 func catalogPiece(t *testing.T, name string) *art.Furniture {
 	t.Helper()
-	f, ok := art.BundledFurniture()[name]
+	f, ok := art.Bundled().Catalog()[name]
 	if !ok {
 		t.Fatalf("the catalog has no %s", name)
 	}

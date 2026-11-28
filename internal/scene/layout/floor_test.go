@@ -19,7 +19,7 @@ import (
 // elevator threshold stands at (107, 31), and nothing stands there.
 func plainFloor(t *testing.T) *Floor {
 	t.Helper()
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	piece := func(name string) *art.Furniture {
 		f, ok := cat[name]
 		if !ok {
@@ -115,7 +115,7 @@ func officePackWithout(name string) *art.Pack {
 
 // wrongFloors is every way to spoil plainFloor that a rule of Check finds.
 func wrongFloors() []wrongFloor {
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	// A couch like the catalog's that is not its entry.
 	couch := *cat["lounge_couch"]
 	return []wrongFloor{
@@ -287,7 +287,7 @@ func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
 	if y, ok := bandTop(top, 15); ok {
 		t.Errorf("a piece 15 tall hangs on the shortest band, from row %d", y)
 	}
-	for name, e := range art.BundledFurniture() {
+	for name, e := range art.Bundled().Catalog() {
 		if len(e.Seats) > 0 || e.DwellMS != ([2]int{}) || e.HasSprite {
 			continue
 		}
@@ -300,7 +300,7 @@ func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
 // Check refuses a piece too tall for the band it hangs on, here the study
 // room's bookcase on the shortest band, and takes it on a deeper one.
 func TestABandTooShortForAPieceRefusesIt(t *testing.T) {
-	bookcase := art.BundledFurniture()["study_bookcase"]
+	bookcase := art.Bundled().Catalog()["study_bookcase"]
 	if bookcase == nil {
 		t.Fatal("the catalog has no study_bookcase")
 	}
@@ -542,10 +542,10 @@ func floorsThatAreNoOffice() map[string]*Floor {
 			Pack:     art.Bundled(),
 			Viewport: Full(120, 90),
 			Desks:    []HomeDesk{{At: Point{-5, -5}}},
-			Pieces:   []Placed{{Piece: art.BundledFurniture()["printer"], At: Point{-9, -9}}},
+			Pieces:   []Placed{{Piece: art.Bundled().Catalog()["printer"], At: Point{-9, -9}}},
 			Regions:  []Region{{Name: "a", Bounds: Bounds{-1, -1, -3, -3}}},
 			Blocked:  []Bounds{{-1, -1, -1, -1}},
-			Finishes: []Finish{{Piece: art.BundledFurniture()["runner"], Bounds: Bounds{-1, -1, -1, -1}}},
+			Finishes: []Finish{{Piece: art.Bundled().Catalog()["runner"], Bounds: Bounds{-1, -1, -1, -1}}},
 		},
 		"insets leave nothing": {Pack: art.Bundled(), Viewport: Viewport{Size: Size{120, 90}, Insets: Insets{Top: 100}}},
 	}
@@ -585,7 +585,7 @@ func TestSeatsTurnWithTheirBody(t *testing.T) {
 // not the catalog's own entry: the rule is its helper's, checkSeats.
 func TestTwoSeatsOfOnePieceOnOneCell(t *testing.T) {
 	f := plainFloor(t)
-	bench := *art.BundledFurniture()["lounge_couch"]
+	bench := *art.Bundled().Catalog()["lounge_couch"]
 	bench.Seats = []art.Seat{{DX: 1, Facing: art.North}, {DX: 1, Facing: art.North}}
 	f.Pieces[0].Piece = &bench
 	err := f.checkSeats(plainTop(f))
@@ -599,7 +599,7 @@ func TestTwoSeatsOfOnePieceOnOneCell(t *testing.T) {
 // the catalog's own entry, so what checkRests finds is reached through it
 // alone.
 func TestARestTheFigureCannotShowIsNamed(t *testing.T) {
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	bench := *cat["lounge_couch"]
 	bench.Seat = "nope"
 	// A couch whose seats are desks: its sitters would have no pose.

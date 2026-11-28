@@ -84,7 +84,7 @@ func shownBy(t *testing.T, e *Engine, in *Input) shown {
 // floor at 168x116, where the open-plan office file (floors 2 and 9) has two.
 func todays(t *testing.T, e *Engine, in *Input) *Input {
 	t.Helper()
-	key := layoutKey{in.Layout, in.Viewport, in.Floor}
+	key := layoutKey{e.pack, in.Layout, in.Viewport, in.Floor}
 	if slices.ContainsFunc(e.layouts, func(c cachedLayout) bool { return c.key == key }) {
 		return in
 	}

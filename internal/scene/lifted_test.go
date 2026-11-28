@@ -44,7 +44,7 @@ func liftedOffice(desks int) *agent.Scene {
 func engineShowing(t *testing.T, v layout.Viewport, s *layout.Scene) *Engine {
 	t.Helper()
 	e := testEngine(t)
-	e.layouts = []cachedLayout{{key: layoutKey{viewport: v, floor: 0}, scene: s}}
+	e.layouts = []cachedLayout{{key: layoutKey{pack: e.pack, viewport: v, floor: 0}, scene: s}}
 	return e
 }
 

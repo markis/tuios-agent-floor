@@ -2,6 +2,7 @@ package floor
 
 import (
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 )
@@ -15,20 +16,20 @@ const maxPixels = 1 << 20
 
 // Capacities is how many desks each floor has on a screen of v, the whole area
 // the office is drawn on (cols by 2*rows pixels, the footer's row left out),
-// under the layout called name, "" for none chosen, which is the layout office
-// (blueprint.Scene): 0 where no office fits, and never more than most, where that
-// is above 0.
+// under the layout called name, "" for none chosen, which is the layout office,
+// resolved against pack, the engine's (blueprint.Scene): 0 where no office
+// fits, and never more than most, where that is above 0.
 //
 // It lays every floor out, about 10 ms at 226x148 and 150 ms at 1000x800, and
 // keeps none of the layouts: the engine's few are for the floors it draws. It is
 // for a screen's change of size, not for every frame (Sweep).
-func Capacities(v layout.Viewport, most int, name string) [agent.MaxFloors]int {
+func Capacities(pack *art.Pack, v layout.Viewport, most int, name string) [agent.MaxFloors]int {
 	var caps [agent.MaxFloors]int
 	if !drawable(v) {
 		return caps
 	}
 	for i := range caps {
-		s, ok := blueprint.Scene(name, v, i, nil)
+		s, ok := blueprint.Scene(pack, name, v, i, nil)
 		if !ok {
 			continue
 		}
@@ -51,23 +52,24 @@ func drawable(v layout.Viewport) bool {
 	return v.Size.W <= maxPixels/v.Size.H
 }
 
-// Sweep is Capacities remembered: a frame of the last one's size and layout
-// computes none. The zero Sweep remembers nothing. One goroutine uses it at a
-// time.
+// Sweep is Capacities remembered: a frame of the last one's pack, size and
+// layout computes none. The zero Sweep remembers nothing. One goroutine uses it
+// at a time.
 type Sweep struct {
 	swept bool
+	pack  *art.Pack
 	view  layout.Viewport
 	most  int
 	name  string
 	caps  [agent.MaxFloors]int
 }
 
-// Capacities is Capacities(v, most, name), and whether it was computed: false
-// where it is what the last call returned, which is already published.
-func (s *Sweep) Capacities(v layout.Viewport, most int, name string) ([agent.MaxFloors]int, bool) {
-	if s.swept && s.view == v && s.most == most && s.name == name {
+// Capacities is Capacities(pack, v, most, name), and whether it was computed:
+// false where it is what the last call returned, which is already published.
+func (s *Sweep) Capacities(pack *art.Pack, v layout.Viewport, most int, name string) ([agent.MaxFloors]int, bool) {
+	if s.swept && s.pack == pack && s.view == v && s.most == most && s.name == name {
 		return s.caps, false
 	}
-	*s = Sweep{swept: true, view: v, most: most, name: name, caps: Capacities(v, most, name)}
+	*s = Sweep{swept: true, pack: pack, view: v, most: most, name: name, caps: Capacities(pack, v, most, name)}
 	return s.caps, true
 }

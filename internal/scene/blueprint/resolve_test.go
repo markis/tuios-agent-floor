@@ -20,7 +20,7 @@ import (
 // plainFile is testdata/plain.layout, parsed.
 func plainFile(t *testing.T) *File {
 	t.Helper()
-	f, err := Parse("plain", plainText(t))
+	f, err := Parse("plain", []byte(plainText(t)), art.Bundled())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func plainFile(t *testing.T) *File {
 // layoutOf is text, a test's layout called "test", parsed.
 func layoutOf(t *testing.T, text string) *File {
 	t.Helper()
-	f, err := Parse("test", text)
+	f, err := Parse("test", []byte(text), art.Bundled())
 	if err != nil {
 		t.Fatalf("%v, in\n%s", err, text)
 	}
@@ -275,7 +275,7 @@ func TestAFileAtItsDrawnSizeIsAsDrawn(t *testing.T) {
 	if !reflect.DeepEqual(fl.Regions, want) {
 		t.Errorf("regions %+v, want %+v", fl.Regions, want)
 	}
-	runner := layout.Finish{Piece: art.BundledFurniture()["runner"], Bounds: moved(box, layout.Bounds{X: 2, Y: 42, W: 96, H: 5})[0]}
+	runner := layout.Finish{Piece: art.Bundled().Catalog()["runner"], Bounds: moved(box, layout.Bounds{X: 2, Y: 42, W: 96, H: 5})[0]}
 	if want := []layout.Finish{runner}; !reflect.DeepEqual(fl.Finishes, want) {
 		t.Errorf("finishes %+v, want %+v", fl.Finishes, want)
 	}
@@ -559,7 +559,7 @@ func TestAFinishIsTheBoxOfItsCells(t *testing.T) {
 	}
 	f := layoutOf(t, sketched("", s))
 	fl, box := resolve(t, f, paneFor(t, layout.Size{W: 64, H: 33}))
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	want := []layout.Finish{
 		{Piece: cat["runner"], Bounds: moved(box, layout.Bounds{X: 0, Y: 28, W: 64, H: 3})[0]},
 		{Piece: cat["area_rug"], Bounds: moved(box, layout.Bounds{X: 1, Y: 1, W: 9, H: 8})[0]},
@@ -1013,7 +1013,7 @@ func (c *fuzzCounts) run(t *testing.T, what, file, src string) {
 			t.Errorf("%s, %s at %+v: panicked: %v\n%s", what, step, v, r, debug.Stack())
 		}
 	}()
-	f, err := Parse(file, src)
+	f, err := Parse(file, []byte(src), art.Bundled())
 	if err != nil {
 		return
 	}

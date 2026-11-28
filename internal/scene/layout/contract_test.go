@@ -73,7 +73,7 @@ func TestAHandBuiltWaypointAnswersAsItsPiece(t *testing.T) {
 				t.Fatalf("premise: no %s on floor 0", name)
 			}
 			w := s.Waypoints[i]
-			built := Waypoint{Pos: w.Pos, Facing: w.Facing, Piece: art.BundledFurniture()[name]}
+			built := Waypoint{Pos: w.Pos, Facing: w.Facing, Piece: art.Bundled().Catalog()[name]}
 			for _, d := range s.HomeDesks {
 				if got, want := s.Stand(&built, d.At), s.Stand(&w, d.At); got != want {
 					t.Errorf("from %v: Stand %v, Compute's %v", d.At, got, want)
@@ -99,7 +99,7 @@ func TestAHandBuiltWaypointAnswersAsItsPiece(t *testing.T) {
 // which.
 func TestASeatFootIsItsPosesHeight(t *testing.T) {
 	s := mustCompute(t, Full(226, 150), nil, FloorSeed(0))
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	pos := Point{50, 60}
 	seated := Point{pos.X, pos.Y + WalkingYOff - SeatRenderYOff}
 	for _, c := range []struct {

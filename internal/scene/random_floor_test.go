@@ -44,7 +44,7 @@ func driveEngine(t *testing.T, seed uint64, v layout.Viewport, s *layout.Scene, 
 		}
 	}()
 	e := testEngine(t)
-	e.layouts = []cachedLayout{{key: layoutKey{viewport: v, floor: 0}, scene: s}}
+	e.layouts = []cachedLayout{{key: layoutKey{pack: e.pack, viewport: v, floor: 0}, scene: s}}
 	var slots []*agent.Slot
 	for i := range s.HomeDesks {
 		name := fmt.Sprintf("/random/%d/%d.jsonl", seed, i)

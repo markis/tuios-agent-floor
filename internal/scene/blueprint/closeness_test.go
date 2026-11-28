@@ -289,7 +289,7 @@ func TestTheFirstPartIsTheFirstNonFurnitureOne(t *testing.T) {
 }
 
 func TestOpenFloorIsMeasured(t *testing.T) {
-	c := Measure("open-floor", []int{0}, layouttest.ShortPanes(), todaysOffice)
+	c := Measure(art.Bundled(), "open-floor", []int{0}, layouttest.ShortPanes(), todaysOffice)
 	if c.Panes == 0 {
 		t.Fatal("no pane compared")
 	}

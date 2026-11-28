@@ -38,7 +38,7 @@ func TestPainterAsksForTwoPixelRowsPerCell(t *testing.T) {
 
 func TestPainterTooSmallNamesTheSizeItNeeds(t *testing.T) {
 	paint := testPainter(t, theme.ByName("normal"), clock.Full)
-	need := Need("")
+	need := Need(art.Bundled(), "")
 	for _, size := range []image.Point{{60, 20}, {need.X - 1, 200}, {300, need.Y - FooterRows - 1}} {
 		f := paint(size.X, size.Y, time.Time{})
 		if f.OK || f.Pixels != nil || f.Need != need || f.NoticeInk != theme.ByName("normal").UI.TooltipDim {
@@ -51,7 +51,7 @@ func TestPainterTooSmallNamesTheSizeItNeeds(t *testing.T) {
 }
 
 func TestAppShowsTheOfficeAtExactlyNeedAndTheNoticeBelow(t *testing.T) {
-	need := Need("")
+	need := Need(art.Bundled(), "")
 	for _, tc := range []struct {
 		cols, rows int
 		office     bool
@@ -108,7 +108,7 @@ func TestPainterDimsAnOfficeLeftEmpty(t *testing.T) {
 // anywhere on the way to either fails one of the two.
 func TestOneInstantInTwoZonesPaintsTwoOffices(t *testing.T) {
 	paint := testPainter(t, theme.ByName("normal"), clock.Still)
-	s, ok := blueprint.Scene("", layout.Full(168, 116), 0, nil)
+	s, ok := blueprint.Scene(art.Bundled(), "", layout.Full(168, 116), 0, nil)
 	if !ok {
 		t.Fatal("168x116 does not lay out")
 	}

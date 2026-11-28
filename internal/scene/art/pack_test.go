@@ -25,6 +25,16 @@ func TestLoadBundled(t *testing.T) {
 	}
 }
 
+func TestAPackKnowsTheThemeItIsOf(t *testing.T) {
+	pack, err := LoadBundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pack.Theme(); got != "office" {
+		t.Errorf("the bundled pack's Theme() = %q; want office", got)
+	}
+}
+
 func TestBundledPackLoadsNoDensityVariant(t *testing.T) {
 	pack, err := LoadBundled()
 	if err != nil {

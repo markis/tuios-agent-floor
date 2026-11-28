@@ -113,10 +113,18 @@ type Pack struct {
 	furniture Catalog
 	// room is the room's geometry, from [room].
 	room Room
+	// theme is the name of the theme whose pack it is: its directory's, the
+	// one its manifest is in.
+	theme string
 }
 
 // Piece is the art of p.
 func (k *Pack) Piece(p Piece) *Sprite { return k.pieces[p] }
+
+// Theme is the name of the theme the pack is of, the last element of the
+// directory its manifest was read from: "office" for themes/office. The errors
+// that say what a theme lacks name it.
+func (k *Pack) Theme() string { return k.theme }
 
 // Sprite is the [sprites] art called name, or nil where the pack has none.
 func (k *Pack) Sprite(name string) *Sprite { return k.sprites[name] }
@@ -210,7 +218,7 @@ func loadPack(file, src string, read func(name string) (string, error)) (*Pack, 
 	if err != nil {
 		return nil, err
 	}
-	k := &Pack{palette: palette}
+	k := &Pack{palette: palette, theme: path.Base(path.Dir(file))}
 	err = k.buildPieces(m.Animations, read)
 	if err != nil {
 		return nil, err

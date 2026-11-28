@@ -67,7 +67,7 @@ func run(args []string, stdout io.Writer) error {
 	}
 	var cs []blueprint.Closeness
 	for _, m := range measured {
-		cs = append(cs, blueprint.Measure(m.name, m.floors, panes, todaysOffice))
+		cs = append(cs, blueprint.Measure(art.Bundled(), m.name, m.floors, panes, todaysOffice))
 	}
 	large := measureLarge()
 	lead, err := summary(cs, large)
@@ -201,7 +201,7 @@ func measureLarge() [][]largeCell {
 			floor := m.floors[0]
 			if today, ok := todaysOffice(v, floor); ok {
 				c.today, c.todayOK = len(today.HomeDesks), true
-				if got, ok := blueprint.Scene(m.name, v, floor, nil); ok {
+				if got, ok := blueprint.Scene(art.Bundled(), m.name, v, floor, nil); ok {
 					c.files, c.filesOK = len(got.HomeDesks), true
 				}
 			}

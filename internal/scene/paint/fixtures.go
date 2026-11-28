@@ -55,6 +55,10 @@ func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	default:
 		e, ok := ctx.Pack.Furniture(f.Furniture)
 		if !ok {
+			// It cannot fire: the engine resolves its layouts against the pack it
+			// paints with, so every fixture names one of that pack's entries, and a
+			// layout naming a piece the pack lacks lays out nothing; the office
+			// refuses one as it starts (blueprint.Check).
 			panic("paint: a fixture names no catalog piece: \"" + f.Furniture + "\"")
 		}
 		paintPiece(ctx, buf, e, f)

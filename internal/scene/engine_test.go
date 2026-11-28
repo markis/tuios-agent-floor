@@ -33,7 +33,7 @@ func testEngine(tb testing.TB) *Engine {
 	if err != nil {
 		tb.Fatal(err)
 	}
-	if err := blueprint.Load(); err != nil {
+	if err := blueprint.Load(p); err != nil {
 		tb.Fatal(err)
 	}
 	return NewEngine(p)
@@ -458,7 +458,7 @@ func TestACapacitySweepKeepsTheLayoutsOfTheFloorsShown(t *testing.T) {
 	for i := range shown {
 		shown[i] = draw(i)
 	}
-	caps := floor.Capacities(layout.Full(168, 116), 0, "")
+	caps := floor.Capacities(e.Pack(), layout.Full(168, 116), 0, "")
 	for i, l := range shown {
 		if draw(i) != l {
 			t.Errorf("floor %d was laid out again", i)

@@ -136,6 +136,7 @@ var (
 	errHashChar      = fmt.Errorf("'#' starts a comment and can't be a legend character; %w", errLegendChar)
 	errCharTwice     = errors.New("is given twice")
 	errNoEntry       = errors.New("the catalog has no entry")
+	errNoPack        = errors.New("no pack: a layout's pieces are the entries of a pack's catalog")
 	errFacing        = errors.New("is not " + pieceWordsUsage)
 	errPieceWords    = errors.New("a piece is " + pieceUsage + ", each once")
 	errFrom          = fmt.Errorf("from takes <w>x<h>, each from 0 to %d", maxSide)
@@ -213,6 +214,13 @@ var (
 	errNeedFrame     = errors.New("need a @frame to share the floor")
 )
 
+// lackError is a legend line's entry that the catalog of the pack the file is
+// parsed against lacks: a piece of another theme's, or a name no catalog has.
+type lackError struct{ entry string }
+
+func (e *lackError) Error() string { return fmt.Sprintf("%v %q", errNoEntry, e.entry) }
+func (e *lackError) Unwrap() error { return errNoEntry }
+
 // atLine is what is wrong with the line counted n from 0.
 func atLine(n int, err error) error { return &LineError{Line: n + 1, Err: err} }
 
@@ -233,6 +241,7 @@ type grid struct {
 // parser reads a layout file line by line, then checks what the lines name.
 type parser struct {
 	name    string
+	pack    *art.Pack // whose catalog the legend's entries are
 	file    File
 	regions map[string]bool // the legend's regions so far, by name
 	legends []int           // the line of each legend character, in File.Order's order
@@ -245,7 +254,17 @@ type parser struct {
 }
 
 // Parse reads a layout file's text. name is the file's name without its extension.
-func Parse(name, src string) (*File, error) {
+// The legend's pieces and finishes are entries of pack's catalog, and an entry it
+// lacks is an error of its line.
+func Parse(name string, src []byte, pack *art.Pack) (*File, error) {
+	if pack == nil {
+		return nil, errNoPack
+	}
+	return parse(name, string(src), pack)
+}
+
+// parse is Parse of src, read as text, against pack, which is not nil.
+func parse(name, src string, pack *art.Pack) (*File, error) {
 	if len(src) > maxFileSize {
 		return nil, atLine(0, errTooBig)
 	}
@@ -253,7 +272,10 @@ func Parse(name, src string) (*File, error) {
 		return nil, atLine(invalidLine(src), errNotUTF8)
 	}
 	src = strings.TrimPrefix(src, "\ufeff") // a byte-order mark, as some editors write one
-	p := &parser{name: name, file: File{Legend: map[rune]Meaning{}}, regions: map[string]bool{}, seen: map[string]int{}}
+	p := &parser{
+		name: name, pack: pack, file: File{Legend: map[rune]Meaning{}, pack: pack},
+		regions: map[string]bool{}, seen: map[string]int{},
+	}
 	for n, raw := range strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n") {
 		if err := p.line(n, raw); err != nil {
 			return nil, err
@@ -284,7 +306,7 @@ func invalidLine(src string) int {
 // line reads line n. A blank line ends a grid that has rows, and is skipped
 // anywhere else.
 func (p *parser) line(n int, raw string) error {
-	if p.legend && readsAsHashChar(raw) {
+	if p.legend && readsAsHashChar(p.pack, raw) {
 		return atLine(n, errHashChar)
 	}
 	content, _, _ := strings.Cut(raw, "#")
@@ -807,14 +829,15 @@ func layerName(g Grid) string {
 
 // readsAsHashChar reports whether raw, a line of an open legend, reads as a
 // legend line for '#': '#' first, whitespace, then a word a meaning starts
-// with or a catalog entry's name. Any other line starting '#' is a comment.
-func readsAsHashChar(raw string) bool {
+// with or the name of an entry of pack's catalog. Any other line starting '#'
+// is a comment.
+func readsAsHashChar(pack *art.Pack, raw string) bool {
 	s, ok := strings.CutPrefix(strings.TrimLeftFunc(raw, unicode.IsSpace), "#")
 	words := strings.Fields(s)
 	if r, _ := utf8.DecodeRuneInString(s); !ok || !unicode.IsSpace(r) || len(words) == 0 {
 		return false
 	}
-	return slices.Contains(meaningWords, words[0]) || art.BundledFurniture()[words[0]] != nil
+	return slices.Contains(meaningWords, words[0]) || pack.Catalog()[words[0]] != nil
 }
 
 // isLegendChar reports whether r can stand for something in the legend: any
@@ -839,7 +862,7 @@ func (p *parser) legendLine(n int, content string) error {
 	if _, twice := p.file.Legend[c]; twice {
 		return atLine(n, fmt.Errorf("%q %w", c, errCharTwice))
 	}
-	m, err := meaningOf(words)
+	m, err := meaningOf(p.pack, words)
 	if err != nil {
 		return atLine(n, err)
 	}
@@ -855,8 +878,9 @@ func (p *parser) legendLine(n int, content string) error {
 	return nil
 }
 
-// meaningOf is what a legend line's words, after its character, mean.
-func meaningOf(words []string) (Meaning, error) {
+// meaningOf is what a legend line's words, after its character, mean, its
+// entry one of pack's catalog.
+func meaningOf(pack *art.Pack, words []string) (Meaning, error) {
 	switch words[0] {
 	case wordFloor, wordBlocked:
 		if len(words) != 1 {
@@ -869,9 +893,9 @@ func meaningOf(words []string) (Meaning, error) {
 	case wordRegion:
 		return regionOf(words[1:])
 	case wordFinish:
-		return finishOf(words[1:])
+		return finishOf(pack, words[1:])
 	}
-	return pieceOf(words)
+	return pieceOf(pack, words)
 }
 
 // hasControl reports whether s holds a control character, one below a space.
@@ -916,14 +940,15 @@ func regionOf(words []string) (Meaning, error) {
 	return m, nil
 }
 
-// finishOf reads `<entry> [sorted [<lead>]]`, an entry with the area trait.
-func finishOf(words []string) (Meaning, error) {
+// finishOf reads `<entry> [sorted [<lead>]]`, an entry of pack's catalog with
+// the area trait.
+func finishOf(pack *art.Pack, words []string) (Meaning, error) {
 	if len(words) == 0 {
 		return Meaning{}, errFinishWords
 	}
-	e := art.BundledFurniture()[words[0]]
+	e := pack.Catalog()[words[0]]
 	if e == nil {
-		return Meaning{}, fmt.Errorf("%w %q", errNoEntry, words[0])
+		return Meaning{}, &lackError{words[0]}
 	}
 	if !e.Has(art.TraitArea) {
 		return Meaning{}, fmt.Errorf("finish %s %w", e.Name, errNotArea)
@@ -986,12 +1011,12 @@ func rangeFault(m *Meaning, until bool) error {
 }
 
 // pieceOf reads `<entry> [north|south|east|west] [optional <rank>] [wall]
-// [band] [sort-south] [from <w>x<h>]`, a piece the floor can place, facing
-// South where no facing is given.
-func pieceOf(words []string) (Meaning, error) {
-	e := art.BundledFurniture()[words[0]]
+// [band] [sort-south] [from <w>x<h>]`, a piece of pack's catalog the floor can
+// place, facing South where no facing is given.
+func pieceOf(pack *art.Pack, words []string) (Meaning, error) {
+	e := pack.Catalog()[words[0]]
 	if e == nil {
-		return Meaning{}, fmt.Errorf("%w %q", errNoEntry, words[0])
+		return Meaning{}, &lackError{words[0]}
 	}
 	m := Meaning{Kind: Piece, Entry: e, Facing: art.South, Desk: e.Has(art.TraitDesk)}
 	given, err := pieceWords(&m, words)
@@ -1004,7 +1029,7 @@ func pieceOf(words []string) (Meaning, error) {
 	if err := rangeFault(&m, given[wordUntil]); err != nil {
 		return Meaning{}, err
 	}
-	if err := pieceFault(&m); err != nil {
+	if err := pieceFault(pack, &m); err != nil {
 		return Meaning{}, err
 	}
 	return m, nil
@@ -1067,8 +1092,9 @@ func valueAfter[T any](words []string, i *int, fault error, read func(string) (T
 // shows nothing; a seat placed apart from its body; decor facing a way it has
 // no art for; a stop or a body on the wall or the band, its rests off the
 // floor; a piece on both; a piece nobody sits on sorting south of its sitters.
-// Floor.Check refuses each but the area, which it lets stand as nothing.
-func pieceFault(m *Meaning) error {
+// Floor.Check refuses each but the area, which it lets stand as nothing. m's
+// entry is one of pack's catalog.
+func pieceFault(pack *art.Pack, m *Meaning) error {
 	if m.Desk {
 		return deskFault(m)
 	}
@@ -1082,7 +1108,7 @@ func pieceFault(m *Meaning) error {
 		return fmt.Errorf("%s %w", e.Name, errBareSeat)
 	case !rests && m.Facing != art.South && (m.Facing != art.North || !e.Has(art.TraitFlipBack)):
 		return fmt.Errorf("%s %w", e.Name, errDecorFacing)
-	case m.SortSouth && !layout.SitsOn(art.Bundled(), e):
+	case m.SortSouth && !layout.SitsOn(pack, e):
 		return fmt.Errorf("%s %w", e.Name, errSortSouth)
 	}
 	if err := hangingFault(m, rests); err != nil {

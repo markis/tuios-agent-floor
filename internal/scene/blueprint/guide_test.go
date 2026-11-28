@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 )
 
@@ -92,7 +93,7 @@ func TestTheGuidesExamplesAreFiles(t *testing.T) {
 	for _, src := range files {
 		name := layoutNameOf(src)
 		t.Run(name, func(t *testing.T) {
-			f, err := Parse(name, src)
+			f, err := Parse(name, []byte(src), art.Bundled())
 			if err != nil {
 				t.Fatalf("Parse: %v", err)
 			}

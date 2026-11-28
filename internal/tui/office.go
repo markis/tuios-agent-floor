@@ -9,6 +9,7 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/busy"
 	"tuios-office/internal/scene"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/figure"
@@ -74,17 +75,19 @@ type Office struct {
 	cpuRead bool
 }
 
-// NewOffice is the office of live drawn by e, in th, moving as m says.
+// NewOffice is the office of live drawn by e, in th, moving as m says. Its layouts
+// are resolved against e's pack.
 func NewOffice(e *scene.Engine, th *theme.Theme, m clock.Motion, live Live) *Office {
-	return &Office{e: e, th: th, m: m, live: live, need: Need(live.Layout), floors: 1}
+	return &Office{e: e, th: th, m: m, live: live, need: Need(e.Pack(), live.Layout), floors: 1}
 }
 
-// Need is the smallest terminal that holds an office under the layout called name
-// (blueprint.MinSize), its footer row included: what the too-small notice names. The
-// scene part is at least 20 cells by 12, as the reference's.
-func Need(name string) image.Point {
-	least := blueprint.MinSize(name)
-	return image.Pt(max(least.W, 20), max((least.H+1)/2, 12)+FooterRows)
+// Need is the smallest terminal that holds an office under the layout called name,
+// resolved against pack (blueprint.MinSize), its footer row included: what the
+// too-small notice names. The scene part is at least 20 cells by 12, as the
+// reference's, and is that where the layout lays out nothing with pack.
+func Need(pack *art.Pack, name string) image.Point {
+	least, _ := blueprint.MinSize(pack, name)
+	return image.Pt(max(least.Size.W, 20), max((least.Size.H+1)/2, 12)+FooterRows)
 }
 
 // Paint is the Office's Painter. Each frame takes the newest scene and the warning
@@ -140,7 +143,7 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 		f.Text.Card = o.card(id, agents, &drawn, cols, rows, now)
 	}
 	if o.live.Seats != nil {
-		if caps, fresh := o.sweep.Capacities(in.Viewport, o.live.MostDesks, o.live.Layout); fresh {
+		if caps, fresh := o.sweep.Capacities(o.e.Pack(), in.Viewport, o.live.MostDesks, o.live.Layout); fresh {
 			o.live.Seats(&caps)
 		}
 	}
@@ -291,16 +294,16 @@ func (o *Office) Boot(cols, termRows int) [agent.MaxFloors]int {
 	if cols < o.need.X || termRows < o.need.Y {
 		cols, termRows = o.need.X, o.need.Y
 	}
-	caps, _ := o.sweep.Capacities(painted(cols, termRows), o.live.MostDesks, o.live.Layout)
+	caps, _ := o.sweep.Capacities(o.e.Pack(), painted(cols, termRows), o.live.MostDesks, o.live.Layout)
 	return caps
 }
 
 // Capacities is how many desks each floor has on a terminal of cols x termRows
-// cells under the layout called name, as an App paints it: the part past 1000x400
-// cells left out, and the footer's row. A floor has no more than most, where that
-// is above 0, and none where no office fits.
-func Capacities(cols, termRows, most int, name string) [agent.MaxFloors]int {
-	return floor.Capacities(painted(cols, termRows), most, name)
+// cells under the layout called name, resolved against pack, as an App paints it:
+// the part past 1000x400 cells left out, and the footer's row. A floor has no more
+// than most, where that is above 0, and none where no office fits.
+func Capacities(pack *art.Pack, cols, termRows, most int, name string) [agent.MaxFloors]int {
+	return floor.Capacities(pack, painted(cols, termRows), most, name)
 }
 
 // painted is the viewport of a terminal of cols x termRows cells that an App has

@@ -372,7 +372,7 @@ func TestWhatTheComparisonIgnoresIsIgnored(t *testing.T) {
 // and given its row and tie, so a swap changes the order of those two alone.
 func TestFixturesWhosePaintMeetsAreOrdered(t *testing.T) {
 	steams := func(f Fixture) bool {
-		e := art.BundledFurniture()[f.Furniture]
+		e := art.Bundled().Catalog()[f.Furniture]
 		return e != nil && e.Has(art.TraitSteam)
 	}
 	northDesk := func(f Fixture) bool { return f.Kind == FixtureDesk && f.Facing == art.North }

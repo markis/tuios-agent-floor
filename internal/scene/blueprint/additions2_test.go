@@ -116,13 +116,13 @@ func TestTheStandardOfficesLaneIsTodaysWithAShare(t *testing.T) {
 	// rows tall. The office-standard drawings, each lane drawn 8 rows with
 	// @lane lane 10%, have today's lane at every short-sweep pane they lay
 	// out; the same drawings without the share do not.
-	s, err := load(standardTextsWithoutTheShare(t))
+	s, err := load(standardTextsWithoutTheShare(t), art.Bundled())
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	fits, wrongWithout := 0, 0
 	for _, v := range layouttest.ShortPanes() {
-		sc, ok := Scene("office-standard", v, 0, nil)
+		sc, ok := Scene(art.Bundled(), "office-standard", v, 0, nil)
 		if !ok {
 			continue
 		}
@@ -406,7 +406,7 @@ func TestWhatIsWrongWithTheSecondRoundsWordsNamesItsLine(t *testing.T) {
 			"until 70x0 is not past from 80x0",
 		},
 	} {
-		_, err := Parse(layoutNameOf(c.src), c.src)
+		_, err := Parse(layoutNameOf(c.src), []byte(c.src), art.Bundled())
 		var le *LineError
 		at := slices.IndexFunc(strings.Split(c.src, "\n"), func(l string) bool { return strings.HasPrefix(l, c.line) }) + 1
 		switch {
@@ -445,7 +445,7 @@ func secondRoundText(t *testing.T) string {
 }
 
 func TestTheSecondRoundsCorpusLaysOut(t *testing.T) {
-	f, err := Parse("second-round", secondRoundText(t))
+	f, err := Parse("second-round", []byte(secondRoundText(t)), art.Bundled())
 	if err != nil {
 		t.Fatal(err)
 	}

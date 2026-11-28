@@ -95,6 +95,16 @@ func (f *fakeLive) crash() {
 	panics.Run(func() error { throwText(marker); return nil }, func(err error) { f.failed <- err })
 }
 
+// unreadable is a source whose scene the office panics on as it paints a frame: it is read
+// through scene, which is nil.
+type unreadable struct {
+	*fakeLive
+
+	scene **agent.Scene
+}
+
+func (u unreadable) Scene() *agent.Scene { return *u.scene }
+
 func (f *fakeLive) Scene() *agent.Scene {
 	f.mu.Lock()
 	defer f.mu.Unlock()

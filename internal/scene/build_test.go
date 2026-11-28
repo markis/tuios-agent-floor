@@ -23,7 +23,7 @@ const builtTop = 27
 // bookshelf on the wall, a printer in the lane and a plant.
 func builtFloor(t *testing.T) *layout.Scene {
 	t.Helper()
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	pt := func(x, y int) layout.Point { return layout.Point{X: x, Y: y} }
 	f := &layout.Floor{
 		Pack:     art.Bundled(),
@@ -63,7 +63,7 @@ func TestABuiltFloorPaintsAndWalks(t *testing.T) {
 	e := testEngine(t)
 	// The engine's layout cache is the seam: the built scene stands in for the
 	// floor's at its pane.
-	e.layouts = []cachedLayout{{key: layoutKey{viewport: layout.Full(s.BufW, s.BufH), floor: 0}, scene: s}}
+	e.layouts = []cachedLayout{{key: layoutKey{pack: e.pack, viewport: layout.Full(s.BufW, s.BufH), floor: 0}, scene: s}}
 
 	slot := func(name string, desk int, state agent.Activity) *agent.Slot {
 		return &agent.Slot{
