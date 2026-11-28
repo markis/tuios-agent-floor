@@ -1,8 +1,10 @@
 package layout
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	"tuios-office/internal/scene/art"
@@ -56,8 +58,10 @@ func Build(f *Floor) (*Scene, error) {
 	b.walls = f.resolvedWalls(inner, topMargin, b.bufH)
 
 	// Check keeps every piece, desk and blocked box off the threshold, so only a
-	// wall or the floor's edge covers it, and no drop opens it.
+	// wall or the floor's edge covers it, and no drop opens it. Pieces give way
+	// before the seal is judged, so it is judged on the floor that is built.
 	kept := f.clearOfTheSign(inner, topMargin, dw.door)
+	kept = giveWay(kept, b.desks, topMargin)
 	mask := b.mask(kept)
 	if !mask.Walkable(threshold.X, threshold.Y) {
 		return nil, fmt.Errorf("the door's threshold (%d,%d) %w", threshold.X, threshold.Y, errFloorThresholdWall)
@@ -169,6 +173,82 @@ func clearOfTheWall(pieces []Placed, topMargin int) []Placed {
 		hung.At = p.standsAt(topMargin)
 		return slices.ContainsFunc(wall, hung.visualBox().Widened(noticeBoardGap).Overlaps)
 	})
+}
+
+// giveWay is pieces, in their order, less each optional piece whose footprint
+// would share ground with a piece that stays, on a floor whose first row is
+// topMargin with desks at desks. Such a piece is dropped whole, as the seal
+// drops one: its art, its footprint and its place to rest.
+//
+// Ground is a footprint, where the mask stamps it (standsAt): two pieces share
+// it where their footprint boxes overlap. Neither art nor pad counts. A piece's
+// art over another's base is a piece standing in front of it, which the y-sort
+// draws as it should, and pad is routing slack, not the object (groundRect):
+// pieces whose footprints only touch, or whose pads overlap, stand close
+// together as their drawing means them to. So a piece with no footprint stands
+// on no ground, and a piece on the band stands on no floor: neither gives way
+// nor makes another give way.
+//
+// A desk stays, and so does every piece with no rank: it never gives way, even
+// to another such piece. The pieces are weighed one by one from the strongest:
+// those with no rank, then the highest rank, and of one rank the earlier in
+// pieces' order. An optional piece stays unless it would stand on a desk or on
+// a stronger piece that stays, so a piece that gave way makes nothing else give
+// way: of two optional pieces on one ground the lower rank gives way, and of
+// two of one rank the later. Nothing here ranges over a map, so the same floor
+// gives the same office.
+//
+// The seal (Build) then drops whole ranks, lowest first, so it never drops a
+// stronger piece and keeps a weaker one: where it drops a piece that made
+// another give way, that one would have gone with it. The office is the one in
+// which each optional piece gives way only to pieces still in it at the end.
+// Run first, giveWay lets the seal judge the floor that is built: a piece that
+// gives way seals nothing.
+func giveWay(pieces []Placed, desks []Point, topMargin int) []Placed {
+	var stays []Bounds
+	for _, d := range desks {
+		if g, ok := DeskFurnitureDef().groundRect(PivotTopLeft, d); ok {
+			stays = append(stays, boxed(g.TL, g.Size))
+		}
+	}
+	// strength is a piece's place in the weighing: no rank weighs most, then
+	// the higher rank.
+	strength := func(p Placed) int {
+		if p.Optional <= 0 {
+			return math.MaxInt
+		}
+		return p.Optional
+	}
+	order := make([]int, len(pieces))
+	for i := range order {
+		order[i] = i
+	}
+	// Stable: of one strength, the earlier piece is weighed first.
+	slices.SortStableFunc(order, func(i, j int) int { return cmp.Compare(strength(pieces[j]), strength(pieces[i])) })
+	dropped := make([]bool, len(pieces))
+	for _, i := range order {
+		p := pieces[i]
+		if p.OnBand {
+			continue
+		}
+		g, ok := defOf(p.Piece).groundRect(pivotOf(p.Piece), p.standsAt(topMargin))
+		if !ok {
+			continue
+		}
+		ground := boxed(g.TL, g.Size)
+		if p.Optional > 0 && slices.ContainsFunc(stays, ground.Overlaps) {
+			dropped[i] = true
+			continue
+		}
+		stays = append(stays, ground)
+	}
+	out := make([]Placed, 0, len(pieces))
+	for i, p := range pieces {
+		if !dropped[i] {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // optionalRanks is the ranks pieces drop at, lowest first. Only a rank above 0
