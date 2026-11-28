@@ -292,14 +292,18 @@ func (l *loader) variantsOf(dir string, tf *themeFile) ([]*theme.Theme, error) {
 	return out, nil
 }
 
-// checkArt refuses a part that names art the pack does not draw, or a dial
-// that does not fit the room's clock.
+// checkArt refuses a part that names art the pack does not draw, art that
+// does not fit where the room hangs it, or a dial that does not fit the
+// room's clock.
 func (n *node) checkArt() error {
 	p := n.w.Pack
 	if e := n.w.Parts.Door.Elevator; e != nil && !drawn(p, e.Sprite) {
 		d := n.from["door"]
 		return d.errf(d.lineOf("parts.door", "sprite", d.headerOf("parts.door", 1)), errArt,
 			"[parts.door] sprite %q is no piece or sprite of the pack", e.Sprite)
+	}
+	if err := n.checkSprites(); err != nil {
+		return err
 	}
 	if dial := n.w.Parts.Clock.Dial; dial != nil {
 		room := p.Room()
@@ -320,6 +324,73 @@ func (n *node) checkArt() error {
 		}
 	}
 	return nil
+}
+
+// checkSprites refuses an art kind's sprite the pack does not draw, or whose
+// first frame does not fit the room: a tile with a hole, a window frame wider
+// than the room's narrowest window, and a sign or a clock face of another size
+// than the room's panel or clock.
+func (n *node) checkSprites() error {
+	parts, room := &n.w.Parts, n.w.Pack.Room()
+	type sprite struct {
+		key, name string
+		fits      func(f *artFrame) string // why f does not fit; "" where it does
+	}
+	var sprites []sprite
+	tile := func(f *artFrame) string {
+		if f.holes() {
+			return "has a transparent cell, which a tile laid edge to edge would leave a hole at"
+		}
+		return ""
+	}
+	exactly := func(what string, w, h int) func(f *artFrame) string {
+		return func(f *artFrame) string {
+			if f.W() != w || f.H() != h {
+				return fmt.Sprintf("is %dx%d, and the pack's room hangs a %dx%d %s", f.W(), f.H(), w, h, what)
+			}
+			return ""
+		}
+	}
+	if t := parts.Floor.Tiles; t != nil {
+		sprites = append(sprites, sprite{"floor", t.Sprite, tile})
+	}
+	if t := parts.Wall.Tiles; t != nil {
+		sprites = append(sprites, sprite{"wall", t.Sprite, tile})
+	}
+	if s := parts.Window.Sprite; s != nil {
+		sprites = append(sprites, sprite{"window", s.Sprite, func(f *artFrame) string {
+			if f.W() > room.WindowW {
+				return fmt.Sprintf("is %d wide, past the pack's room's narrowest window, %d", f.W(), room.WindowW)
+			}
+			return ""
+		}})
+	}
+	if s := parts.Sign.Sprite; s != nil {
+		sprites = append(sprites, sprite{"sign", s.Sprite, exactly("sign", room.NeonPanelW, room.NeonPanelH)})
+	}
+	if s := parts.Clock.SpriteHands; s != nil {
+		sprites = append(sprites, sprite{"clock", s.Sprite, exactly("clock", room.ClockW, room.ClockH)})
+	}
+	for _, a := range sprites {
+		d, table := n.from[a.key], topParts+"."+a.key
+		line := d.lineOf(table, "sprite", d.headerOf(table, 1))
+		s := n.w.Pack.Named(a.name)
+		if s == nil {
+			return d.errf(line, errArt, "[%s] sprite %q is no piece or sprite of the pack", table, a.name)
+		}
+		if why := a.fits(&artFrame{s.FrameAt(0)}); why != "" {
+			return d.errf(line, errArt, "[%s] sprite %q %s", table, a.name, why)
+		}
+	}
+	return nil
+}
+
+// artFrame is a sprite's frame, as checkSprites measures it.
+type artFrame struct{ *art.Frame }
+
+// holes reports whether f has a transparent cell.
+func (f *artFrame) holes() bool {
+	return slices.ContainsFunc(f.Cells(), func(p art.Pixel) bool { return !p.Opaque })
 }
 
 // drawn reports whether name is a piece or a [sprites] art of p.

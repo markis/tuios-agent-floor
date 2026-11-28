@@ -15,7 +15,7 @@ const (
 
 // starExists is whether the absolute cell (x, y) holds a star: one cell in the
 // view's StarSparsity (celestial.rs:217).
-func starExists(v *world.CitySky, x, y int) bool {
+func starExists(v *world.Sky, x, y int) bool {
 	h := uint64(x) * rng.GoldenGamma //nolint:gosec // a cell is never negative
 	h ^= uint64(y) * murmur64aM      //nolint:gosec // a cell is never negative
 	h = (h ^ h>>17) * splitmix64M2
@@ -30,14 +30,14 @@ func starSeed(x, y int) uint64 {
 // starTwinkleCycleMS is the star's cycle in ms, a whole number of beats: the
 // view's StarCycleBaseBeats, and up to StarCycleSpanBeats-1 more
 // (celestial.rs:229).
-func starTwinkleCycleMS(v *world.CitySky, seed uint64) uint64 {
+func starTwinkleCycleMS(v *world.Sky, seed uint64) uint64 {
 	base, span := uint64(v.StarCycleBaseBeats), uint64(v.StarCycleSpanBeats) //nolint:gosec // a theme's beats are from 0 to 1024
 	return (base + seed%span) * clock.FullTickMS
 }
 
 // starTwinkle is whether the star at (x, y) shines on the beat b: the view's
 // StarTwinkleShown phases in its StarTwinklePhases (celestial.rs:236).
-func starTwinkle(v *world.CitySky, x, y int, b clock.Beat) bool {
+func starTwinkle(v *world.Sky, x, y int, b clock.Beat) bool {
 	seed := starSeed(x, y)
 	phase := b.MS() / starTwinkleCycleMS(v, seed)
 	shown, phases := uint64(v.StarTwinkleShown), uint64(v.StarTwinklePhases) //nolint:gosec // a theme's phases are from 0 to 1024

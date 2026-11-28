@@ -109,6 +109,14 @@ func TestLoadNeverPanics(t *testing.T) {
 		{`"..RRR..",`, `"",`},
 		{`shirt = "B"`, `shirt = "BB"`},
 		{`seated = "seated"`, `seated = "../seated"`},
+		// each art kind, in place of the office's: its values missing, or its
+		// art none of the office pack's
+		{`kind = "speckle"`, `kind = "tiles"`},
+		{"[parts.wall]\nkind = \"band\"", "[parts.wall]\nkind = \"tiles\"\nsprite = \"nowhere\""},
+		{"kind = \"frame\"\ntransom_pct = 70", "kind = \"sprite\"\nsprite = \"nowhere\""},
+		{`kind = "city-sky"`, `kind = "sky"`},
+		{`kind = "neon"`, `kind = "sprite"`},
+		{`kind = "dial"`, `kind = "sprite-hands"`},
 	} {
 		if !strings.Contains(src, c.old) {
 			t.Errorf("the office's theme.toml holds no %q", c.old)

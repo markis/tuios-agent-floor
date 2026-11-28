@@ -257,7 +257,7 @@ func steamBeats() []time.Time {
 // The self-lit wall fixtures are the only ones spared the hour's wash.
 func TestOnlyTheNeonSignAndTheClockAreSparedTheWash(t *testing.T) {
 	for k := layout.FixtureDesk; k <= layout.FixtureClock; k++ {
-		if want := k == layout.FixtureNeonSign || k == layout.FixtureClock; sparedTheWash(k) != want {
+		if want := k == layout.FixtureNeonSign || k == layout.FixtureClock; sparedTheWash(k, officeParts()) != want {
 			t.Errorf("kind %d spared: %v", k, !want)
 		}
 	}
@@ -271,7 +271,7 @@ func TestTheRosterListsSparedBackdropBeforeWashed(t *testing.T) {
 	for _, s := range offices(t) {
 		washed := false
 		for _, f := range s.Fixtures() {
-			if !sparedTheWash(f.Kind) {
+			if !sparedTheWash(f.Kind, officeParts()) {
 				washed = washed || f.Backdrop
 				continue
 			}

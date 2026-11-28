@@ -233,12 +233,13 @@ func (d *decoder) check(v any, table, where string, line int) error {
 }
 
 // table reads tbl into the struct out, every field a key, every key a field
-// but skip's.
+// but skip's. An embedded struct's fields are out's own, keys of tbl beside
+// the rest.
 func (d *decoder) table(out reflect.Value, tbl map[string]any, table, where string, line int, skip ...string) error {
-	t := out.Type()
-	keys := make([]string, t.NumField())
-	for i := range keys {
-		keys[i] = snake(t.Field(i).Name)
+	fields := keyed(out.Type())
+	keys := make([]string, len(fields))
+	for i, f := range fields {
+		keys[i] = snake(f.Name)
 	}
 	known := func(k string) bool { return slices.Contains(keys, k) || slices.Contains(skip, k) }
 	if err := d.unknown(tbl, known, table, where, line); err != nil {
@@ -249,12 +250,24 @@ func (d *decoder) table(out reflect.Value, tbl map[string]any, table, where stri
 		if !ok {
 			return d.errf(d.headerOf(table, line), errMissing, "%s is missing %s", label(where), key)
 		}
-		at := place{where: join(where, key), table: join(table, key), line: d.lineOf(table, key, line), tag: t.Field(i).Tag}
-		if err := d.value(out.Field(i), v, at); err != nil {
+		at := place{where: join(where, key), table: join(table, key), line: d.lineOf(table, key, line), tag: fields[i].Tag}
+		if err := d.value(out.FieldByIndex(fields[i].Index), v, at); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// keyed is the fields of the struct t that are keys, in order: its own, and
+// in an embedded struct's place that struct's.
+func keyed(t reflect.Type) []reflect.StructField {
+	var out []reflect.StructField
+	for _, f := range reflect.VisibleFields(t) {
+		if !f.Anonymous {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // place is where a value goes: its name in messages, the table a table value

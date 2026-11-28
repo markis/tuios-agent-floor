@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
@@ -27,7 +28,7 @@ func bareWall(w, bandH int) wall {
 // as wide as buf shows, at m.
 func paintBand(buf *pix.Buffer, bandH int, m *sky.Moment, th *theme.Theme) {
 	w := bareWall(buf.W(), bandH)
-	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts())
+	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts(), art.Bundled())
 	paintWindows(buf, w, nil, &m.Tones, th)
 }
 
@@ -70,7 +71,7 @@ func TestTheWallBetweenTwoWindowsIsOneFramePost(t *testing.T) {
 	const bufW, bufH, bandH = 160, 96, 24
 	buf := pix.NewBuffer(bufW, bufH, pix.RGB{R: 9, G: 9, B: 9})
 	m := momentAt(th, atHour(12), sky.Clear)
-	paintGroundAndWalls(buf, bareWall(bufW, bandH), &m.Tones, th, officeParts())
+	paintGroundAndWalls(buf, bareWall(bufW, bandH), &m.Tones, th, officeParts(), art.Bundled())
 	rows, posts := layout.WindowRows(officeRoom(), bandH), 0
 	for _, post := range layout.WindowPosts(officeRoom(), layout.Span{Start: 0, End: bufW}) {
 		posts++
@@ -128,8 +129,8 @@ func TestWindowPanesHoldTheSkysZenithColour(t *testing.T) {
 	th := normal()
 	m := momentAt(th, atHour(12), sky.Clear)
 	buf := pix.NewBuffer(s.BufW, s.BufH, black)
-	w := wallOf(s, &officeParts().Window)
-	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts())
+	w := wallOf(s, &officeParts().Window, art.Bundled())
+	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts(), art.Bundled())
 	paintWindows(buf, w, nil, &m.Tones, th)
 	rows := layout.WindowRows(officeRoom(), w.bandH)
 	glass, frame := 0, 0
@@ -158,10 +159,10 @@ func TestTheWindowsShowTheOutsideTheyAreGiven(t *testing.T) {
 	th := normal()
 	m := momentAt(th, atHour(12), sky.Clear)
 	buf := pix.NewBuffer(s.BufW, s.BufH, black)
-	w := wallOf(s, &officeParts().Window)
+	w := wallOf(s, &officeParts().Window, art.Bundled())
 	red := pix.RGB{R: 255}
 	views := outside.Plain(outside.WallOf(s), &officeParts().Window, red)
-	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts())
+	paintGroundAndWalls(buf, w, &m.Tones, th, officeParts(), art.Bundled())
 	paintWindows(buf, w, views, &m.Tones, th)
 	rows := layout.WindowRows(officeRoom(), w.bandH)
 	glass, frame := 0, 0

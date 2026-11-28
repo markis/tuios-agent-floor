@@ -113,11 +113,13 @@ func Of(s *layout.Scene, m *sky.Moment, p *art.Pack, in *Inputs) Lights {
 			l.Desks[i].ScreenIdle = 0
 		}
 	}
-	panel, neon := s.BoardPanel(), in.Sign.Neon
-	l.Neon = Emitter{
-		Kind:     NeonGlow,
-		Light:    Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: neon.HaloRadius},
-		Strength: neonHaloStrength(neon, in.Neon, in.Beat, darkness),
+	// Only a neon throws a halo: a sign of art has no tube.
+	if panel, neon := s.BoardPanel(), in.Sign.Neon; neon != nil {
+		l.Neon = Emitter{
+			Kind:     NeonGlow,
+			Light:    Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: neon.HaloRadius},
+			Strength: neonHaloStrength(neon, in.Neon, in.Beat, darkness),
+		}
 	}
 	// Sunlight already carries the weather, so heavy cloud dims the spill with it.
 	if m.Tones.Sunlight > 0 {
