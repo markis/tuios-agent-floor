@@ -461,3 +461,13 @@ a sort key on `Placed` or `Finish`, or a catalog key on `lounge_couch`.
   no hook was added.
 - **Coordinates are per pane size.** A `Floor` is for one `Viewport`. Whether a
   file scales to the pane, or names sizes, is 3B's call.
+
+## Left as it is, by the final review
+
+- **The golden record doesn't hold the reference sizes exactly.** The reference images are 100x40, 168x59 and 226x75 cells with the footer's row included, which are panes of 100x78, 168x116 and 226x148 pixels. `goldenViewports` has 168x116, but 100x80 and 226x150 where it should have 100x78 and 226x148, and the sweep's grid holds none of the three. Stage 3B's first task adds the two missing sizes, since stage 4 allows no difference there.
+- **Only the neon sign makes a wall piece drop.** A built bookshelf can still hang over the built exit sign or above the door, which today's `placeWallDecor` prevents by keeping the shelf west of the door. Stage 3B decides the rule for a file's wall pieces.
+- **The router snaps a walk's end to the nearest walkable square within 12 squares** (`MaxSnapRadius`, route/router.go); it is `ReachFromMask` that looks within 3. The note above that gives 3 for both is half right. The conclusion stands: both use the same ring search, so they pick the same square.
+- The door's square on the routing grid can be too cramped to stand in, and a floor can hold routing squares that are walkable but never reached. Today's office has the second on one of the 70 golden floors. The walk code copes with both: it never sends an agent to a square the reach set doesn't hold.
+- The three rules about a rest the figure can't show are tested through their helpers, since a `Floor` can no longer hold a hand-made entry.
+- `PantryCounterLargeW` is an exported variable read from the catalog, where it was a constant. Nothing outside `layout` reads it.
+- A test that builds a `layout.Waypoint` by hand must give it a `Piece`; nothing guards a nil one in chitchat, figure or walk. `checkContract` guards it for every built floor.
