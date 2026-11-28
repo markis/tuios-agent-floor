@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"io/fs"
+	"path"
 	"sort"
 	"strings"
 
@@ -15,7 +16,13 @@ import (
 )
 
 const (
+	// manifestName is a pack's manifest in its directory; spritesDir holds the
+	// frame files the manifest names.
 	manifestName = "pack.toml"
+	spritesDir   = "sprites"
+	// officeDir is the office theme's directory in assets.FS, which holds the
+	// pack LoadBundled loads.
+	officeDir = "themes/office"
 	// maxRampLevel is the farthest a ramp steps from its base color.
 	maxRampLevel = 10
 	maxStride    = 1<<16 - 1
@@ -40,6 +47,7 @@ var (
 	errRampLevel    = fmt.Errorf("it must be from -%d to %d, not 0", maxRampLevel, maxRampLevel)
 	errColorForm    = errors.New("color must start with '#' or be 'transparent'")
 	errColorDigits  = errors.New("must be 6 hex digits")
+	errFrameName    = fmt.Errorf("is no plain file name in %s/", spritesDir)
 )
 
 // manifest is the part of pack.toml this package loads; its other tables
@@ -52,6 +60,7 @@ type manifest struct {
 	Buildings  map[string]buildingToml  `toml:"buildings"`
 	Sprites    map[string]animToml      `toml:"sprites"`
 	Furniture  map[string]furnitureToml `toml:"furniture"`
+	Room       map[string]int           `toml:"room"`
 }
 
 // buildingToml is one [buildings.<name>]: its art and the planes it stands in.
@@ -100,7 +109,9 @@ type Pack struct {
 	// catalog entry draws.
 	sprites map[string]*Sprite
 	// furniture is the catalog, by entry name.
-	furniture map[string]*Furniture
+	furniture Catalog
+	// room is the room's geometry, from [room].
+	room Room
 }
 
 // Piece is the art of p.
@@ -156,15 +167,24 @@ func (k *Pack) Head(p Piece, frame int) (image.Point, HeadView, bool) {
 	return image.Point{}, "", false
 }
 
-// LoadBundled loads the pack embedded in the binary. It skips the manifest's
-// density variants (`@Nx`), which are not embedded.
-func LoadBundled() (*Pack, error) {
-	src, err := fs.ReadFile(assets.FS, manifestName)
+// LoadBundled loads the office theme's pack, embedded in the binary.
+func LoadBundled() (*Pack, error) { return LoadPack(assets.FS, officeDir) }
+
+// LoadPack loads the pack in the directory dir of fsys: its manifest,
+// dir/pack.toml, and the frame files the manifest names, each a plain file name
+// in dir/sprites. It skips the manifest's density variants (`@Nx`), and reads
+// no frame file of theirs.
+func LoadPack(fsys fs.FS, dir string) (*Pack, error) {
+	file := path.Join(dir, manifestName)
+	src, err := fs.ReadFile(fsys, file)
 	if err != nil {
-		return nil, fmt.Errorf("reading the embedded manifest: %w", err)
+		return nil, fmt.Errorf("reading %s: %w", file, err)
 	}
-	return loadPack(string(src), func(name string) (string, error) {
-		b, err := fs.ReadFile(assets.FS, name)
+	return loadPack(file, string(src), func(name string) (string, error) {
+		if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+			return "", fmt.Errorf("frame %q %w", name, errFrameName)
+		}
+		b, err := fs.ReadFile(fsys, path.Join(dir, spritesDir, name))
 		if err != nil {
 			return "", &missingFrameError{name}
 		}
@@ -172,13 +192,13 @@ func LoadBundled() (*Pack, error) {
 	})
 }
 
-// loadPack builds a pack from manifest text, reading each frame file it names
-// through read.
-func loadPack(src string, read func(name string) (string, error)) (*Pack, error) {
+// loadPack builds a pack from src, the text of the manifest file, reading each
+// frame file it names through read.
+func loadPack(file, src string, read func(name string) (string, error)) (*Pack, error) {
 	var m manifest
 	md, err := toml.Decode(src, &m)
 	if err != nil {
-		return nil, fmt.Errorf("parsing %s: %w", manifestName, err)
+		return nil, fmt.Errorf("parsing %s: %w", file, err)
 	}
 	palette, err := buildPalette(m.Palette, m.Ramps)
 	if err != nil {
@@ -215,6 +235,9 @@ func loadPack(src string, read func(name string) (string, error)) (*Pack, error)
 		return nil, err
 	}
 	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded(), k.sprites); err != nil {
+		return nil, err
+	}
+	if k.room, err = buildRoom(file, src, m.Room); err != nil {
 		return nil, err
 	}
 	return k, nil

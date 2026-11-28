@@ -1,11 +1,11 @@
-// Package assets embeds the bundled sprite pack: its manifest and the
-// 1x `.sprite` frame files.
+// Package assets embeds the built-in data: the layout files and the themes.
 package assets
 
 import "embed"
 
-// FS holds pack.toml and every frame file at its root, the layout files
-// under layouts/, and the themes under themes/.
+// FS holds the layout files under layouts/ and the themes under themes/. A
+// theme's directory holds its pack (pack.toml and the 1x `.sprite` frame files
+// under sprites/) and its color variants (variants/).
 //
-//go:embed pack.toml *.sprite layouts/*.layout themes
+//go:embed layouts/*.layout themes
 var FS embed.FS

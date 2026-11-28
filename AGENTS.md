@@ -59,10 +59,10 @@ The central flow: the config (`internal/config`) and `--layout` give a layout na
 
 ## Data assets
 
-`assets/` is embedded by `assets/assets.go` (`//go:embed pack.toml *.sprite layouts/*.layout`), so a changed asset needs a rebuild.
+`assets/` is embedded by `assets/assets.go` (`//go:embed layouts/*.layout themes`), so a changed asset needs a rebuild.
 
-- `assets/pack.toml`: the palette (one character per color), ramps, animations, icons, characters, hairstyles, the city's buildings and the furniture catalog (one `[furniture.NAME]` table per piece: size, blocked ground, where agents stand or sit, how long they stay). Its art comes from a `.sprite` or a built-in painter.
-- `assets/*.sprite`: text sprites. `@frame N` starts a frame, `@mark name col row` names a point, and each pixel row is space-separated palette characters (`.` is transparent). The decoder and its errors are `internal/scene/art/format.go`. Density variants are named `name@4x.sprite`.
+- `assets/themes/office/pack.toml`: the office theme's pack (`art.LoadPack` reads it): the palette (one character per color), ramps, animations, icons, characters, hairstyles, the city's buildings, the furniture catalog (one `[furniture.NAME]` table per piece: size, blocked ground, where agents stand or sit, how long they stay) and the room's geometry (`[room]`). Its art comes from a `.sprite` or a built-in painter.
+- `assets/themes/office/sprites/*.sprite`: text sprites, which the pack's manifest names. `@frame N` starts a frame, `@mark name col row` names a point, and each pixel row is space-separated palette characters (`.` is transparent). The decoder and its errors are `internal/scene/art/format.go`. Density variants are named `name@4x.sprite`.
 - `assets/layouts/*.layout`: text drawings of an office, named by file, read by `internal/scene/blueprint`. The format is in `docs/LAYOUTS.md`; read it before writing one. A new layout is a new file; the guide's last section lists the steps.
 
 ## Golden files and reference images

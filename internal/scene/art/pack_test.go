@@ -105,7 +105,7 @@ func TestMovingPiecesNeedTheirFrames(t *testing.T) {
 
 func loadErr(t *testing.T, manifest string, files map[string]string) error {
 	t.Helper()
-	_, err := loadPack(manifest, func(name string) (string, error) {
+	_, err := loadPack(manifestName, manifest, func(name string) (string, error) {
 		s, ok := files[name]
 		if !ok {
 			return "", &missingFrameError{name}
@@ -219,11 +219,11 @@ sign = ">"
 )
 
 // filledManifest is a manifest of every piece in one-frame filler art, each walk
-// with a stride, and the files it names. The filler city comes before the
-// animations, extra after them.
+// with a stride, and the files it names. The filler city and room come before
+// the animations, extra after them.
 func filledManifest(extra string) (string, packFiles) {
 	var b strings.Builder
-	b.WriteString("[palette]\n\"~\"=\"#000001\"\n\"9\"=\"#ffe6a0\"\n\"ц\"=\"#f0f0f0\"\n" + fillerCity)
+	b.WriteString("[palette]\n\"~\"=\"#000001\"\n\"9\"=\"#ffe6a0\"\n\"ц\"=\"#f0f0f0\"\n" + fillerCity + fillerRoom)
 	files := packFiles{
 		"filler.sprite": "@frame 0\n~",
 		"desk.sprite":   "@frame 0\n~ 9\n~ ~\n@mark cup 0 0\n@mark tower 1 1\n",
@@ -253,7 +253,7 @@ func filledManifest(extra string) (string, packFiles) {
 
 func TestFilledManifestLoads(t *testing.T) {
 	m, files := filledManifest("")
-	if _, err := loadPack(m, lookupIn(files)); err != nil {
+	if _, err := loadPack(manifestName, m, lookupIn(files)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -276,7 +276,7 @@ func TestADeskNeedsItsMarksAndBulb(t *testing.T) {
 	} {
 		m, files := filledManifest("")
 		files["desk_north.sprite"] = desk
-		_, err := loadPack(m, lookupIn(files))
+		_, err := loadPack(manifestName, m, lookupIn(files))
 		if err == nil {
 			t.Errorf("%s: loaded", name)
 			continue
@@ -293,7 +293,7 @@ func TestAClockWithoutAFaceDoesNotParse(t *testing.T) {
 	m, files := filledManifest("")
 	// a face, but not along the middle row
 	files["clock.sprite"] = "@frame 0\nц ц ц\n~ ~ ~\nц ц ц\n" //nolint:dupword // sprite rows, not prose
-	_, err := loadPack(m, lookupIn(files))
+	_, err := loadPack(manifestName, m, lookupIn(files))
 	if err == nil || !strings.Contains(err.Error(), "draws no face") {
 		t.Errorf("got %v", err)
 	}
@@ -323,7 +323,7 @@ func TestATallerDeskRisesByTheRowsItAdds(t *testing.T) {
 func TestAWalkNeedsAStride(t *testing.T) {
 	m, files := filledManifest("")
 	m = strings.Replace(m, "stride=1\n", "", 1)
-	_, err := loadPack(m, lookupIn(files))
+	_, err := loadPack(manifestName, m, lookupIn(files))
 	if err == nil || !strings.Contains(err.Error(), "is a walk and needs a stride") {
 		t.Errorf("got %v", err)
 	}
@@ -331,7 +331,7 @@ func TestAWalkNeedsAStride(t *testing.T) {
 
 func TestADensityVariantIsSkipped(t *testing.T) {
 	m, files := filledManifest("[animations.\"desk@4x\"]\nframes=[\"absent@4x.sprite\"]\nframe_ms=1\n")
-	pack, err := loadPack(m, lookupIn(files))
+	pack, err := loadPack(manifestName, m, lookupIn(files))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -341,7 +341,7 @@ func TestADensityVariantIsSkipped(t *testing.T) {
 		}
 	}
 	m, files = filledManifest("[animations.\"dsek@4x\"]\nframes=[\"x\"]\nframe_ms=1\n")
-	if _, err := loadPack(m, lookupIn(files)); err == nil {
+	if _, err := loadPack(manifestName, m, lookupIn(files)); err == nil {
 		t.Error("a variant of no piece loaded")
 	}
 }
