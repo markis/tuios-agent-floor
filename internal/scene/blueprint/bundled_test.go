@@ -357,3 +357,72 @@ func TestALayoutsMinSizeIsTheSmallestPaneItLaysOutOn(t *testing.T) {
 		t.Errorf("MinSize(nope) = %v; want none", got)
 	}
 }
+
+// A layout that resolves but whose floor Build refuses, here a lounge walled in
+// with no door, passes on to its fallback; with none, it has no office.
+func TestALayoutBuildRefusesFallsBack(t *testing.T) {
+	sealed := strings.Replace(layoutText(t, "sealed", "small"),
+		"@wall lounge east door 50", "@wall lounge east\n@wall lounge south", 1)
+	if sealed == layoutText(t, "sealed", "small") {
+		t.Fatal("premise: the sealing edit changed nothing")
+	}
+	s, err := load(map[string]string{"sealed": sealed, "small": openFloorText(t, "small")})
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	v := layout.Full(168, 116)
+	fl, err := s.files["sealed"].Resolve(v, nil)
+	if err != nil {
+		t.Fatalf("premise: sealed does not resolve at %v: %v", v.Size, err)
+	}
+	if _, err = layout.Build(fl); err == nil {
+		t.Fatal("premise: Build accepts the sealed floor")
+	}
+	fl, err = s.files["small"].Resolve(v, nil)
+	if err != nil {
+		t.Fatalf("small: %v", err)
+	}
+	want, err := layout.Build(fl)
+	if err != nil {
+		t.Fatalf("small: %v", err)
+	}
+	if got, ok := s.scene("sealed", v, nil); !ok || !sameOffice(got, want) {
+		t.Errorf("sealed at %v: ok %v; want small's office", v.Size, ok)
+	}
+
+	bare := strings.Replace(sealed, "@fallback small\n", "", 1)
+	if bare == sealed {
+		t.Fatal("premise: no @fallback line to drop")
+	}
+	s, err = load(map[string]string{"sealed": bare})
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if _, ok := s.scene("sealed", v, nil); ok {
+		t.Error("sealed with no fallback lays out")
+	}
+}
+
+// A layout with a fallback lays out at its MinSize. That holds where the
+// fallback is smaller on both axes, as here; a chain whose layouts cross, one
+// narrower and the other shorter, has a MinSize no layout of it fits, and would
+// fail this by design.
+func TestAChainsMinSizeLaysOut(t *testing.T) {
+	s, err := load(map[string]string{"big": layoutText(t, "big", "small"), "small": openFloorText(t, "small")})
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	big, small := s.files["big"].MinSize(), s.files["small"].MinSize()
+	if small.W >= big.W || small.H >= big.H {
+		t.Fatalf("premise: small's floor %v is not smaller than big's %v on both axes", small, big)
+	}
+	for _, name := range []string{"big", "small"} {
+		least := s.minSize(name)
+		if _, ok := s.scene(name, layout.Full(least.W, least.H), nil); !ok {
+			t.Errorf("%s does not lay out at its MinSize %v", name, least)
+		}
+	}
+	if got, want := s.minSize("big"), s.minSize("small"); got != want {
+		t.Errorf("minSize(big) = %v; want small's %v", got, want)
+	}
+}

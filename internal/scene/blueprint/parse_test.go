@@ -142,6 +142,21 @@ func TestCRLFIsRead(t *testing.T) {
 	}
 }
 
+func TestAByteOrderMarkIsSkipped(t *testing.T) {
+	src := plainText(t)
+	want, err := Parse("plain", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Parse("plain", "\ufeff"+src)
+	if err != nil {
+		t.Fatalf("a file that starts with a byte-order mark: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Error("the file with a byte-order mark reads differently")
+	}
+}
+
 // TestWhatALayoutFileIgnores edits plain.layout in ways that change nothing:
 // trailing spaces, comments, blank lines between blocks. A comment line in the
 // legend is still a comment, unless it reads as a legend line for '#'.
