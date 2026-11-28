@@ -1,0 +1,17 @@
+# Bram, a squire in training: short and broad; a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+# holding_coffee, 8x12, 1 frame: standing with a cup held in both hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ṣ Ğ V V V V ğ Ṣ
+. Â Â V V Â Â .
+. Ŧ Ŧ . . Ŧ Ŧ .
+. ; ; . . ; ; .

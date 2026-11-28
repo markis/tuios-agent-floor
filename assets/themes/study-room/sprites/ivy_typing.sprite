@@ -1,0 +1,29 @@
+# Ivy, a druid student: of middle height and slim; an emerald cloak over an oatmeal tunic, a leaf crown, a long auburn braid, olive skin.
+# typing, 8x11, 2 frames: typing, facing us: frame 0 the west hand forward, frame 1 the east, as typing_0 and typing_1.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț Ț Ț ġ ȟ
+Ġ Ġ Ț Á Á Ț ġ ġ
+Š Ġ Ț Ț Ț Ț ġ .
+. . . . . . Š .
+@frame 1
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț Ț Ț ġ ȟ
+Ġ Ġ Ț Á Á Ț ġ ġ
+. Ġ Ț Ț Ț Ț ġ Š
+. Š . . . . . .

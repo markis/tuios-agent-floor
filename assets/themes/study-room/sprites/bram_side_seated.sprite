@@ -1,0 +1,15 @@
+# Bram, a squire in training: short and broad; a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+# side_seated, 8x10, 1 frame: seated in profile, facing east (mirrored for west).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.side 4 2
+. . . . . . . .
+. . n Ħ Ħ Ħ n .
+. . Ħ Ħ Ħ Ṣ Ṣ .
+. . Ħ Ṣ Ṣ e Ṣ .
+. . Ħ Ṣ Ṣ Ṣ m .
+. . n Ṣ Ṣ n . .
+. . Ŧ Ğ Ğ Ğ Ṣ .
+. . Ŧ Ğ Ğ Ğ Ṣ .
+. . Ğ Ğ Ğ ğ ğ .
+. . Ŧ Ŧ Ŧ Ŧ Ŧ .

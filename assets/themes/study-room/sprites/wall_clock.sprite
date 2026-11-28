@@ -1,0 +1,13 @@
+# The study room's clock: a brass wall clock, 7x7, the office clock's size. A
+# brass rim lit along its upper west and shaded along its lower east, around a
+# cream face (Ȱ), drawn in the pack's colours whatever the variant. The centre
+# pin (з) is where today's hands turn, in the variant's clock hand; the face
+# leaves them their reach.
+@frame 0
+. . Ä Ä Ä . .
+. Ä Ȱ Ȱ Ȱ ä .
+Ä Ȱ Ȱ Ȱ Ȱ Ȱ ä
+Ä Ȱ Ȱ з Ȱ Ȱ ä
+Ä Ȱ Ȱ Ȱ Ȱ Ȱ ä
+. ä Ȱ Ȱ Ȱ ä .
+. . ä ä ä . .

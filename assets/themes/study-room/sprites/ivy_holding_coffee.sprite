@@ -1,0 +1,17 @@
+# Ivy, a druid student: of middle height and slim; an emerald cloak over an oatmeal tunic, a leaf crown, a long auburn braid, olive skin.
+# holding_coffee, 8x12, 1 frame: standing with a cup held in both hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț Ț Ț ġ ȟ
+Š Ġ V V V V ġ Š
+. Ġ Ț V V Ț ġ .
+. . Á . . Á . .
+. . ; . . ; . .

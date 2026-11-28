@@ -1,0 +1,15 @@
+# Sable, a scholar: tall and slender; a slate gown with white bands, a black square cap with a gold tassel, long white hair, deep brown skin.
+# side_seated, 8x10, 1 frame: seated in profile, facing east (mirrored for west).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.side 4 2
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+Ä . Ṯ Ṯ Ṯ Ṯ Ṯ .
+Ä Ḧ Ḧ Ḧ Ṩ Ṩ Ṩ .
+. Ḧ Ḧ Ṩ Ṩ e Ṩ .
+. Ḧ Ḧ Ṩ Ṩ Ṩ m .
+. Ḧ Ḧ n Ṩ Ṩ n .
+. Ḧ Ǵ Ǵ Ǵ Ǵ Ṩ .
+. Ḧ Ǵ Ǵ Ǵ Ǵ Ṩ .
+. . Ǵ Ǵ Ǵ ǵ ǵ .
+. . Ǵ Ǵ Ǵ Ǵ ǵ .

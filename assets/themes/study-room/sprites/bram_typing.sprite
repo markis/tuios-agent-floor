@@ -1,0 +1,29 @@
+# Bram, a squire in training: short and broad; a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+# typing, 8x11, 2 frames: typing, facing us: frame 0 the west hand forward, frame 1 the east, as typing_0 and typing_1.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ŧ Ğ Ğ Ä Ä ğ ğ Ŧ
+Ṣ Ğ Ğ Ğ Ğ ğ ğ .
+. . . . . . Ṣ .
+@frame 1
+@mark head.front 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ṣ Ṣ Ṣ Ṣ Ħ .
+Ṣ Ṣ e Ṣ Ṣ e Ṣ Ṣ
+. Ṣ Ṣ Ṣ m Ṣ Ṣ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ä Ğ Ğ Ä ğ Ŧ
+Ŧ Ğ Ğ Ä Ä ğ ğ Ŧ
+. Ğ Ğ Ğ Ğ ğ ğ Ṣ
+. Ṣ . . . . . .

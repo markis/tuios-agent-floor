@@ -1,0 +1,15 @@
+# Odo, a bard: tall and slim; an amethyst doublet with gold buttons and a white ruff, a plum beret with a white feather, plum hose, dark curls, light brown skin.
+# seated_sleeping, 8x10, 1 frame: asleep, head down on folded arms.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 4 2
+. . . . . . . .
+. . w Ṭ Ṭ Ṭ . .
+. Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ .
+. Ṭ Ṭ Ṭ Ṭ Ṭ Ṭ .
+Ṡ Ǧ Ḥ Ḥ Ḥ Ḥ Ǧ Ṡ
+Ǧ Ǧ Ṡ Ṡ Ṡ Ṡ Ǧ Ǧ
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ǧ Ǧ Ǧ Ǧ Ǧ ǧ ǧ ǧ
+Ṭ Ṭ Ǧ Ǧ Ǧ ǧ Ṭ Ṭ
+. . . . . . . .

@@ -1,0 +1,20 @@
+# The study desk whose sitter faces us, 14x9, today's desk's size, with no
+# monitor: a reading lamp with a green shade on the west, an open book in the
+# middle, two books stacked on the east. The sitter shows above it, as no screen
+# hides them.
+#
+# It keeps today's marks: the cup at (2,2), east of the lamp, and the paper
+# tower at (11,4), in front of the stack. The lamp's bulb (9) is at (1,2), where
+# today's is.
+@frame 0
+@mark cup 2 2
+@mark tower 11 4
+. . . . . . . . . . . . . .
+É é O O O O O O O O O ç ç ç
+ä 9 D D D Ñ Ñ ñ Ñ Ñ D ö ö ö
+Ä ä D D D $ Ñ ñ $ Ñ D D D D
+D D D D D ç ç ç ç ç D D D D
+D D D D D D D D D D D D D D
+σ σ σ σ σ σ σ σ σ σ σ σ σ σ
+d ψ . . . . . . . . . . ψ d
+d ψ . . . . . . . . . . ψ d

@@ -1,0 +1,115 @@
+# Pip, a herbalist: short and round; a teal vest over a cream shirt, a mustard scarf, round spectacles, golden pigtails, golden skin.
+# walking, 8x12, 8 frames: walking toward us, eight frames: 0 the east foot strikes, 2 the west lifts, 4 the west strikes, 6 the east lifts.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ş
+Ñ Ḡ Ñ Ñ Ñ Ñ Ḡ Ñ
+Ş Á Á Á Á Á Á .
+. Á Á . . Á Á .
+. ; ; . . ; ; ;
+@frame 1
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ş Ḡ Ñ Ñ Ñ Ñ Ḡ Ş
+. Á Á Á Á Á Á .
+. Á Á . . Á Á .
+. ; ; . . ; ; .
+@frame 2
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ş Ḡ Ñ Ñ Ñ Ñ Ḡ Ş
+. Á Á Á Á Á Á .
+. Á Á . . Á Á .
+. . . . . ; ; .
+@frame 3
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ş Ḡ Ñ Ñ Ñ Ñ Ḡ Ş
+. Á Á Á Á Á Á .
+. Á Á . . Á Á .
+. ; ; . . ; ; .
+@frame 4
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ş Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ñ Ḡ Ñ Ñ Ñ Ñ Ḡ Ñ
+. Á Á Á Á Á Á Ş
+. Á Á . . Á Á .
+; ; ; . . ; ; .
+@frame 5
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ş Ḡ Ñ Ñ Ñ Ñ Ḡ Ş
+. Á Á Á Á Á Á .
+. Á Á . . Á Á .
+. ; ; . . ; ; .
+@frame 6
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ş Ḡ Ñ Ñ Ñ Ñ Ḡ Ş
+. Á Á Á Á Á Á .
+. Á Á . . Á Á .
+. ; ; . . . . .
+@frame 7
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ş Ḡ Ñ Ñ Ñ Ñ Ḡ Ş
+. Á Á Á Á Á Á .
+. Á Á . . Á Á .
+. ; ; . . ; ; .

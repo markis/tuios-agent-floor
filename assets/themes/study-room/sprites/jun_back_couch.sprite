@@ -1,0 +1,14 @@
+# Jun, an alchemist's apprentice: of middle height and sturdy; a leather apron over a cream shirt, brass goggles in spiky ginger hair, fair skin.
+# back_couch, 8x9, 1 frame: sitting on a couch, facing away from us.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+. Ḣ . Ḣ Ḣ . Ḣ .
+Ḣ Â Â Â Â Â Â Ḣ
+Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ
+Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ Ḣ ḣ
+. Ḣ Ḣ Ḣ Ḣ Ḣ ḣ .
+Ṫ Ṫ Ģ Ṫ Ṫ Ģ Ṫ Ṫ
+Ṫ Ṫ Ģ Ṫ Ṫ Ģ Ṫ Ṫ
+Ṫ Ṫ Ṫ Ģ Ģ Ṫ Ṫ Ṫ
+. Ṫ Ṫ Ṫ Ṫ Ṫ Ṫ .

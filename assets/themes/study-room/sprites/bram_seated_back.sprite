@@ -1,0 +1,15 @@
+# Bram, a squire in training: short and broad; a crimson tabard with a gold chevron over grey mail, cropped black hair, brown skin.
+# seated_back, 8x10, 1 frame: seated with the back to us: the desk pose of a north-facing seat.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+. . . . . . . .
+. n Ħ Ħ Ħ Ħ n .
+. Ħ Ħ Ħ Ħ Ħ Ħ .
+Ṣ Ħ Ħ Ħ Ħ Ħ ħ Ṣ
+. Ħ Ħ Ħ Ħ Ħ ħ .
+. n Ṣ Ṣ Ṣ Ṣ n .
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ğ Ğ Ğ Ğ ğ Ŧ
+Ŧ Ğ Ğ Ğ Ğ ğ ğ Ŧ
+. Ṣ Ğ Ğ Ğ ğ Ṣ .

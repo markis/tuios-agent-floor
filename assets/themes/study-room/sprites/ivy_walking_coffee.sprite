@@ -1,0 +1,115 @@
+# Ivy, a druid student: of middle height and slim; an emerald cloak over an oatmeal tunic, a leaf crown, a long auburn braid, olive skin.
+# walking_coffee, 8x12, 8 frames: walking toward us with a cup, the same eight steps as walking, the east hand on the cup.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț V V ġ ȟ
+Ġ Ġ Ț Á V V ġ Š
+Š Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. . ; . . ; ; .
+@frame 1
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț V V ġ ȟ
+Š Ġ Ț Á V V ġ Š
+. Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. . ; . . ; . .
+@frame 2
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț V V ġ ȟ
+Š Ġ Ț Á V V ġ Š
+. Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. . . . . ; . .
+@frame 3
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț V V ġ ȟ
+Š Ġ Ț Á V V ġ Š
+. Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. . ; . . ; . .
+@frame 4
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Š Ġ Ț Ț V V ġ ȟ
+Ġ Ġ Ț Á V V ġ Š
+. Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. ; ; . . ; . .
+@frame 5
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț V V ġ ȟ
+Š Ġ Ț Á V V ġ Š
+. Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. . ; . . ; . .
+@frame 6
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț V V ġ ȟ
+Š Ġ Ț Á V V ġ Š
+. Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. . ; . . . . .
+@frame 7
+@mark head.front 4 2
+. Φ l Φ Φ l Φ .
+n Ȟ Ȟ Ȟ Ȟ Ȟ Ȟ n
+Ȟ Ȟ Š Š Š Š Ȟ Ȟ
+Ȟ Š e Š Š e Š Ȟ
+. Š Š Š m Š Š Ȟ
+. n Š Š Š Š n Ȟ
+. Ġ Ț Ț Ț Ț ġ Ȟ
+Ġ Ġ Ț Ț V V ġ ȟ
+Š Ġ Ț Á V V ġ Š
+. Ġ Ț Ț Ț Ț ġ .
+. . Á . . Á . .
+. . ; . . ; . .

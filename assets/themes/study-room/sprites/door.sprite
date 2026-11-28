@@ -1,0 +1,49 @@
+# The study room's door: an oak door with iron hinges in an arched walnut frame,
+# 16x14, the elevator's size. Three frames as today's door animation: 0 closed,
+# 1 half open, 2 open. It swings inward on its west hinges, so open it shows its
+# edge against the west post and the dark passage beyond, eight columns clear.
+@frame 0
+. . . . Â Â Â Â Â Â Â Â . . . .
+. . Â Â À À À À À À À Á Â Â . .
+. Â À À O O d O O d O O Á Á Â .
+Â À O O d O O d O O d O O D Á Â
+Â À O O d O O d O O d O O D Á Â
+Â À î î î î î î î î O O O D Á Â
+Â À Î Î Î Î Î Î Î Î î O O D Á Â
+Â À O O d O O d O O d î O D Á Â
+Â À O O d O O d O O Î O Î D Á Â
+Â À O O d O O d O O d Î O D Á Â
+Â À î î î î î î î î O O O D Á Â
+Â À Î Î Î Î Î Î Î Î î O O D Á Â
+Â À O O d O O d O O d O O D Á Â
+Â Á Á Á Á Á Á Á Á Á Á Á Á Á Á Â
+@frame 1
+. . . . Â Â Â Â Â Â Â Â . . . .
+. . Â Â À À À À À À À Á Â Â . .
+. Â À À O d O D ψ ψ ψ ψ Á Á Â .
+Â À O O d O O D ψ κ κ κ ψ ψ Á Â
+Â À O O d O O D ψ κ κ κ κ ψ Á Â
+Â À î î î î î D ψ κ κ κ κ ψ Á Â
+Â À Î Î Î Î î D ψ κ κ κ κ ψ Á Â
+Â À O O d O O Î ψ κ κ κ κ ψ Á Â
+Â À O O d O Î D ψ κ κ κ κ ψ Á Â
+Â À O O d O O Î ψ κ κ κ κ ψ Á Â
+Â À î î î î î D ψ κ κ κ κ ψ Á Â
+Â À Î Î Î Î î D ψ d d d d ψ Á Â
+Â À O O d O O D d d d d d d Á Â
+Â Á Á Á Á Á Á Á Á Á Á Á Á Á Á Â
+@frame 2
+. . . . Â Â Â Â Â Â Â Â . . . .
+. . Â Â À À À À À À À Á Â Â . .
+. Â À À ψ ψ ψ ψ ψ ψ ψ ψ Á Á Â .
+Â À O D ψ ψ κ κ κ κ κ κ ψ ψ Á Â
+Â À O D ψ κ κ κ κ κ κ κ κ ψ Á Â
+Â À î D ψ κ κ κ κ κ κ κ κ ψ Á Â
+Â À Î D ψ κ κ κ κ κ κ κ κ ψ Á Â
+Â À O D ψ κ κ κ κ κ κ κ κ ψ Á Â
+Â À O D ψ κ κ κ κ κ κ κ κ ψ Á Â
+Â À O D ψ κ κ κ κ κ κ κ κ ψ Á Â
+Â À î D ψ κ κ κ κ κ κ κ κ ψ Á Â
+Â À Î D ψ d d d d d d d d ψ Á Â
+Â À O D d d d d d d d d d d Á Â
+Â Á Á Á Á Á Á Á Á Á Á Á Á Á Á Â

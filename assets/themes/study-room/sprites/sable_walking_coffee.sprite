@@ -1,0 +1,115 @@
+# Sable, a scholar: tall and slender; a slate gown with white bands, a black square cap with a gold tassel, long white hair, deep brown skin.
+# walking_coffee, 8x12, 8 frames: walking toward us with a cup, the same eight steps as walking, the east hand on the cup.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w V V ǵ ǵ
+Ǵ Ǵ Ǵ Ǵ V V ǵ Ṩ
+Ṩ Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. ; . . . . ; ;
+@frame 1
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w V V ǵ ǵ
+Ṩ Ǵ Ǵ Ǵ V V ǵ Ṩ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. ; . . . . ; .
+@frame 2
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w V V ǵ ǵ
+Ṩ Ǵ Ǵ Ǵ V V ǵ Ṩ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. . . . . . ; .
+@frame 3
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w V V ǵ ǵ
+Ṩ Ǵ Ǵ Ǵ V V ǵ Ṩ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. ; . . . . ; .
+@frame 4
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ṩ Ǵ Ǵ w V V ǵ ǵ
+Ǵ Ǵ Ǵ Ǵ V V ǵ Ṩ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+; ; . . . . ; .
+@frame 5
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w V V ǵ ǵ
+Ṩ Ǵ Ǵ Ǵ V V ǵ Ṩ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. ; . . . . ; .
+@frame 6
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w V V ǵ ǵ
+Ṩ Ǵ Ǵ Ǵ V V ǵ Ṩ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. ; . . . . . .
+@frame 7
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w V V ǵ ǵ
+Ṩ Ǵ Ǵ Ǵ V V ǵ Ṩ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. ; . . . . ; .

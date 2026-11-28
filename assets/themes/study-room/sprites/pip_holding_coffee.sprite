@@ -1,0 +1,17 @@
+# Pip, a herbalist: short and round; a teal vest over a cream shirt, a mustard scarf, round spectacles, golden pigtails, golden skin.
+# holding_coffee, 8x12, 1 frame: standing with a cup held in both hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ş Ḡ V V V V Ḡ Ş
+. Á Á V V Á Á .
+. Á Á . . Á Á .
+. ; ; . . ; ; .

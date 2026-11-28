@@ -1,0 +1,29 @@
+# Sable, a scholar: tall and slender; a slate gown with white bands, a black square cap with a gold tassel, long white hair, deep brown skin.
+# typing, 8x11, 2 frames: typing, facing us: frame 0 the west hand forward, frame 1 the east, as typing_0 and typing_1.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w w ǵ ǵ ǵ
+Ǵ Ǵ Ǵ Ǵ Ǵ ǵ ǵ ǵ
+Ṩ Ǵ Ǵ Ǵ Ǵ ǵ ǵ .
+. . . . . . Ṩ .
+@frame 1
+@mark head.front 4 2
+Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ḧ Ḧ Ṩ Ṩ Ṩ Ṩ Ḧ Ä
+Ḧ Ṩ e Ṩ Ṩ e Ṩ Ḧ
+Ḧ Ṩ Ṩ Ṩ m Ṩ Ṩ Ḧ
+Ḧ n Ṩ Ṩ Ṩ Ṩ n Ḧ
+Ḧ Ǵ Ǵ w w Ǵ ǵ Ḧ
+Ǵ Ǵ Ǵ w w ǵ ǵ ǵ
+Ǵ Ǵ Ǵ Ǵ Ǵ ǵ ǵ ǵ
+. Ǵ Ǵ Ǵ Ǵ ǵ ǵ Ṩ
+. Ṩ . . . . . .

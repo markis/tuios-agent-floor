@@ -1,0 +1,20 @@
+# The study room's floor: honey oak planks, 32x16, seamless when repeated both ways.
+# Four rows of planks, each three rows of face over a seam, two planks a row with
+# their ends staggered; a lit edge past each joint, a grain streak, two knots.
+@frame 0
+ƒ ƒ ƒ ƒ ƒ d O O Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d O O ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ
+ƒ ƒ ƒ ƒ ƒ d Ƒ Ƒ Ƒ ƒ ƒ ƒ ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ
+ƌ ƒ ƒ ƒ ƒ d Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƌ ƌ
+ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ
+Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d O O ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ d O O
+Ƒ Ƒ Ƒ Ƒ Ƒ ƒ ƒ ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ d Ƒ Ƒ
+Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƌ ƌ ƌ ƌ ƌ ƒ ƒ ƒ ƒ d ƒ ƒ ƒ d Ƒ Ƒ
+ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ
+ƒ d O O Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d O O ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ
+ƒ d Ƒ Ƒ Ƒ Ƒ Ƒ ƒ ƒ ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ
+ƒ d Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƌ ƌ ƌ ƌ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ
+ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ
+Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d O O ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ d O O Ƒ Ƒ Ƒ Ƒ
+ƒ ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƒ ƒ ƒ d ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ ƒ d Ƒ Ƒ Ƒ ƒ ƒ ƒ
+Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ d ƒ ƒ ƒ ƒ ƒ ƒ ƌ ƌ ƌ ƌ ƒ ƒ ƒ ƒ ƒ d Ƒ Ƒ Ƒ Ƒ Ƒ Ƒ
+ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ ƌ

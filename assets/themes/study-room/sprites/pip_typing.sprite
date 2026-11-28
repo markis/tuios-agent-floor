@@ -1,0 +1,29 @@
+# Pip, a herbalist: short and round; a teal vest over a cream shirt, a mustard scarf, round spectacles, golden pigtails, golden skin.
+# typing, 8x11, 2 frames: typing, facing us: frame 0 the west hand forward, frame 1 the east, as typing_0 and typing_1.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ñ Ḡ Ñ Ñ Ñ Ñ Ḡ Ñ
+Ş Ḡ Ñ Ñ Ñ Ñ ḡ .
+. . . . . . Ş .
+@frame 1
+@mark head.front 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ş w n n w Ş Ḩ
+ḩ Ş Ş Ş m Ş Ş ḩ
+. n Ş Ş Ş Ş n .
+. Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ .
+Ñ Ḡ Ñ Ñ Ṱ Ñ Ḡ Ñ
+Ñ Ḡ Ñ Ñ Ñ Ñ Ḡ Ñ
+. Ḡ Ñ Ñ Ñ Ñ ḡ Ş
+. Ş . . . . . .

@@ -1,0 +1,15 @@
+# Sable, a scholar: tall and slender; a slate gown with white bands, a black square cap with a gold tassel, long white hair, deep brown skin.
+# seated_sleeping, 8x10, 1 frame: asleep, head down on folded arms.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 4 2
+. . . . . . . .
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ .
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ .
+. Ṯ Ṯ Ṯ Ṯ Ṯ Ṯ Ä
+Ṩ Ǵ Ḧ Ḧ Ḧ Ḧ Ǵ Ṩ
+Ǵ Ǵ Ṩ Ṩ Ṩ Ṩ Ǵ Ǵ
+Ǵ Ḧ Ḧ Ḧ Ḧ Ḧ ḧ ǵ
+Ǵ Ǵ Ḧ Ḧ Ḧ ḧ ǵ ǵ
+Ǵ Ǵ Ǵ Ǵ Ǵ ǵ ǵ ǵ
+. . . . . . . .

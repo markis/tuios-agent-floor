@@ -1,0 +1,15 @@
+# Ivy, a druid student: of middle height and slim; an emerald cloak over an oatmeal tunic, a leaf crown, a long auburn braid, olive skin.
+# seated_sleeping_alt, 8x10, 1 frame: asleep, slumped to the east.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 5 3
+. . . . . . . .
+. . . . . . . .
+. . . . Φ Φ . .
+. . . Φ Ȟ Ȟ l .
+. . . Ȟ Ȟ Ȟ Ȟ .
+. . Ġ Ȟ Ȟ Ȟ ġ .
+. Ġ Ġ Ġ Ȟ ġ ġ .
+Ġ Ġ Ġ Ġ Ȟ ġ ġ ġ
+Á Á Ġ Ġ Ġ ġ Á Á
+. . . . . . . .

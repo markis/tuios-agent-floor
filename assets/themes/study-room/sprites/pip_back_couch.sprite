@@ -1,0 +1,14 @@
+# Pip, a herbalist: short and round; a teal vest over a cream shirt, a mustard scarf, round spectacles, golden pigtails, golden skin.
+# back_couch, 8x9, 1 frame: sitting on a couch, facing away from us.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 4 2
+. . . . . . . .
+. n Ḩ Ḩ Ḩ Ḩ n .
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ
+ḩ Ḩ Ḩ Ḩ Ḩ Ḩ Ḩ ḩ
+Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ Ṱ
+Ñ Ḡ Ḡ Ḡ Ḡ Ḡ ḡ Ñ
+Ñ Ḡ Ḡ Ḡ Ḡ ḡ ḡ Ñ
+. Ḡ Ḡ Ḡ Ḡ ḡ ḡ .

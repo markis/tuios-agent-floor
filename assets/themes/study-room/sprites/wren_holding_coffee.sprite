@@ -1,0 +1,17 @@
+# Wren, an apprentice wizard: tall and slim; a sapphire robe and pointed hat, pale-blue trim, chestnut hair, peach skin.
+# holding_coffee, 8x12, 1 frame: standing with a cup held in both hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 4 2
+. . . . Ĝ n . .
+. . . Ĝ Ä ĝ . .
+Ĝ Ĝ Ĝ Ĝ Ĝ Ĝ ĝ ĝ
+Ĥ Ŝ e Ŝ Ŝ e Ŝ Ĥ
+Ĥ Ŝ Ŝ Ŝ m Ŝ Ŝ ĥ
+. n Ŝ Ŝ Ŝ Ŝ n .
+. Ĝ Ĝ Ť Ť ĝ ĝ .
+Ĝ Ĝ Ĝ Ä Ä ĝ ĝ ĝ
+Ŝ Ĝ V V V V ĝ Ŝ
+. Ĝ Ĝ V V ĝ ĝ .
+. Ť Ť Ť Ť Ť Ť .
+. ; . . . . ; .
