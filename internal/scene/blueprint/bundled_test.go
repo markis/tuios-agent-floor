@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"tuios-office/assets"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 )
@@ -560,4 +561,107 @@ func bundledNames(t *testing.T) []string {
 		t.Fatalf("Load: %v", err)
 	}
 	return s.names
+}
+
+// aligned is the alignment each catalog ground word names: where a footprint
+// sits inside its art's box on one axis.
+var aligned = map[string]layout.GroundAlign{"start": layout.GroundStart, "center": layout.GroundCenter, "end": layout.GroundEnd}
+
+// standing is a fixture of an office that stands on ground: its catalog entry
+// and its footprint.
+type standing struct {
+	entry  string
+	ground layout.Bounds
+}
+
+// groundsOf is each fixture of s that stands on ground, in fixture order: a desk
+// or a piece on the floor or the wall whose catalog entry has a footprint, the
+// footprint placed in its art's box as the walkable mask places it. A piece on
+// the band, whose art ends above the wall's last row, stands on no floor.
+func groundsOf(s *layout.Scene) []standing {
+	var out []standing
+	fixtures := s.Fixtures()
+	for i := range fixtures {
+		f := &fixtures[i]
+		e := art.BundledFurniture()[f.Furniture]
+		if e == nil || !e.HasFootprint || f.Visual.Bottom() < s.TopMargin {
+			continue
+		}
+		g := layout.Bounds{
+			X: f.Visual.X + aligned[e.GroundX].Offset(f.Visual.W, e.Footprint.X),
+			Y: f.Visual.Y + aligned[e.GroundY].Offset(f.Visual.H, e.Footprint.Y),
+			W: e.Footprint.X, H: e.Footprint.Y,
+		}
+		out = append(out, standing{e.Name, g})
+	}
+	return out
+}
+
+// sharedGround is each pair of fixtures of s whose footprints overlap, as
+// "entry footprint and entry footprint".
+func sharedGround(s *layout.Scene) []string {
+	grounds := groundsOf(s)
+	var out []string
+	for i, a := range grounds {
+		for _, b := range grounds[i+1:] {
+			if a.ground.Overlaps(b.ground) {
+				out = append(out, fmt.Sprintf("%s %v and %s %v", a.entry, a.ground, b.entry, b.ground))
+			}
+		}
+	}
+	return out
+}
+
+// On a 69x68 terminal, which paints a 69x134 floor (its footer row off, two
+// pixels a cell), floor 0's file puts a succulent at rank 1 on the printer's
+// footprint. The succulent gives way, and the printer stays.
+func TestAnOptionalPieceGivesWayToThePrinterItWouldStandOn(t *testing.T) {
+	v := layout.Full(69, 134)
+	s, ok := Scene(Office, v, 0, nil)
+	if !ok {
+		t.Fatalf("no office at %v floor 0", v.Size)
+	}
+	if shared := sharedGround(s); len(shared) > 0 {
+		t.Errorf("at %v floor 0, %d pairs of pieces share ground: %v", v.Size, len(shared), shared)
+	}
+	printers := 0
+	for _, g := range groundsOf(s) {
+		if g.entry == "printer" {
+			printers++
+		}
+	}
+	if printers != 1 {
+		t.Errorf("at %v floor 0, %d printers; want the file's one", v.Size, printers)
+	}
+}
+
+// No two pieces of any built-in layout share ground, on floors 0 to 4 of the
+// short sweep: where a file draws an optional piece on another's footprint,
+// Build drops it, and no file draws two pieces with no rank on one ground. The
+// office reads the floor; the other layouts lay out every floor alike, so
+// floor 0 is all of them.
+func TestNoTwoPiecesOfABuiltInLayoutShareGround(t *testing.T) {
+	built := 0
+	for _, name := range Names() {
+		floors := 1
+		if name == Office {
+			floors = 5
+		}
+		for _, v := range layouttest.ShortPanes() {
+			for floor := range floors {
+				s, ok := Scene(name, v, floor, nil)
+				if !ok {
+					continue
+				}
+				built++
+				if shared := sharedGround(s); len(shared) > 0 {
+					t.Errorf("%s at %v, insets %v, floor %d: %d pairs share ground, the first %s",
+						name, v.Size, v.Insets, floor, len(shared), shared[0])
+				}
+			}
+		}
+	}
+	if built == 0 {
+		t.Fatal("no layout built on the short sweep")
+	}
 }

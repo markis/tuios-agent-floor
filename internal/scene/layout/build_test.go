@@ -665,3 +665,181 @@ func TestATurnedBodysSeatsComeOutWestToEast(t *testing.T) {
 		}
 	}
 }
+
+// drawnAt is where s draws each piece of the catalog entry name, in fixture
+// order: each fixture's At, its pivot's point.
+func drawnAt(s *Scene, name string) []Point {
+	var at []Point
+	fs := s.Fixtures()
+	for i := range fs {
+		if fs[i].Kind == FixturePiece && fs[i].Furniture == name {
+			at = append(at, fs[i].At)
+		}
+	}
+	return at
+}
+
+// stopsAt is where s's waypoints at the catalog entry name stand, in order.
+func stopsAt(s *Scene, name string) []Point {
+	var at []Point
+	for _, w := range s.Waypoints {
+		if w.Piece.Name == name {
+			at = append(at, w.Pos)
+		}
+	}
+	return at
+}
+
+// An optional piece whose footprint would share ground with a piece that stays
+// gives way: its art, its footprint and its stop are gone. One whose footprint
+// only touches another's stays, and so does one with no footprint, whatever
+// its art covers.
+func TestAnOptionalPieceGivesWayToAPieceItWouldStandOn(t *testing.T) {
+	f := plainFloor(t)
+	f.Pieces = append(f.Pieces,
+		// The printer's 7x3 footprint: columns 17..23, rows 67..69.
+		Placed{Piece: catalogPiece(t, "printer"), At: Point{20, 66}, Facing: art.South},
+		// The succulent's 3x2: columns 21..23, rows 68..69, on the printer's.
+		Placed{Piece: catalogPiece(t, "plant_succulent"), At: Point{22, 68}, Facing: art.South, Optional: 1},
+		// The plant's 6x3: columns 24..29, rows 67..69, beside the printer's.
+		Placed{Piece: catalogPiece(t, "plant"), At: Point{27, 66}, Facing: art.South, Optional: 1},
+		// The water cooler has no footprint; its art, columns 18..21 and rows
+		// 60..68, covers the printer's footprint.
+		Placed{Piece: catalogPiece(t, "water_cooler"), At: Point{18, 60}, Facing: art.South, Optional: 1},
+	)
+	s := mustBuild(t, f)
+
+	if got := drawnAt(s, "plant_succulent"); len(got) != 0 {
+		t.Errorf("succulents drawn at %v; want none: the one on the printer gives way", got)
+	}
+	if got, want := drawnAt(s, "plant"), []Point{{110, 45}, {27, 66}}; !slices.Equal(got, want) {
+		t.Errorf("plants drawn at %v; want %v, the one beside the printer too", got, want)
+	}
+	if got, want := drawnAt(s, "water_cooler"), []Point{{18, 60}}; !slices.Equal(got, want) {
+		t.Errorf("water coolers drawn at %v; want %v: a piece with no footprint stands on no ground", got, want)
+	}
+	if got, want := stopsAt(s, "printer"), []Point{{60, 84}, {20, 66}}; !slices.Equal(got, want) {
+		t.Errorf("printer stops %v; want %v", got, want)
+	}
+	wantAllInReach(t, s)
+}
+
+// Of two optional pieces on one ground the lower rank gives way, and of two of
+// one rank the later in the floor's order, so the same one stays whatever map
+// or seed the floor came from. A piece with no rank never gives way.
+func TestOfTwoPiecesOnOneGroundTheWeakerGivesWay(t *testing.T) {
+	// Printer a's footprint is columns 17..23, b's 21..27, both rows 67..69.
+	a, b := Point{20, 66}, Point{24, 66}
+	for _, tc := range []struct {
+		name         string
+		rankA, rankB int
+		bFirst       bool
+		want         []Point
+	}{
+		{"a lower", 1, 2, false, []Point{b}},
+		{"b lower", 2, 1, false, []Point{a}},
+		{"one rank, a first", 2, 2, false, []Point{a}},
+		{"one rank, b first", 2, 2, true, []Point{b}},
+		{"a with none", 0, 1, false, []Point{a}},
+		{"b with none", 3, 0, false, []Point{b}},
+		{"neither with one", 0, 0, false, []Point{a, b}},
+	} {
+		f := plainFloor(t)
+		pa := Placed{Piece: catalogPiece(t, "printer"), At: a, Facing: art.South, Optional: tc.rankA}
+		pb := Placed{Piece: catalogPiece(t, "printer"), At: b, Facing: art.South, Optional: tc.rankB}
+		if tc.bFirst {
+			f.Pieces = append(f.Pieces, pb, pa)
+		} else {
+			f.Pieces = append(f.Pieces, pa, pb)
+		}
+		s := mustBuild(t, f)
+		got := slices.DeleteFunc(stopsAt(s, "printer"), func(p Point) bool { return p == Point{60, 84} })
+		slices.SortFunc(got, func(p, q Point) int { return p.X - q.X })
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: printer stops %v; want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// A piece gives way only to a piece that stays: of three in a row, each on its
+// neighbour's ground, the middle gives way to the strongest, and the weakest,
+// which stood only on the middle one, stays.
+func TestAPieceGivesWayOnlyToAPieceThatStays(t *testing.T) {
+	f := plainFloor(t)
+	// Footprints: columns 17..23, 21..27 and 25..31, rows 67..69.
+	for _, p := range []struct {
+		x, rank int
+	}{{20, 3}, {24, 2}, {28, 1}} {
+		f.Pieces = append(f.Pieces, Placed{Piece: catalogPiece(t, "printer"), At: Point{p.x, 66}, Facing: art.South, Optional: p.rank})
+	}
+	s := mustBuild(t, f)
+	if got, want := stopsAt(s, "printer"), []Point{{60, 84}, {20, 66}, {28, 66}}; !slices.Equal(got, want) {
+		t.Errorf("printer stops %v; want %v", got, want)
+	}
+	wantAllInReach(t, s)
+}
+
+// A desk stays: an optional piece on its footprint gives way, and a piece with
+// no rank on one stays with it.
+func TestAnOptionalPieceGivesWayToADesk(t *testing.T) {
+	f := plainFloor(t)
+	// Desk 0's footprint: columns 6..19, rows 53..54; desk 1's 32..45. Each
+	// succulent's: columns x-1..x+1, rows 53..54.
+	f.Pieces = append(f.Pieces,
+		Placed{Piece: catalogPiece(t, "plant_succulent"), At: Point{10, 53}, Facing: art.South, Optional: 1},
+		Placed{Piece: catalogPiece(t, "plant_succulent"), At: Point{36, 53}, Facing: art.South},
+	)
+	s := mustBuild(t, f)
+	if got, want := drawnAt(s, "plant_succulent"), []Point{{36, 53}}; !slices.Equal(got, want) {
+		t.Errorf("succulents drawn at %v; want only the one with no rank, %v", got, want)
+	}
+	if len(s.HomeDesks) != len(f.Desks) {
+		t.Errorf("%d desks; want all %d", len(s.HomeDesks), len(f.Desks))
+	}
+}
+
+// A piece on the wall stands where it hangs: an optional piece on the floor
+// whose footprint reaches its footprint, on the wall's last rows, gives way,
+// whatever At.Y says.
+func TestAnOptionalPieceGivesWayToAPieceOnTheWall(t *testing.T) {
+	f := plainFloor(t)
+	top := plainTop(f)
+	f.Pieces = append(f.Pieces,
+		// The bookshelf's footprint: columns 70..77, rows top-3..top-1.
+		Placed{Piece: catalogPiece(t, "bookshelf"), At: Point{70, 60}, Facing: art.South, OnWall: true},
+		// The plant's: columns 71..76, rows top-2..top, its art's last row the
+		// floor's first.
+		Placed{Piece: catalogPiece(t, "plant"), At: Point{74, top - 3}, Facing: art.South, Optional: 1},
+	)
+	s := mustBuild(t, f)
+	if got, want := drawnAt(s, "plant"), []Point{{110, 45}}; !slices.Equal(got, want) {
+		t.Errorf("plants drawn at %v; want %v: the one under the bookshelf gives way", got, want)
+	}
+}
+
+// Pieces give way before the floor is sealed: the seal is judged on the floor
+// that will be built, and a piece that gives way seals nothing, so no rank drops
+// for it.
+func TestAPieceThatGivesWaySealsNothing(t *testing.T) {
+	f := plainFloor(t)
+	// The ring round the couch, with no rank, less two of its south row: a gap
+	// over columns 24..33, rows 41..45.
+	ring := slices.DeleteFunc(plantRing(t, 0), func(p Placed) bool {
+		return p.At.Y == 41 && (p.At.X == 26 || p.At.X == 32)
+	})
+	f.Pieces = append(f.Pieces, ring...)
+	f.Pieces = append(f.Pieces,
+		// A flower with no rank: footprint columns 24..25, rows 43..44; padded,
+		// it leaves the gap open east of column 26.
+		Placed{Piece: catalogPiece(t, "plant_flower"), At: Point{25, 42}, Facing: art.South},
+		// A whiteboard at rank 1, its footprint columns 24..33 and rows 42..44,
+		// on the flower's: padded, it would close the gap.
+		Placed{Piece: catalogPiece(t, "whiteboard"), At: Point{29, 39}, Facing: art.South, Optional: 1},
+	)
+	s := mustBuild(t, f)
+	if got := drawnAt(s, "whiteboard"); len(got) != 0 {
+		t.Errorf("whiteboards drawn at %v; want none: it gives way to the flower", got)
+	}
+	// plainFloor's own plant, at rank 1 too, would drop with a sealed floor.
+	wantWalkable(t, s, false, "plainFloor's rank-1 plant's ground", Point{110, 47})
+}
