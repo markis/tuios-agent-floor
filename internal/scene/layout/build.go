@@ -126,17 +126,18 @@ func (f *Floor) resolvedWalls(inner Bounds, topMargin, canvasH int) []WallPiece 
 	return wallPieces(walls, doorways, topMargin)
 }
 
-// clearOfTheSign is f's pieces but each on the wall whose art would cross the
-// neon sign's panel, the elevator door's box or the exit sign's, dropped before
-// anything is built from it, as today's wall decor is (placeWallDecor) for the
-// sign. A band too short to hang a piece under the sign drops it.
+// clearOfTheSign is f's pieces but each on the wall or the band whose art would
+// cross the neon sign's panel, the elevator door's box or the exit sign's,
+// dropped before anything is built from it, as today's wall decor is
+// (placeWallDecor) for the sign and today's notice boards keep clear of all
+// three. A band too short to hang a piece under the sign drops it.
 func (f *Floor) clearOfTheSign(inner Bounds, topMargin int, door Point) []Placed {
 	covered := []Bounds{neonPanel(inner), DoorRect(door)}
 	if pos, ok := ExitSignPos(door, inner.Y); ok {
 		covered = append(covered, boxed(pos, Def(ExitSign).Visual))
 	}
 	return slices.DeleteFunc(slices.Clone(f.Pieces), func(p Placed) bool {
-		if !p.OnWall {
+		if !p.OnWall && !p.OnBand {
 			return false
 		}
 		hung := p

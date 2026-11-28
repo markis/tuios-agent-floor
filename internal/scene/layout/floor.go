@@ -24,6 +24,10 @@ type Placed struct {
 	// OnWall hangs the piece on the north wall: At.Y is ignored and its foot
 	// stands on the wall's last row.
 	OnWall bool
+	// OnBand hangs the piece on the window band, its foot noticeBoardSill rows
+	// above the band's last row, as today's notice boards hang: At.Y is
+	// ignored. No stop or body hangs there, nor a piece on the wall.
+	OnBand bool
 	// SortSouth sorts a piece agents sit on at its art's south row, under the
 	// figures it ties with there, as today's lounge couch does; unset, it sorts
 	// at its sitters' row, over them where we see its back. Only a piece
@@ -110,6 +114,9 @@ var (
 	errFloorThreshold  = errors.New("covers the door's threshold")
 	errFloorSeatShared = errors.New("shares a seat cell")
 	errFloorSortSouth  = errors.New("sorts at its art's south row under its sitters, and nobody sits on it")
+	errFloorBandWall   = errors.New("hangs on the wall or on the band, not both")
+	errFloorBandRest   = errors.New("a stop or a body hangs on no band: agents rest on the floor")
+	errFloorBandShort  = errors.New("the band is too short to hang it above its sill")
 )
 
 // Check reports what is wrong with f before anything is built from it: the first
@@ -273,12 +280,16 @@ func (p Placed) checkFacing(i int) error {
 
 // checkStanding finds what is wrong with where p, piece i, stands in an office
 // whose inner area is inner and whose floor starts on row topMargin. A piece on
-// the wall keeps to the inner area's columns. Any other keeps its art inside the
-// inner area and stands on the floor: the row its art stands on, its south row,
-// is the top margin or below. Its art may reach up onto the apron above, as
-// today's fish tank and floor lamp do.
+// the wall keeps to the inner area's columns. One on the band does too, and is
+// no stop or body, on no wall, on a band deep enough to hang it (checkBand).
+// Any other keeps its art inside the inner area and stands on the floor: the
+// row its art stands on, its south row, is the top margin or below. Its art may
+// reach up onto the apron above, as today's fish tank and floor lamp do.
 func (p Placed) checkStanding(i int, inner Bounds, topMargin int) error {
 	box := p.visualBox()
+	if p.OnBand {
+		return p.checkBand(i, inner, topMargin)
+	}
 	if p.OnWall {
 		if box.X < inner.X || box.Right() > inner.Right() {
 			return fmt.Errorf("piece %d %s at column %d: %w", i, p.Piece.Name, p.At.X, errFloorOutside)
@@ -293,6 +304,36 @@ func (p Placed) checkStanding(i int, inner Bounds, topMargin int) error {
 			i, p.Piece.Name, p.At.X, p.At.Y, south, topMargin, errFloorAboveFloor)
 	}
 	return nil
+}
+
+// checkBand finds what is wrong with p, piece i, hung on the band of an office
+// whose inner area is inner and whose floor starts on row topMargin: on the wall
+// too, a stop or a body, its art off the inner area's columns, or a band too
+// short to hang it.
+func (p Placed) checkBand(i int, inner Bounds, topMargin int) error {
+	e := p.Piece
+	box := p.visualBox()
+	switch {
+	case p.OnWall:
+		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorBandWall)
+	case len(e.Seats) > 0 || e.DwellMS != ([2]int{}):
+		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorBandRest)
+	case box.X < inner.X || box.Right() > inner.Right():
+		return fmt.Errorf("piece %d %s at column %d: %w", i, e.Name, p.At.X, errFloorOutside)
+	}
+	if y, ok := bandTop(topMargin, e.Visual.Y); !ok {
+		return fmt.Errorf("piece %d %s, %d tall, from row %d: %w", i, e.Name, e.Visual.Y, y, errFloorBandShort)
+	}
+	return nil
+}
+
+// bandTop is the row the art of a piece h tall hung on the band starts on, on
+// a floor whose first row is topMargin: its foot noticeBoardSill rows above the
+// band's last row, as today's notice boards hang. False where that row would be
+// above the canvas's first, as today hangs no board there.
+func bandTop(topMargin, h int) (int, bool) {
+	y := WallBandH(topMargin) - noticeBoardSill - h
+	return y, y >= 0
 }
 
 // isCatalogs reports whether e is the bundled catalog's own entry, the one paint
@@ -455,7 +496,7 @@ func (f *Floor) checkFinishes(floor Bounds) error {
 func (f *Floor) checkThreshold(threshold Point) error {
 	cell := Bounds{threshold.X, threshold.Y, 1, 1}
 	for i, p := range f.Pieces {
-		if p.OnWall {
+		if p.OnWall || p.OnBand {
 			continue
 		}
 		if g, ok := p.paddedGround(); ok && g.Overlaps(cell) {
@@ -546,13 +587,17 @@ func (p Placed) paddedGround() (Bounds, bool) {
 
 // standsAt is where the piece's pivot stands on a floor whose first row is
 // topMargin: At, or for a piece on the wall At's column and the row that puts
-// its art's last row on the wall's, the row above the floor.
+// its art's last row on the wall's, the row above the floor, and for one on the
+// band At's column and the row bandTop hangs its art from.
 func (p Placed) standsAt(topMargin int) Point {
-	if !p.OnWall {
+	if !p.OnWall && !p.OnBand {
 		return p.At
 	}
 	h := p.Piece.Visual.Y
 	y := topMargin - h
+	if p.OnBand {
+		y, _ = bandTop(topMargin, h)
+	}
 	if pivotOf(p.Piece) == PivotCenter {
 		y += h / 2
 	}

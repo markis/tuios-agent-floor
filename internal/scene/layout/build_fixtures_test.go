@@ -240,6 +240,61 @@ func TestABuiltPieceOnTheWallStandsOnItsFoot(t *testing.T) {
 	}
 }
 
+// A piece on the band hangs with its art's foot noticeBoardSill rows above the
+// band's last row, where today's notice boards hang, whatever its At.Y says. It
+// sorts at its art's south row, casts no shadow and changes nothing on the
+// floor.
+func TestAPieceOnTheBandHangsAboveItsSill(t *testing.T) {
+	f := plainFloor(t)
+	plain := mustBuild(t, f)
+	board := catalogPiece(t, "notice_board")
+	f.Pieces = append(f.Pieces, Placed{Piece: board, At: Point{90, 70}, Facing: art.South, OnBand: true})
+	s := mustBuild(t, f)
+	// Today's: y = WallBandH - (noticeBoardSill + its height), row 16 of a
+	// 120x90 pane, whose band ends on row 22.
+	top := s.WallBandH() - (noticeBoardSill + board.Visual.Y)
+	if top != 16 {
+		t.Fatalf("premise: a board on a 120x90 pane's band hangs from row %d, not 16", top)
+	}
+	boards := fixturesOf(s.Fixtures(), "notice_board")
+	want := Bounds{90, top, board.Visual.X, board.Visual.Y}
+	if len(boards) != 1 {
+		t.Fatalf("notice board fixtures %+v, want one", boards)
+	}
+	if got := boards[0]; got.At != (Point{90, top}) || got.Visual != want || got.SortRow != want.Bottom()-1 ||
+		got.Tie != FigureOver || got.Backdrop || got.HasContact {
+		t.Errorf("the board on the band: %+v\nwant over %v, sorting at row %d, casting nothing", got, want, want.Bottom()-1)
+	}
+	if maskGrid(s) != maskGrid(plain) || !slices.Equal(s.Waypoints, plain.Waypoints) {
+		t.Error("a board on the band changed the floor's mask or its stops")
+	}
+}
+
+// A piece on the band whose art would cross the elevator door drops before
+// anything is built from it, as a piece on the wall does; one clear of it stays.
+// On a 120x100 pane the band ends on row 25 and the door stands on rows 12 to
+// 25: a board hangs on rows 19 to 23.
+func TestAPieceOnTheBandOverTheDoorDrops(t *testing.T) {
+	v := Full(120, 100)
+	board := catalogPiece(t, "notice_board")
+	plain := mustBuild(t, floorOn(t, v))
+	door := DoorRect(plain.Door)
+	f := floorOn(t, v)
+	f.Pieces = []Placed{{Piece: board, At: Point{door.X + 2, 0}, Facing: art.South, OnBand: true}}
+	hung := f.Pieces[0]
+	hung.At = hung.standsAt(plain.TopMargin)
+	if !door.Overlaps(hung.visualBox()) {
+		t.Fatalf("premise: the board %v misses the door %v", hung.visualBox(), door)
+	}
+	if got := fixturesOf(mustBuild(t, f).Fixtures(), "notice_board"); len(got) != 0 {
+		t.Errorf("a board on the band across the door: fixtures %+v, want none", got)
+	}
+	f.Pieces[0].At.X = 40
+	if got := fixturesOf(mustBuild(t, f).Fixtures(), "notice_board"); len(got) != 1 {
+		t.Errorf("a board on the band clear of the door: fixtures %+v, want one", got)
+	}
+}
+
 // A couch facing the windows sorts at its sitters' row and hides them, its back
 // to us; one that sorts south sorts at its art's south row, as today's lounge
 // couch does, still flipped, with its sitters over it at a tie.

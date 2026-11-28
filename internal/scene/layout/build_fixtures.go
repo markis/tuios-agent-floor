@@ -110,7 +110,8 @@ func (s *Scene) exitSign() (Fixture, bool) {
 // art's south row and its sitters over it, as today's lounge couch does, flipped
 // all the same where we see its back. It casts a shadow where it stands on the
 // floor, as today's roster has it: anything but an area piece, which lies flat,
-// and a piece hung on the wall with no footprint to reach the floor.
+// a piece hung on the wall with no footprint to reach the floor, and a piece
+// hung on the band, high off it.
 func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
 	e := p.Piece
 	if !e.HasPiece && e.Painter == "" {
@@ -133,7 +134,7 @@ func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
 	if len(e.Seats) == 0 && e.DwellMS != ([2]int{}) {
 		f.Waypoint = waypoint
 	}
-	if !e.Has(art.TraitArea) && (!p.OnWall || e.HasFootprint) {
+	if !e.Has(art.TraitArea) && !p.OnBand && (!p.OnWall || e.HasFootprint) {
 		f.castsShadow()
 	}
 	return f, true
