@@ -64,7 +64,7 @@ func cellsOf(tb testing.TB, e *Engine, in *Input) []cell {
 // glassHOf is the glass rows of the windows at the viewport.
 func glassHOf(t *testing.T, e *Engine, in *Input) int {
 	t.Helper()
-	s, ok := e.layoutFor(in.Viewport, in.Floor)
+	s, ok := e.layoutFor("", in.Viewport, in.Floor)
 	if !ok {
 		t.Fatal("too small")
 	}
@@ -162,7 +162,7 @@ func TestTheCloudsAreTheCPUs(t *testing.T) {
 		w, h := size[0], size[1]
 		none := pixelsOf(t, e, atmosphereInput(w, h, now, nil))
 		full := pixelsOf(t, e, atmosphereInput(w, h, now, cpuAt(now, 1)))
-		s, _ := e.layoutFor(layout.Full(w, h), 0)
+		s, _ := e.layoutFor("", layout.Full(w, h), 0)
 		wall, sign := outside.WallOf(s), s.BoardPanel()
 		clearRows := skyline.ClearRows(wall.GlassH())
 		clouded := 0
@@ -196,7 +196,7 @@ func TestNoCloudHidesBehindTheSign(t *testing.T) {
 	e := testEngine(t)
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 	for _, size := range [][2]int{{80, 60}, {140, 84}, {168, 116}} {
-		s, _ := e.layoutFor(layout.Full(size[0], size[1]), 0)
+		s, _ := e.layoutFor("", layout.Full(size[0], size[1]), 0)
 		wall, sign := outside.WallOf(s), s.BoardPanel()
 		clearRows := skyline.ClearRows(wall.GlassH())
 		none := cellsOf(t, e, atmosphereInput(size[0], size[1], now, nil))
@@ -231,7 +231,7 @@ func TestTheRoomsLightIgnoresTheClouds(t *testing.T) {
 		return f.Pixels
 	}
 	with, without := render(cpuAt(now, 1)), render(nil)
-	s, _ := e.layoutFor(layout.Full(140, 84), 0)
+	s, _ := e.layoutFor("", layout.Full(140, 84), 0)
 	rows := layout.WindowRows(s.WallBandH())
 	inGlass := func(x, y int) bool {
 		for _, b := range s.WindowBays() {
@@ -266,8 +266,8 @@ func TestEveryFloorShowsTheSameSky(t *testing.T) {
 	ground := atmosphereInput(140, 84, now, cpu)
 	top := atmosphereInput(140, 84, now, cpu)
 	top.Floor = 2
-	sa, _ := e.layoutFor(ground.Viewport, 0)
-	sb, _ := e.layoutFor(top.Viewport, 2)
+	sa, _ := e.layoutFor("", ground.Viewport, 0)
+	sb, _ := e.layoutFor("", top.Viewport, 2)
 	if outside.WallOf(sa).Axis() != outside.WallOf(sb).Axis() || outside.WallOf(sa).GlassH() != outside.WallOf(sb).GlassH() {
 		t.Fatal("the floors' walls differ")
 	}
@@ -320,7 +320,7 @@ func TestAPaneAtItsLeastShowsNoClouds(t *testing.T) {
 	if rows := skyline.ClearRows(glassHOf(t, e, with)); rows != 5 {
 		t.Fatalf("%d clear rows, the plan says 5", rows)
 	}
-	s, _ := e.layoutFor(with.Viewport, 0)
+	s, _ := e.layoutFor("", with.Viewport, 0)
 	if axis := outside.WallOf(s).Axis(); !axis.Empty() {
 		t.Fatalf("premise: the axis is %v, want none east of the sign %v", axis, s.BoardPanel())
 	}

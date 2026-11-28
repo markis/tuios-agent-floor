@@ -10,6 +10,7 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/busy"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/chitchat"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/clouds"
@@ -41,8 +42,11 @@ const layoutCacheSize = 4
 // its floor before it and the cloud rasters earlier frames have yet to draw (Engine).
 type Input struct {
 	Viewport layout.Viewport
-	Theme    *theme.Theme
-	Timing   clock.Timing
+	// Layout is the name of the layout the office is laid out by: "" for today's,
+	// any other a built-in layout's (blueprint.Scene).
+	Layout string
+	Theme  *theme.Theme
+	Timing clock.Timing
 	// weather is the room's light under a weather pixtuoid's reference snapshots
 	// were drawn in. Only this package's tests set it; the zero value is
 	// sky.Clear, the weather every office is under.
@@ -124,7 +128,9 @@ type Engine struct {
 	chats map[chitchat.Venue]*chitchat.Chat
 }
 
+// layoutKey is what a cached layout is of: two layouts never share one.
 type layoutKey struct {
+	name     string
 	viewport layout.Viewport
 	floor    int
 }
@@ -220,7 +226,7 @@ func placeOf(in *Input) text.Place {
 // no cups and keeps the office's as they were, and holds no conversation.
 func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) {
 	agents := e.floorOf(in)
-	s, ok := e.layoutFor(in.Viewport, in.Floor)
+	s, ok := e.layoutFor(in.Layout, in.Viewport, in.Floor)
 	if !ok {
 		return nil, nil, false
 	}
@@ -395,15 +401,17 @@ func altitude(index int) float32 {
 	return float32(min(max(index, 0), top)) / top
 }
 
-func (e *Engine) layoutFor(v layout.Viewport, index int) (*layout.Scene, bool) {
-	key := layoutKey{v, index}
+// layoutFor is the office of floor index on v under the layout called name, the
+// same one each time while it is cached; false where none fits.
+func (e *Engine) layoutFor(name string, v layout.Viewport, index int) (*layout.Scene, bool) {
+	key := layoutKey{name, v, index}
 	for i, c := range e.layouts {
 		if c.key == key {
 			e.layouts = append(append(e.layouts[:i], e.layouts[i+1:]...), c)
 			return c.scene, true
 		}
 	}
-	s, ok := layout.Compute(v, nil, layout.FloorSeed(index))
+	s, ok := blueprint.Scene(name, v, index, nil)
 	if !ok {
 		return nil, false
 	}

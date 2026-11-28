@@ -105,7 +105,7 @@ func TestABadgeHangsOverEachDrawnFigureInPaintOrder(t *testing.T) {
 func TestEverySeatedBadgeTopsItsFrameAndClearsARaisedMonitor(t *testing.T) {
 	e := testEngine(t)
 	in := live(0, nightfall.Add(9*time.Second), nil)
-	s, ok := e.layoutFor(in.Viewport, 0)
+	s, ok := e.layoutFor("", in.Viewport, 0)
 	if !ok {
 		t.Fatal("too small")
 	}

@@ -14,6 +14,7 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/floor"
@@ -30,6 +31,9 @@ func testEngine(tb testing.TB) *Engine {
 	tb.Helper()
 	p, err := bundled()
 	if err != nil {
+		tb.Fatal(err)
+	}
+	if err := blueprint.Load(); err != nil {
 		tb.Fatal(err)
 	}
 	return NewEngine(p)
@@ -454,7 +458,7 @@ func TestACapacitySweepKeepsTheLayoutsOfTheFloorsShown(t *testing.T) {
 	for i := range shown {
 		shown[i] = draw(i)
 	}
-	caps := floor.Capacities(layout.Full(168, 116), 0)
+	caps := floor.Capacities(layout.Full(168, 116), 0, "")
 	for i, l := range shown {
 		if draw(i) != l {
 			t.Errorf("floor %d was laid out again", i)
@@ -462,6 +466,36 @@ func TestACapacitySweepKeepsTheLayoutsOfTheFloorsShown(t *testing.T) {
 		if got, want := caps[i], len(l.HomeDesks); got != want {
 			t.Errorf("floor %d seats %d, its layout has %d desks", i, got, want)
 		}
+	}
+}
+
+// The engine draws the layout the input names, and keeps each layout's floor
+// apart: today's office drawn again after another is the same, from the same
+// layout it was first drawn from.
+func TestTheEngineDrawsTheChosenLayout(t *testing.T) {
+	e := testEngine(t)
+	draw := func(name string) Frame {
+		t.Helper()
+		in := inputAt(168, 116)
+		in.Layout = name
+		f, ok := e.Render(in)
+		if !ok {
+			t.Fatalf("layout %q: too small", name)
+		}
+		return f
+	}
+	today := draw("")
+	first := slices.Clone(today.Pixels.Pix())
+	open := draw("open-floor")
+	if slices.Equal(first, open.Pixels.Pix()) || open.Layout == today.Layout {
+		t.Error("open-floor draws today's office")
+	}
+	again := draw("")
+	if again.Layout != today.Layout {
+		t.Error("today's office was laid out again")
+	}
+	if !slices.Equal(first, again.Pixels.Pix()) {
+		t.Error("today's office drawn after open-floor differs from the first frame")
 	}
 }
 

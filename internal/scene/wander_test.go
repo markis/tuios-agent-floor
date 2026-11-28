@@ -49,7 +49,7 @@ func wanderAt(now time.Time, agents *agent.Scene) *Input {
 // desksFor fails t unless in's floor has n desks or more.
 func desksFor(t *testing.T, e *Engine, in *Input, n int) *layout.Scene {
 	t.Helper()
-	s, ok := e.layoutFor(in.Viewport, in.Floor)
+	s, ok := e.layoutFor("", in.Viewport, in.Floor)
 	if !ok || len(s.HomeDesks) < n {
 		t.Fatalf("premise: the floor has %d desks for %d agents", len(s.HomeDesks), n)
 	}

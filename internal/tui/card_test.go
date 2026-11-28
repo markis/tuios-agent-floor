@@ -265,7 +265,7 @@ func TestAPressOnAFigureUnderItsOwnCardGoesToIt(t *testing.T) {
 	scn := officeOf(a)
 	var went []agent.ID
 	o := liveOffice(t, goer(&scn, &went))
-	need := Need()
+	need := Need("")
 	cols, rows := need.X, need.Y-FooterRows
 	o.Paint(cols, rows, t0)
 	o.Pick(PickNext)

@@ -128,7 +128,7 @@ func packed(s *agent.Scene, caps *[agent.MaxFloors]int) bool {
 // the new ones once the office is drawn at that size, and a terminal too small for one tells none.
 func TestTheSourceIsToldTheDesksAsTheScreenIs(t *testing.T) {
 	r := newHouse(t).opens(226, 75, "--max-desks", "5")
-	if want := tui.Capacities(226, 75, 5); r.cfg.Caps != want || r.cfg.Caps[0] != 5 {
+	if want := tui.Capacities(226, 75, 5, ""); r.cfg.Caps != want || r.cfg.Caps[0] != 5 {
 		t.Errorf("it starts with %v, want %v", r.cfg.Caps, want)
 	}
 	r.types("q")
@@ -137,14 +137,14 @@ func TestTheSourceIsToldTheDesksAsTheScreenIs(t *testing.T) {
 	}
 	h := newHouse(t)
 	r = h.opens(226, 75)
-	if want := tui.Capacities(226, 75, 0); r.cfg.Caps != want || r.cfg.Caps[0] <= 5 {
+	if want := tui.Capacities(226, 75, 0, ""); r.cfg.Caps != want || r.cfg.Caps[0] <= 5 {
 		t.Errorf("it starts with %v, want %v", r.cfg.Caps, want)
 	}
 	if n := r.live.timesTold(); n != 0 {
 		t.Errorf("it is told of the desks it started with, %d times", n)
 	}
 	r.live.arrive(30)
-	big, small := tui.Capacities(226, 75, 0), tui.Capacities(120, 40, 0)
+	big, small := tui.Capacities(226, 75, 0, ""), tui.Capacities(120, 40, 0, "")
 	r.until("thirty agents", func() bool { return seated(r.live.Scene(), 30, &big) })
 	r.resize(120, 40)
 	r.until("the smaller office's desks", func() bool { s := r.live.Scene(); return s.Caps == small && seated(s, 30, &small) })
@@ -161,9 +161,9 @@ func TestTheSourceIsToldTheDesksAsTheScreenIs(t *testing.T) {
 // On a terminal too small for an office the source starts with the desks of the smallest one, which
 // the notice names: the footer counts whoever comes, and they are at their desks as it grows.
 func TestATooSmallTerminalCountsEverybody(t *testing.T) {
-	need := tui.Need()
+	need := tui.Need("")
 	r := newHouse(t).opens(40, 10)
-	if want := tui.Capacities(need.X, need.Y, 0); r.cfg.Caps != want || r.cfg.Caps[0] == 0 {
+	if want := tui.Capacities(need.X, need.Y, 0, ""); r.cfg.Caps != want || r.cfg.Caps[0] == 0 {
 		t.Errorf("it starts with %v, want %v", r.cfg.Caps, want)
 	}
 	r.live.arrive(8)
@@ -171,7 +171,7 @@ func TestATooSmallTerminalCountsEverybody(t *testing.T) {
 	counted := regexp.MustCompile(`^ [1-8]/8 · `)
 	r.until("eight counted", func() bool { return r.shows("too small") && counted.MatchString(r.footer()) })
 	r.resize(120, 40)
-	caps := tui.Capacities(120, 40, 0)
+	caps := tui.Capacities(120, 40, 0, "")
 	r.until("eight at the desks", func() bool { s := r.live.Scene(); return s.Caps == caps && seated(s, 8, &caps) && packed(s, &caps) })
 }
 
@@ -187,7 +187,7 @@ func TestSixtyAgentsAndAResizeEveryFrame(t *testing.T) {
 	r := newHouse(t).opens(226, 75)
 	r.live.arrive(60)
 	r.until("sixty agents on floors", func() bool { return strings.Contains(r.footer(), "/60 ") && strings.Contains(r.footer(), " F1/") })
-	need := tui.Need()
+	need := tui.Need("")
 	sizes := []image.Point{{168, 60}, need, {need.X - 1, need.Y}, {need.X, need.Y - 1}, {120, 40}, {20, 8}, {1, 1}, {226, 75}}
 	for i, began := 0, time.Now(); time.Since(began) < 2*time.Second; i++ {
 		r.resize(sizes[i%len(sizes)].X, sizes[i%len(sizes)].Y)
@@ -325,7 +325,7 @@ func TestTheSourceGetsTheSessionAndSocket(t *testing.T) {
 	if r.cfg.Path != "/s" || r.cfg.Session != "work" {
 		t.Errorf("started with path %q and session %q, want /s and work", r.cfg.Path, r.cfg.Session)
 	}
-	if want := tui.Capacities(168, 60, 0); r.cfg.Caps != want {
+	if want := tui.Capacities(168, 60, 0, ""); r.cfg.Caps != want {
 		t.Errorf("started with the desks %v, want %v", r.cfg.Caps, want)
 	}
 	if r.cfg.Now == nil {

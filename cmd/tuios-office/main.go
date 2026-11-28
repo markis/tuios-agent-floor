@@ -28,6 +28,7 @@ import (
 	"tuios-office/internal/panics"
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/tui"
@@ -295,6 +296,9 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 	pack, err := of.pack()
 	if err != nil {
 		return err
+	}
+	if err = blueprint.Load(); err != nil {
+		return fmt.Errorf("loading the built-in layouts: %w", err)
 	}
 	s, err := of.term.Open(ctx)
 	switch {

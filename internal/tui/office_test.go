@@ -37,7 +37,7 @@ func TestPainterAsksForTwoPixelRowsPerCell(t *testing.T) {
 
 func TestPainterTooSmallNamesTheSizeItNeeds(t *testing.T) {
 	paint := testPainter(t, theme.ByName("normal"), clock.Full)
-	need := Need()
+	need := Need("")
 	for _, size := range []image.Point{{60, 20}, {need.X - 1, 200}, {300, need.Y - FooterRows - 1}} {
 		f := paint(size.X, size.Y, time.Time{})
 		if f.OK || f.Pixels != nil || f.Need != need || f.NoticeInk != theme.ByName("normal").UI.TooltipDim {
@@ -50,7 +50,7 @@ func TestPainterTooSmallNamesTheSizeItNeeds(t *testing.T) {
 }
 
 func TestAppShowsTheOfficeAtExactlyNeedAndTheNoticeBelow(t *testing.T) {
-	need := Need()
+	need := Need("")
 	for _, tc := range []struct {
 		cols, rows int
 		office     bool
