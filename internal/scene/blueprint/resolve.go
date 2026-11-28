@@ -14,20 +14,26 @@ import (
 // axis of each panel stretches and tiles to fill its box, and every grid cell
 // lands where its column and its row do.
 
-// maxSide is the widest and tallest floor a file resolves on, the most a
-// layout coordinate holds.
-const maxSide = 1<<16 - 1
+// maxSide is the widest and tallest floor box a file resolves on. The app
+// clamps a terminal to 1000 by 400 cells, so no pane is over 1000 by 800
+// pixels.
+const maxSide = 1024
 
 // maxPlaced is the most desks and pieces a file resolves to. A tile copies what
 // stands in it, and a small tile on a large pane would otherwise copy a desk
 // past what any office seats.
 const maxPlaced = 1 << 14
 
+// maxBlocked is the most blocked boxes a file resolves to. A tile copies its
+// blocked cells too, and small tiles crossing on a large pane would otherwise
+// make a box of nearly every other cell.
+const maxBlocked = 1 << 14
+
 // What can stop a file resolving at a pane size.
 var (
 	errNilFile    = errors.New("no layout: it is nil")
 	errNoOffice   = errors.New("the pane seats no office")
-	errTooLarge   = fmt.Errorf("is over %d pixels on a side", maxSide)
+	errTooLarge   = fmt.Errorf("is over %d pixels on a side, larger than any pane", maxSide)
 	errTooSmall   = errors.New("is smaller than the layout's drawn size")
 	errFrameShape = errors.New("@frame names each panel once, each with a weight from 1 to 9")
 	errPanelShape = errors.New("a panel has marks on both axes, and each of its grids a row for each row mark and a cell for each column mark")
@@ -37,6 +43,7 @@ var (
 	errWrongLayer = errors.New("a regions layer holds no piece, and a furniture layer only pieces and floor")
 	errNotFilled  = errors.New("is not one filled rectangle at this size")
 	errTooMany    = fmt.Errorf("the tiles copy over %d desks and pieces", maxPlaced)
+	errTooBlocked = fmt.Errorf("the tiles copy over %d blocked boxes", maxBlocked)
 )
 
 // MinSize is the smallest floor box f fits: each panel's drawn size, summed
@@ -149,7 +156,7 @@ func (f *File) framed() ([]int, error) {
 	order := make([]int, len(fr.Panels))
 	for i, name := range fr.Panels {
 		k := slices.IndexFunc(f.Panels, func(p Panel) bool { return p.Name == name })
-		if k < 0 || fr.Weights[i] < 1 || slices.Contains(order[:i], k) {
+		if k < 0 || fr.Weights[i] < 1 || fr.Weights[i] > 9 || slices.Contains(order[:i], k) {
 			return nil, errFrameShape
 		}
 		order[i] = k
@@ -540,8 +547,7 @@ func (r *resolver) panel(p *laidPanel) error {
 		}
 		regions = append(regions, g)
 	}
-	r.blockedBoxes(p, blocked)
-	return nil
+	return r.blockedBoxes(p, blocked)
 }
 
 // regions gathers a regions layer's cells: each region's and finish's into its
@@ -646,7 +652,7 @@ func (r *resolver) place(m Meaning, layer int, p *laidPanel, col, row line) erro
 	if m.OnWall {
 		rows = 1
 	}
-	if col.copies*rows > maxPlaced-len(r.desks)-len(r.pieces) {
+	if col.copies > (maxPlaced-len(r.desks)-len(r.pieces))/rows {
 		return errTooMany
 	}
 	for j := range rows {
@@ -665,13 +671,50 @@ func (r *resolver) place(m Meaning, layer int, p *laidPanel, col, row line) erro
 }
 
 // blockedBoxes adds p's blocked cells as boxes on the floor: each drawn row's
-// blocked columns where they land, in maximal runs, each run merged into the
-// box of the same columns just above it. blocked is each drawn row's blocked
-// columns, nil where it has none.
-func (r *resolver) blockedBoxes(p *laidPanel, blocked [][]bool) {
+// runs of blocked columns (blockedRuns), each run merged into the box of the
+// same columns just above it. blocked is each drawn row's blocked columns, nil
+// where it has none. It stops, with an error, where the boxes would be over
+// maxBlocked.
+func (r *resolver) blockedBoxes(p *laidPanel, blocked [][]bool) error {
 	if blocked == nil {
-		return
+		return nil
 	}
+	runs := blockedRuns(p, blocked)
+	var open, next []int // the boxes the last band of rows ended, west to east, by index in r.blocked
+	over := false
+	p.rows.visit(func(row, at, height int) {
+		if over {
+			return
+		}
+		next = next[:0]
+		k := 0
+		for _, run := range runs[row] {
+			for k < len(open) && r.blocked[open[k]].X < run.x0 {
+				k++
+			}
+			if k < len(open) && r.blocked[open[k]].X == run.x0 && r.blocked[open[k]].W == run.x1-run.x0 {
+				r.blocked[open[k]].H += height
+				next = append(next, open[k])
+				k++
+				continue
+			}
+			if over = len(r.blocked) == maxBlocked; over {
+				return
+			}
+			r.blocked = append(r.blocked, layout.Bounds{X: run.x0, Y: p.y + at, W: run.x1 - run.x0, H: height})
+			next = append(next, len(r.blocked)-1)
+		}
+		open, next = next, open
+	})
+	if over {
+		return errTooBlocked
+	}
+	return nil
+}
+
+// blockedRuns is each drawn row's blocked columns where they land on the
+// floor, in maximal runs west to east; none for a row with none.
+func blockedRuns(p *laidPanel, blocked [][]bool) [][]cellRun {
 	runs := make([][]cellRun, len(blocked))
 	for row, cols := range blocked {
 		if cols == nil {
@@ -689,25 +732,7 @@ func (r *resolver) blockedBoxes(p *laidPanel, blocked [][]bool) {
 			runs[row] = append(runs[row], cellRun{x, x + width})
 		})
 	}
-	var open, next []int // the boxes the last band of rows ended, west to east, by index in r.blocked
-	p.rows.visit(func(row, at, height int) {
-		next = next[:0]
-		k := 0
-		for _, run := range runs[row] {
-			for k < len(open) && r.blocked[open[k]].X < run.x0 {
-				k++
-			}
-			if k < len(open) && r.blocked[open[k]].X == run.x0 && r.blocked[open[k]].W == run.x1-run.x0 {
-				r.blocked[open[k]].H += height
-				next = append(next, open[k])
-				k++
-				continue
-			}
-			r.blocked = append(r.blocked, layout.Bounds{X: run.x0, Y: p.y + at, W: run.x1 - run.x0, H: height})
-			next = append(next, len(r.blocked)-1)
-		}
-		open, next = next, open
-	})
+	return runs
 }
 
 // sortedDesks is the desks top to bottom, then left to right.
