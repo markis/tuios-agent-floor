@@ -2,10 +2,13 @@ package blueprint
 
 import (
 	"errors"
+	"io/fs"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/layout"
 )
 
@@ -200,5 +203,157 @@ func TestTheOpenFloorFitsTheSmallestReferencePane(t *testing.T) {
 	box, ok := layout.FloorBox(layout.Full(100, 78))
 	if least := f.MinSize(); !ok || least.W > box.W || least.H > box.H {
 		t.Errorf("MinSize %v does not fit the floor box %v of a 100x78 pane", least, box)
+	}
+}
+
+// sameOffice reports whether a and b have the same desks, waypoints and masks.
+func sameOffice(a, b *layout.Scene) bool {
+	return reflect.DeepEqual(a.HomeDesks, b.HomeDesks) && reflect.DeepEqual(a.Waypoints, b.Waypoints) &&
+		reflect.DeepEqual(a.Walkable, b.Walkable) && reflect.DeepEqual(a.Reachable, b.Reachable)
+}
+
+func TestTheEmptyNameIsTodaysOffice(t *testing.T) {
+	four := 4
+	for _, v := range []layout.Viewport{layout.Full(226, 148), layout.Full(20, 12)} {
+		for floor := range 10 {
+			for _, most := range []*int{nil, &four} {
+				got, ok := Scene("", v, floor, most)
+				want, wantOK := layout.Compute(v, most, layout.FloorSeed(floor))
+				if ok != wantOK || ok && !sameOffice(got, want) {
+					t.Errorf("%dx%d floor %d, cap %v: Scene is not today's office (ok %v, today's %v)", v.Size.W, v.Size.H, floor, most, ok, wantOK)
+				}
+			}
+		}
+	}
+	if got := MinSize(""); got != layout.MinSize() {
+		t.Errorf("MinSize(\"\") = %v; want today's %v", got, layout.MinSize())
+	}
+}
+
+func TestANamedLayoutIsItsFilesOffice(t *testing.T) {
+	if err := Load(); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	v := layout.Full(168, 116)
+	ground, ok := Scene("open-floor", v, 0, nil)
+	if !ok {
+		t.Fatal("open-floor does not lay out at 168x116")
+	}
+	if !sameOffice(ground, openFloorAt(t, 168, 116)) {
+		t.Error("Scene(open-floor) is not the file's office")
+	}
+	if today, _ := Scene("", v, 0, nil); sameOffice(ground, today) {
+		t.Error("Scene(open-floor) is today's office")
+	}
+	if seventh, ok := Scene("open-floor", v, 7, nil); !ok || !sameOffice(ground, seventh) {
+		t.Error("floor 7 of open-floor is another office than floor 0")
+	}
+	two := 2
+	if capped, ok := Scene("open-floor", v, 0, &two); !ok || len(capped.HomeDesks) != 2 {
+		t.Errorf("open-floor capped at 2 desks: ok %v", ok)
+	}
+	if _, ok := Scene("nope", v, 0, nil); ok {
+		t.Error("Scene(nope) lays out")
+	}
+	if _, ok := Scene("open-floor", layout.Full(40, 30), 0, nil); ok {
+		t.Error("open-floor lays out at 40x30")
+	}
+}
+
+// openFloorText is the open-floor layout's text, called name.
+func openFloorText(t *testing.T, name string) string {
+	t.Helper()
+	b, err := fs.ReadFile(assets.FS, "layouts/open-floor.layout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Replace(string(b), "@layout open-floor", "@layout "+name, 1)
+}
+
+func TestALayoutThatDoesntFitFallsBack(t *testing.T) {
+	s, err := load(map[string]string{"big": layoutText(t, "big", "small"), "small": openFloorText(t, "small")})
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	big, small := s.files["big"].MinSize(), s.files["small"].MinSize()
+	if small.W >= big.W || small.H > big.H {
+		t.Fatalf("premise: small's floor %v is not narrower than big's %v", small, big)
+	}
+	built := func(name string, v layout.Viewport) *layout.Scene {
+		t.Helper()
+		fl, err := s.files[name].Resolve(v, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		sc, err := layout.Build(fl)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		return sc
+	}
+	onlySmall := layout.Full(big.W-1, 140)
+	if sc, ok := s.scene("big", onlySmall, nil); !ok || !sameOffice(sc, built("small", onlySmall)) {
+		t.Errorf("big at %v, which only small fits: ok %v; want small's office", onlySmall.Size, ok)
+	}
+	both := layout.Full(168, 116)
+	if sc, ok := s.scene("big", both, nil); !ok || !sameOffice(sc, built("big", both)) || sameOffice(sc, built("small", both)) {
+		t.Errorf("big at %v, which it fits: ok %v; want its own office", both.Size, ok)
+	}
+	if _, ok := s.scene("big", layout.Full(small.W-1, 140), nil); ok {
+		t.Error("big lays out where neither it nor its fallback fits")
+	}
+	if got, want := s.minSize("big"), s.minSize("small"); got != want {
+		t.Errorf("minSize(big) = %v; want small's %v", got, want)
+	}
+}
+
+// Where no layout of a chain is the smallest on both axes, its MinSize is the
+// least of each: under it on either axis, none of them fits.
+func TestTheMinSizeOfAChainIsTheLeastOnEachAxis(t *testing.T) {
+	drawn := func(name, fallback string, w, h int) *File {
+		return &File{Name: name, Fallback: fallback, Panels: []Panel{{Cols: make([]Mark, w), Rows: make([]Mark, h)}}}
+	}
+	s := set{names: []string{"tall", "wide"}, files: map[string]*File{
+		"wide": drawn("wide", "tall", 150, 30),
+		"tall": drawn("tall", "", 60, 80),
+	}}
+	wide, tall := s.minSize("wide"), s.minSize("tall")
+	if tall != paneOf(layout.Size{W: 60, H: 80}) {
+		t.Errorf("minSize(tall) = %v; want the pane of its own floor, %v", tall, paneOf(layout.Size{W: 60, H: 80}))
+	}
+	if want := (layout.Size{W: tall.W, H: paneOf(layout.Size{W: 150, H: 30}).H}); wide != want {
+		t.Errorf("minSize(wide) = %v; want %v", wide, want)
+	}
+}
+
+// The pane MinSize names is the smallest the layout lays out on: one pixel less
+// on either axis, and it does not.
+func TestALayoutsMinSizeIsTheSmallestPaneItLaysOutOn(t *testing.T) {
+	if err := Load(); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	for _, name := range Names() {
+		if f, _ := Named(name); f.Fallback != "" {
+			continue
+		}
+		least := MinSize(name)
+		if _, ok := Scene(name, layout.Full(least.W, least.H), 0, nil); !ok {
+			t.Errorf("%s does not lay out at its MinSize %v", name, least)
+		}
+		for _, short := range []layout.Size{{W: least.W - 1, H: least.H}, {W: least.W, H: least.H - 1}} {
+			if _, ok := Scene(name, layout.Full(short.W, short.H), 0, nil); ok {
+				t.Errorf("%s lays out at %v, under its MinSize %v", name, short, least)
+			}
+		}
+	}
+	s, err := load(map[string]string{"plain": plainText(t)})
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if got, want := s.minSize("plain"), (layout.Size{W: 100, H: 71}); got != want {
+		t.Errorf("minSize(plain) = %v; want %v", got, want)
+	}
+	if got := MinSize("nope"); got != (layout.Size{}) {
+		t.Errorf("MinSize(nope) = %v; want none", got)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"tuios-office/assets"
+	"tuios-office/internal/scene/layout"
 )
 
 // The layouts built into the binary: assets/layouts/*.layout, each named for
@@ -26,7 +27,8 @@ var (
 	errFallbackRing = errors.New("layouts fall back in a ring")
 )
 
-// set is every built-in layout, by name.
+// set is every built-in layout, by name. Every fallback names one of them, and
+// no fallbacks make a ring (load).
 type set struct {
 	names []string // sorted
 	files map[string]*File
@@ -112,8 +114,100 @@ func Named(name string) (*File, bool) {
 }
 
 // Load parses every built-in layout and checks them together. It is called
-// once, with the pack.
+// once, with the pack, so a broken one stops the office as it starts. The
+// functions that read the layouts load them on first use whether or not it was
+// called, and find none where they don't load.
 func Load() error {
 	_, err := bundled()
 	return err
+}
+
+// Scene is the office of floor on v under the layout called name: today's office for "",
+// and the built-in layout's for any other name. Where the layout doesn't fit v, or Build
+// refuses it, the layout's fallback is tried, and its fallback in turn. False where none fits.
+// A built-in layout lays out every floor alike, so only today's office reads floor.
+// maxDesks caps the desks; nil seats every desk the office has.
+func Scene(name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Scene, bool) {
+	if name == "" {
+		return layout.Compute(v, maxDesks, layout.FloorSeed(floor))
+	}
+	s, err := bundled()
+	if err != nil {
+		return nil, false
+	}
+	return s.scene(name, v, maxDesks)
+}
+
+// scene is the office on v of the layout called name, or of the first of its
+// fallbacks that has one there. Whatever stops a layout, a pane it doesn't fit
+// or a floor that Build finds sealed, passes on to its fallback.
+func (s set) scene(name string, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
+	for name != "" {
+		f, ok := s.files[name]
+		if !ok {
+			return nil, false
+		}
+		if fl, err := f.Resolve(v, maxDesks); err == nil {
+			if sc, err := layout.Build(fl); err == nil {
+				return sc, true
+			}
+		}
+		name = f.Fallback
+	}
+	return nil, false
+}
+
+// MinSize is the smallest viewport the layout called name lays out on, with no insets:
+// layout.MinSize() for "", and for a file the smallest of its own and its fallbacks'.
+// Where none of those is the smallest on both axes it is the least of them on each, a
+// size under which none of them fits. It is the zero Size for a name no layout has.
+func MinSize(name string) layout.Size {
+	if name == "" {
+		return layout.MinSize()
+	}
+	s, err := bundled()
+	if err != nil {
+		return layout.Size{}
+	}
+	return s.minSize(name)
+}
+
+// minSize is MinSize for a layout of s: the least, on each axis, of the panes
+// that hold the smallest floors of name and of its fallbacks.
+func (s set) minSize(name string) layout.Size {
+	var least layout.Size
+	for first := true; name != ""; first = false {
+		f, ok := s.files[name]
+		if !ok {
+			break
+		}
+		pane := paneOf(f.MinSize())
+		if first {
+			least = pane
+		} else {
+			least = layout.Size{W: min(least.W, pane.W), H: min(least.H, pane.H)}
+		}
+		name = f.Fallback
+	}
+	return least
+}
+
+// paneOf is the smallest viewport with no insets whose floor box holds a floor
+// of size box. The floor spans the pane's width, where the north wall has room
+// for its door, and lies below the top margin, which is a share of the pane's
+// height; so each side is found by trying the next pixel until it fits.
+func paneOf(box layout.Size) layout.Size {
+	w := max(box.W, 1)
+	for ; w < maxSide; w++ {
+		if b, ok := layout.FloorBox(layout.Full(w, maxSide)); ok && b.W >= box.W {
+			break
+		}
+	}
+	h := max(box.H, 1)
+	for ; h < maxSide; h++ {
+		if b, ok := layout.FloorBox(layout.Full(w, h)); ok && b.H >= box.H {
+			break
+		}
+	}
+	return layout.Size{W: w, H: h}
 }

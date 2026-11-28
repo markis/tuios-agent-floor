@@ -19,6 +19,7 @@ import (
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/theme"
@@ -70,9 +71,9 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("reading -at: %w", err)
 	}
-	pack, err := art.LoadBundled()
+	pack, err := loadArt()
 	if err != nil {
-		return fmt.Errorf("loading the bundled art: %w", err)
+		return err
 	}
 	// Two scene pixels to a terminal row, and the footer takes the last row.
 	in := &scene.Input{
@@ -111,6 +112,18 @@ func run(args []string) error {
 		return fmt.Errorf("writing the image: %w", err)
 	}
 	return nil
+}
+
+// loadArt is the bundled art, once the built-in layouts have loaded beside it.
+func loadArt() (*art.Pack, error) {
+	pack, err := art.LoadBundled()
+	if err != nil {
+		return nil, fmt.Errorf("loading the bundled art: %w", err)
+	}
+	if err = blueprint.Load(); err != nil {
+		return nil, fmt.Errorf("loading the built-in layouts: %w", err)
+	}
+	return pack, nil
 }
 
 // cpuAt is forty closed slices at share, the last ending at end truncated to the

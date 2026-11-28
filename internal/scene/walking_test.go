@@ -247,7 +247,7 @@ func TestAResizeMidWalkStartsTheWalkOnTheNewLayout(t *testing.T) {
 // Every desk taken at once: each arrival is drawn walking, with its badge.
 func TestEveryArrivalAtOnceIsDrawnWithItsBadge(t *testing.T) {
 	e := testEngine(t)
-	s, ok := e.layoutFor(layout.Full(168, 116), 0)
+	s, ok := e.layoutFor("", layout.Full(168, 116), 0)
 	if !ok {
 		t.Fatal("too small")
 	}
