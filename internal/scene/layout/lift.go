@@ -40,7 +40,8 @@ func meetingRegion(i int) string { return fmt.Sprintf("%s%d", meetingPrefix, i) 
 // each wander zone with its weight (the strip standing in for a missing room is
 // a region of its own over the same box) and each meeting room, which gathers.
 // The walls are each room's, as deriveRoomWalls asks for them. The finishes are
-// the runner, the mats and the rugs, each lying flat. The blocked boxes are the
+// the runner and the mats, lying flat, and the rugs, sorted among the pieces
+// where today's sort. The blocked boxes are the
 // ground today's mask blocks under a seat, which Build leaves to its body.
 func Lift(s *Scene) *Floor {
 	if s == nil {
@@ -310,11 +311,14 @@ func liftWalls(s *Scene) []WallEdge {
 
 // liftFinishes is what s lays flat, in roster order: the runner over the
 // corridor, each meeting room's doormat, the pantry's entry mat and the
-// island's bar mat, which today lie as backdrops, then each meeting room's rug
-// and the lounge's, which today sort among the pieces.
+// island's bar mat, which lie as backdrops, then each meeting room's rug, sorted
+// at its top row, and the lounge's, sorted where today's sorts, under its couch.
 func liftFinishes(s *Scene) []Finish {
 	var out []Finish
-	add := func(name string, b Bounds) { out = append(out, Finish{Piece: catalogEntry(name), Bounds: b}) }
+	add := func(name string, b Bounds) *Finish {
+		out = append(out, Finish{Piece: catalogEntry(name), Bounds: b})
+		return &out[len(out)-1]
+	}
 	add(runnerEntry, s.Corridor)
 	for _, r := range s.MeetingRooms {
 		if mat, ok := s.doormat(r); ok {
@@ -329,7 +333,7 @@ func liftFinishes(s *Scene) []Finish {
 	}
 	for _, r := range s.MeetingRooms {
 		if r.Trio != nil {
-			add(areaRugEntry, r.Trio.Rug(s.Corridor.Y))
+			add(areaRugEntry, r.Trio.Rug(s.Corridor.Y)).Sorted = true
 		}
 	}
 	if l := s.Lounge; l != nil {
@@ -337,7 +341,10 @@ func liftFinishes(s *Scene) []Finish {
 		for _, d := range s.HomeDesks {
 			groundEnd = min(groundEnd, d.At.Y)
 		}
-		add(areaRugEntry, l.Rug(groundEnd))
+		rug := add(areaRugEntry, l.Rug(groundEnd))
+		// Today's sorts loungeRugZLead rows north of the couch's middle: fewer
+		// north of its own top row where the desks clamp it north.
+		rug.Sorted, rug.Lead = true, rug.Bounds.Y-max(l.CouchCenter.Y-loungeRugZLead, 0)
 	}
 	return out
 }
