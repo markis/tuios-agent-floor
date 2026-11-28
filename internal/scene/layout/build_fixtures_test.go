@@ -441,3 +441,63 @@ func TestAStopIsVisitedOffItsBoxHoweverItIsPinned(t *testing.T) {
 		t.Errorf("the counter's fixture at %v, want its corner %v", fx.At, corner)
 	}
 }
+
+// todaysChair is a meeting chair of today's office whose sitter faces facing:
+// its waypoint and its fixture.
+func todaysChair(t *testing.T, facing art.Facing) (Waypoint, Fixture) {
+	t.Helper()
+	for floor := range goldenFloors {
+		s := mustCompute(t, Full(226, 150), nil, FloorSeed(floor))
+		fixtures := s.Fixtures()
+		for i := range fixtures {
+			if fx := &fixtures[i]; fx.Kind == FixtureMeetingChair && s.Waypoints[fx.Waypoint].Facing == facing {
+				return s.Waypoints[fx.Waypoint], *fx
+			}
+		}
+	}
+	t.Fatalf("premise: no floor at 226x150 has a meeting chair facing %s", facingName(facing))
+	return Waypoint{}, Fixture{}
+}
+
+// moved is f drawn d further on: its anchor, its boxes and its sort row.
+func moved(f *Fixture, d Point) Fixture {
+	m := *f
+	m.At = Point{f.At.X + d.X, f.At.Y + d.Y}
+	m.Visual.X, m.Visual.Y = f.Visual.X+d.X, f.Visual.Y+d.Y
+	m.Contact.X, m.Contact.Y = f.Contact.X+d.X, f.Contact.Y+d.Y
+	m.SortRow += d.Y
+	return m
+}
+
+// A meeting chair placed facing East or West is today's chair facing that way:
+// its sitter faces as today's does, and its fixture faces so too, which puts the
+// painter's backrest on the side away from the table.
+func TestABuiltMeetingChairFacesAsTodaysDoes(t *testing.T) {
+	for _, tc := range []struct {
+		facing art.Facing
+		at     Point
+	}{{art.East, Point{80, 62}}, {art.West, Point{95, 62}}} {
+		today, todayFx := todaysChair(t, tc.facing)
+		f := plainFloor(t)
+		f.Pieces = append(f.Pieces, Placed{Piece: catalogPiece(t, "meeting_chair"), At: tc.at, Facing: tc.facing})
+		s := mustBuild(t, f)
+
+		i := slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Piece.Name == "meeting_chair" })
+		if i < 0 {
+			t.Fatalf("a chair facing %s is no stop", facingName(tc.facing))
+		}
+		if w := s.Waypoints[i]; w.Pos != tc.at || w.Facing != today.Facing || w.Piece != today.Piece {
+			t.Errorf("a chair facing %s: stop at %v facing %s at %s, want at %v facing %s at %s as today's",
+				facingName(tc.facing), w.Pos, facingName(w.Facing), w.Piece.Name, tc.at, facingName(today.Facing), today.Piece.Name)
+		}
+		chair := fixturesOf(s.Fixtures(), "meeting_chair")
+		if len(chair) != 1 || chair[0].Waypoint != i {
+			t.Fatalf("a chair facing %s: fixtures %+v, want one naming stop %d", facingName(tc.facing), chair, i)
+		}
+		want := moved(&todayFx, Point{tc.at.X - todayFx.At.X, tc.at.Y - todayFx.At.Y})
+		e := catalogPiece(t, "meeting_chair")
+		if got := chair[0]; got.Facing != tc.facing || drawingOf(&got, e, false) != drawingOf(&want, e, false) {
+			t.Errorf("a chair facing %s draws\n%+v\nwant today's\n%+v", facingName(tc.facing), got, want)
+		}
+	}
+}

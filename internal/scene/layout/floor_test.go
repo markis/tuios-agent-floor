@@ -77,7 +77,12 @@ func wrongFloors() []wrongFloor {
 		{"the printer on the window wall", func(f *Floor) { f.Pieces[1].At.Y = 2 }, []string{"printer"}},
 		// Its 8 rows from 16 to 23, all on the apron above the floor's first, 27.
 		{"the printer standing on the apron", func(f *Floor) { f.Pieces[1].At.Y = 20 }, []string{"piece 1 printer", "row 23", "27"}},
-		{"the printer facing east", func(f *Floor) { f.Pieces[1].Facing = art.East }, []string{"printer", "facing"}},
+		{"a plant facing east", func(f *Floor) { f.Pieces[2].Facing = art.East }, []string{"piece 2 plant", "east", "any other piece south"}},
+		{
+			"the printer facing 7", func(f *Floor) { f.Pieces[1].Facing = art.Facing(7) },
+			[]string{"piece 1 printer", "facing 7", "north, south, east or west"},
+		},
+		{"the couch facing 9", func(f *Floor) { f.Pieces[0].Facing = art.Facing(9) }, []string{"piece 0 lounge_couch", "facing 9"}},
 		{"two regions named lane", func(f *Floor) {
 			f.Regions = append(f.Regions, Region{Name: "lane", Bounds: Bounds{0, 40, 10, 10}})
 		}, []string{"lane"}},
@@ -200,6 +205,61 @@ func TestTodaysPiecesStandWhereCheckLetsThem(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Fatal("premise: no floor stands a piece")
+	}
+}
+
+// A stop or a body faces any of the four ways: today's snack shelf faces West,
+// its meeting chairs East and West.
+func TestAStopOrABodyFacesAnyOfTheFourWays(t *testing.T) {
+	for _, facing := range []art.Facing{art.North, art.South, art.East, art.West} {
+		f := plainFloor(t)
+		f.Pieces[0].Facing = facing // the couch, a body
+		f.Pieces[1].Facing = facing // the printer, a stop
+		if err := f.Check(); err != nil {
+			t.Errorf("a couch and a printer facing %s: %v", facingName(facing), err)
+		}
+	}
+}
+
+// A piece that is no stop and has no seats faces South, or North too where its
+// entry has flip_back, which draws its back view; no catalog entry is such a
+// piece today.
+func TestDecorFacesSouthOrShowsItsBack(t *testing.T) {
+	plant := catalogPiece(t, "plant")
+	screen := *plant
+	screen.Name, screen.Traits = "screen", []art.Trait{art.TraitFlipBack}
+	for _, tc := range []struct {
+		piece  *art.Furniture
+		facing art.Facing
+		ok     bool
+	}{
+		{plant, art.South, true},
+		{plant, art.North, false},
+		{plant, art.East, false},
+		{&screen, art.South, true},
+		{&screen, art.North, true},
+		{&screen, art.East, false},
+		{&screen, art.West, false},
+		{&screen, art.Facing(7), false},
+	} {
+		err := Placed{Piece: tc.piece, Facing: tc.facing}.checkFacing(4)
+		if (err == nil) != tc.ok {
+			t.Errorf("%s facing %s: %v, want ok %t", tc.piece.Name, facingName(tc.facing), err, tc.ok)
+		}
+		if err != nil && !strings.Contains(err.Error(), "piece 4 "+tc.piece.Name+": "+facingName(tc.facing)) {
+			t.Errorf("error %q does not name the piece and its facing", err)
+		}
+	}
+}
+
+func TestAFacingHasAName(t *testing.T) {
+	for facing, want := range map[art.Facing]string{
+		art.North: "north", art.South: "south", art.East: "east", art.West: "west",
+		art.Facing(7): "facing 7", art.Facing(-1): "facing -1",
+	} {
+		if got := facingName(facing); got != want {
+			t.Errorf("facingName(%d) = %q, want %q", facing, got, want)
+		}
 	}
 }
 

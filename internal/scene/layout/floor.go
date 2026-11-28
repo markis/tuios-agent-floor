@@ -13,8 +13,10 @@ import (
 type Placed struct {
 	Piece *art.Furniture
 	At    Point // where its pivot stands: its center or its top-left, as the entry says
-	// Facing is the way the piece faces. Its zero value is North: set South for a
-	// piece that has no back, or it is invalid.
+	// Facing is the way the piece faces. A stop (its entry has a nonzero dwell)
+	// or a body (its entry has seats) faces any of the four ways. Any other piece
+	// faces South, or North too where its entry has flip_back. The zero value is
+	// North: set South for such a piece, or it is invalid.
 	Facing art.Facing
 	// Optional is the rank a piece drops at while the office is sealed: 0 never
 	// drops; rank 1 drops first, then 2, and so on.
@@ -63,6 +65,15 @@ type Floor struct {
 
 var facingNames = map[art.Facing]string{art.North: "north", art.South: "south", art.East: "east", art.West: "west"}
 
+// facingName is f's name: north, south, east or west, or "facing 7" for a value
+// that is none of the four.
+func facingName(f art.Facing) string {
+	if name, ok := facingNames[f]; ok {
+		return name
+	}
+	return fmt.Sprintf("facing %d", f)
+}
+
 // What can be wrong with a floor.
 var (
 	errFloorViewport   = errors.New("viewport seats no office")
@@ -70,7 +81,8 @@ var (
 	errFloorOutside    = errors.New("lies outside the floor")
 	errFloorAboveFloor = errors.New("a piece stands on the floor, the row its art stands on the top margin or below")
 	errFloorNilPiece   = errors.New("has no catalog entry")
-	errFloorFacing     = errors.New("must face south: a piece with no seats or back view has no other side")
+	errFloorFacing     = errors.New("a stop or a piece with seats faces north, south, east or west; " +
+		"any other piece south, or north too where its entry has flip_back")
 	errFloorDesk       = errors.New("a desk is seated through Desks, not placed as a piece")
 	errFloorPose       = errors.New("is none of the poses an agent rests in: sit, side, stand, stand_side, hold_coffee")
 	errFloorRegionName = errors.New("region needs a name no other region has")
@@ -144,12 +156,32 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 		if err := p.checkStanding(i, inner, topMargin); err != nil {
 			return err
 		}
-		if p.Facing != art.South && len(p.Piece.Seats) == 0 && !p.Piece.Has(art.TraitFlipBack) {
-			return fmt.Errorf("piece %d %s: facing %s; %w", i, p.Piece.Name, facingNames[p.Facing], errFloorFacing)
+		if err := p.checkFacing(i); err != nil {
+			return err
 		}
 		if err := checkRests(i, p.Piece); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// checkFacing finds a way p, piece i, cannot face. A stop (a nonzero dwell)
+// or a body (seats) faces any of the four ways. Any other piece, decor, faces
+// South, its only side, or North too where its entry has flip_back, its back.
+func (p Placed) checkFacing(i int) error {
+	e := p.Piece
+	var ok bool
+	switch _, named := facingNames[p.Facing]; {
+	case e.DwellMS != ([2]int{}) || len(e.Seats) > 0:
+		ok = named
+	case e.Has(art.TraitFlipBack):
+		ok = p.Facing == art.South || p.Facing == art.North
+	default:
+		ok = p.Facing == art.South
+	}
+	if !ok {
+		return fmt.Errorf("piece %d %s: %s is no way it can face; %w", i, e.Name, facingName(p.Facing), errFloorFacing)
 	}
 	return nil
 }
@@ -254,7 +286,7 @@ func (f *Floor) checkWalls() error {
 		}
 		doors := slices.Compact(slices.Sorted(slices.Values(w.Doors)))
 		if len(doors) > 1 {
-			return fmt.Errorf("wall on region %q %s: %d doors; %w", w.Region, facingNames[w.Side], len(doors), errFloorDoors)
+			return fmt.Errorf("wall on region %q %s: %d doors; %w", w.Region, facingName(w.Side), len(doors), errFloorDoors)
 		}
 		k := side{w.Region, w.Side}
 		if sides[k] {
@@ -273,7 +305,7 @@ func (f *Floor) checkWalls() error {
 			if r.edge >= 0 {
 				o := f.Walls[r.edge]
 				return fmt.Errorf("walls on regions %q %s and %q %s are one wall with %d doors; %w",
-					o.Region, facingNames[o.Side], w.Region, facingNames[w.Side], len(r.doors)+1, errFloorDoors)
+					o.Region, facingName(o.Side), w.Region, facingName(w.Side), len(r.doors)+1, errFloorDoors)
 			}
 			r.doors, r.edge = append(r.doors, d), i
 		}
