@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/big"
 	"math/rand/v2"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -94,11 +95,12 @@ func manyIDs() []agent.ID {
 }
 
 func TestTheTablesAreTheReferences(t *testing.T) {
+	outfits, hairs, skins, capInks := officeLooks().Outfits, officeLooks().Hairs, officeLooks().Skins, officeLooks().CapInks
 	if len(outfits) != 16 || len(hairs) != 8 || len(skins) != 5 || len(capInks) != 5 {
 		t.Fatalf("%d outfits, %d hairs, %d skins, %d caps", len(outfits), len(hairs), len(skins), len(capInks))
 	}
 	for i, o := range outfits {
-		if got := hexOf(o.shirt) + "/" + hexOf(o.pants); got != wantOutfits[i] {
+		if got := hexOf(o.Shirt) + "/" + hexOf(o.Pants); got != wantOutfits[i] {
 			t.Errorf("outfit %d is %s, want %s", i, got, wantOutfits[i])
 		}
 	}
@@ -106,7 +108,7 @@ func TestTheTablesAreTheReferences(t *testing.T) {
 		name string
 		got  []pix.RGB
 		want []string
-	}{{"hair", hairs[:], wantHairs}, {"skin", skins[:], wantSkins}, {"cap", capInks[:], wantCaps}} {
+	}{{"hair", hairs, wantHairs}, {"skin", skins, wantSkins}, {"cap", capInks, wantCaps}} {
 		for i, rgb := range c.got {
 			if hexOf(rgb) != c.want[i] {
 				t.Errorf("%s %d is %s, want %s", c.name, i, hexOf(rgb), c.want[i])
@@ -120,7 +122,7 @@ func TestAnAgentsColorsFollowItsIDAndItsWorkingDirectory(t *testing.T) {
 		n := uint64(id)
 		s := makeSlot(id, agent.IdleActivity())
 		s.UnknownCwd = true
-		o := OverridesOf(s)
+		o := OverridesOf(s, officeLooks())
 		if got, want := outfitOf(o), pickOf(wantOutfits, n, 1); got != want {
 			t.Fatalf("id %s wears %s, want %s", id, got, want)
 		}
@@ -130,13 +132,13 @@ func TestAnAgentsColorsFollowItsIDAndItsWorkingDirectory(t *testing.T) {
 		if got, want := hexOf(o.Skin), pickOf(wantSkins, n, 13); got != want {
 			t.Fatalf("id %s has skin %s, want %s", id, got, want)
 		}
-		if got, want := hexOf(CapInk(id)), pickOf(wantCaps, n, 1); got != want {
+		if got, want := hexOf(CapInk(id, officeLooks())), pickOf(wantCaps, n, 1); got != want {
 			t.Fatalf("a team led by %s wears %s, want %s", id, got, want)
 		}
 
 		name := fmt.Sprintf("repo-%d", n)
 		s.Cwd, s.UnknownCwd = "/work/"+name, false
-		in := OverridesOf(s)
+		in := OverridesOf(s, officeLooks())
 		if got, want := outfitOf(in), pickOf(wantOutfits, seedOf(name), 1); got != want {
 			t.Fatalf("%s is worn in %s, want %s", got, name, want)
 		}
@@ -243,20 +245,20 @@ func TestLowercaseIsTheReferences(t *testing.T) {
 
 // Port of S/pixel_painter/tests.rs.
 func TestABackTurnedDeskShowsThePosesOwnBackView(t *testing.T) {
-	for _, c := range []struct{ base, want art.Piece }{
-		{art.Seated, art.SeatedBack},
-		{art.Typing, art.TypingBack},
+	for _, c := range []struct{ base, want poseName }{
+		{poseSeated, poseSeatedBack},
+		{poseTyping, poseTypingBack},
 		// A pose with no back view of its own falls back to the still one
 		// rather than showing a face at the window.
-		{art.SeatedSleeping, art.SeatedBack},
-		{art.SeatedSleepingAlt, art.SeatedBack},
+		{poseSeatedSleeping, poseSeatedBack},
+		{poseSeatedSleepingAlt, poseSeatedBack},
 	} {
-		if got := SpriteFor(c.base, art.North); got != c.want {
-			t.Errorf("%s from behind is %s, want %s", c.base.Name(), got.Name(), c.want.Name())
+		if got := deskView(c.base, art.North); got != c.want {
+			t.Errorf("%s from behind is %s, want %s", c.base, got, c.want)
 		}
 		for _, f := range []art.Facing{art.South, art.East, art.West} {
-			if got := SpriteFor(c.base, f); got != c.base {
-				t.Errorf("%s facing %d is %s: it stays itself when the sitter faces the camera", c.base.Name(), f, got.Name())
+			if got := deskView(c.base, f); got != c.base {
+				t.Errorf("%s facing %d is %s: it stays itself when the sitter faces the camera", c.base, f, got)
 			}
 		}
 	}
@@ -311,8 +313,8 @@ func TestNoCapInkComesNearerAHairThanTheMeasuredMinimum(t *testing.T) {
 	// hair the cap sits on fails here first.
 	const capHairMin = 0.159
 	nearest := math.Inf(1)
-	for _, ink := range capInks {
-		for _, hair := range hairs {
+	for _, ink := range officeLooks().CapInks {
+		for _, hair := range officeLooks().Hairs {
 			nearest = min(nearest, deltaE(ink, hair))
 		}
 	}
@@ -333,7 +335,7 @@ func TestEveryCapShadeReadsAsAGraphicAgainstItsRing(t *testing.T) {
 	if !ok || !ring.Opaque {
 		t.Fatalf("the outline is %v, %v", ring, ok)
 	}
-	for _, ink := range capInks {
+	for _, ink := range officeLooks().CapInks {
 		for _, level := range []int{0, capShade} {
 			if got := contrastOf(ink.Ramp(level), ring.C); got < graphicRatio {
 				t.Errorf("%s at step %d: %.2f:1", hexOf(ink), level, got)
@@ -344,19 +346,19 @@ func TestEveryCapShadeReadsAsAGraphicAgainstItsRing(t *testing.T) {
 
 func TestAgentOverridesAreDeterministicPerID(t *testing.T) {
 	slot := makeSlot(idOf("/a.jsonl"), agent.IdleActivity())
-	if a, b := OverridesOf(slot), OverridesOf(slot); a != b {
+	if a, b := OverridesOf(slot, officeLooks()), OverridesOf(slot, officeLooks()); a != b {
 		t.Errorf("%v and %v", a, b)
 	}
-	if a, b := OverridesOf(slot), OverridesOf(slot.Clone()); a != b {
+	if a, b := OverridesOf(slot, officeLooks()), OverridesOf(slot.Clone(), officeLooks()); a != b {
 		t.Errorf("%v and its clone's %v", a, b)
 	}
 }
 
 func TestAgentOverridesGlowTintShiftsSkinTowardGivenColor(t *testing.T) {
 	slot := makeSlot(idOf("/a.jsonl"), agent.IdleActivity())
-	unlit := OverridesOf(slot)
+	unlit, share := OverridesOf(slot, officeLooks()), officeLooks().ScreenShare
 	greenGlow, blueGlow := pix.RGB{R: 140, G: 240, B: 170}, pix.RGB{R: 100, G: 160, B: 255}
-	green, blue := WorkTint(unlit.Skin, greenGlow), WorkTint(unlit.Skin, blueGlow)
+	green, blue := WorkTint(unlit.Skin, greenGlow, share), WorkTint(unlit.Skin, blueGlow, share)
 	if green.G <= unlit.Skin.G {
 		t.Errorf("green glow should push skin green (lit=%d, unlit=%d)", green.G, unlit.Skin.G)
 	}
@@ -366,7 +368,7 @@ func TestAgentOverridesGlowTintShiftsSkinTowardGivenColor(t *testing.T) {
 
 	// Shirt, hair and pants are what they are unlit, wherever the art draws them.
 	pack := bundled(t)
-	c := NewCache(pack)
+	c := officeCache(pack)
 	standing := pack.Piece(art.Standing)
 	dark := c.Frame(slot, Pose{Piece: art.Standing}).Cells()
 	lit := c.Frame(slot, Pose{Piece: art.Standing, Glow: &greenGlow}).Cells()
@@ -384,12 +386,12 @@ func TestAgentOverridesGlowTintShiftsSkinTowardGivenColor(t *testing.T) {
 // rounded half away from zero, by whole numbers.
 func TestWorkTintIsTheScreensHueOverTheSkin(t *testing.T) {
 	channel := func(skin, tool uint8) uint8 { return uint8((82*int(skin) + 18*int(tool) + 50) / 100) }
-	for _, skin := range skins {
+	for _, skin := range officeLooks().Skins {
 		for _, th := range theme.All {
 			for _, kind := range []agent.ToolKind{agent.ToolEdit, agent.ToolBash, agent.ToolOther} {
 				tool := th.ToolGlow.ForKind(kind)
 				want := pix.RGB{R: channel(skin.R, tool.R), G: channel(skin.G, tool.G), B: channel(skin.B, tool.B)}
-				if got := WorkTint(skin, tool); got != want {
+				if got := WorkTint(skin, tool, officeLooks().ScreenShare); got != want {
 					t.Errorf("%s under %s is %s, want %s", hexOf(skin), hexOf(tool), hexOf(got), hexOf(want))
 				}
 			}
@@ -445,8 +447,8 @@ func TestWorkGlowTintIsNoneUnlessRunning(t *testing.T) {
 }
 
 func TestAgentOverridesOutfitIsKeyedByCwdBasenameNotID(t *testing.T) {
-	a := OverridesOf(makeSlotCwd("/demo/api/aaaa.jsonl", "/demo/api", false))
-	b := OverridesOf(makeSlotCwd("/other/api/bbbb.jsonl", "/other/api", false))
+	a := OverridesOf(makeSlotCwd("/demo/api/aaaa.jsonl", "/demo/api", false), officeLooks())
+	b := OverridesOf(makeSlotCwd("/other/api/bbbb.jsonl", "/other/api", false), officeLooks())
 	if a.Shirt != b.Shirt {
 		t.Error("same basename should share shirt")
 	}
@@ -459,19 +461,19 @@ func TestAgentOverridesOutfitIsKeyedByCwdBasenameNotID(t *testing.T) {
 }
 
 func TestAgentOverridesUnknownCwdFallsBackToIDOutfit(t *testing.T) {
-	unknown := OverridesOf(makeSlotCwd("/x/aaaa.jsonl", "/whatever", true))
-	empty := OverridesOf(makeSlotCwd("/x/aaaa.jsonl", "", false))
+	unknown := OverridesOf(makeSlotCwd("/x/aaaa.jsonl", "/whatever", true), officeLooks())
+	empty := OverridesOf(makeSlotCwd("/x/aaaa.jsonl", "", false), officeLooks())
 	if outfitOf(unknown) != outfitOf(empty) {
 		t.Errorf("unknown wears %s, empty %s", outfitOf(unknown), outfitOf(empty))
 	}
-	if other := OverridesOf(makeSlotCwd("/x/zzzz.jsonl", "", false)); other.Shirt == empty.Shirt {
+	if other := OverridesOf(makeSlotCwd("/x/zzzz.jsonl", "", false), officeLooks()); other.Shirt == empty.Shirt {
 		t.Error("cwd-less agents keep distinct per-id outfits")
 	}
 }
 
 func TestAgentOverridesSameIDDifferentCwdBasenameChangesOutfit(t *testing.T) {
-	a := OverridesOf(makeSlotCwd("/p/aaaa.jsonl", "/demo/api", false))
-	b := OverridesOf(makeSlotCwd("/p/aaaa.jsonl", "/demo/infra", false))
+	a := OverridesOf(makeSlotCwd("/p/aaaa.jsonl", "/demo/api", false), officeLooks())
+	b := OverridesOf(makeSlotCwd("/p/aaaa.jsonl", "/demo/infra", false), officeLooks())
 	if a.Shirt == b.Shirt {
 		t.Error("different cwd basenames should pick different outfits")
 	}
@@ -483,9 +485,9 @@ func TestAgentOverridesSameIDDifferentCwdBasenameChangesOutfit(t *testing.T) {
 // Pins pix.MaxRampLevel against the colors a recolor feeds a ramp: every agent
 // color keeps a shade of its own at every level a pack may declare.
 func TestEveryAgentColorKeepsADistinctShadeAtEveryRampLevel(t *testing.T) {
-	colors := append(hairs[:len(hairs):len(hairs)], skins[:]...)
-	for _, o := range outfits {
-		colors = append(colors, o.shirt, o.pants)
+	colors := slices.Concat(officeLooks().Hairs, officeLooks().Skins)
+	for _, o := range officeLooks().Outfits {
+		colors = append(colors, o.Shirt, o.Pants)
 	}
 	for _, c := range colors {
 		for n := -pix.MaxRampLevel; n < pix.MaxRampLevel; n++ {
@@ -505,8 +507,8 @@ func TestAnAgentsLookReadsNothingElseOfItsSlot(t *testing.T) {
 	busy.Desk, busy.TokensUsed, busy.Model = &agent.FloorDesk{Floor: 3, Index: 7}, 1<<40, new("claude-top")
 	busy.Effort = &agent.EffortObservation{Value: "max"}
 	busy.ParentID = new(idOf("/lead.jsonl"))
-	if OverridesOf(plain) != OverridesOf(busy) || OutfitSeed(plain) != OutfitSeed(busy) {
-		t.Errorf("%v and %v", OverridesOf(plain), OverridesOf(busy))
+	if OverridesOf(plain, officeLooks()) != OverridesOf(busy, officeLooks()) || OutfitSeed(plain) != OutfitSeed(busy) {
+		t.Errorf("%v and %v", OverridesOf(plain, officeLooks()), OverridesOf(busy, officeLooks()))
 	}
 }
 
@@ -514,7 +516,7 @@ func TestReadingALookChangesNoSlot(t *testing.T) {
 	for i, cwd := range []string{"/work/App", "", "/w/ΟΔΟΣ\x07"} {
 		s := makeSlotCwd("/"+strconv.Itoa(i), cwd, false)
 		before := s.Clone()
-		_, _, _ = OverridesOf(s), OutfitSeed(s), WorkGlow(s, &theme.All[0].ToolGlow)
+		_, _, _ = OverridesOf(s, officeLooks()), OutfitSeed(s), WorkGlow(s, &theme.All[0].ToolGlow)
 		if !s.Equal(before) {
 			t.Errorf("%q: %+v, was %+v", cwd, s, before)
 		}

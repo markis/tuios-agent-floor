@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // people are the pieces a person is drawn in.
@@ -26,6 +27,14 @@ func bundled(t *testing.T) *art.Pack {
 		t.Fatal(err)
 	}
 	return pack
+}
+
+// officeCache is a cache of pack's frames in the office theme's figures, as the
+// engine dresses its own.
+func officeCache(pack *art.Pack) *Cache {
+	c := NewCache(pack)
+	c.Wear(&worldtest.Office().Figures)
+	return c
 }
 
 // size is how many frames c holds.
@@ -55,7 +64,7 @@ func paletteOf(o Overrides) map[rune]art.Pixel {
 // Ports of S/frame_cache.rs. A frame that is made anew is another frame.
 
 func TestNewCacheIsEmptyThenPopulatedAfterGetOrMake(t *testing.T) {
-	c := NewCache(bundled(t))
+	c := officeCache(bundled(t))
 	if c.size() != 0 {
 		t.Errorf("a new cache holds %d", c.size())
 	}
@@ -75,7 +84,7 @@ func TestNewCacheIsEmptyThenPopulatedAfterGetOrMake(t *testing.T) {
 func TestOutfitSeedChangeDropsOnlyThatAgentsEntries(t *testing.T) {
 	a := makeSlotCwd("/fc/a.jsonl", "/work/one", false)
 	b := makeSlotCwd("/fc/b.jsonl", "/work/seven", false)
-	c := NewCache(bundled(t))
+	c := officeCache(bundled(t))
 	standing, sitting := Pose{Piece: art.Standing}, Pose{Piece: art.Seated}
 	ofA, ofB := c.Frame(a, standing), c.Frame(b, standing)
 	c.Frame(a, sitting)
@@ -113,9 +122,9 @@ func recolors(s *art.Sprite, i int, key rune) bool {
 // pack's own color there: standing shows all four.
 func TestTheBundledPackDrawsEveryKeyAnAgentRecolors(t *testing.T) {
 	pack := bundled(t)
-	o := OverridesOf(makeSlot(1, agent.IdleActivity()))
-	if want := paletteOf(o); !maps.Equal(o.palette(), want) {
-		t.Errorf("recolors %v, want %v", o.palette(), want)
+	o := OverridesOf(makeSlot(1, agent.IdleActivity()), officeLooks())
+	if want := paletteOf(o); !maps.Equal(o.palette(officeLooks().Keys), want) {
+		t.Errorf("recolors %v, want %v", o.palette(officeLooks().Keys), want)
 	}
 	for key := range paletteOf(o) {
 		if !recolors(pack.Piece(art.Standing), 0, key) {
@@ -133,7 +142,7 @@ func TestEveryCharacterFrameAtEveryDensityRecolorsHairAndShirt(t *testing.T) {
 	for _, p := range people {
 		s := pack.Piece(p)
 		for i := range s.Frames() {
-			for _, key := range []rune{hairKey, shirtKey} {
+			for _, key := range []rune{officeLooks().Keys.Hair, officeLooks().Keys.Shirt} {
 				if !recolors(s, i, key) {
 					t.Errorf("%s frame %d draws nothing the %q recolor reaches", p.Name(), i, key)
 				}
@@ -150,7 +159,7 @@ func TestCwdBackfillInvalidatesCachedOutfitFrames(t *testing.T) {
 	var healed *agent.Slot
 	for i := range 64 {
 		h := makeSlotCwd("/p/heal.jsonl", fmt.Sprintf("/repo/team%d", i), false)
-		if OverridesOf(h).Shirt != OverridesOf(unknown).Shirt {
+		if OverridesOf(h, officeLooks()).Shirt != OverridesOf(unknown, officeLooks()).Shirt {
 			healed = h
 			break
 		}
@@ -163,9 +172,9 @@ func TestCwdBackfillInvalidatesCachedOutfitFrames(t *testing.T) {
 		art.Blit(c.Frame(s, Pose{Piece: art.Seated}), 2, 2, buf)
 		return buf.Pix()
 	}
-	c := NewCache(pack)
+	c := officeCache(pack)
 	before, after := paint(c, unknown), paint(c, healed)
-	fresh := paint(NewCache(pack), healed)
+	fresh := paint(officeCache(pack), healed)
 	if slices.Equal(before, after) {
 		t.Error("the healed cwd must change the painted outfit")
 	}
@@ -183,9 +192,9 @@ func TestAPoseIsItsPlacementsFrameFacingAndGlow(t *testing.T) {
 		Detail: new("Edit src/main.rs"), Kind: agent.ToolEdit,
 	}))
 	turn := makeSlot(typing.ID, agent.RunningActivity(nil))
-	c := NewCache(pack)
+	c := officeCache(pack)
 	drawnIn := func(piece art.Piece, skin pix.RGB, frame int, flip bool) *art.Frame {
-		o := OverridesOf(typing)
+		o := OverridesOf(typing, officeLooks())
 		o.Skin = skin
 		f := pack.Piece(piece).Recolored(frame, paletteOf(o))
 		if flip {
@@ -194,8 +203,8 @@ func TestAPoseIsItsPlacementsFrameFacingAndGlow(t *testing.T) {
 		return f
 	}
 	drawn := func(skin pix.RGB, frame int, flip bool) *art.Frame { return drawnIn(art.Typing, skin, frame, flip) }
-	skin := OverridesOf(typing).Skin
-	edit := WorkTint(skin, glow.Edit)
+	skin, share := OverridesOf(typing, officeLooks()).Skin, officeLooks().ScreenShare
+	edit := WorkTint(skin, glow.Edit, share)
 	for _, p := range []struct {
 		name string
 		slot *agent.Slot
@@ -204,9 +213,9 @@ func TestAPoseIsItsPlacementsFrameFacingAndGlow(t *testing.T) {
 	}{
 		{"an edit", typing, Pose{art.Typing, 3, true, WorkGlow(typing, glow)}, drawn(edit, 0, true)},
 		{"its second frame", typing, Pose{art.Typing, 1, false, WorkGlow(typing, glow)}, drawn(edit, 1, false)},
-		{"a turn between items", turn, Pose{art.Typing, 1, true, WorkGlow(turn, glow)}, drawn(WorkTint(skin, glow.Default), 1, true)},
+		{"a turn between items", turn, Pose{art.Typing, 1, true, WorkGlow(turn, glow)}, drawn(WorkTint(skin, glow.Default, share), 1, true)},
 		{"unlit", typing, Pose{Piece: art.Typing, Frame: 1, Flip: true}, drawn(skin, 1, true)},
-		{"lit black", typing, Pose{art.Typing, 1, true, &pix.RGB{}}, drawn(WorkTint(skin, pix.RGB{}), 1, true)},
+		{"lit black", typing, Pose{art.Typing, 1, true, &pix.RGB{}}, drawn(WorkTint(skin, pix.RGB{}, share), 1, true)},
 		// typing art shows no pants; standing art shows all four colors
 		{"a stander", typing, Pose{Piece: art.Standing}, drawnIn(art.Standing, skin, 0, false)},
 		{"a lit stander", typing, Pose{art.Standing, 0, false, &glow.Edit}, drawnIn(art.Standing, edit, 0, false)},
@@ -219,7 +228,7 @@ func TestAPoseIsItsPlacementsFrameFacingAndGlow(t *testing.T) {
 		t.Errorf("it holds %d frames, want one for each look", c.size())
 	}
 	colors := map[pix.RGB]bool{edit: true}
-	for _, px := range paletteOf(OverridesOf(typing)) {
+	for _, px := range paletteOf(OverridesOf(typing, officeLooks())) {
 		colors[px.C] = true
 	}
 	if len(colors) != 5 {
@@ -243,7 +252,7 @@ func TestAnUnflippedCharacterFacesTheWayItsArtDoes(t *testing.T) {
 	}
 	side := pack.Piece(art.SideSeated).FrameAt(0)
 	slot := makeSlot(idOf("/face.jsonl"), agent.IdleActivity())
-	c := NewCache(pack)
+	c := officeCache(pack)
 	if !slices.Equal(opaque(c.Frame(slot, Pose{Piece: art.SideSeated})), opaque(side)) {
 		t.Error("unflipped, it faces another way than its art")
 	}
@@ -256,7 +265,7 @@ func TestAnUnflippedCharacterFacesTheWayItsArtDoes(t *testing.T) {
 }
 
 func TestEveryInputOfALookIsPartOfItsKey(t *testing.T) {
-	c := NewCache(bundled(t))
+	c := officeCache(bundled(t))
 	slot, twin := makeSlot(8, agent.IdleActivity()), makeSlot(9, agent.IdleActivity())
 	red, blue := pix.RGB{R: 255}, pix.RGB{B: 255}
 	poses := []Pose{
@@ -292,9 +301,9 @@ func TestEveryInputOfALookIsPartOfItsKey(t *testing.T) {
 func TestAFrameIndexPastTheLastHoldsNothingNew(t *testing.T) {
 	pack := bundled(t)
 	slot := makeSlot(8, agent.IdleActivity())
-	over := paletteOf(OverridesOf(slot))
+	over := paletteOf(OverridesOf(slot, officeLooks()))
 	for _, p := range people {
-		c := NewCache(pack)
+		c := officeCache(pack)
 		frames := len(pack.Piece(p).Frames())
 		first := c.Frame(slot, Pose{Piece: p})
 		for i := range 1000 {
@@ -316,7 +325,7 @@ func TestAFrameIndexPastTheLastHoldsNothingNew(t *testing.T) {
 }
 
 func TestRetainDropsTheGoneAndTheChanged(t *testing.T) {
-	c := NewCache(bundled(t))
+	c := officeCache(bundled(t))
 	stays, goes, moves := makeSlotCwd("/1", "/w/one", false), makeSlotCwd("/2", "/w/two", false), makeSlotCwd("/3", "/w/three", false)
 	p := Pose{Piece: art.Seated}
 	kept := c.Frame(stays, p)
@@ -342,7 +351,7 @@ func TestTenThousandAgentsLeaveACacheNoLargerThanTheLivingOnes(t *testing.T) {
 	const atOnce = 16
 	glow := theme.All[0].ToolGlow.Edit
 	poses := []Pose{{Piece: art.Seated}, {Piece: art.Typing, Glow: &glow}}
-	c := NewCache(bundled(t))
+	c := officeCache(bundled(t))
 	living := map[agent.ID]*agent.Slot{}
 	slotOf := func(n int) *agent.Slot { return makeSlot(idOf(fmt.Sprintf("/%d.jsonl", n)), agent.IdleActivity()) }
 	for n := range 10_000 {
@@ -364,7 +373,7 @@ func TestTenThousandAgentsLeaveACacheNoLargerThanTheLivingOnes(t *testing.T) {
 
 func TestAFrameLeavesItsSlotAndItsArtAsTheyWere(t *testing.T) {
 	pack, untouched := bundled(t), bundled(t)
-	c := NewCache(pack)
+	c := officeCache(pack)
 	slot := makeSlotCwd("/a.jsonl", "/work/App", false)
 	before := slot.Clone()
 	for _, p := range people {

@@ -25,18 +25,18 @@ var PoseNames = [...]string{
 // working directory (figure/look.go).
 type RecolourFigures struct {
 	Keys        FigureKeys
-	Outfits     []Outfit  `len:"1,256"` // figure.outfits
-	Hairs       []pix.RGB `len:"1,256"` // figure.hairs
-	Skins       []pix.RGB `len:"1,256"` // figure.skins
-	CapInks     []pix.RGB `len:"1,256"` // figure.capInks
-	ScreenShare float32   // figure.screenShare: how far a screen at work tints its user's skin
+	Outfits     []Outfit  `len:"1,256"` // one by where an agent works (figure.OutfitSeed)
+	Hairs       []pix.RGB `len:"1,256"` // one by an agent's id
+	Skins       []pix.RGB `len:"1,256"` // one by an agent's id
+	CapInks     []pix.RGB `len:"1,256"` // one by a subagent's lead (figure.CapInk)
+	ScreenShare float32   // how far a screen at work tints its user's skin (figure.WorkTint)
 	// Poses is the pack's piece that draws each pose, by pose: every one of
 	// PoseNames.
 	Poses map[string]string `len:"1,64"`
 }
 
 // FigureKeys is the palette keys a figure draws its shirt, pants, hair and
-// skin in (figure.shirtKey and the rest).
+// skin in, which the figures recolor.
 type FigureKeys struct {
 	Shirt, Pants, Hair, Skin rune
 }

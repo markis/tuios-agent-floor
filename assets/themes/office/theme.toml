@@ -229,6 +229,8 @@ steam_wiggle_ms = 250
 kind = "recolour"
 keys = { shirt = "B", pants = "P", hair = "H", skin = "S" }
 screen_share = 0.18
+# Each outfit a shirt and the pants that go with it: whole combinations, so
+# that no pairing clashes.
 outfits = [
   # warm
   { shirt = "#eee1c6", pants = "#4a2b3d" }, # cream and plum
@@ -266,7 +268,9 @@ skins = [
   "#8a5a36", # deep brown
   "#c89a64", # warm tan
 ]
-# A subagent's cap, one ink for its whole team.
+# A subagent's cap, one ink for its whole team. The inks stand off every one
+# of the hairs, which a cap sits on, rather than fill the hue wheel: an orange
+# or a red would vanish into ginger or auburn.
 cap_inks = [
   "#ececec", # off-white
   "#2f6fde", # blue

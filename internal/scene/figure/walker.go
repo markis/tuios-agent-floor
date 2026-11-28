@@ -73,13 +73,14 @@ func abs(n int) int {
 // such sprite (sim/mod.rs:914-922, 1094-1160).
 func walker(in *Input, s *agent.Slot, index int, seg physics.Segment, coffee bool) Placement {
 	v := walkerView(in.Scene, seg)
-	piece := art.Walking
+	pose := poseWalking
 	switch {
 	case v.back:
-		piece = art.WalkingBack
+		pose = poseWalkingBack
 	case coffee:
-		piece = art.WalkingCoffee
+		pose = poseWalkingCoffee
 	}
+	piece := in.piece(pose)
 	anim := in.Pack.Piece(piece)
 	frame := WalkFrame(seg.Traveled(), anim)
 	room := in.Scene.Room()
@@ -97,7 +98,7 @@ func walker(in *Input, s *agent.Slot, index int, seg physics.Segment, coffee boo
 		dust.Phase = 1
 	}
 	p.Effects = []Effect{dust}
-	if e, ok := capOn(in.Pack, s, piece, frame, p.TopLeft, v.flip); ok {
+	if e, ok := capOn(in, s, piece, frame, p.TopLeft, v.flip); ok {
 		p.Effects = append(p.Effects, e)
 	}
 	return p

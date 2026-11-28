@@ -2,27 +2,61 @@ package figure
 
 import "tuios-office/internal/scene/pix"
 
-// What the external tests ask of the looks' own values: the office theme's
-// figures must hold each of them.
+// What the office's looks were in code before the theme held them, kept as the
+// fixtures the external tests hold the office theme's figures to.
 const (
-	ShirtKey    = shirtKey
-	PantsKey    = pantsKey
-	HairKey     = hairKey
-	SkinKey     = skinKey
-	ScreenShare = screenShare
+	ShirtKey    = 'B'
+	PantsKey    = 'P'
+	HairKey     = 'H'
+	SkinKey     = 'S'
+	ScreenShare = 0.18
 )
 
 // The looks' tables: each outfit as its shirt and pants, the hairs, the skins
 // and the cap inks.
 var (
-	Outfits = func() [][2]pix.RGB {
-		out := make([][2]pix.RGB, len(outfits))
-		for i, o := range outfits {
-			out[i] = [2]pix.RGB{o.shirt, o.pants}
-		}
-		return out
-	}()
-	Hairs   = hairs[:]
-	Skins   = skins[:]
-	CapInks = capInks[:]
+	Outfits = [][2]pix.RGB{
+		// warm
+		{{R: 0xee, G: 0xe1, B: 0xc6}, {R: 0x4a, G: 0x2b, B: 0x3d}}, // cream and plum
+		{{R: 0xc9, G: 0x7b, B: 0x5e}, {R: 0x6b, G: 0x57, B: 0x3d}}, // terracotta and sand
+		{{R: 0xc9, G: 0xa2, B: 0x4b}, {R: 0x4a, G: 0x52, B: 0x34}}, // mustard and olive
+		{{R: 0x8a, G: 0x2c, B: 0x36}, {R: 0x5a, G: 0x4e, B: 0x42}}, // burgundy and stone
+		{{R: 0xd7, G: 0x7a, B: 0x61}, {R: 0x27, G: 0x33, B: 0x4a}}, // coral and navy
+		{{R: 0xb8, G: 0x99, B: 0x68}, {R: 0x3d, G: 0x2a, B: 0x1f}}, // camel and chocolate
+		{{R: 0xa5, G: 0x4f, B: 0x2c}, {R: 0xcd, G: 0xc0, B: 0xa3}}, // rust and cream
+		{{R: 0xe0, G: 0x90, B: 0x7c}, {R: 0x3a, G: 0x32, B: 0x2e}}, // salmon and charcoal
+		// cool
+		{{R: 0xa4, G: 0xb5, B: 0x95}, {R: 0x33, G: 0x36, B: 0x3d}}, // sage and charcoal
+		{{R: 0x9b, G: 0xb5, B: 0xc8}, {R: 0x3c, G: 0x44, B: 0x52}}, // pale blue and slate
+		{{R: 0xa2, G: 0x90, B: 0xb0}, {R: 0x3c, G: 0x2a, B: 0x1e}}, // lavender and espresso
+		{{R: 0x3f, G: 0x61, B: 0x4c}, {R: 0x7a, G: 0x67, B: 0x48}}, // forest green and khaki
+		{{R: 0x3e, G: 0x7a, B: 0x85}, {R: 0xc7, G: 0xb6, B: 0x96}}, // teal and cream
+		{{R: 0x3f, G: 0x4a, B: 0x75}, {R: 0x8a, G: 0x84, B: 0x7a}}, // indigo and gray
+		{{R: 0x6b, G: 0x84, B: 0xa0}, {R: 0x2a, G: 0x33, B: 0x4a}}, // dusty blue and navy
+		{{R: 0x47, G: 0x69, B: 0x5a}, {R: 0xb8, G: 0xae, B: 0x95}}, // pine and bone
+	}
+	Hairs = []pix.RGB{
+		{R: 0x14, G: 0x0a, B: 0x06}, // black
+		{R: 0x2a, G: 0x1a, B: 0x0e}, // near black
+		{R: 0x52, G: 0x32, B: 0x10}, // dark brown
+		{R: 0x8a, G: 0x5a, B: 0x36}, // light brown
+		{R: 0xc7, G: 0xa3, B: 0x4a}, // blond
+		{R: 0xd8, G: 0x68, B: 0x32}, // ginger
+		{R: 0x7a, G: 0x32, B: 0x10}, // auburn
+		{R: 0xa8, G: 0xa8, B: 0xb0}, // silver
+	}
+	Skins = []pix.RGB{
+		{R: 0xf4, G: 0xc7, B: 0x9a}, // light peach
+		{R: 0xe0, G: 0xa8, B: 0x70}, // medium
+		{R: 0xb8, G: 0x80, B: 0x50}, // tan
+		{R: 0x8a, G: 0x5a, B: 0x36}, // deep brown
+		{R: 0xc8, G: 0x9a, B: 0x64}, // warm tan
+	}
+	CapInks = []pix.RGB{
+		{R: 0xec, G: 0xec, B: 0xec}, // off-white
+		{R: 0x2f, G: 0x6f, B: 0xde}, // blue
+		{R: 0x58, G: 0xd0, B: 0x68}, // green
+		{R: 0xf5, G: 0xe0, B: 0x4a}, // yellow
+		{R: 0xe0, G: 0x60, B: 0xc8}, // magenta
+	}
 )

@@ -17,6 +17,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 var rigNow = time.Unix(1_700_000_000, 0)
@@ -70,7 +71,11 @@ func inputOf(t *testing.T, s *layout.Scene, now time.Time, m clock.Motion, slots
 	for _, sl := range slots {
 		floor.Agents[sl.ID] = sl
 	}
-	return &Input{Scene: s, Pack: pack, Theme: theme.All[0], Agents: floor, Now: now, Beat: m.Beat(now), Motion: m}
+	w := worldtest.Office()
+	return &Input{
+		Scene: s, Pack: pack, Theme: theme.All[0], Figures: &w.Figures, Signals: &w.Signals,
+		Agents: floor, Now: now, Beat: m.Beat(now), Motion: m,
+	}
 }
 
 // at is in at another instant.
@@ -322,11 +327,11 @@ func TestAPoseIsItsPlacementsFrameAndGlow(t *testing.T) {
 		if !agent.EqPtr(p.Glow, c.want) {
 			t.Errorf("it glows %v, want %v", p.Glow, c.want)
 		}
-		o := OverridesOf(slot)
+		o := OverridesOf(slot, officeLooks())
 		if c.want != nil {
-			o.Skin = WorkTint(o.Skin, *c.want)
+			o.Skin = WorkTint(o.Skin, *c.want, officeLooks().ScreenShare)
 		}
-		drawn := NewCache(in.Pack).Frame(slot, Pose{Piece: p.Piece, Frame: p.Frame, Glow: p.Glow})
+		drawn := officeCache(in.Pack).Frame(slot, Pose{Piece: p.Piece, Frame: p.Frame, Glow: p.Glow})
 		if !sameFrame(drawn, in.Pack.Piece(p.Piece).Recolored(p.Frame, paletteOf(o))) {
 			t.Errorf("%s frame %d is drawn otherwise", p.Piece.Name(), p.Frame)
 		}

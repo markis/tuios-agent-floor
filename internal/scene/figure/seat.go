@@ -76,28 +76,28 @@ func (s seat) sideFlip() bool {
 	return false
 }
 
-// spriteFor is what shows of base, the occupant's own front view, and whether it
-// is mirrored (seat.rs:172-203 sprite_for).
-func (s seat) spriteFor(base art.Piece) (art.Piece, bool) {
+// spriteFor is the pose that shows of base, the occupant's own front view, and
+// whether it is mirrored (seat.rs:172-203 sprite_for).
+func (s seat) spriteFor(base poseName) (poseName, bool) {
 	if s.desk {
 		if s.back() {
-			return SpriteFor(base, art.North), false
+			return deskView(base, art.North), false
 		}
 		return base, false
 	}
 	switch s.pose() {
 	case art.PoseSit:
 		if s.back() {
-			return art.BackCouch, false
+			return poseBackCouch, false
 		}
 		return base, false
 	case art.PoseSide:
-		return art.SideSeated, s.sideFlip()
+		return poseSideSeated, s.sideFlip()
 	case art.PoseHoldCoffee:
-		return art.HoldingCoffee, false
+		return poseHoldingCoffee, false
 	case art.PoseStand, art.PoseStandSide:
 	}
-	return art.Standing, s.sideFlip()
+	return poseStanding, s.sideFlip()
 }
 
 // settleWalk is how the walk that settles onto or rises off this seat is seen:

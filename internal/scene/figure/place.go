@@ -57,7 +57,8 @@ type Placement struct {
 	// LabelAnchor is where its name badge hangs: the top center of its frame as it
 	// is without the breath, and no lower than the top of its desk's art.
 	LabelAnchor layout.Point
-	// Glow is the hue of the work its screen lights its face with; nil for none.
+	// Glow is the hue of the work its screen lights its face with; nil for none,
+	// and in a theme that tints no face (Signals.FaceTint).
 	Glow *pix.RGB
 	// Effects ride on it, in paint order, all over its sprite but for those that are
 	// Beneath it.
@@ -68,7 +69,7 @@ type Placement struct {
 
 // sleepers are the poses of an agent with nothing to do, picked by its id so that
 // a row of them is not one pose.
-var sleepers = [...]art.Piece{art.SeatedSleeping, art.SeatedSleepingAlt}
+var sleepers = [...]poseName{poseSeatedSleeping, poseSeatedSleepingAlt}
 
 // breathMS is one breath, half of it a pixel up, so that who sits still looks
 // alive.
@@ -139,11 +140,15 @@ func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
 	return deskIndex(scene, s)
 }
 
-// atHome is s seated at the desk of that index.
+// atHome is s seated at the desk of that index, its face lit by its screen's
+// work where the theme tints faces.
 func atHome(in *Input, s *agent.Slot, index int) Placement {
 	desk := in.Scene.HomeDesks[index]
-	piece, _ := deskSeat(in.Scene, desk).spriteFor(poseOf(s))
-	p := Placement{ID: s.ID, Desk: index, Piece: piece, Glow: WorkGlow(s, &in.Theme.ToolGlow)}
+	pose, _ := deskSeat(in.Scene, desk).spriteFor(poseOf(s))
+	p := Placement{ID: s.ID, Desk: index, Piece: in.piece(pose)}
+	if in.Signals.FaceTint {
+		p.Glow = WorkGlow(s, &in.Theme.ToolGlow)
+	}
 	sprite := in.Pack.Piece(p.Piece)
 	if s.State.Kind == agent.ActivityRunning {
 		// of the art the seat resolved to, a back view's own loop included
@@ -162,12 +167,12 @@ func atHome(in *Input, s *agent.Slot, index int) Placement {
 
 // poseOf is how s sits, seen from the front. One who waits is upright, as the one
 // state that wants the human: asleep, it would read as the opposite.
-func poseOf(s *agent.Slot) art.Piece {
+func poseOf(s *agent.Slot) poseName {
 	switch s.State.Kind {
 	case agent.ActivityRunning:
-		return art.Typing
+		return poseTyping
 	case agent.ActivityRequiresAction:
-		return art.Seated
+		return poseSeated
 	case agent.ActivityIdle:
 	}
 	return sleepers[rng.Spread(uint64(s.ID), len(sleepers))]
@@ -211,7 +216,7 @@ func breath(id agent.ID, beat clock.Beat) int {
 // the cap would hide where they meet over a wide head.
 func effectsOn(in *Input, s *agent.Slot, p *Placement) []Effect {
 	var out []Effect
-	if e, ok := capOn(in.Pack, s, p.Piece, p.Frame, p.TopLeft, false); ok {
+	if e, ok := capOn(in, s, p.Piece, p.Frame, p.TopLeft, false); ok {
 		out = append(out, e)
 	}
 	switch s.State.Kind {
