@@ -20,10 +20,12 @@ import (
 // that does not; false, it logs its table and skips.
 const liftIsComplete = true
 
-// liftCase is one of today's offices the lift tests take: its pane and floor.
+// liftCase is one of today's offices the lift tests take: its pane, floor and
+// desk cap (nil, none).
 type liftCase struct {
-	v     Viewport
-	floor int
+	v        Viewport
+	floor    int
+	maxDesks *int
 }
 
 func (c liftCase) String() string {
@@ -31,30 +33,89 @@ func (c liftCase) String() string {
 	if c.v.Insets != (Insets{}) {
 		s += fmt.Sprintf(" insets %v", c.v.Insets)
 	}
-	return fmt.Sprintf("%s floor %d", s, c.floor)
+	s = fmt.Sprintf("%s floor %d", s, c.floor)
+	if c.maxDesks != nil {
+		s += fmt.Sprintf(" at most %d desks", *c.maxDesks)
+	}
+	return s
 }
 
-// liftViewports is the panes the lift tests sweep: the golden ones, then the
-// sweep's, every fifth of those under -short or the race detector.
-func liftViewports() []Viewport {
-	vs := slices.Clone(goldenViewports)
+// The lift sweep's own reach past the golden sweep's grid, in the full form:
+// widths from a step past sweepMaxW to liftMaxW by the grid's heights carried on
+// to liftMaxH, and the heights past sweepMaxH by the grid's widths, in the
+// grid's steps; five inset panes at each of liftInsetSizes; and each of
+// liftDeskCaps on the golden panes.
+const liftMaxW, liftMaxH = 400, 300
+
+var (
+	liftInsets = []Insets{
+		{Top: 3},
+		{Right: 5},
+		{Bottom: 4},
+		{Left: 6},
+		{Top: 3, Right: 5, Bottom: 4, Left: 6},
+	}
+	liftInsetSizes = []Size{{168, 116}, {226, 150}, {300, 200}}
+	liftDeskCaps   = []int{1, 5, 12}
+)
+
+// The floors the measuring test must measure at the least, in each form: every
+// floor of every case liftCases gives, all of which lay out.
+const liftFloorsShort, liftFloorsFull = 1310, 12290
+
+// liftCases is the panes and caps the lift tests sweep: the golden panes, then
+// the sweep's, every fifth of those under -short or the race detector, all
+// uncapped. The full form adds the sizes past the sweep's up to liftMaxW by
+// liftMaxH, the inset panes and the golden panes under each desk cap.
+func liftCases() []liftCase {
+	var cs []liftCase
+	add := func(v Viewport, maxDesks *int) {
+		for floor := range goldenFloors {
+			cs = append(cs, liftCase{v, floor, maxDesks})
+		}
+	}
+	for _, v := range goldenViewports {
+		add(v, nil)
+	}
 	step := stride(1, 5)
 	for i, v := range sweepViewports() {
 		if i%step == 0 {
-			vs = append(vs, v)
+			add(v, nil)
 		}
 	}
-	return vs
+	if step != 1 {
+		return cs
+	}
+	least := MinSize()
+	for w := sweepMaxW + sweepStepW; w <= liftMaxW; w += sweepStepW {
+		for h := least.H; h <= liftMaxH; h += sweepStepH {
+			add(Full(w, h), nil)
+		}
+	}
+	for w := least.W; w <= sweepMaxW; w += sweepStepW {
+		for h := sweepMaxH + 1; h <= liftMaxH; h += sweepStepH {
+			add(Full(w, h), nil)
+		}
+	}
+	for _, size := range liftInsetSizes {
+		for _, in := range liftInsets {
+			add(Viewport{Size: size, Insets: in}, nil)
+		}
+	}
+	for _, n := range liftDeskCaps {
+		for _, v := range goldenViewports {
+			add(v, &n)
+		}
+	}
+	return cs
 }
 
-// eachComputedFloor calls do with today's office of floors 0 to 9 on each of
-// liftViewports where it lays one out.
+// eachComputedFloor calls do with today's office of each of liftCases where it
+// lays one out.
 func eachComputedFloor(do func(c liftCase, s *Scene)) {
-	for _, v := range liftViewports() {
-		for floor := range goldenFloors {
-			if s, ok := Compute(v, nil, FloorSeed(floor)); ok {
-				do(liftCase{v, floor}, s)
-			}
+	for _, c := range liftCases() {
+		if s, ok := Compute(c.v, c.maxDesks, FloorSeed(c.floor)); ok {
+			do(c, s)
 		}
 	}
 }
@@ -103,9 +164,7 @@ func drawsAs(p Placed, topMargin int, f *Fixture) bool {
 func TestALiftedFloorHasTodaysDesksAndPieces(t *testing.T) {
 	eachComputedFloor(func(c liftCase, s *Scene) {
 		f := Lift(s)
-		if !slices.Equal(f.Desks, s.HomeDesks) {
-			t.Errorf("%v: lifted desks %v; want today's %v", c, f.Desks, s.HomeDesks)
-		}
+		liftedPaneAndDesks(t, c, s, f)
 		drawn := make([]int, len(f.Pieces))
 		for i, fx := range s.Fixtures() {
 			if !liftedAsAPiece(&fx) {
@@ -141,8 +200,24 @@ func TestALiftedFloorHasTodaysDesksAndPieces(t *testing.T) {
 	})
 }
 
+// liftedPaneAndDesks fails t unless f, lifted out of s, today's office of case
+// c, has c's pane and s's desks, which under a cap are already cut to it.
+func liftedPaneAndDesks(t *testing.T, c liftCase, s *Scene, f *Floor) {
+	t.Helper()
+	if f.Viewport != c.v {
+		t.Errorf("%v: lifted pane %v; want %v", c, f.Viewport, c.v)
+	}
+	if !slices.Equal(f.Desks, s.HomeDesks) {
+		t.Errorf("%v: lifted desks %v; want today's %v", c, f.Desks, s.HomeDesks)
+	}
+	if c.maxDesks != nil && (len(f.Desks) > *c.maxDesks || f.MaxDesks != nil) {
+		t.Errorf("%v: lifted %d desks, MaxDesks %v; want at most %d, all seated", c, len(f.Desks), f.MaxDesks, *c.maxDesks)
+	}
+}
+
 // A floor lifted out of today's office builds back into it, on every floor and
-// pane swept. Where one does not, the table says how: every Check or Build
+// pane swept, and the sweep measures at least the floors it lays out in its
+// form. Where one does not build back, the table says how: every Check or Build
 // error, every difference Differences finds, and the fixtures field by field,
 // each kind with how many of the swept floors show it, the first that does and
 // one example.
@@ -155,6 +230,13 @@ func TestALiftedFloorBuildsBackIntoTodaysOffice(t *testing.T) {
 		t.Log("\n" + table)
 		t.Skip("liftIsComplete is false: Floor and Build cannot yet say all of today's office; the table above is what they lack")
 	}
+	least := liftFloorsShort
+	if stride(1, 5) == 1 {
+		least = liftFloorsFull
+	}
+	if m.floors < least {
+		t.Errorf("%d floors measured; the sweep lays out %d at the least", m.floors, least)
+	}
 	if m.clean != m.floors {
 		t.Error("\n" + table)
 		return
@@ -166,7 +248,7 @@ func TestALiftedFloorBuildsBackIntoTodaysOffice(t *testing.T) {
 // and a fixture field with the entry it shows on, each counted once a floor.
 func TestTheLiftMeasureRecordsWhatItFinds(t *testing.T) {
 	m := newLiftMeasure()
-	c := liftCase{Full(226, 150), 0}
+	c := liftCase{Full(226, 150), 0, nil}
 	// Today's couch hiding its sitters, which nothing Lift reads says.
 	hiding := computedFloor(t)
 	withFixtures(func(fs []Fixture) {
@@ -314,8 +396,8 @@ func partKind(part string) string { return digits.ReplaceAllString(part, "#") }
 // each entry's count, first floor and example.
 func (m *liftMeasure) table(took time.Duration) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d floors measured (floors 0-9 on %d panes, those that lay out), %d build back with nothing recorded; took %v\n",
-		m.floors, len(liftViewports()), m.clean, took.Round(time.Second))
+	fmt.Fprintf(&b, "%d floors measured (of %d swept, those that lay out), %d build back with nothing recorded; took %v\n",
+		m.floors, len(liftCases()), m.clean, took.Round(time.Second))
 	mostFirst := func(x, y int, a, b string) int { return cmp.Or(cmp.Compare(y, x), cmp.Compare(a, b)) }
 	for _, sec := range sections {
 		var gaps []*liftGap
