@@ -148,9 +148,9 @@ Names the region that is the walking lane. It is required, and a file has one. T
 
 Puts a wall along one edge of a region, with at most one door. See "Walls and doors". A file may have any number of walls.
 
-### `@desks drawn|layers`
+### `@desks drawn|written`
 
-Says how the desks are numbered. `drawn`, the default, numbers them by where they stand once the file is stretched to the pane: top to bottom, then left to right. `layers` numbers them in the order the file writes them, as pieces are ordered (see "Furniture"): furniture layer by layer and `@place` line by line, then top to bottom and left to right within a layer. Use `layers` when the desks must be numbered in an order of your own, such as the pod by pod order of the built-in office. Agents keep the number of their desk, and every even-numbered desk has a filing cabinet. A file has one `@desks` at most.
+Says how the desks are numbered. `drawn`, the default, numbers them by where they stand once the file is stretched to the pane: top to bottom, then left to right. `written` numbers them in the order the file writes them, as pieces are ordered (see "Furniture"): furniture layer by layer and `@place` line by line, then top to bottom and left to right within a layer. Use `written` when the desks must be numbered in an order of your own, such as the pod by pod order of the built-in office. Agents keep the number of their desk, and every even-numbered desk has a filing cabinet. A file has one `@desks` at most.
 
 ### `@apron`
 
@@ -158,7 +158,7 @@ Draws the carpet apron as well as the floor. The apron is the strip of carpet, f
 
 Everything else reads as before: a piece stands with its pivot on its cell, and a blocked cell is blocked. Use it for a tall piece against the north wall whose pivot is above the floor's first row: a fish tank or a tall plant whose middle is on the apron while its foot is on the floor. Use it as well for blocked floor that reaches onto the apron. The apron's rows count towards the file's drawn size, but not towards the floor: a file with `@apron` drawn 24 rows tall needs a floor 20 rows tall. A region or a finish must stay on the floor below the apron. A piece on the wall or the band is still written in the first row, now the apron's.
 
-Here is a small file that uses `@apron`, `@desks layers` and `@place`:
+Here is a small file that uses `@apron`, `@desks written` and `@place`:
 
 ```
 @layout nook
@@ -166,7 +166,7 @@ Here is a small file that uses `@apron`, `@desks layers` and `@place`:
 # order they are placed, and a lane.
 
 @apron
-@desks layers
+@desks written
 
 @legend
   .  floor
@@ -414,7 +414,7 @@ Furniture is the catalog's pieces: desks, plants, a printer and the rest. A lege
 
 A seat cannot be placed on its own. The entries that are only a seat, `couch_seat`, `meeting_sofa_seat` and `island_stand`, are refused in the legend: place their body, `lounge_couch`, `meeting_sofa` or `kitchen_island`.
 
-**Desks.** Place the `desk` entry with `north` or `south`. Each desk character in a furniture layer is one desk, and a desk's 14 by 8 art must lie on the floor. Desks are numbered by their position once the file is stretched to the pane: top to bottom, then left to right, unless `@desks layers` numbers them in the order the file writes them. The office draws a desk's own chair and filing cabinet.
+**Desks.** Place the `desk` entry with `north` or `south`. Each desk character in a furniture layer is one desk, and a desk's 14 by 8 art must lie on the floor. Desks are numbered by their position once the file is stretched to the pane: top to bottom, then left to right, unless `@desks written` numbers them in the order the file writes them. The office draws a desk's own chair and filing cabinet.
 
 **How much room a desk takes.** A desk's art is 14 pixels wide and 8 tall, with its top-left at the cell. The agent sits on the desk's south side at a south-facing desk, with its feet 4 rows below the desk's top, so inside the desk's art, and a column within 2 of the desk's middle. At a north-facing desk the agent sits behind the desk, with its feet 12 rows below the desk's top, 4 rows below its bottom edge. The office adds more art of its own. Desks are numbered from 0, and it stands a filing cabinet, 4 wide and 6 tall, with its top level with the desk's and one clear column west of it, beside every even-numbered desk (0, 2, 4 and so on); a cabinet that would run past the floor's last row is left out. It also puts a task chair, 8 wide and 5 tall, behind every north-facing desk, from 6 rows below the desk's top to 10 rows. So leave at least 5 clear columns west of an even desk, and for a north-facing desk about 5 clear rows below its art for the chair and the agent, so that an agent can reach the seat. A desk placed closer than that to a wall, a piece or another desk can seal the floor. Other pieces come in the order the file writes them: each furniture layer and each `@place` line is a block, the blocks come in the order the file writes its panels and their layers and lines, and within a furniture layer the pieces come top to bottom, then left to right. That order decides which stops agents visit in turn and which pieces go first where two are tied for a place, so the same file at the same pane always gives the same office.
 
@@ -508,7 +508,8 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 - `unknown directive "@door"`: check the spelling against the directives above.
 - `@lane comes once`, and the same for `@layout`, `@fallback`, `@frame`, `@legend`, `@desks` and `@apron`: keep one.
 - `@layout takes one name`, `@lane takes one region`, `@wall takes a region, a side and maybe door <percent>`, `@apron takes nothing`: the directive has the wrong number of words.
-- `@desks takes drawn or layers`: give one of the two words.
+- `@desks takes drawn or written`: give one of the two words.
+- `@desks "sideways" is not drawn or written`: the word is one of those two.
 - `@place takes a legend character, a column and a row`: give one character and two whole numbers, the column first.
 - `@cols belongs to a @panel`, `@layer belongs to a @panel`, `@place belongs to a @panel`: move it below a `@panel` line.
 - `this line is not a directive, and no @legend or grid is open to hold it (a grid's rows run unbroken)`: a line stands where nothing can hold it. The usual cause is a blank or comment line in the middle of a grid, which ended it, so the next row has no grid.

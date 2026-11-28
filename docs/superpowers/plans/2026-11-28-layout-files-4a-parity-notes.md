@@ -18,11 +18,11 @@ Every field Task 3 added to `Floor` now has a legend word. The parser refuses ea
 
 Three directives:
 
-- **`@desks drawn|layers`** numbers desks by position (`drawn`, the default, as before) or in the order the furniture is written (`layers`): block by block, then top to bottom, then left to right within a block, the order pieces already had. Today's desks are numbered pod by pod (`computePodDesks`), which no position order gives, and both the desk index and `maxDesks` depend on that order. (`File.DesksAsWritten`.)
+- **`@desks drawn|written`** numbers desks by position (`drawn`, the default, as before) or in the order the furniture is written (`written`): block by block, then top to bottom, then left to right within a block, the order pieces already had. Today's desks are numbered pod by pod (`computePodDesks`), which no position order gives, and both the desk index and `maxDesks` depend on that order. (`File.DesksAsWritten`.)
 - **`@apron`**: the grids start at the carpet apron, `layout.WallBandToTopMargin` (4) rows above the floor's first row. The resolver lays the panels over `FloorBox` extended north by those rows. `MinSize` stays in floor terms: the drawn height less 4. A panel that holds the apron (every panel side by side; the first the frame names, stacked) needs more than 4 rows, the first 4 marked `=`. Nothing else changes: a cell is where a pivot stands, and a blocked cell is blocked. Why: today's fish tank has its pivot 1 row above the floor (2386 of 3040 sweep floors 0 to 4, 17 of the 20 test floors), the coat rack's top-left is 2 rows above it (107 floors), and every lounge seat ground reaches 1 row onto the apron (2896 floors). Clipping those boxes to the floor changed the desk approaches on all 2896 floors. `Check` still keeps regions and finishes on the floor, and no lifted region or finish reaches the apron. (`File.Apron`.)
-- **`@place <char> <col> <row>`**, inside a panel after `@cols`: a piece or desk placed as if its character stood in that cell of a furniture layer, stretching and copying exactly as that cell would. Each line is one block of furniture; a furniture layer is one too. Blocks are ordered as written, panel by panel in the order the panels are written, and that order is the piece order (waypoints, fixture ties), and with `@desks layers` the desk order. A panel now needs a furniture layer or at least one `@place`. Why: a lifted floor's pieces are in today's roster order, not row major. With grids only, `Write` would have needed up to 22 furniture layers (307x210) and, by estimate, about 418 KiB at 226x148, over the 256 KiB cap. (`Panel.Places`, `Place{Char, Col, Row, After, Line}`; `After` is how many of the panel's layers precede it.)
+- **`@place <char> <col> <row>`**, inside a panel after `@cols`: a piece or desk placed as if its character stood in that cell of a furniture layer, stretching and copying exactly as that cell would. Each line is one block of furniture; a furniture layer is one too. Blocks are ordered as written, panel by panel in the order the panels are written, and that order is the piece order (waypoints, fixture ties), and with `@desks written` the desk order. A panel now needs a furniture layer or at least one `@place`. Why: a lifted floor's pieces are in today's roster order, not row major. With grids only, `Write` would have needed up to 22 furniture layers (307x210) and, by estimate, about 418 KiB at 226x148, over the 256 KiB cap. (`Panel.Places`, `Place{Char, Col, Row, After, Line}`; `After` is how many of the panel's layers precede it.)
 
-The 256 KiB file cap is unchanged. Each new error has a row in the guide's "What makes a file invalid", and the guide has a new complete example, `nook`, that uses `@apron`, `@desks layers` and `@place` (`guide_test.go` parses and builds it). One existing message changed wording: `a desk is neither wall nor optional` is now `a desk is not wall, band, optional or sort-south`. Its two test rows were updated to the new text, not loosened.
+The 256 KiB file cap is unchanged. Each new error has a row in the guide's "What makes a file invalid", and the guide has a new complete example, `nook`, that uses `@apron`, `@desks written` and `@place` (`guide_test.go` parses and builds it). One existing message changed wording: `a desk is neither wall nor optional` is now `a desk is not wall, band, optional or sort-south`. Its two test rows were updated to the new text, not loosened.
 
 ### Write, the comparison, the command
 
@@ -63,7 +63,7 @@ Every column and row is fixed but the last of each, which stretches, so a file f
 @layout floor-0-168x59
 @lane lane
 @apron
-@desks layers
+@desks written
 @wall meeting-0 east door 50
 @wall meeting-0 south
 @wall pantry north door 60
@@ -288,7 +288,7 @@ The desk rows, the band's and the lane's heights, the window strip, the lounge's
 | Dense's two rooms at h >= 113 | yes, with `@fallback` | `dense.layout` drawn with 80 rows of floor, falling back to a Standard drawing |
 | Desk columns and rows on the 52 x 36 lattice | approx | A pod tile of 52 x 36 copies whole pods only. The half pod (an odd column, on 240 to 288 of 608 panes per floor; an odd row, on 228) needs a cut mark ("a copy may end here") inside the tile |
 | The couch-to-desk gap e = (h - 60) div 20 | no | It grows with the pane height, not the floor's, and one row per 20 is a weight of 1/20 of a share of the extra; weights stop at 9 |
-| Desk order, pod by pod | no, as soon as anything stretches | `@desks layers` numbers by block, and the copies of a tile are one block numbered by position. Needs a desk group key, or numbering tile copy by tile copy |
+| Desk order, pod by pod | no, as soon as anything stretches | `@desks written` numbers by block, and the copies of a tile are one block numbered by position. Needs a desk group key, or numbering tile copy by tile copy |
 | Couch x = band.X + max(Pct(band.W, 35), 21) | no | a share of a region with a clamp; needs `at x%` with a minimum |
 | Lamp, side table, fish tank relative to the couch | yes, given the couch | fixed offsets in the same columns |
 | Trio x at the room's middle | yes, given the room's width | equal stretch columns on each side, with parity care as above |

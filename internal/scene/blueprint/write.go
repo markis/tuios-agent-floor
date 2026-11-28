@@ -90,7 +90,7 @@ type writer struct {
 // column and row fixed but the last of each, which stretches.
 //
 // The file draws the apron (@apron) and numbers its desks as written
-// (@desks layers), placing every desk and piece by a @place line in f's order.
+// (@desks written), placing every desk and piece by a @place line in f's order.
 // Its legend gives floor, then blocked floor, the desks, the pieces, the
 // regions and the finishes, one character a meaning (a finish a character each,
 // one character being one box). Its regions, finishes and blocked boxes are
@@ -336,7 +336,7 @@ func (w *writer) text(name string) string {
 		len(f.Desks), len(f.Pieces), len(f.Regions), len(f.Finishes), len(f.Blocked), len(f.Walls))
 	b.WriteString("# Every column and row is fixed but the last of each, which stretches: the file fits this pane,\n" +
 		"# and a larger one only widens its last column and deepens its last row.\n\n")
-	fmt.Fprintf(&b, "%s %s\n%s %s\n%s\n%s %s\n", dirLayout, name, dirLane, f.Lane, dirApron, dirDesks, desksLayers)
+	fmt.Fprintf(&b, "%s %s\n%s %s\n%s\n%s %s\n", dirLayout, name, dirLane, f.Lane, dirApron, dirDesks, desksWritten)
 	for _, wall := range f.Walls {
 		fmt.Fprintf(&b, "%s %s %s", dirWall, wall.Region, facingWord(wall.Side))
 		if len(wall.Doors) > 0 {

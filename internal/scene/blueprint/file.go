@@ -112,7 +112,7 @@ type File struct {
 	// apronRows rows are the apron's, the floor's first row after them.
 	Apron bool
 	// DesksAsWritten numbers the desks in the order the furniture is written,
-	// as the pieces are ordered (`@desks layers`); unset, by where they stand,
+	// as the pieces are ordered (`@desks written`); unset, by where they stand,
 	// top to bottom then left to right (`@desks drawn`).
 	DesksAsWritten bool
 }
