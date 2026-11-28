@@ -220,8 +220,9 @@ func TestCapacitiesOfFourSizes(t *testing.T) {
 	}
 }
 
-// A viewport no painter draws seats no one: layout.Compute panics under an inset
-// below 0 (the first four do there), and on a size no screen has it does not end.
+// A viewport no painter draws seats no one, whatever the layout would make of it.
+// Today's office (layout.Compute) panicked under an inset below 0 (the first four
+// did) and did not end on a size no screen has.
 func TestAViewportNoPainterDrawsSeatsNoOne(t *testing.T) {
 	inset := func(w, h, top, right, bottom, left int) layout.Viewport {
 		return layout.Viewport{
