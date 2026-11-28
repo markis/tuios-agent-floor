@@ -44,6 +44,12 @@ const (
 	Sign
 )
 
+// The manifest's tables of the city, which its errors name.
+const (
+	cityTable      = "city"
+	buildingsTable = "buildings"
+)
+
 // Materials is every material, in declaration order.
 var Materials = [...]Material{Facade, Shade, Roof, Glass, Mullion, Detail, Sign}
 
@@ -118,7 +124,7 @@ func (k *Pack) buildCity(city map[string]string, buildings map[string]buildingTo
 	for _, name := range sortedKeys(buildings) {
 		if _, density, cut := strings.CutLast(name, "@"); cut {
 			if !isDensity(density) {
-				return fmt.Errorf("[buildings] key %q %w", name, errNoDensity)
+				return inTable(buildingsTable+"."+name, "", fmt.Errorf("[buildings] key %q %w", name, errNoDensity))
 			}
 			continue
 		}
@@ -137,23 +143,24 @@ func cityKeys(city map[string]string, p *Palette) ([len(Materials)]rune, error) 
 	var keys [len(Materials)]rune
 	for _, name := range sortedKeys(city) {
 		if !slices.Contains(materialNames[:], name) {
-			return keys, fmt.Errorf("[city] names %q, %w", name, errNoMaterial)
+			return keys, inTable(cityTable, name, fmt.Errorf("[city] names %q, %w", name, errNoMaterial))
 		}
 	}
 	for _, m := range Materials {
 		v, ok := city[m.Name()]
 		if !ok {
-			return keys, fmt.Errorf("[city] %w %s", errNoMaterialKey, m.Name())
+			return keys, inTable(cityTable, "", fmt.Errorf("[city] %w %s", errNoMaterialKey, m.Name()))
 		}
 		key, err := singleKey(v, "[city] "+m.Name())
 		if err != nil {
-			return keys, err
+			return keys, inTable(cityTable, m.Name(), err)
 		}
 		if px, ok := p.Get(key); !ok || !px.Opaque {
-			return keys, fmt.Errorf("[city] %s %q %w", m.Name(), key, errNotOpaque)
+			return keys, inTable(cityTable, m.Name(), fmt.Errorf("[city] %s %q %w", m.Name(), key, errNotOpaque))
 		}
 		if i := slices.Index(keys[:m], key); i >= 0 {
-			return keys, fmt.Errorf("[city] %w %q: %s and %s", errSharedKey, key, Material(i).Name(), m.Name())
+			return keys, inTable(cityTable, m.Name(),
+				fmt.Errorf("[city] %w %q: %s and %s", errSharedKey, key, Material(i).Name(), m.Name()))
 		}
 		keys[m] = key
 	}
@@ -163,27 +170,28 @@ func cityKeys(city map[string]string, p *Palette) ([len(Materials)]rune, error) 
 // readBuilding is the building [buildings.<name>] t declares, its art read
 // through read.
 func (k *Pack) readBuilding(name string, t buildingToml, read func(string) (string, error)) (*Building, error) {
+	table := buildingsTable + "." + name
 	if len(t.Planes) == 0 {
-		return nil, fmt.Errorf("building %q %w", name, errNoPlanes)
+		return nil, inTable(table, "planes", fmt.Errorf("building %q %w", name, errNoPlanes))
 	}
 	planes := make([]CityPlane, 0, len(t.Planes))
 	for _, p := range t.Planes {
 		cp, ok := cityPlaneNamed(p)
 		if !ok {
-			return nil, fmt.Errorf("building %q stands in %q: %w", name, p, errNoCityPlane)
+			return nil, inTable(table, "planes", fmt.Errorf("building %q stands in %q: %w", name, p, errNoCityPlane))
 		}
 		planes = append(planes, cp)
 	}
 	parts, have, err := k.readFrames([]string{t.Sprite}, read)
 	if err != nil {
-		return nil, err
+		return nil, inTable(table, "sprite", err)
 	}
 	if have != 1 {
-		return nil, fmt.Errorf("building %s has %d frames; %w", t.Sprite, have, errOneFrame)
+		return nil, inTable(table, "sprite", fmt.Errorf("building %s has %d frames; %w", t.Sprite, have, errOneFrame))
 	}
 	s := parts[0]
 	if err := k.drawsInMaterials(t.Sprite, s.indexed[0]); err != nil {
-		return nil, err
+		return nil, inTable(table, "sprite", err)
 	}
 	glass, _ := k.palette.IndexOf(k.cityKeys[Glass])
 	return &Building{Name: name, Planes: planes, Art: s, Windows: runsOf(s.indexed[0], glass)}, nil

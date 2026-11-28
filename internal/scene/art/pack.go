@@ -6,7 +6,9 @@ import (
 	"image"
 	"io/fs"
 	"path"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -20,6 +22,11 @@ const (
 	// frame files the manifest names.
 	manifestName = "pack.toml"
 	spritesDir   = "sprites"
+	// The manifest's tables of art, and the key an art's frame files are
+	// listed at, which its errors name.
+	animationsTable = "animations"
+	spritesTable    = "sprites"
+	framesKey       = "frames"
 	// maxRampLevel is the farthest a ramp steps from its base color.
 	maxRampLevel = 10
 	maxStride    = 1<<16 - 1
@@ -81,6 +88,36 @@ type animToml struct {
 type missingFrameError struct{ file string }
 
 func (e *missingFrameError) Error() string { return "missing embedded frame " + e.file }
+
+// frameFileError is a frame file, by its name in sprites/, that does not
+// decode: its own line is the one at fault (LineError), where err has one.
+type frameFileError struct {
+	name string
+	err  error
+}
+
+func (e *frameFileError) Error() string { return "decoding " + e.name + ": " + e.err.Error() }
+
+func (e *frameFileError) Unwrap() error { return e.err }
+
+// typeWords is the decoder's words for a value of the wrong type: its line,
+// its key and what is wrong.
+var typeWords = regexp.MustCompile(`^toml: line (\d+) \(last key ("[^"]*")\): (.*)$`)
+
+// errValueType is a manifest's value of the wrong type.
+var errValueType = errors.New("is of the wrong type")
+
+// decodeError is a manifest that is not TOML, in the decoder's own words.
+type decodeError struct{ toml.ParseError }
+
+func (e *decodeError) Error() string {
+	if e.LastKey == "" {
+		return e.Message
+	}
+	return fmt.Sprintf("%s (last key %q)", e.Message, e.LastKey)
+}
+
+func (e *decodeError) Unwrap() error { return e.ParseError }
 
 // deskArt is what the office reads off a desk's art: each prop's mark on the
 // art's own grid, how many rows above the desk's row the art starts, and where
@@ -200,13 +237,62 @@ func LoadPack(fsys fs.FS, dir string) (*Pack, error) {
 }
 
 // loadPack builds a pack from src, the text of the manifest file, reading each
-// frame file it names through read.
+// frame file it names through read. Its error starts with the file and the
+// line at fault (located).
 func loadPack(file, src string, read func(name string) (string, error)) (*Pack, error) {
 	var m manifest
 	md, err := toml.Decode(src, &m)
 	if err != nil {
-		return nil, fmt.Errorf("parsing %s: %w", file, err)
+		return nil, undecoded(file, err)
 	}
+	k, err := buildPack(file, src, &m, md.Undecoded(), read)
+	if err != nil {
+		return nil, located(file, src, err)
+	}
+	return k, nil
+}
+
+// undecoded is err, the decoder's error for the manifest file, as an error
+// that names its file and line: TOML that does not parse, or a value of the
+// wrong type, which the decoder words as it does the first but returns
+// plain.
+func undecoded(file string, err error) error {
+	if pe, ok := errors.AsType[toml.ParseError](err); ok {
+		return &manifestError{file: file, line: max(pe.Position.Line, 1), err: &decodeError{pe}}
+	}
+	if m := typeWords.FindStringSubmatch(err.Error()); m != nil {
+		if line, aerr := strconv.Atoi(m[1]); aerr == nil {
+			return &manifestError{file: file, line: max(line, 1), err: fmt.Errorf("%s %w: %s", m[2], errValueType, m[3])}
+		}
+	}
+	return &manifestError{file: file, line: 1, err: err}
+}
+
+// located is err, a mistake in the pack whose manifest is file, of text src,
+// as an error that names its file and line: a frame file's own line where the
+// frame file does not decode, else the manifest's line that err is about
+// ([room]'s own, or a tableError's).
+func located(file, src string, err error) error {
+	if me, ok := errors.AsType[*manifestError](err); ok {
+		return me
+	}
+	if fe, ok := errors.AsType[*frameFileError](err); ok {
+		name := path.Join(path.Dir(file), spritesDir, fe.name)
+		if le, ok := errors.AsType[*LineError](fe.err); ok {
+			return &manifestError{file: name, line: le.Line, err: le.Kind}
+		}
+		return &manifestError{file: name, line: 1, err: fe.err}
+	}
+	if te, ok := errors.AsType[*tableError](err); ok {
+		return &manifestError{file: file, line: manifestLine(src, te.table, te.key), err: te.err}
+	}
+	return &manifestError{file: file, line: 1, err: err}
+}
+
+// buildPack is loadPack's pack from m, decoded from src with the keys
+// undecoded left unread, each error of it about its table (tableError) or
+// its line already.
+func buildPack(file, src string, m *manifest, undecoded []toml.Key, read func(name string) (string, error)) (*Pack, error) {
 	palette, err := buildPalette(m.Palette, m.Ramps)
 	if err != nil {
 		return nil, err
@@ -219,7 +305,7 @@ func loadPack(file, src string, read func(name string) (string, error)) (*Pack, 
 	for _, d := range []desk{deskSouth, deskNorth} {
 		a, derr := readDesk(d, k.pieces[d.piece()])
 		if derr != nil {
-			return nil, derr
+			return nil, inTable(animationsTable+"."+d.piece().Name(), framesKey, derr)
 		}
 		k.desks[d] = a
 	}
@@ -231,7 +317,7 @@ func loadPack(file, src string, read func(name string) (string, error)) (*Pack, 
 		d.bulb.y -= d.rise
 	}
 	if !drawsFace(k.pieces[WallClock]) {
-		return nil, fmt.Errorf("%s at 1x %w", WallClock.Name(), errNoFace)
+		return nil, inTable(animationsTable+"."+WallClock.Name(), framesKey, fmt.Errorf("%s at 1x %w", WallClock.Name(), errNoFace))
 	}
 	err = k.buildCity(m.City, m.Buildings, read)
 	if err != nil {
@@ -241,7 +327,7 @@ func loadPack(file, src string, read func(name string) (string, error)) (*Pack, 
 	if err != nil {
 		return nil, err
 	}
-	if k.furniture, err = buildCatalog(m.Furniture, md.Undecoded(), k.sprites); err != nil {
+	if k.furniture, err = buildCatalog(m.Furniture, undecoded, k.sprites); err != nil {
 		return nil, err
 	}
 	if k.room, err = buildRoom(file, src, m.Room); err != nil {
@@ -256,9 +342,9 @@ func (k *Pack) buildSprites(anims map[string]animToml, read func(string) (string
 	k.sprites = make(map[string]*Sprite, len(anims))
 	for _, key := range sortedKeys(anims) {
 		if _, _, piece := parseKey(key); piece || key == "" || strings.ContainsAny(key, "@.") {
-			return fmt.Errorf("[sprites] key %q %w", key, errSpriteName)
+			return inTable(spritesTable+"."+key, "", fmt.Errorf("[sprites] key %q %w", key, errSpriteName))
 		}
-		s, err := k.animation("sprites", key, anims[key], 1, read)
+		s, err := k.animation(spritesTable, key, anims[key], 1, read)
 		if err != nil {
 			return err
 		}
@@ -270,19 +356,20 @@ func (k *Pack) buildSprites(anims map[string]animToml, read func(string) (string
 // animation is the art a, keyed key in the manifest's table, declares: its
 // frames, need at least, its frame time and its stride.
 func (k *Pack) animation(table, key string, a animToml, need int, read func(string) (string, error)) (*Sprite, error) {
+	at := table + "." + key
 	parts, have, err := k.readFrames(a.Frames, read)
 	if err != nil {
-		return nil, err
+		return nil, inTable(at, framesKey, err)
 	}
 	if have == 0 || have < need {
-		return nil, fmt.Errorf("%s has %d frames; %w %d", key, have, errTooFewFrames, need)
+		return nil, inTable(at, framesKey, fmt.Errorf("%s has %d frames; %w %d", key, have, errTooFewFrames, need))
 	}
 	if a.FrameMS == nil || *a.FrameMS < 0 {
-		return nil, fmt.Errorf("[%s.%s] %w", table, key, errFrameMS)
+		return nil, inTable(at, "frame_ms", fmt.Errorf("[%s] %w", at, errFrameMS))
 	}
 	stride, err := a.stride(table, key)
 	if err != nil {
-		return nil, err
+		return nil, inTable(at, "stride", err)
 	}
 	s := join(parts, k.palette)
 	s.SetTiming(*a.FrameMS, stride)
@@ -299,12 +386,12 @@ func (k *Pack) buildPieces(anims map[string]animToml, read func(string) (string,
 	for _, key := range keys {
 		piece, variant, ok := parseKey(key)
 		if !ok {
-			return fmt.Errorf("[animations] key %q %w", key, errNoPiece)
+			return inTable(animationsTable+"."+key, "", fmt.Errorf("[animations] key %q %w", key, errNoPiece))
 		}
 		if variant {
 			continue
 		}
-		s, err := k.animation("animations", key, anims[key], piece.minFrames(), read)
+		s, err := k.animation(animationsTable, key, anims[key], piece.minFrames(), read)
 		if err != nil {
 			return err
 		}
@@ -312,12 +399,12 @@ func (k *Pack) buildPieces(anims map[string]animToml, read func(string) (string,
 	}
 	for p := range PieceCount {
 		if k.pieces[p] == nil {
-			return fmt.Errorf("%w %s", errMissingPiece, p.Name())
+			return inTable(animationsTable, "", fmt.Errorf("%w %s", errMissingPiece, p.Name()))
 		}
 	}
 	for _, p := range walkPieces {
 		if k.pieces[p].Stride() == 0 {
-			return fmt.Errorf("%s %w", p.Name(), errNoStride)
+			return inTable(animationsTable+"."+p.Name(), "", fmt.Errorf("%s %w", p.Name(), errNoStride))
 		}
 	}
 	return nil
@@ -347,7 +434,7 @@ func (k *Pack) readFrames(files []string, read func(string) (string, error)) ([]
 		k.loaded = append(k.loaded, file)
 		s, err := ParseSprite(src, k.palette)
 		if err != nil {
-			return nil, 0, fmt.Errorf("decoding %s: %w", file, err)
+			return nil, 0, &frameFileError{name: file, err: err}
 		}
 		parts = append(parts, s)
 		have += len(s.Frames())
@@ -405,46 +492,54 @@ func singleKey(k, what string) (rune, error) {
 
 func buildPalette(colors map[string]string, ramps map[string]rampToml) (*Palette, error) {
 	if n := len(colors) + len(ramps); n > PaletteCapacity {
-		return nil, fmt.Errorf("the palette has %d keys; %w", n, errPaletteKeys)
+		return nil, inTable("palette", "", fmt.Errorf("the palette has %d keys; %w", n, errPaletteKeys))
 	}
 	p := NewPalette()
 	for _, k := range sortedKeys(colors) {
 		key, err := singleKey(k, "palette key")
 		if err != nil {
-			return nil, err
+			return nil, inTable("palette", k, err)
 		}
 		px, err := parseColour(colors[k])
 		if err != nil {
-			return nil, fmt.Errorf("palette key %q: %w", k, err)
+			return nil, inTable("palette", k, fmt.Errorf("palette key %q: %w", k, err))
 		}
 		p.Insert(key, px)
 	}
 	for _, k := range sortedKeys(ramps) {
-		r := ramps[k]
-		key, err := singleKey(k, "ramp key")
-		if err != nil {
-			return nil, err
+		if err := insertRamp(p, colors, k, ramps[k]); err != nil {
+			return nil, inTable("ramps", k, err)
 		}
-		of, err := singleKey(r.Of, "ramp `of`")
-		if err != nil {
-			return nil, err
-		}
-		if _, ok := colors[k]; ok {
-			return nil, fmt.Errorf("%q %w", key, errDeclaredBoth)
-		}
-		// colors, not the palette being built, names the possible bases, so
-		// an earlier-loaded ramp is never one
-		base, _ := p.Get(of)
-		if _, ok := colors[r.Of]; !ok || !base.Opaque {
-			return nil, fmt.Errorf("ramp %q steps from %q, %w", key, of, errRampBase)
-		}
-		// zero is a second name for the base itself
-		if r.Level == 0 || r.Level > maxRampLevel || r.Level < -maxRampLevel {
-			return nil, fmt.Errorf("ramp %q has ramp level %d; %w", key, r.Level, errRampLevel)
-		}
-		p.InsertRamp(key, of, r.Level)
 	}
 	return p, nil
+}
+
+// insertRamp inserts into p the ramp r keyed k, which steps from one of
+// colors.
+func insertRamp(p *Palette, colors map[string]string, k string, r rampToml) error {
+	key, err := singleKey(k, "ramp key")
+	if err != nil {
+		return err
+	}
+	of, err := singleKey(r.Of, "ramp `of`")
+	if err != nil {
+		return err
+	}
+	if _, ok := colors[k]; ok {
+		return fmt.Errorf("%q %w", key, errDeclaredBoth)
+	}
+	// colors, not the palette being built, names the possible bases, so an
+	// earlier-loaded ramp is never one
+	base, _ := p.Get(of)
+	if _, ok := colors[r.Of]; !ok || !base.Opaque {
+		return fmt.Errorf("ramp %q steps from %q, %w", key, of, errRampBase)
+	}
+	// zero is a second name for the base itself
+	if r.Level == 0 || r.Level > maxRampLevel || r.Level < -maxRampLevel {
+		return fmt.Errorf("ramp %q has ramp level %d; %w", key, r.Level, errRampLevel)
+	}
+	p.InsertRamp(key, of, r.Level)
+	return nil
 }
 
 func sortedKeys[V any](m map[string]V) []string {

@@ -36,6 +36,7 @@ var (
 	errVariant     = errors.New("lists its variants wrong")
 	errArt         = errors.New("names art its pack does not draw")
 	errKey         = errors.New("names a key its pack's palette lacks")
+	errKindValues  = errors.New("has a part without its kind's values")
 )
 
 // Error is what is wrong with a theme's theme.toml, at a line of it.
@@ -73,10 +74,9 @@ func invalidf(key, format string, args ...any) *invalid {
 type checker interface{ check() *invalid }
 
 var (
-	headerLine = regexp.MustCompile(`^\s*\[\[?\s*([A-Za-z_][A-Za-z0-9_.-]*)\s*\]\]?\s*(#.*)?$`)
-	keyLine    = regexp.MustCompile(`^\s*([A-Za-z0-9_-]+)\s*=`)
-	nameRE     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
-	rgbType    = reflect.TypeFor[pix.RGB]()
+	bareKey = regexp.MustCompile(`^[A-Za-z0-9_-]+`)
+	nameRE  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
+	rgbType = reflect.TypeFor[pix.RGB]()
 )
 
 // inline is the table a value written inline sits in: no line holds its
@@ -95,21 +95,100 @@ func newDecoder(file, src string) *decoder {
 	d := &decoder{file: file, lines: map[[2]string]int{}}
 	table := ""
 	for i, l := range strings.Split(src, "\n") {
-		var at [2]string
-		switch h, k := headerLine.FindStringSubmatch(l), keyLine.FindStringSubmatch(l); {
-		case h != nil:
-			table = h[1]
-			at = [2]string{table, ""}
-		case k != nil:
-			at = [2]string{table, k[1]}
-		default:
+		at := func(table, key string) {
+			if _, ok := d.lines[[2]string{table, key}]; !ok {
+				d.lines[[2]string{table, key}] = i + 1
+			}
+		}
+		if t, ok := headerName(l); ok {
+			table = t
+			at(table, "")
 			continue
 		}
-		if _, ok := d.lines[at]; !ok {
-			d.lines[at] = i + 1
+		path, ok := keyPath(l)
+		if !ok {
+			continue
 		}
+		// a dotted key's tables are on its line, where no header opens them
+		t := table
+		for _, p := range path[:len(path)-1] {
+			t = join(t, p)
+			at(t, "")
+		}
+		at(t, path[len(path)-1])
 	}
 	return d
+}
+
+// headerName is the name of the table the line l opens, [a] or [[a]], its
+// parts unquoted, and false for a line that opens none: nothing but a
+// comment may follow it, which tells it from an array's line such as [5],.
+func headerName(l string) (string, bool) {
+	inner, ok := strings.CutPrefix(strings.TrimSpace(l), "[")
+	if !ok {
+		return "", false
+	}
+	double := strings.HasPrefix(inner, "[")
+	k, ok := keyParts(strings.TrimPrefix(inner, "["))
+	if !ok {
+		return "", false
+	}
+	rest, ok := strings.CutPrefix(k.rest, "]")
+	if double && ok {
+		rest, ok = strings.CutPrefix(rest, "]")
+	}
+	if rest = strings.TrimSpace(rest); !ok || rest != "" && !strings.HasPrefix(rest, "#") {
+		return "", false
+	}
+	return strings.Join(k.path, "."), true
+}
+
+// keyPath is the key the line l sets, each part of a dotted key unquoted,
+// and false for a line that sets none.
+func keyPath(l string) ([]string, bool) {
+	k, ok := keyParts(l)
+	return k.path, ok && strings.HasPrefix(k.rest, "=")
+}
+
+// readKey is a TOML key read from the start of a line: its parts, unquoted,
+// and the rest of the line after it.
+type readKey struct {
+	path []string
+	rest string
+}
+
+// keyParts reads a TOML key from the start of s, bare or quoted parts joined
+// by dots, spaces round each; false where s starts with none.
+func keyParts(s string) (readKey, bool) {
+	var k readKey
+	for {
+		s = strings.TrimLeft(s, " \t")
+		var part string
+		switch {
+		case s == "":
+			return readKey{}, false
+		case s[0] == '"' || s[0] == '\'':
+			end := strings.IndexByte(s[1:], s[0])
+			if end < 0 {
+				return readKey{}, false
+			}
+			part, s = s[1:1+end], s[2+end:]
+		default:
+			m := bareKey.FindString(s)
+			if m == "" {
+				return readKey{}, false
+			}
+			part, s = m, s[len(m):]
+		}
+		k.path = append(k.path, part)
+		s = strings.TrimLeft(s, " \t")
+		if rest, dotted := strings.CutPrefix(s, "."); dotted {
+			s = rest
+			continue
+		}
+		k.rest = s
+		return k, true
+	}
 }
 
 func (d *decoder) errf(line int, kind error, format string, args ...any) error {

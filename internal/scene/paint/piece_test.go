@@ -2,6 +2,7 @@ package paint
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -33,6 +34,20 @@ func TestEveryPainterTheCatalogNamesIsBuiltIn(t *testing.T) {
 		if !named[name] {
 			t.Errorf("no catalog entry names the painter %q", name)
 		}
+	}
+}
+
+// The painters a pack's catalog may name, which art checks each entry's
+// against as the pack loads, are the painters built in here: a theme file
+// cannot name one this package lacks.
+func TestThePacksListOfPaintersIsThePaintersOwn(t *testing.T) {
+	listed := slices.Sorted(slices.Values(art.BuiltinPainters))
+	if got := slices.Compact(slices.Clone(listed)); len(got) != len(listed) {
+		t.Errorf("art.BuiltinPainters names a painter twice: %v", listed)
+	}
+	own := slices.Sorted(maps.Keys(painters))
+	if !slices.Equal(listed, own) {
+		t.Errorf("art.BuiltinPainters is %v; the built-in painters are %v", listed, own)
 	}
 }
 
