@@ -192,26 +192,26 @@ func TestThePackCarriesItsCatalog(t *testing.T) {
 	if f, ok := k.Furniture("no_such"); f != nil || ok {
 		t.Errorf("Furniture(no_such) = %v, %v", f, ok)
 	}
-	b := BundledFurniture()
+	b := k.Catalog()
 	if len(b) != len(names) {
-		t.Errorf("BundledFurniture has %d entries, the pack %d", len(b), len(names))
+		t.Errorf("the catalog has %d entries, the pack names %d", len(b), len(names))
 	}
 	for _, n := range names {
 		if b[n] == nil {
-			t.Errorf("BundledFurniture lacks %q", n)
+			t.Errorf("the catalog lacks %q", n)
 		}
 	}
 }
 
-// The pack's catalog is its own entries, the ones BundledFurniture holds.
+// The pack's catalog is its own entries, like the bundled pack's.
 func TestThePacksCatalogIsItsEntries(t *testing.T) {
 	k, err := LoadBundled()
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := k.Catalog()
-	if !reflect.DeepEqual(map[string]*Furniture(c), BundledFurniture()) {
-		t.Error("the pack's catalog is not BundledFurniture's")
+	if !reflect.DeepEqual(c, Bundled().Catalog()) {
+		t.Error("a pack's catalog parsed afresh is not the bundled pack's")
 	}
 	for name, e := range c {
 		if f, ok := k.Furniture(name); !ok || f != e {

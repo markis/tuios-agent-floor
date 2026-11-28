@@ -100,7 +100,7 @@ func checkLegacySeat(t *testing.T, s seat, want legacySeat) {
 // Every waypoint piece's seat shows its occupant at every facing as its kind's
 // seat always did, and every piece an agent rests at is frozen.
 func TestTheCatalogsPoseIsTheSeats(t *testing.T) {
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	facings := map[string]int{}
 	for _, want := range legacySeats {
 		w := layout.Waypoint{Facing: want.facing, Piece: catalog[want.name]}

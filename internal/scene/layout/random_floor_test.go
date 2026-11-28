@@ -142,7 +142,7 @@ func fixtureFault(s *layout.Scene, fx *layout.Fixture) string {
 		}
 		return ""
 	}
-	e, ok := art.BundledFurniture()[fx.Furniture]
+	e, ok := art.Bundled().Catalog()[fx.Furniture]
 	switch {
 	case !ok:
 		return "no entry of the catalog's"

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
@@ -265,7 +266,7 @@ func TestAPressOnAFigureUnderItsOwnCardGoesToIt(t *testing.T) {
 	scn := officeOf(a)
 	var went []agent.ID
 	o := liveOffice(t, goer(&scn, &went))
-	need := Need("")
+	need := Need(art.Bundled(), "")
 	cols, rows := need.X, need.Y-FooterRows
 	o.Paint(cols, rows, t0)
 	o.Pick(PickNext)

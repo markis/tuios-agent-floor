@@ -49,7 +49,7 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 		if !ok {
 			t.Fatalf("floor %d: today's office does not lay out at %v", floor, v)
 		}
-		got, ok := Scene("office", v, floor, nil)
+		got, ok := Scene(art.Bundled(), "office", v, floor, nil)
 		if !ok {
 			t.Errorf("floor %d: office gives none at %v", floor, v)
 			continue
@@ -64,7 +64,7 @@ func TestTheOfficeLayoutGivesEachFloorItsVariant(t *testing.T) {
 		} else if diffs != nil && !furniture {
 			t.Errorf("floor %d: office differs from today's in more than furniture at %v: %s", floor, v, kind)
 		}
-		named, ok := Scene("office-"+variant, v, floor, nil)
+		named, ok := Scene(art.Bundled(), "office-"+variant, v, floor, nil)
 		if !ok || layout.Differences(named, got) != nil {
 			t.Errorf("floor %d: office is not office-%s at %v", floor, variant, v)
 		}
@@ -79,7 +79,7 @@ func TestTheOfficeIsExactAtTheReferencePanes(t *testing.T) {
 			t.Fatalf("premise: today's floor 0 does not lay out at %v", v)
 		}
 		for _, name := range []string{"office", "office-standard"} {
-			got, ok := Scene(name, v, 0, nil)
+			got, ok := Scene(art.Bundled(), name, v, 0, nil)
 			if !ok {
 				t.Errorf("%s gives no office at %v", name, v)
 				continue
@@ -110,10 +110,10 @@ func TestTheOfficeIsAListedNameWithNoFileOfItsOwn(t *testing.T) {
 	if len(names) > 12 {
 		t.Errorf("Names() lists %d names; want the offices and the other layouts, not the parts", len(names))
 	}
-	if f, ok := Named("office"); ok || f != nil {
+	if f, ok := Named(art.Bundled(), "office"); ok || f != nil {
 		t.Errorf("Named(office) = %v, %v; want none: it has no file", f, ok)
 	}
-	if _, ok := Named("office-standard-2"); !ok {
+	if _, ok := Named(art.Bundled(), "office-standard-2"); !ok {
 		t.Error("a numbered fallback is not loadable")
 	}
 }
@@ -121,18 +121,18 @@ func TestTheOfficeIsAListedNameWithNoFileOfItsOwn(t *testing.T) {
 func TestTheOfficesMinSizeIsTheSmallestOfTheFive(t *testing.T) {
 	var want layout.Size
 	for i, v := range []string{"standard", "senior", "open-plan", "lounge", "dense"} {
-		m := MinSize("office-" + v)
+		m := leastPane(t, "office-"+v)
 		if i == 0 {
 			want = m
 		}
 		want = layout.Size{W: min(want.W, m.W), H: min(want.H, m.H)}
 	}
-	if got := MinSize("office"); got != want || got.W == 0 {
+	if got := leastPane(t, "office"); got != want || got.W == 0 {
 		t.Errorf("MinSize(office) = %v; want %v", got, want)
 	}
-	least := MinSize("office")
+	least := leastPane(t, "office")
 	for floor := range 5 {
-		if _, ok := Scene("office", layout.Full(least.W, least.H), floor, nil); !ok {
+		if _, ok := Scene(art.Bundled(), "office", layout.Full(least.W, least.H), floor, nil); !ok {
 			t.Errorf("floor %d: office does not lay out at its MinSize %v", floor, least)
 		}
 	}
@@ -164,7 +164,7 @@ func (r officeRecord) String() string {
 }
 
 func measuredOffice(floor int, panes []layout.Viewport) officeRecord {
-	c := Measure("office", []int{floor}, panes, todaysOffice)
+	c := Measure(art.Bundled(), "office", []int{floor}, panes, todaysOffice)
 	return officeRecord{
 		floor, c.Panes, c.Unbuilt, c.Identical, c.FurnitureOnly, c.StopsDiffer, c.DeskDelta.Worst,
 		c.DeskCountSame, c.DeskPlacesSame, c.DesksSame, c.FirstSeatsSame, c.StopsSame,

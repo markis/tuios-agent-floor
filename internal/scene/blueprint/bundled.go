@@ -8,8 +8,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"tuios-office/assets"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 )
 
@@ -21,7 +23,8 @@ const (
 	layoutExt  = ".layout"
 )
 
-// What can be wrong with the built-in layouts as a set.
+// What can be wrong with the built-in layouts as a set, and with a layout
+// chosen for a theme.
 var (
 	errNoFallback   = errors.New("its fallback is no layout")
 	errFallbackRing = errors.New("layouts fall back in a ring")
@@ -29,21 +32,72 @@ var (
 	errExactLeaf    = errors.New("which is no leaf: an @exact drawing has no @exact or @fallback of its own")
 	errExactLarge   = errors.New("is larger than the floor box it is named for")
 	errOfficeName   = errors.New("the name office is taken: it gives each floor its variant's office file")
+	errNoSuchLayout = errors.New("is no built-in layout")
+	errThemeLacks   = errors.New("has no entry for")
+	errCache        = errors.New("the cache of parsed layouts holds what is no parse")
 )
 
-// set is every built-in layout, by name. Every fallback names one of them, and
-// no fallbacks make a ring; every @exact names one of them that is a leaf and
-// fits its floor box (load).
+// set is every built-in layout, parsed against one pack, by name. Every
+// fallback names one of them, and no fallbacks make a ring; every @exact names
+// one of them that is a leaf and fits its floor box (load). A layout that names
+// an entry the pack's catalog lacks is in lacks, not files: a fallback or an
+// @exact may name it, and it lays out nothing with that pack (Check).
 type set struct {
 	names []string // sorted
 	files map[string]*File
+	// lacks is, for each layout that names an entry the pack lacks, the first
+	// such entry it names, by the layout's name.
+	lacks map[string]string
 }
 
-// bundled is the built-in layouts, parsed once.
-var bundled = sync.OnceValues(func() (set, error) {
+// has reports whether name is a layout of s, whether or not it lays out with
+// s's pack.
+func (s set) has(name string) bool {
+	_, lacking := s.lacks[name]
+	return s.files[name] != nil || lacking
+}
+
+// sets is the built-in layouts parsed against each pack they have been asked
+// of, keyed by the pack's pointer: a func() (set, error) that parses them the
+// first time it is called, once, whichever goroutines call it.
+var sets sync.Map
+
+// setLoads counts the times the built-in layouts have been parsed, which the
+// tests read.
+var setLoads atomic.Int64
+
+// bundled is the built-in layouts parsed against pack, parsed the first time
+// they are asked of it.
+func bundled(pack *art.Pack) (set, error) {
+	if pack == nil {
+		return set{}, errNoPack
+	}
+	v, ok := sets.Load(pack)
+	if !ok {
+		v, _ = sets.LoadOrStore(pack, sync.OnceValues(func() (set, error) { return loadBundled(pack) }))
+	}
+	parsed, isParse := v.(func() (set, error))
+	if !isParse {
+		return set{}, errCache // never: sets holds nothing else
+	}
+	return parsed()
+}
+
+// loadBundled reads the built-in layouts and parses them against pack.
+func loadBundled(pack *art.Pack) (set, error) {
+	setLoads.Add(1)
+	texts, err := embedded()
+	if err != nil {
+		return set{}, err
+	}
+	return load(texts, pack)
+}
+
+// embedded is the text of every built-in layout, by its name.
+func embedded() (map[string]string, error) {
 	entries, err := fs.ReadDir(assets.FS, layoutsDir)
 	if err != nil {
-		return set{}, fmt.Errorf("reading the embedded layouts: %w", err)
+		return nil, fmt.Errorf("reading the embedded layouts: %w", err)
 	}
 	texts := make(map[string]string, len(entries))
 	for _, e := range entries {
@@ -53,33 +107,42 @@ var bundled = sync.OnceValues(func() (set, error) {
 		}
 		b, err := fs.ReadFile(assets.FS, layoutsDir+"/"+e.Name())
 		if err != nil {
-			return set{}, fmt.Errorf("reading the embedded layout %s: %w", name, err)
+			return nil, fmt.Errorf("reading the embedded layout %s: %w", name, err)
 		}
 		texts[name] = string(b)
 	}
-	return load(texts)
-})
+	return texts, nil
+}
 
-// load parses files, each layout's text by its name, and checks the layouts
-// together: none is called Office, every fallback names a layout, no fallbacks
-// make a ring, and every @exact names a layout with no @exact or @fallback of
-// its own whose smallest floor is no larger than the floor box it is named for.
-// The files are parsed in name order, so the same broken one is reported first.
-func load(files map[string]string) (set, error) {
+// load parses files, each layout's text by its name, against pack, and checks
+// the layouts together: none is called Office, every fallback names a layout,
+// no fallbacks make a ring, and every @exact names a layout with no @exact or
+// @fallback of its own whose smallest floor is no larger than the floor box it
+// is named for. The files are parsed in name order, so the same broken one is
+// reported first. A file that names an entry pack's catalog lacks is no error
+// here: it is kept aside, unread past that entry, for Check to refuse, and the
+// layouts that fall back to it or name it in an @exact are not checked against
+// it.
+func load(files map[string]string, pack *art.Pack) (set, error) {
 	if _, ok := files[Office]; ok {
 		return set{}, fmt.Errorf("layout %s: %w", Office, errOfficeName)
 	}
-	s := set{names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files))}
+	s := set{names: slices.Sorted(maps.Keys(files)), files: make(map[string]*File, len(files)), lacks: map[string]string{}}
 	for _, name := range s.names {
-		f, err := Parse(name, files[name])
-		if err != nil {
+		f, err := parse(name, files[name], pack)
+		var lack *lackError
+		switch {
+		case errors.As(err, &lack):
+			s.lacks[name] = lack.entry
+		case err != nil:
 			return set{}, fmt.Errorf("layout %s: %w", name, err)
+		default:
+			s.files[name] = f
 		}
-		s.files[name] = f
 	}
 	for _, name := range s.names {
-		if fb := s.files[name].Fallback; fb != "" && s.files[fb] == nil {
-			return set{}, fmt.Errorf("layout %s: %q: %w", name, fb, errNoFallback)
+		if f := s.files[name]; f != nil && f.Fallback != "" && !s.has(f.Fallback) {
+			return set{}, fmt.Errorf("layout %s: %q: %w", name, f.Fallback, errNoFallback)
 		}
 	}
 	for _, name := range s.names {
@@ -88,7 +151,11 @@ func load(files map[string]string) (set, error) {
 		}
 	}
 	for _, name := range s.names {
-		for _, e := range s.files[name].Exacts {
+		f := s.files[name]
+		if f == nil {
+			continue
+		}
+		for _, e := range f.Exacts {
 			if err := s.exactFault(e); err != nil {
 				return set{}, fmt.Errorf("layout %s: %w", name, &LineError{Line: e.Line, Err: err})
 			}
@@ -103,6 +170,8 @@ func load(files map[string]string) (set, error) {
 func (s set) exactFault(e Exact) error {
 	t := s.files[e.Layout]
 	switch {
+	case t == nil && s.has(e.Layout):
+		return nil // it names an entry the pack lacks: Check refuses it, and Scene passes it by
 	case t == nil:
 		return fmt.Errorf("@exact %dx%d names %q, %w", e.Size.W, e.Size.H, e.Layout, errNoExact)
 	case len(t.Exacts) > 0 || t.Fallback != "":
@@ -115,7 +184,8 @@ func (s set) exactFault(e Exact) error {
 }
 
 // ringFrom is the ring of fallbacks that name leads into, as the names from
-// where it closes round to where it closes again (b, c, b), or nil.
+// where it closes round to where it closes again (b, c, b), or nil. A layout
+// that names an entry the pack lacks ends the chain: its fallback is not read.
 func (s set) ringFrom(name string) []string {
 	var path []string
 	for name != "" {
@@ -123,7 +193,11 @@ func (s set) ringFrom(name string) []string {
 			return append(path[i:], name)
 		}
 		path = append(path, name)
-		name = s.files[name].Fallback
+		f := s.files[name]
+		if f == nil {
+			return nil
+		}
+		name = f.Fallback
 	}
 	return nil
 }
@@ -146,45 +220,70 @@ func officeFiles() []string {
 	return heads
 }
 
-// listed is the names Names gives: the office, and every layout that is not a
-// part of another, a fallback or an @exact drawing. The parts are loadable
-// but are not offices to choose.
-func (s set) listed() []string {
-	parts := map[string]bool{}
-	for _, f := range s.files {
-		if f.Fallback != "" {
-			parts[f.Fallback] = true
-		}
-		for _, e := range f.Exacts {
-			parts[e.Layout] = true
-		}
-	}
-	names := []string{Office}
-	for _, n := range s.names {
-		if !parts[n] {
-			names = append(names, n)
-		}
-	}
-	slices.Sort(names)
-	return names
-}
-
 // Names is the layouts that can be chosen, sorted: "office", which is also the
 // office where none is chosen, the five office files' heads, and the other
-// built-in layouts. The numbered fallbacks and the exact drawings that make up an
-// office are loadable (Named) but not listed.
-func Names() []string {
-	s, err := bundled()
+// built-in layouts. The numbered fallbacks and the exact drawings that make up
+// an office are loadable (Named) but not listed. It needs no pack and parses no
+// layout: of each file it reads only the directives that name another layout,
+// its @fallback and @exact lines, so the flags' usage and the config's check
+// parse nothing, and a layout that does not load is listed.
+func Names() []string { return slices.Clone(listedNames()) }
+
+// listedNames is Names, read once.
+var listedNames = sync.OnceValue(func() []string {
+	texts, err := embedded()
 	if err != nil {
 		return nil
 	}
-	return s.listed()
+	parts := map[string]bool{}
+	for _, text := range texts {
+		for _, n := range namedBy(text) {
+			parts[n] = true
+		}
+	}
+	return listed(slices.Sorted(maps.Keys(texts)), parts)
+})
+
+// namedBy is the layouts that text, a layout file's, names in its @fallback
+// and @exact lines, each line read as Parse reads a directive: what comes before
+// a '#', where it starts with '@'. A line that is not one of those two, given
+// what they take, names none.
+func namedBy(text string) []string {
+	var named []string
+	for line := range strings.Lines(strings.TrimPrefix(text, "\ufeff")) {
+		content, _, _ := strings.Cut(line, "#")
+		if !strings.HasPrefix(content, "@") {
+			continue
+		}
+		switch fields := strings.Fields(content); {
+		case fields[0] == dirFallback && len(fields) == 2:
+			named = append(named, fields[1])
+		case fields[0] == dirExact && len(fields) == 3:
+			named = append(named, fields[2])
+		}
+	}
+	return named
 }
 
-// Named is the built-in layout file called name, any of them, listed or not.
-// "office" has no file of its own, so it is none.
-func Named(name string) (*File, bool) {
-	s, err := bundled()
+// listed is the names Names gives of the layouts called files: the office, and
+// every one that is not one of parts, a part of another, its fallback or an
+// @exact drawing. The parts are loadable but are not offices to choose.
+func listed(files []string, parts map[string]bool) []string {
+	out := []string{Office}
+	for _, n := range files {
+		if !parts[n] {
+			out = append(out, n)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Named is the built-in layout file called name, any of them, listed or not,
+// parsed against pack: its entries are pack's. "office" has no file of its own,
+// so it is none, and so is a layout that names an entry pack lacks.
+func Named(pack *art.Pack, name string) (*File, bool) {
+	s, err := bundled(pack)
 	if err != nil {
 		return nil, false
 	}
@@ -192,27 +291,91 @@ func Named(name string) (*File, bool) {
 	return f, ok
 }
 
-// Load parses every built-in layout and checks them together. It is called
-// once, with the pack, so a broken one stops the office as it starts. The
-// functions that read the layouts load them on first use whether or not it was
-// called, and find none where they don't load.
-func Load() error {
-	_, err := bundled()
+// Load parses every built-in layout against pack and checks them together,
+// once for each pack: an error where one is broken. A layout that names an entry
+// pack lacks is no error of Load's, as the others lay out without it (Check).
+// The functions that read the layouts load them on first use whether or not it
+// was called, and find none where they don't load.
+func Load(pack *art.Pack) error {
+	_, err := bundled(pack)
 	return err
 }
 
-// Scene is the office of floor on v under the layout called name: the file of floor's
-// variant for "office" and for "", which is no layout chosen, and the built-in layout's
-// for any other name. Where v's floor box is one a layout's @exact line names, that
-// drawing is tried first. Where the layout doesn't fit v, or Build refuses it, the
-// layout's fallback is tried, and its fallback in turn. False where none fits. Any other
-// built-in layout lays out every floor alike, so only "office" reads floor. maxDesks caps
-// the desks; nil seats every desk the office has.
-func Scene(name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Scene, bool) {
+// Check is what keeps the layout called name from laying out with pack, the
+// pack of the theme in use, or nil: the built-in layouts don't load against it;
+// name is no built-in layout; a file of name's, or of the drawings and the
+// fallbacks it tries, names a piece pack's catalog lacks, the first such file
+// and the first such piece in it; or the catalog lacks an entry every office
+// lays out. "" and "office" are the five office files'. The office checks the
+// layout it is given as it starts, so a layout of pieces the theme has none of
+// is refused then, with the piece and the theme named, and no frame meets it.
+func Check(pack *art.Pack, name string) error {
+	s, err := bundled(pack)
+	if err != nil {
+		return fmt.Errorf("loading the built-in layouts: %w", err)
+	}
+	heads := []string{name}
+	if name == "" || name == Office {
+		heads = officeFiles()
+	}
+	for _, head := range heads {
+		if !s.has(head) {
+			return fmt.Errorf("layout %q %w", name, errNoSuchLayout)
+		}
+		if err := s.lackIn(head, pack.Theme()); err != nil {
+			return err
+		}
+	}
+	if entry, ok := layout.LackedEntry(pack); ok {
+		return fmt.Errorf("theme %s %w %s, which every office lays out", pack.Theme(), errThemeLacks, entry)
+	}
+	return nil
+}
+
+// lackIn is the error that names the first layout of name's chain that names
+// an entry the pack lacks, and the entry, where there is one; theme is the
+// pack's. The chain is the layout, the drawings its @exact lines name, then its
+// fallback, and so on.
+func (s set) lackIn(name, theme string) error {
+	lacking := func(file string) error {
+		if entry, ok := s.lacks[file]; ok {
+			return fmt.Errorf("layout %s uses piece %s, which theme %s %w", file, entry, theme, errThemeLacks)
+		}
+		return nil
+	}
+	for name != "" {
+		if err := lacking(name); err != nil {
+			return err
+		}
+		f := s.files[name]
+		if f == nil {
+			return nil
+		}
+		for _, e := range f.Exacts {
+			if err := lacking(e.Layout); err != nil {
+				return err
+			}
+		}
+		name = f.Fallback
+	}
+	return nil
+}
+
+// Scene is the office of floor on v under the layout called name, parsed
+// against pack, the pack of the theme in use, whose entries the office's are:
+// the file of floor's variant for "office" and for "", which is no layout
+// chosen, and the built-in layout's for any other name. Where v's floor box is
+// one a layout's @exact line names, that drawing is tried first. Where the
+// layout doesn't fit v, or Build refuses it, the layout's fallback is tried, and
+// its fallback in turn. False where none fits, and where a layout of the chain
+// names an entry pack lacks (Check). Any other built-in layout lays out every
+// floor alike, so only "office" reads floor. maxDesks caps the desks; nil seats
+// every desk the office has.
+func Scene(pack *art.Pack, name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Scene, bool) {
 	if name == "" || name == Office {
 		name = officeFile(floor)
 	}
-	s, err := bundled()
+	s, err := bundled(pack)
 	if err != nil {
 		return nil, false
 	}
@@ -257,20 +420,28 @@ func built(f *File, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
 	return sc, err == nil
 }
 
-// MinSize is the smallest viewport the layout called name lays out on, with no insets:
-// the smallest of the five office files' for "office" and for "", which is no layout
-// chosen, and for a file the smallest of its own and its fallbacks'. Where none of those
-// is the smallest on both axes it is the least of them on each, a size under which none
-// of them fits. It is the zero Size for a name no layout has.
-func MinSize(name string) layout.Size {
-	s, err := bundled()
+// MinSize is the smallest viewport the layout called name lays out on with
+// pack, with no insets: the smallest of the five office files' for "office" and
+// for "", which is no layout chosen, and for a file the smallest of its own and
+// its fallbacks'. Where none of those is the smallest on both axes it is the
+// least of them on each, a size under which none of them fits. False for a name
+// no layout has, and for a layout that names an entry pack lacks.
+func MinSize(pack *art.Pack, name string) (layout.Viewport, bool) {
+	s, err := bundled(pack)
 	if err != nil {
-		return layout.Size{}
+		return layout.Viewport{}, false
 	}
+	heads := []string{name}
 	if name == "" || name == Office {
-		return s.minSizeOf(officeFiles())
+		heads = officeFiles()
 	}
-	return s.minSize(name)
+	for _, head := range heads {
+		if s.files[head] == nil {
+			return layout.Viewport{}, false
+		}
+	}
+	least := s.minSizeOf(heads)
+	return layout.Full(least.W, least.H), true
 }
 
 // minSizeOf is the least, on each axis, of the MinSize of the layouts called names.
@@ -287,7 +458,9 @@ func (s set) minSizeOf(names []string) layout.Size {
 }
 
 // minSize is MinSize for a layout of s: the least, on each axis, of the panes
-// that hold the smallest floors of name and of its fallbacks.
+// that hold the smallest floors of name and of its fallbacks, as far as one
+// that names an entry the pack lacks. It is the zero Size where name is none of
+// s's files.
 func (s set) minSize(name string) layout.Size {
 	var least layout.Size
 	for first := true; name != ""; first = false {

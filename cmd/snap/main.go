@@ -81,7 +81,7 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("reading -at: %w", err)
 	}
-	pack, err := loadArt()
+	pack, err := loadArt(*layoutName)
 	if err != nil {
 		return err
 	}
@@ -141,15 +141,12 @@ func writePNG(px *pix.Buffer, path string) error {
 }
 
 // checkLayout refuses a name no built-in layout has, which a --layout that is given but empty is.
+// It parses no layout (blueprint.Names); loadArt checks the layout against the pack.
 func checkLayout(fs *flag.FlagSet, name string) error {
 	given := false
 	fs.Visit(func(f *flag.Flag) { given = given || f.Name == "layout" })
 	if !given {
 		return nil
-	}
-	// Names is none where the layouts don't load: that is said, not every name refused.
-	if err := blueprint.Load(); err != nil {
-		return fmt.Errorf("loading the built-in layouts: %w", err)
 	}
 	if !slices.Contains(blueprint.Names(), name) {
 		return fmt.Errorf("%w %q, choose one of: %s", errLayout, name, strings.Join(blueprint.Names(), ", "))
@@ -158,11 +155,11 @@ func checkLayout(fs *flag.FlagSet, name string) error {
 }
 
 // loadArt is the bundled art, the pack the layouts are resolved against, once
-// the built-in layouts have loaded beside it.
-func loadArt() (*art.Pack, error) {
+// the layout called name has been checked against it (blueprint.Check).
+func loadArt(name string) (*art.Pack, error) {
 	pack := art.Bundled()
-	if err := blueprint.Load(); err != nil {
-		return nil, fmt.Errorf("loading the built-in layouts: %w", err)
+	if err := blueprint.Check(pack, name); err != nil {
+		return nil, err
 	}
 	return pack, nil
 }

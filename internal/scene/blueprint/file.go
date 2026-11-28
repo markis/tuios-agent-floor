@@ -180,6 +180,9 @@ type File struct {
 	// the lines give, across panels (`@pieces numbered`); the pieces of
 	// furniture layers come after them, as written.
 	PiecesNumbered bool
+	// pack is the pack Parse read the file against: the legend's entries are
+	// its catalog's, and the floors Resolve makes carry it.
+	pack *art.Pack
 }
 
 // LineError is a line of a layout file that is wrong.

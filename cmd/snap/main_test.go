@@ -140,7 +140,7 @@ func TestSnapDrawsTheCPUsClouds(t *testing.T) {
 	if equal(plain, busy) {
 		t.Fatal("--busy 1 draws nothing")
 	}
-	s, ok := blueprint.Scene("", layout.Full(168, 116), 0, nil)
+	s, ok := blueprint.Scene(art.Bundled(), "", layout.Full(168, 116), 0, nil)
 	if !ok {
 		t.Fatal("too small")
 	}

@@ -83,7 +83,9 @@ func program(how string) *office {
 	case "the terminal's opening, once it is open":
 		o.after = func() { throwText(marker) }
 	case "the office":
-		of.pack = func() (*art.Pack, error) { return nil, nil } //nolint:nilnil // it cannot be painted
+		// A pack that cannot be painted, nil, is refused before the terminal opens (blueprint.Check);
+		// a scene that cannot be read is met only as the office paints.
+		of.start = func(ctx context.Context, cfg *tuios.Config) live { return unreadable{fakeLive: startFake(ctx, cfg)} }
 	case "a goroutine that is not ours":
 		o.after = func() { time.AfterFunc(300*time.Millisecond, func() { throwText("unrecovered") }) }
 	case "signals at once":

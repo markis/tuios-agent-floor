@@ -527,7 +527,7 @@ func TestAnExactPaneUsesItsOwnDrawing(t *testing.T) {
 	s, err := load(map[string]string{
 		"big":     withExact(layoutText(t, "big", ""), "@exact 168x86 exact-a"),
 		"exact-a": openFloorText(t, "exact-a"),
-	})
+	}, art.Bundled())
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -552,7 +552,7 @@ func TestAnExactPaneUsesItsOwnDrawing(t *testing.T) {
 	s, err = load(map[string]string{
 		"big":    withExact(layoutText(t, "big", ""), "@exact 168x86 sealed"),
 		"sealed": sealedText(t, "sealed"),
-	})
+	}, art.Bundled())
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -623,7 +623,7 @@ func TestWhatIsWrongWithTheNewWordsNamesItsLine(t *testing.T) {
 			"two @exact lines name 168x86",
 		},
 	} {
-		_, err := Parse("plain", c.src)
+		_, err := Parse("plain", []byte(c.src), art.Bundled())
 		var le *LineError
 		at := slices.IndexFunc(strings.Split(c.src, "\n"), func(l string) bool { return strings.HasPrefix(l, c.line) }) + 1
 		switch {
@@ -662,7 +662,7 @@ func TestWhatIsWrongWithTheNewWordsNamesItsLine(t *testing.T) {
 			"tgt": layoutText(t, "tgt", ""),
 		}, []string{"layout big", `@exact 99x86 names "tgt", whose smallest floor, 100x50, is larger than the floor box`}},
 	} {
-		_, err := load(c.files)
+		_, err := load(c.files, art.Bundled())
 		var le *LineError
 		switch {
 		case err == nil:
@@ -704,7 +704,7 @@ func additionsText(t *testing.T) string {
 }
 
 func TestTheAdditionsCorpusLaysOut(t *testing.T) {
-	f, err := Parse("additions", additionsText(t))
+	f, err := Parse("additions", []byte(additionsText(t)), art.Bundled())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -721,7 +721,7 @@ func TestTheAdditionsCorpusLaysOut(t *testing.T) {
 			t.Errorf("%+v: Build: %v", v.Size, buildErr)
 		}
 	}
-	s, err := load(map[string]string{"additions": additionsText(t), "exact-target": openFloorText(t, "exact-target")})
+	s, err := load(map[string]string{"additions": additionsText(t), "exact-target": openFloorText(t, "exact-target")}, art.Bundled())
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -742,7 +742,7 @@ func exactNeverPanics(t *testing.T, what, src string) bool {
 			t.Errorf("%s, %s at %+v: panicked: %v\n%s", what, step, v, r, debug.Stack())
 		}
 	}()
-	s, err := load(map[string]string{"additions": src, "exact-target": openFloorText(t, "exact-target")})
+	s, err := load(map[string]string{"additions": src, "exact-target": openFloorText(t, "exact-target")}, art.Bundled())
 	if err != nil {
 		return false
 	}

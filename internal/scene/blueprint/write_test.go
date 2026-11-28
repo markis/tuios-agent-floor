@@ -46,7 +46,7 @@ func todays(t *testing.T, v layout.Viewport, floor int) *layout.Scene {
 // maxDesks, failing t where it doesn't parse or resolve.
 func readBack(t *testing.T, name, text string, v layout.Viewport, maxDesks *int) *layout.Floor {
 	t.Helper()
-	f, err := Parse(name, text)
+	f, err := Parse(name, []byte(text), art.Bundled())
 	if err != nil {
 		t.Fatalf("the written file doesn't parse: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestAWrittenFileIsReadable(t *testing.T) {
 				t.Errorf("at %v: line %d is %d columns", v.Size, i+1, n)
 			}
 		}
-		f, err := Parse("floor-0", text)
+		f, err := Parse("floor-0", []byte(text), art.Bundled())
 		if err != nil {
 			t.Fatalf("at %v: %v", v.Size, err)
 		}
@@ -221,7 +221,7 @@ func sayable(f *layout.Floor) *layout.Floor {
 }
 
 func TestOpenFloorWritesAndReadsBack(t *testing.T) {
-	f, ok := Named("open-floor")
+	f, ok := Named(art.Bundled(), "open-floor")
 	if !ok {
 		t.Fatal("no open-floor")
 	}
@@ -293,7 +293,7 @@ func liftedAt(t *testing.T) *layout.Floor {
 func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 	big := layout.Full(1000, 798)
 	box, _ := layout.FloorBox(big)
-	tank := art.BundledFurniture()["fish_tank"]
+	tank := art.Bundled().Catalog()["fish_tank"]
 	for _, c := range []struct {
 		name, layout string
 		floor        func(t *testing.T) *layout.Floor
@@ -399,7 +399,7 @@ func TestAFloorDifferenceNamesTheFirstFieldThatDiffers(t *testing.T) {
 	if sorted < 0 || walled < 0 || len(base.Blocked) == 0 {
 		t.Fatal("the floor has no sorted finish with a lead, no wall with a door or no blocked box")
 	}
-	plant := art.BundledFurniture()["plant"]
+	plant := art.Bundled().Catalog()["plant"]
 	p := func(i int, field string) string { return fmt.Sprintf("piece %d %s", i, field) }
 	for _, c := range []struct {
 		edit func(f *layout.Floor)
@@ -429,7 +429,7 @@ func TestAFloorDifferenceNamesTheFirstFieldThatDiffers(t *testing.T) {
 		{func(f *layout.Floor) { f.Walls[walled].Doors = nil }, fmt.Sprintf("wall %d", walled)},
 		{func(f *layout.Floor) { f.Finishes = f.Finishes[1:] }, "Finishes"},
 		{func(f *layout.Floor) { f.Finishes[0].Bounds.H++ }, "finish 0"},
-		{func(f *layout.Floor) { f.Finishes[0].Piece = art.BundledFurniture()["doormat"] }, "finish 0"},
+		{func(f *layout.Floor) { f.Finishes[0].Piece = art.Bundled().Catalog()["doormat"] }, "finish 0"},
 		{func(f *layout.Floor) { f.Finishes[sorted].Sorted = false }, fmt.Sprintf("finish %d", sorted)},
 		{func(f *layout.Floor) { f.Finishes[sorted].Lead++ }, fmt.Sprintf("finish %d", sorted)},
 		{func(f *layout.Floor) { f.Blocked[0].X-- }, "Blocked"},

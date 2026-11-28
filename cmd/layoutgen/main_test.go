@@ -31,7 +31,7 @@ func TestLayoutgenWritesTodaysOffice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := blueprint.Parse("floor-0-168x59", string(src))
+	f, err := blueprint.Parse("floor-0-168x59", src, art.Bundled())
 	if err != nil {
 		t.Fatalf("the file doesn't parse: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestLayoutgenWritesAPaneInPixels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := blueprint.Parse("floor-0-137x121px", string(src))
+	f, err := blueprint.Parse("floor-0-137x121px", src, art.Bundled())
 	if err != nil {
 		t.Fatalf("the file, named by default, doesn't parse: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestLayoutgenTakesAName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := blueprint.Parse("small", string(src)); err != nil {
+	if _, err := blueprint.Parse("small", src, art.Bundled()); err != nil {
 		t.Errorf("the file isn't called small: %v", err)
 	}
 }

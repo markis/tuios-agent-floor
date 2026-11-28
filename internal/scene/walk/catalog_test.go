@@ -8,7 +8,7 @@ import (
 
 // catalogPiece is the bundled catalog's entry called name.
 func catalogPiece(name string) *art.Furniture {
-	f, ok := art.BundledFurniture()[name]
+	f, ok := art.Bundled().Catalog()[name]
 	if !ok {
 		panic("walk test: the catalog has no entry for " + name)
 	}

@@ -11,6 +11,7 @@ import (
 
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
@@ -261,7 +262,7 @@ func TestTooSmallTerminalReturnsNoLayoutNoPanic(t *testing.T) {
 // A refusal says why: the wide form names both sizes, and a terminal too narrow
 // for it is still told what it needs. The footer stays under it.
 func TestATerminalUnderTheLayoutMinimumSaysWhyItIsNotDrawing(t *testing.T) {
-	need := Need("")
+	need := Need(art.Bundled(), "")
 	p := footed(t, officeOf(idleAt("sm", 0, 0)))
 	long := fmt.Sprintf("needs %dx%d, this is %dx%d", need.X, need.Y, need.X, need.Y-1)
 	short := fmt.Sprintf("%dx%d min", need.X, need.Y)
@@ -297,7 +298,7 @@ func sizeNamed(s tcell.Screen, cols, rows int) (image.Point, bool) {
 // The size the notice names lays out an office with a desk, and one row or one
 // column less does not.
 func TestTheSizeTheTooSmallNoticeNamesIsOneThatSeatsSomeone(t *testing.T) {
-	need := Need("")
+	need := Need(art.Bundled(), "")
 	p := footed(t, officeOf(idleAt("sm", 0, 0)))
 	named, ok := sizeNamed(onScreen(t, p, need.X, need.Y-1), need.X, need.Y-1)
 	if !ok {
@@ -306,7 +307,7 @@ func TestTheSizeTheTooSmallNoticeNamesIsOneThatSeatsSomeone(t *testing.T) {
 	if f := p(named.X, named.Y-FooterRows, t0); !f.OK {
 		t.Fatalf("the notice asks for %v, which is not drawn", named)
 	}
-	l, ok := blueprint.Scene("", layout.Full(named.X, (named.Y-FooterRows)*2), 0, nil)
+	l, ok := blueprint.Scene(art.Bundled(), "", layout.Full(named.X, (named.Y-FooterRows)*2), 0, nil)
 	if !ok || len(l.HomeDesks) == 0 {
 		t.Errorf("the notice asks for %v, which seats nobody", named)
 	}
@@ -321,12 +322,16 @@ func TestTheSizeTheTooSmallNoticeNamesIsOneThatSeatsSomeone(t *testing.T) {
 // cells: at it the layout's office is drawn, and a row or a column less it is
 // not. The office drawn, and the desks it seats, are that layout's.
 func TestTheTooSmallNoticeNamesTheChosenLayoutsSize(t *testing.T) {
-	least := blueprint.MinSize("open-floor")
+	pane, ok := blueprint.MinSize(art.Bundled(), "open-floor")
+	if !ok {
+		t.Fatal("blueprint.MinSize(open-floor) is none")
+	}
+	least := pane.Size
 	need := image.Pt(max(least.W, 20), max((least.H+1)/2, 12)+FooterRows)
-	if got := Need("open-floor"); got != need {
+	if got := Need(art.Bundled(), "open-floor"); got != need {
 		t.Errorf("Need(open-floor) = %v; want %v, the cells of its %v", got, need, least)
 	}
-	if need == Need("") {
+	if need == Need(art.Bundled(), "") {
 		t.Fatalf("premise: open-floor needs what the office with no layout chosen does, %v", need)
 	}
 	o := liveOffice(t, Live{Layout: "open-floor"})
@@ -343,8 +348,8 @@ func TestTheTooSmallNoticeNamesTheChosenLayoutsSize(t *testing.T) {
 	if !open.OK || !none.OK || slices.Equal(open.Pixels.Pix(), none.Pixels.Pix()) {
 		t.Errorf("open-floor at 168x59: drawn %v, and the office with no layout chosen %v; want two offices", open.OK, none.OK)
 	}
-	boot, want := liveOffice(t, Live{Layout: "open-floor"}).Boot(168, 59), Capacities(168, 59, 0, "open-floor")
-	if boot != want || boot == Capacities(168, 59, 0, "") {
+	boot, want := liveOffice(t, Live{Layout: "open-floor"}).Boot(168, 59), Capacities(art.Bundled(), 168, 59, 0, "open-floor")
+	if boot != want || boot == Capacities(art.Bundled(), 168, 59, 0, "") {
 		t.Errorf("open-floor at 168x59 seats %v; want %v, not the office with no layout chosen's", boot, want)
 	}
 }
@@ -365,7 +370,7 @@ func TestATerminalThatFitsShowsNoTooSmallNotice(t *testing.T) {
 // Wide enough for a scene but under the layout's width, the frame is refused, and
 // the footer is all that is drawn under the notice.
 func TestLayoutComputeNoneBailsToFooterOnly(t *testing.T) {
-	need := Need("")
+	need := Need(art.Bundled(), "")
 	p := footed(t, officeOf(idleAt("lc", 0, 0)))
 	if f := p(28, 40-FooterRows, t0); f.OK {
 		t.Fatal("28x40 is drawn")

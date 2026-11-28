@@ -65,7 +65,7 @@ func TestTheOpenPlanOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(2)); !ok {
 			continue
 		}
-		if _, ok := Scene(openPlanOffice, v, 2, nil); !ok {
+		if _, ok := Scene(art.Bundled(), openPlanOffice, v, 2, nil); !ok {
 			t.Errorf("%s gives no office at %+v, where today's floor 2 lays out", openPlanOffice, v)
 		}
 	}
@@ -79,7 +79,7 @@ func TestTheOpenPlanOfficeIsExactWhereItWasDrawn(t *testing.T) {
 			t.Fatalf("premise: today's floor 2 does not lay out at %dx%d", d.w, d.h)
 		}
 		for _, name := range []string{d.name, openPlanOffice} {
-			got, ok := Scene(name, v, 2, nil)
+			got, ok := Scene(art.Bundled(), name, v, 2, nil)
 			if !ok {
 				t.Errorf("%s gives no office at %dx%d, where it was drawn", name, d.w, d.h)
 				continue
@@ -94,7 +94,7 @@ func TestTheOpenPlanOfficeIsExactWhereItWasDrawn(t *testing.T) {
 
 func TestTheOpenPlanOfficeIsThisClose(t *testing.T) {
 	panes := layouttest.ShortPanes()
-	c := Measure(openPlanOffice, []int{2}, panes, todaysOffice)
+	c := Measure(art.Bundled(), openPlanOffice, []int{2}, panes, todaysOffice)
 	if c.Unbuilt != 0 {
 		t.Errorf("%s gives no office on %d of %d floor-panes", openPlanOffice, c.Unbuilt, c.Panes)
 	}
@@ -104,7 +104,7 @@ func TestTheOpenPlanOfficeIsThisClose(t *testing.T) {
 		if !ok {
 			continue
 		}
-		if got, ok := Scene(openPlanOffice, v, 2, nil); ok && len(got.HomeDesks) == len(today.HomeDesks) {
+		if got, ok := Scene(art.Bundled(), openPlanOffice, v, 2, nil); ok && len(got.HomeDesks) == len(today.HomeDesks) {
 			same++
 		}
 	}

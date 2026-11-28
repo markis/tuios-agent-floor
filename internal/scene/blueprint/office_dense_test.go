@@ -86,7 +86,7 @@ func TestTheDenseOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor)); !ok {
 			continue
 		}
-		if _, ok := Scene(denseOffice, v, denseFloor, nil); !ok {
+		if _, ok := Scene(art.Bundled(), denseOffice, v, denseFloor, nil); !ok {
 			t.Errorf("%s gives no office at %+v, where today's floor %d lays out", denseOffice, v, denseFloor)
 		}
 	}
@@ -125,7 +125,7 @@ func TestTheDenseOfficeHasTodaysRooms(t *testing.T) {
 			t.Fatalf("premise: today's floor %d at %+v has %d meeting rooms and %d doors in north-south walls",
 				denseFloor, v, len(today.MeetingRooms), n)
 		}
-		got, ok := Scene(denseOffice, v, denseFloor, nil)
+		got, ok := Scene(art.Bundled(), denseOffice, v, denseFloor, nil)
 		if !ok {
 			continue // TestTheDenseOfficeBuildsWhereverTodaysDoes says so
 		}
@@ -144,7 +144,7 @@ func TestTheDenseOfficeIsExactWhereItWasDrawn(t *testing.T) {
 			t.Fatalf("premise: today's floor %d does not lay out at %dx%d", denseFloor, d.w, d.h)
 		}
 		for _, name := range []string{d.name, denseOffice} {
-			got, ok := Scene(name, v, denseFloor, nil)
+			got, ok := Scene(art.Bundled(), name, v, denseFloor, nil)
 			if !ok {
 				t.Errorf("%s gives no office at %dx%d, where it was drawn", name, d.w, d.h)
 				continue
@@ -159,7 +159,7 @@ func TestTheDenseOfficeIsExactWhereItWasDrawn(t *testing.T) {
 
 func TestTheDenseOfficeIsThisClose(t *testing.T) {
 	panes := layouttest.ShortPanes()
-	c := Measure(denseOffice, []int{denseFloor}, panes, todaysOffice)
+	c := Measure(art.Bundled(), denseOffice, []int{denseFloor}, panes, todaysOffice)
 	if c.Unbuilt != 0 {
 		t.Errorf("%s gives no office on %d of %d floor-panes", denseOffice, c.Unbuilt, c.Panes)
 	}
@@ -169,7 +169,7 @@ func TestTheDenseOfficeIsThisClose(t *testing.T) {
 		if !ok {
 			continue
 		}
-		got, ok := Scene(denseOffice, v, denseFloor, nil)
+		got, ok := Scene(art.Bundled(), denseOffice, v, denseFloor, nil)
 		if !ok {
 			continue
 		}

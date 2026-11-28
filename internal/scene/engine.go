@@ -129,8 +129,10 @@ type Engine struct {
 	chats map[chitchat.Venue]*chitchat.Chat
 }
 
-// layoutKey is what a cached layout is of: two layouts never share one.
+// layoutKey is what a cached layout is of: two layouts never share one. The
+// pack is the one the layout was resolved against, whose entries its pieces are.
 type layoutKey struct {
+	pack     *art.Pack
 	name     string
 	viewport layout.Viewport
 	floor    int
@@ -402,17 +404,18 @@ func altitude(index int) float32 {
 	return float32(min(max(index, 0), top)) / top
 }
 
-// layoutFor is the office of floor index on v under the layout called name, the
-// same one each time while it is cached; false where none fits.
+// layoutFor is the office of floor index on v under the layout called name,
+// resolved against the engine's pack, the one it paints with: the same one
+// each time while it is cached; false where none fits.
 func (e *Engine) layoutFor(name string, v layout.Viewport, index int) (*layout.Scene, bool) {
-	key := layoutKey{name, v, index}
+	key := layoutKey{e.pack, name, v, index}
 	for i, c := range e.layouts {
 		if c.key == key {
 			e.layouts = append(append(e.layouts[:i], e.layouts[i+1:]...), c)
 			return c.scene, true
 		}
 	}
-	s, ok := blueprint.Scene(name, v, index, nil)
+	s, ok := blueprint.Scene(e.pack, name, v, index, nil)
 	if !ok {
 		return nil, false
 	}
@@ -422,6 +425,11 @@ func (e *Engine) layoutFor(name string, v layout.Viewport, index int) (*layout.S
 	e.layouts = append(e.layouts, cachedLayout{key, s})
 	return s, true
 }
+
+// Pack is the pack the engine paints with, which its layouts are resolved
+// against: the one whoever asks of a layout for it asks with (blueprint.MinSize,
+// floor.Capacities).
+func (e *Engine) Pack() *art.Pack { return e.pack }
 
 // outsideOf is what the windows of s show at moment: the sky, the clouds of in's
 // CPU over it and the city before them. A nil pointer is left out, as it would be

@@ -69,7 +69,7 @@ func TestAPiecesAndAFinishsWordsReachTheFloor(t *testing.T) {
 	if couch := fl.Pieces[1]; couch.Piece.Name != "lounge_couch" || !couch.SortSouth || couch.Facing != art.North {
 		t.Errorf("the couch: %+v, want a lounge couch facing north that sorts south", couch)
 	}
-	rug := art.BundledFurniture()["area_rug"]
+	rug := art.Bundled().Catalog()["area_rug"]
 	want := []layout.Finish{
 		{Piece: rug, Bounds: moved(box, layout.Bounds{X: 2, Y: 2, W: 10, H: 6})[0], Sorted: true},
 		{Piece: rug, Bounds: moved(box, layout.Bounds{X: 30, Y: 2, W: 10, H: 6})[0], Sorted: true, Lead: 2},
@@ -80,7 +80,7 @@ func TestAPiecesAndAFinishsWordsReachTheFloor(t *testing.T) {
 }
 
 func TestTheNewWordsAreMeanings(t *testing.T) {
-	entry := art.BundledFurniture()
+	entry := art.Bundled().Catalog()
 	for _, c := range []struct {
 		words string
 		want  Meaning
@@ -91,7 +91,7 @@ func TestTheNewWordsAreMeanings(t *testing.T) {
 		{"finish area_rug sorted 0", Meaning{Kind: Finish, Entry: entry["area_rug"], Sorted: true}},
 		{"finish doormat sorted 99", Meaning{Kind: Finish, Entry: entry["doormat"], Sorted: true, Lead: 99}},
 	} {
-		m, err := meaningOf(strings.Fields(c.words))
+		m, err := meaningOf(art.Bundled(), strings.Fields(c.words))
 		if err != nil || m != c.want {
 			t.Errorf("%q: %+v, %v; want %+v", c.words, m, err, c.want)
 		}

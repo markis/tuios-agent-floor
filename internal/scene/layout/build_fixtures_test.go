@@ -157,7 +157,7 @@ func wantPrinter(t *testing.T, s *Scene, at Point) {
 // the catalog lacks, or is pinned otherwise than its entry says.
 func wantEntriesPivots(t *testing.T, fixtures []Fixture) {
 	t.Helper()
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	for i := range fixtures {
 		fx := &fixtures[i]
 		if fx.Furniture == "" {
@@ -460,7 +460,7 @@ var todaysPieces = map[FixtureKind]bool{
 // first row is topMargin; false for a wall decor hung higher than a piece on the
 // wall stands (the exit sign).
 func asPlaced(want *Fixture, topMargin int) (Placed, bool) {
-	e := art.BundledFurniture()[want.Furniture]
+	e := art.Bundled().Catalog()[want.Furniture]
 	p := Placed{Piece: e, At: want.At, Facing: art.South}
 	switch {
 	case want.Kind == FixtureMeetingChair:

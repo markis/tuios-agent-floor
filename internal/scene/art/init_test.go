@@ -40,13 +40,4 @@ func TestTheBundledPackIsParsedOnceAndShared(t *testing.T) {
 	if n := art.PackLoads(); n != loads {
 		t.Errorf("a second call ran LoadPack %d more times", n-loads)
 	}
-	cat := art.BundledFurniture()
-	if len(cat) != len(first.Catalog()) {
-		t.Fatalf("BundledFurniture has %d entries, the pack's catalog %d", len(cat), len(first.Catalog()))
-	}
-	for name, e := range first.Catalog() {
-		if cat[name] != e {
-			t.Errorf("BundledFurniture's %s is not the bundled pack's own entry", name)
-		}
-	}
 }

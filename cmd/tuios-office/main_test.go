@@ -23,6 +23,7 @@ import (
 	"tuios-office/internal/panics"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout/layouttest"
 	"tuios-office/internal/tui"
 )
 
@@ -175,7 +176,7 @@ func TestASignalWhileOpeningEndsTheRunCleanly(t *testing.T) {
 	getenv := ownEnv(t, "TERM", "xterm-256color")
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM, syscall.SIGHUP} {
 		term := &signalledTerminal{sig: sig}
-		if err := run(o, getenv, io.Discard, &office{term: term, pack: art.LoadBundled, start: quietly}); err != nil || !term.opened {
+		if err := run(o, getenv, io.Discard, &office{term: term, pack: bundled, start: quietly}); err != nil || !term.opened {
 			t.Errorf("%v: run = %v, opened %v, want no error", sig, err, term.opened)
 		}
 	}
@@ -196,6 +197,41 @@ func (c *crashingTerminal) Open(ctx context.Context) (tcell.Screen, error) {
 	return nil, fmt.Errorf("starting the screen: %w", c.err)
 }
 
+// unopened records whether it was opened, and opens nothing.
+type unopened struct {
+	tui.Terminal
+
+	opened bool
+}
+
+func (u *unopened) Open(context.Context) (tcell.Screen, error) {
+	u.opened = true
+	return nil, errNotEnded
+}
+
+// A layout that names a piece the theme's pack has no entry for is refused as the office starts,
+// before the terminal opens, with the piece and the theme named: not a panic of the painter's.
+func TestALayoutOfAPieceThePackLacksIsRefusedAsTheOfficeStarts(t *testing.T) {
+	ownLogs(t)
+	pack, err := layouttest.OfficePackWithout("study_chest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := options0(t, ownEnv(t), "--layout", "study-room")
+	term := &unopened{}
+	of := &office{term: term, pack: func() (*art.Pack, error) { return pack, nil }, start: quietly}
+	err = run(o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
+	const want = "layout study-room uses piece study_chest, which theme office has no entry for"
+	if err == nil || err.Error() != want || term.opened {
+		t.Errorf("run = %v, the terminal opened %v; want %q, before it opens", err, term.opened, want)
+	}
+	// The same pack lays out a layout that names no study_chest.
+	o = options0(t, ownEnv(t), "--layout", "open-floor")
+	if err := run(o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of); !errors.Is(err, errNotEnded) || !term.opened {
+		t.Errorf("open-floor: run = %v, the terminal opened %v; want it opened", err, term.opened)
+	}
+}
+
 // A run that was told to end while it opened has failed all the same where that is a crash. Any
 // other error of it is the end's.
 func TestACrashWhileOpeningIsNoCleanEnd(t *testing.T) {
@@ -204,14 +240,14 @@ func TestACrashWhileOpeningIsNoCleanEnd(t *testing.T) {
 	dir := t.TempDir()
 	getenv := ownEnv(t, "TERM", "xterm-256color", "XDG_STATE_HOME", dir)
 	crash := panics.Catch(func() error { panic(marker) })
-	err := run(o, getenv, io.Discard, &office{term: &crashingTerminal{err: crash}, pack: art.LoadBundled, start: quietly})
+	err := run(o, getenv, io.Discard, &office{term: &crashingTerminal{err: crash}, pack: bundled, start: quietly})
 	if !errors.Is(err, tui.ErrCrashed) || !strings.Contains(err.Error(), "panic with a string") || strings.Contains(err.Error(), marker) {
 		t.Errorf("run = %v", err)
 	}
 	if text := fileText(t, filepath.Join(dir, "tuios-office", "crash.log")); strings.Count(text, "panic with a string") != 1 {
 		t.Errorf("reported %q", text)
 	}
-	stopped := &office{term: &crashingTerminal{err: errNotEnded}, pack: art.LoadBundled, start: quietly}
+	stopped := &office{term: &crashingTerminal{err: errNotEnded}, pack: bundled, start: quietly}
 	if err := run(o, getenv, io.Discard, stopped); err != nil {
 		t.Errorf("run = %v", err)
 	}
@@ -285,7 +321,7 @@ func TestFlagsAreGone(t *testing.T) {
 	ownLogs(t)
 	for _, args := range [][]string{{"--socket", "x"}, {"--claude-dir", "x"}, {"-socket=x"}, {"--weather", "rain"}} {
 		var shown strings.Builder
-		of := &office{term: &crashingTerminal{err: errNotEnded}, pack: art.LoadBundled, start: quietly}
+		of := &office{term: &crashingTerminal{err: errNotEnded}, pack: bundled, start: quietly}
 		if code := command(args, ownEnv(t, "TERM", "xterm-256color"), &shown, of); code != 2 {
 			t.Errorf("%v: exits with %d, want 2", args, code)
 		}

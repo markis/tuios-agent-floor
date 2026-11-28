@@ -11,7 +11,7 @@ import (
 )
 
 func TestEveryKindHasItsCatalogEntry(t *testing.T) {
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	seen := map[string]FurnitureKind{}
 	for kind := range FurnitureKindCount {
 		name := CatalogName(kind)
@@ -39,7 +39,7 @@ func TestNoCatalogEntryIsAStray(t *testing.T) {
 	} {
 		known[name] = true
 	}
-	for name, e := range art.BundledFurniture() {
+	for name, e := range art.Bundled().Catalog() {
 		if !known[name] && !e.HasSprite {
 			t.Errorf("the catalog entry %q is no kind's and no named entry", name)
 		}
@@ -49,7 +49,7 @@ func TestNoCatalogEntryIsAStray(t *testing.T) {
 // The wall whiteboard is the aisle's whiteboard pinned by its corner and still:
 // the same sprite and numbers, no loop.
 func TestTheWallWhiteboardIsTheAislesHungStill(t *testing.T) {
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	aisle, wall := cat[CatalogName(Whiteboard)], cat[whiteboardWallEntry]
 	if wall == nil {
 		t.Fatalf("the catalog has no entry %q", whiteboardWallEntry)
@@ -68,7 +68,7 @@ func TestTheWallWhiteboardIsTheAislesHungStill(t *testing.T) {
 // Every fixture with a catalog entry is pinned as the entry's pivot says.
 func TestAFixtureIsPinnedAsItsEntrySays(t *testing.T) {
 	pivots := map[string]Pivot{"center": PivotCenter, "top_left": PivotTopLeft}
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	wrong := map[string]string{}
 	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
 		for floor := range 5 {
@@ -91,7 +91,7 @@ func TestAFixtureIsPinnedAsItsEntrySays(t *testing.T) {
 }
 
 func TestTheCatalogSaysWhatTheTableSays(t *testing.T) {
-	cat := art.BundledFurniture()
+	cat := art.Bundled().Catalog()
 	for kind := range FurnitureKindCount {
 		name := CatalogName(kind)
 		f, ok := cat[name]
@@ -517,7 +517,7 @@ func TestTheSeatsAreTheCatalogs(t *testing.T) {
 	if island == nil {
 		t.Fatal("the island was refused")
 	}
-	stand := art.BundledFurniture()["island_stand"]
+	stand := art.Bundled().Catalog()["island_stand"]
 	want := []Waypoint{
 		{Pos: Point{island.X - 13, island.Y}, Facing: art.East, Piece: stand},
 		{Pos: Point{island.X + 13, island.Y}, Facing: art.West, Piece: stand},
@@ -528,13 +528,13 @@ func TestTheSeatsAreTheCatalogs(t *testing.T) {
 		t.Errorf("stands = %v, want %v", stands, want)
 	}
 
-	if got, cat := seatsOf(art.Bundled(), KitchenIsland), art.BundledFurniture()["kitchen_island"].Seats; !slices.Equal(got, cat) {
+	if got, cat := seatsOf(art.Bundled(), KitchenIsland), art.Bundled().Catalog()["kitchen_island"].Seats; !slices.Equal(got, cat) {
 		t.Errorf("seatsOf(KitchenIsland) = %v, the catalog has %v", got, cat)
 	}
 }
 
 func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
-	c := art.BundledFurniture()
+	c := art.Bundled().Catalog()
 	lounge, sofa := c[loungeCouchEntry], c["meeting_sofa"]
 	if lounge == nil || sofa == nil {
 		t.Fatalf("lounge couch %v, meeting sofa %v", lounge, sofa)

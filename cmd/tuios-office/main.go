@@ -120,7 +120,7 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	motion := fs.String("motion", "",
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
-	// Its usage lists the built-in layouts, which are parsed only when it is printed (layoutUsage).
+	// Its usage lists the built-in layouts, which are read only when it is printed (layoutUsage).
 	layoutName := fs.String("layout", "", "office layout (default: the config's, else office)")
 	dock := fs.Bool("dock", false, "keep the plugin's dock cell current; run by tuios")
 	open := fs.Bool("open", false, "open the office's pane; the dock cell's action")
@@ -174,15 +174,16 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	return o, nil
 }
 
-// layoutUsage is the --layout flag's usage, which names the built-in layouts: it parses them.
+// layoutUsage is the --layout flag's usage, which names the built-in layouts: it reads their
+// names (blueprint.Names), and parses none.
 func layoutUsage() string {
 	return "office layout: " + strings.Join(blueprint.Names(), ", ") + " (default: the config's, else office)"
 }
 
 // configLayouts is the layouts a config file's `layout` key may name: none for the dock or
-// the pane's opener, which show no office and tell of no warning. Parsing the built-in layouts
-// takes tens of milliseconds and holds tens of megabytes for as long as the process runs,
-// which the dock does for good.
+// the pane's opener, which show no office and tell of no warning, and so read no layout file at
+// all. The office's own run reads their names (blueprint.Names), which parses none; whether the
+// layout lays out with the theme's pack is checked as the office starts (show).
 func configLayouts(dock, open bool) []string {
 	if dock || open {
 		return nil
@@ -190,12 +191,9 @@ func configLayouts(dock, open bool) []string {
 	return blueprint.Names()
 }
 
-// checkLayout refuses name, a --layout flag's, where no built-in layout has it, and says why
-// where the built-in layouts don't load, which leaves Names none.
+// checkLayout refuses name, a --layout flag's, where no built-in layout has it. It parses no
+// layout: whether name lays out with the theme's pack is checked as the office starts (show).
 func checkLayout(name string) error {
-	if err := blueprint.Load(); err != nil {
-		return fmt.Errorf("loading the built-in layouts: %w", err)
-	}
 	if !slices.Contains(blueprint.Names(), name) {
 		return fmt.Errorf("%w %q, choose one of: %s", errLayout, name, strings.Join(blueprint.Names(), ", "))
 	}
@@ -331,19 +329,21 @@ func traces(save func() error) error {
 }
 
 // show opens the terminal, and shows the office there with the agents of a source, which starts
-// with the desks of the terminal's size, at the socket and session that getenv names. However the
-// run ends, by a key, a signal or a failure of the source's, the terminal is restored first; then
-// the source and the CPU's sampler are ended, and waited for one after the other, each doneWait at
-// most: two seconds in all. A failure of the source's as it ends is the run's.
+// with the desks of the terminal's size, at the socket and session that getenv names. A layout
+// that does not lay out with the pack, one that names a piece the theme has none of among them,
+// is refused before the terminal opens (blueprint.Check). However the run ends, by a key, a
+// signal or a failure of the source's, the terminal is restored first; then the source and the
+// CPU's sampler are ended, and waited for one after the other, each doneWait at most: two
+// seconds in all. A failure of the source's as it ends is the run's.
 func show(o options, getenv func(string) string, crash tui.Crash, of *office) error {
 	ctx, stop := of.term.NotifyEnd(os.Exit)
 	defer stop()
 	pack, err := of.pack()
+	if err == nil {
+		err = blueprint.Check(pack, o.layout)
+	}
 	if err != nil {
 		return err
-	}
-	if err = blueprint.Load(); err != nil {
-		return fmt.Errorf("loading the built-in layouts: %w", err)
 	}
 	s, err := of.term.Open(ctx)
 	switch {

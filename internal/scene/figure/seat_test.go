@@ -310,7 +310,7 @@ func TestTheBreathIsPhasedByTheID(t *testing.T) {
 // pixel_painter/tests.rs:328 a_seats_view_maps_facing_to_sprite_and_flip.
 func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 	pos := layout.Point{X: 40, Y: 30}
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	for _, c := range []struct {
 		name   string
 		facing art.Facing
@@ -456,7 +456,7 @@ func TestTheSettleSeatRecognizesTheHomeDesk(t *testing.T) {
 
 // pixel_painter/tests.rs:2116 the_rank_offset_table.
 func TestTheRankOffsetTable(t *testing.T) {
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	if got := rankOffsetX(catalog["couch_seat"], 0); got != 0 {
 		t.Errorf("couch rank 0: %d", got)
 	}
@@ -470,7 +470,7 @@ func TestTheRankOffsetTable(t *testing.T) {
 // pixel_painter/tests.rs:2131 no_exclusive_kind_steps_aside.
 func TestNoExclusiveKindStepsAside(t *testing.T) {
 	steps := false
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	for name, piece := range catalog {
 		if piece.Pose == "" {
 			continue // no agent rests at it

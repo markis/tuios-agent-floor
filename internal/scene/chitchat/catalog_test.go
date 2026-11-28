@@ -10,7 +10,7 @@ import (
 
 // The catalog's chat word is the venue class each piece has always had.
 func TestTheCatalogsChatIsTheClass(t *testing.T) {
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	want := map[string]art.Chat{
 		"couch_seat": "group", "island_stand": "group",
 		"pantry_counter": "solo", "vending_machine": "solo", "printer": "solo",

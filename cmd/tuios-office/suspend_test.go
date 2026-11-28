@@ -17,7 +17,6 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/tui"
 )
 
@@ -31,7 +30,7 @@ func beStoppable() {
 		os.Exit(4)
 	}()
 	says := func(what ...any) { fmt.Fprintln(os.Stdout, what...) }
-	of := &office{term: &saying{Terminal: &tui.Terminal{}, says: says}, pack: art.LoadBundled, start: quietly}
+	of := &office{term: &saying{Terminal: &tui.Terminal{}, says: says}, pack: bundled, start: quietly}
 	os.Exit(command(nil, os.Getenv, os.Stderr, of))
 }
 

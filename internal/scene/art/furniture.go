@@ -140,9 +140,6 @@ var bundledPack = sync.OnceValue(func() *Pack {
 	return k
 })
 
-// BundledFurniture is Bundled's catalog, for the readers not yet given a pack.
-func BundledFurniture() map[string]*Furniture { return Bundled().Catalog() }
-
 // What can be wrong with a [furniture.<name>] entry.
 var (
 	errFurnitureKey      = errors.New("has an unknown key")

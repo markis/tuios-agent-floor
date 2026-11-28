@@ -846,7 +846,7 @@ func isAppliance(s layout.Station) bool {
 // The catalog's loop, busy and steam traits are the pieces paintFixture drew
 // that way by kind (legacyPaintFixture).
 func TestTheCatalogsLoopsAndBusyLoops(t *testing.T) {
-	catalog := art.BundledFurniture()
+	catalog := art.Bundled().Catalog()
 	looping := map[string]bool{}
 	for _, d := range layout.PodDecors {
 		looping[layout.CatalogName(d.Kind())] = true

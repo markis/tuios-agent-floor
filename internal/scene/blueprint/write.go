@@ -140,7 +140,7 @@ func Write(name string, f *layout.Floor, comments ...string) (string, error) {
 // under f's cap, is not f: an error from Parse or Resolve, or the first field
 // that differs.
 func readsBack(name, text string, f *layout.Floor) error {
-	file, err := Parse(name, text)
+	file, err := Parse(name, []byte(text), f.Pack)
 	if err != nil {
 		return fmt.Errorf("%w: %w", errWriteBack, err)
 	}
