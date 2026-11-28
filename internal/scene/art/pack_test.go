@@ -410,7 +410,7 @@ func TestEveryCharacterFrameMarksItsHead(t *testing.T) {
 	for p := range PieceCount {
 		w, person := want[p]
 		for i := range pack.Piece(p).Frames() {
-			at, view, ok := pack.Head(p, i)
+			at, view, ok := pack.Piece(p).Head(i)
 			if got := (head{at, view}); ok != person || got != w {
 				t.Errorf("%s frame %d: head %v, %v, want %v, %v", p.Name(), i, got, ok, w, person)
 			}
@@ -436,7 +436,7 @@ func TestHeadIsTheShownFramesOwn(t *testing.T) {
 		99: {image.Pt(1, 0), HeadSide},
 		-1: {image.Pt(1, 0), HeadSide},
 	} {
-		at, view, ok := pack.Head(Seated, frame)
+		at, view, ok := pack.Piece(Seated).Head(frame)
 		if got := (head{at, view}); got != want || ok != (want.view != "") {
 			t.Errorf("frame %d: head %v, %v, want %v", frame, got, ok, want)
 		}
@@ -451,7 +451,7 @@ func TestEveryHeadViewIsOneASpriteCanMark(t *testing.T) {
 		}
 		var pack Pack
 		pack.pieces[Standing] = s
-		if _, got, ok := pack.Head(Standing, 0); !ok || got != v {
+		if _, got, ok := pack.Piece(Standing).Head(0); !ok || got != v {
 			t.Errorf("head.%s is %q, %v", v, got, ok)
 		}
 	}

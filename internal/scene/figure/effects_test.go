@@ -110,7 +110,7 @@ func TestACapSitsOnTheBaseHeadsBrowInEveryFrame(t *testing.T) {
 	child := makeSlot(idOf("/brow/child.jsonl"), agent.IdleActivity())
 	for _, p := range people {
 		for i := range pack.Piece(p).Frames() {
-			head, view, ok := pack.Head(p, i)
+			head, view, ok := pack.Piece(p).Head(i)
 			if !ok {
 				t.Fatalf("%s frame %d marks no head", p.Name(), i)
 			}
@@ -163,7 +163,7 @@ func TestACapRidesUnderTheZAndTheMark(t *testing.T) {
 				if got := kindsOf(&p); !slices.Equal(got, c.want) {
 					t.Errorf("%v at %d ms: %v, want %v", c.state.Kind, ms, got, c.want)
 				}
-				head, view, _ := in.Pack.Head(p.Piece, p.Frame)
+				head, view, _ := in.Pack.Piece(p.Piece).Head(p.Frame)
 				if e := p.Effects[0]; e.At != (layout.Point{X: p.TopLeft.X + head.X, Y: p.TopLeft.Y + head.Y}) || e.View != view {
 					t.Errorf("%v at %d ms: the cap is at %v, seen from %s", c.state.Kind, ms, e.At, e.View)
 				}

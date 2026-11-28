@@ -216,10 +216,6 @@ func (k *Pack) DeskRise(facing Facing) int { return k.desks[deskFor(facing)].ris
 // prop's mark count from it.
 func (k *Pack) DeskArtTop(facing Facing, y int) int { return max(y-k.DeskRise(facing), 0) }
 
-// Head is where p's head is, in the pixels of the frame that index shows, and the
-// way it faces; false for a frame that marks none.
-func (k *Pack) Head(p Piece, frame int) (image.Point, HeadView, bool) { return k.pieces[p].Head(frame) }
-
 // packLoads counts LoadPack's calls in this process, which the tests read to
 // show that nothing parses a pack as the program starts.
 var packLoads atomic.Int64
@@ -627,14 +623,16 @@ func buildPaletteOver(base *Pack, text manifestText, colors map[string]string,
 	}
 	b.manifests = append(b.manifests, text)
 	b.mine = len(b.manifests) - 1
-	if n := len(colors) + len(ramps) + len(b.p.entries); n > PaletteCapacity {
-		return nil, nil, nil, inTable("palette", "", fmt.Errorf("the palette has %d keys; %w", n, errPaletteKeys))
-	}
 	if err := b.addColors(colors); err != nil {
 		return nil, nil, nil, err
 	}
 	if err := b.addRamps(colors, ramps); err != nil {
 		return nil, nil, nil, err
+	}
+	// After each key is declared: a redefined key is the mistake to name, as
+	// its fix would change the count.
+	if n := len(b.p.entries); n > PaletteCapacity {
+		return nil, nil, nil, inTable("palette", "", fmt.Errorf("the palette has %d keys; %w", n, errPaletteKeys))
 	}
 	return b.p, b.keyAt, b.manifests, nil
 }

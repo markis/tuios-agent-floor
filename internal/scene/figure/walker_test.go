@@ -350,7 +350,7 @@ func TestAMirroredWalkersCapMirrorsWithIt(t *testing.T) {
 		// the same ground covered on both legs: the same frame
 		t.Fatalf("frames %d, %d", east.Frame, west.Frame)
 	}
-	head, _, ok := pack.Head(west.Piece, west.Frame)
+	head, _, ok := pack.Piece(west.Piece).Head(west.Frame)
 	if !ok {
 		t.Fatal("no head")
 	}

@@ -167,12 +167,19 @@ func paintGroundAndWalls(buf *pix.Buffer, w wall, tones *sky.Tones, th *theme.Th
 }
 
 // paintFloorTiles lays tile over the ground below the band's top rows, from
-// its top-left both ways, each color cast share of the way to tint.
+// its top-left both ways, each color cast share of the way to tint. A tile has
+// few colors and many cells, so each color is mixed once.
 func paintFloorTiles(buf *pix.Buffer, top int, tile *art.Frame, tint pix.RGB, share float32) {
 	tw, th := tile.W(), tile.H()
 	cast := make([]pix.RGB, tw*th)
+	mixed := map[pix.RGB]pix.RGB{}
 	for i, p := range tile.Cells() {
-		cast[i] = p.C.Mix(tint, share)
+		c, ok := mixed[p.C]
+		if !ok {
+			c = p.C.Mix(tint, share)
+			mixed[p.C] = c
+		}
+		cast[i] = c
 	}
 	for y := top; y < buf.H(); y++ {
 		row := cast[(y-top)%th*tw:]

@@ -69,7 +69,7 @@ func TestWrapIsTheFrameAnIndexShows(t *testing.T) {
 		if got := s.Recolored(i, nil).Cells()[0]; got != s.Frames()[want].Cells()[0] {
 			t.Errorf("Recolored(%d) is not frame %d", i, want)
 		}
-		if _, view, _ := pack.Head(Seated, i); view != []HeadView{HeadFront, HeadBack}[want] {
+		if _, view, _ := pack.Piece(Seated).Head(i); view != []HeadView{HeadFront, HeadBack}[want] {
 			t.Errorf("Head of index %d is frame %s's, want frame %d's", i, view, want)
 		}
 	}

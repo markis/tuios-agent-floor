@@ -168,7 +168,10 @@ func mergeHosts(s *agent.Scene, hosts []HostAgents, seen map[agent.ID]bool, pane
 
 // mergePane adds or updates a pane's slot. known says the activity stream told of
 // the pane's tool in flight (tool, nil for none); until it has, a working pane's
-// meta "now" names it.
+// meta "now" names it. A slot listed again while leaving stays, and may be a new
+// session in its pane: it takes all its row says, as a new slot does, and keeps
+// only who it is, its Seq, desk, arrival and the time it came, so that its
+// figure turns round where it was and in the look it had.
 func mergePane(s *agent.Scene, id agent.ID, row *AgentRow, w WindowRow, tool *agent.ToolUse, known bool, now time.Time) {
 	if !known && row.State == "working" {
 		tool = ToolOf(row.Meta["now"])
@@ -176,15 +179,17 @@ func mergePane(s *agent.Scene, id agent.ID, row *AgentRow, w WindowRow, tool *ag
 	act := ActivityOf(row.State, row.Message, row.BlockedBy, tool)
 	started := time.Unix(0, row.AgentStateAt)
 	slot := s.Agents[id]
-	if slot == nil {
-		slot = &agent.Slot{
-			ID: id, Seq: s.NextSeq(), Source: row.HarnessID, Cwd: row.Cwd, CreatedAt: now, LastEventAt: now,
-			State: act, StateStartedAt: started,
-		}
+	switch {
+	case slot == nil:
+		slot = &agent.Slot{ID: id, Seq: s.NextSeq(), CreatedAt: now, LastEventAt: now, State: act, StateStartedAt: started}
 		s.Agents[id] = slot
+	case slot.ExitingAt != nil:
+		slot.State, slot.StateStartedAt = act, started
+	default:
+		setActivity(slot, act, started)
 	}
-	slot.ExitingAt = nil // listed again while leaving: it stays
-	setActivity(slot, act, started)
+	slot.ExitingAt = nil
+	slot.Source = row.HarnessID
 	slot.Label = labelOf(row, w)
 	slot.Cwd = row.Cwd
 	slot.Host = agent.DisplayLine(w.Host)
@@ -287,7 +292,7 @@ func mergeSubagent(s *agent.Scene, id, parent agent.ID, row *AgentRow, sub *Suba
 	facts := subagentOf(sub)
 	if slot == nil {
 		slot = &agent.Slot{
-			ID: id, Seq: s.NextSeq(), Source: row.HarnessID, State: act, StateStartedAt: now, CreatedAt: now,
+			ID: id, Seq: s.NextSeq(), State: act, StateStartedAt: now, CreatedAt: now,
 			LastEventAt: now, ParentID: &parent,
 		}
 		s.Agents[id] = slot
@@ -295,6 +300,7 @@ func mergeSubagent(s *agent.Scene, id, parent agent.ID, row *AgentRow, sub *Suba
 		slot.ExitingAt = nil // running again while leaving: it stays
 		setActivity(slot, act, now)
 	}
+	slot.Source = row.HarnessID
 	slot.Cwd = row.Cwd
 	slot.Host = hostOf(s, parent)
 	slot.Label = agent.PrefixFallback(label)
