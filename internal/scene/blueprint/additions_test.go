@@ -395,11 +395,11 @@ func span(a, b int) []int {
 }
 
 func TestDesksAreNumberedPodByPod(t *testing.T) {
-	// @desks pods numbers whole pods first, then the part-pods at the east
-	// edge, then the part-row at the foot, its corner last: today's order,
-	// index for index, on floor 0 at each pane. "rem" is the band's rows left
-	// past the last whole pod's 36: a foot row stands at 8 or more, and today
-	// counts it a part-row only at exactly 8.
+	// @desks pods numbers whole pods and the row at the foot first, then the
+	// part-pods at the east edge, their corner last: today's order, index for
+	// index, on floor 0 at each pane. "rows left" is the band's rows past the
+	// last whole pod's 36: a foot row stands at 8 or more, and today counts it
+	// with the pod rows above it at 9 or more.
 	for _, c := range []struct {
 		v     layout.Viewport
 		desks int
@@ -410,17 +410,17 @@ func TestDesksAreNumberedPodByPod(t *testing.T) {
 		{layout.Full(190, 140), 20, "a half pod east of two pod rows"},
 		{layout.Full(190, 199), 30, "a half pod east of three pod rows"},
 		{layout.Full(226, 140), 24, "a part-pod of both desk columns east of two pod rows"},
-		{layout.Full(190, 88), 15, "a half pod and a part-row at the foot (rem 8), one pod row"},
-		{layout.Full(190, 208), 35, "a half pod and a part-row at the foot (rem 8), three pod rows"},
-		{layout.Full(240, 150), 30, "a foot row with no part-pod at the east edge (rem 10)"},
+		{layout.Full(240, 150), 30, "a foot row of south desks, 10 rows left, no part-pod at the east edge"},
+		{layout.Full(240, 88), 18, "a foot row of south desks, 8 rows left, no part-pod at the east edge"},
+		{layout.Full(190, 148), 25, "a half pod and a foot row of south desks, 9 rows left"},
+		{layout.Full(190, 106), 20, "a half pod and a foot row of both desk rows, 20 rows left"},
 	} {
 		d := latticeDesks(t, c.v, "pods")
-		got, today := d.file, d.today
-		if len(today) != c.desks {
-			t.Fatalf("premise: %+v, %s, has %d desks today, want %d", c.v.Size, c.what, len(today), c.desks)
+		if len(d.today) != c.desks {
+			t.Fatalf("premise: %+v, %s, has %d desks today, want %d", c.v.Size, c.what, len(d.today), c.desks)
 		}
-		if !reflect.DeepEqual(got, today) {
-			t.Errorf("%+v, %s: @desks pods gives %+v, want today's %+v", c.v.Size, c.what, got, today)
+		if !reflect.DeepEqual(d.file, d.today) {
+			t.Errorf("%+v, %s: @desks pods gives %+v, want today's %+v", c.v.Size, c.what, d.file, d.today)
 		}
 	}
 	if d := latticeDesks(t, layout.Full(240, 140), "drawn"); reflect.DeepEqual(d.file, d.today) {
@@ -428,40 +428,34 @@ func TestDesksAreNumberedPodByPod(t *testing.T) {
 	}
 }
 
-// The accepted difference. With a part-pod at the east edge, today counts the
-// pod row at the foot a whole one once 9 or more of the band's rows are left
-// past the last whole pod's 36 (grid.rows in computePodDesks), and numbers it
-// with the whole pods, before the part-pods. Its 36 rows don't fit, so a pod
-// tile copies it part-way, and @desks pods numbers it with the part-row, after
-// the part-pods. That holds with 9 to 19 rows left, where only the row's south
-// desks fit, and with 20 to 35, where its north desks fit too. Over the short
-// sweep's panes for floor 0 (TestDesksPodByPodDifferOnlyWhereAccepted) the
-// lattice file is drawn at 95 of 131, seats today's desks at each, and numbers
-// them otherwise at 48 (51%): 21 with 9 to 19 rows left, 27 with 20 to 35. Of
-// the 62 drawn panes with a part-pod at the east edge, those 48 differ and 14
-// agree; the 33 without one all agree.
-func TestDesksPodByPodDifferWhereTheFootRowIsCountedWhole(t *testing.T) {
+// The accepted difference. Today numbers a foot row of south desks as a part
+// row of its own, after the part-pods at the east edge, where exactly the 8
+// rows its desks need are left past the last whole pod (at 9 or more it counts
+// the row with the pods above it); @desks pods numbers the foot row in place,
+// before the part-pods. Over the short sweep's panes for floor 0
+// (TestDesksPodByPodDifferOnlyWhereAccepted) the lattice file is drawn at 95
+// of 131, seats today's desks at each, and numbers them otherwise at 1 (1%):
+// the framed 226x150, the one drawn pane with exactly 8 rows left. The sweep
+// steps the height by 11; 190x88 and 190x208, pinned here, are off it.
+func TestDesksPodByPodDifferWhereTodayCountsAPartRow(t *testing.T) {
 	for _, c := range []struct {
 		v     layout.Viewport
 		desks int
 		order []int // today's indexes, in the file's order
 	}{
-		// 9 rows left past two whole pod rows: the foot row's south desks are
-		// today's 16-19, before the part-pods' 20-24; the file numbers 20-23
-		// (the part-pods of the whole rows) first, then 16-19, then the corner.
-		{layout.Full(190, 148), 25, slices.Concat(span(0, 16), span(20, 24), span(16, 20), []int{24})},
-		// 20 rows left past one whole pod row: the foot row holds both desk
-		// rows, today's 8-15, before the part-pods' 16-19; the file numbers
-		// 16-17 first, then 8-15, then the corner's 18-19.
-		{layout.Full(190, 106), 20, slices.Concat(span(0, 8), span(16, 18), span(8, 16), span(18, 20))},
+		// One pod row: today numbers the half pod 8-9, the foot row 10-13, its
+		// corner 14; the file the foot row first, then 8-9, then 14.
+		{layout.Full(190, 88), 15, slices.Concat(span(0, 8), span(10, 14), span(8, 10), []int{14})},
+		// Three pod rows: today the half pods 24-29, the foot row 30-33, the
+		// corner 34; the file 30-33, then 24-29, then 34.
+		{layout.Full(190, 208), 35, slices.Concat(span(0, 24), span(30, 34), span(24, 30), []int{34})},
 	} {
 		d := latticeDesks(t, c.v, "pods")
-		got, today := d.file, d.today
-		if len(today) != c.desks {
-			t.Fatalf("premise: today seats %d desks at %+v, want %d", len(today), c.v.Size, c.desks)
+		if len(d.today) != c.desks {
+			t.Fatalf("premise: today seats %d desks at %+v, want %d", len(d.today), c.v.Size, c.desks)
 		}
-		if want := reordered(today, c.order); !reflect.DeepEqual(got, want) {
-			t.Errorf("@desks pods at %+v gives %+v, want today's in the order %v, %+v", c.v.Size, got, c.order, want)
+		if want := reordered(d.today, c.order); !reflect.DeepEqual(d.file, want) {
+			t.Errorf("@desks pods at %+v gives %+v, want today's in the order %v, %+v", c.v.Size, d.file, c.order, want)
 		}
 	}
 }
@@ -470,7 +464,7 @@ func TestDesksPodByPodDifferOnlyWhereAccepted(t *testing.T) {
 	// Over the short sweep's panes for floor 0, the lattice file seats today's
 	// desks, and numbers them otherwise exactly where the accepted difference
 	// is: a part-pod at the east edge (14 or more columns past the whole pods),
-	// and a foot row today counts whole (9 or more rows past them).
+	// and a foot row today numbers as a part-row (exactly 8 rows past them).
 	drawn, differ := 0, 0
 	byPlace := func(a, b layout.HomeDesk) int {
 		return cmp.Or(cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
@@ -489,7 +483,7 @@ func TestDesksPodByPodDifferOnlyWhereAccepted(t *testing.T) {
 		}
 		band, first := s.CubicleBand, s.HomeDesks[0].At
 		rows, cols := (band.Y+band.H-first.Y)%36, (band.X+band.W-first.X)%52
-		same, accepted := slices.Equal(fl.Desks, s.HomeDesks), cols >= 14 && rows >= 9
+		same, accepted := slices.Equal(fl.Desks, s.HomeDesks), cols >= 14 && rows == 8
 		if !same {
 			differ++
 		}

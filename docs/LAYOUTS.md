@@ -504,7 +504,7 @@ A desk takes no `from`: a desk is there where its tile copies it.
 
 ### Desks numbered pod by pod
 
-`@desks pods` numbers the desks tile copy by tile copy: whole pods first, then the part-pods at the east edge, then the part-row at the foot. First come the copies that are whole on both axes, top to bottom, then left to right, by where each copy starts. Then the copies cut part-way along the columns alone, top to bottom. Then the copies cut part-way along the rows, left to right, the corner copy cut both ways last. Within a copy, the desks go in the order the file writes them, as `@desks written` orders them. Desks in no tile come after all the rest, in the order written. A file with `@desks pods` has a tile.
+`@desks pods` numbers the desks tile copy by tile copy: whole pods and the row at the foot first, then the part-pods at the east edge. First come the copies that are whole along the columns, top to bottom, then left to right, by where each copy starts, so a row of pods the tile cuts part-way at the foot comes in place, after the pod rows above it. Then come the copies cut part-way along the columns, at the east edge, top to bottom, the corner copy cut both ways last. Within a copy, the desks go in the order the file writes them, as `@desks written` orders them. Desks in no tile come after all the rest, in the order written. A file with `@desks pods` has a tile.
 
 Use it where desks repeat in a tile as pods, and agents should fill one pod before the next, as they do in the built-in office. A pod of four desks copied three across and two down is numbered:
 
@@ -516,7 +516,7 @@ Use it where desks repeat in a tile as pods, and agents should fill one pod befo
 14 15 | 18 19 | 22 23
 ```
 
-`@desks drawn` would number the first row of desks 0 to 5. A pod row at the foot that the tile copies only part-way, whether its north desks fit or not, is numbered after the part-pods at the east edge. The built-in office counts such a row as whole pods, and numbers it before them, whenever 9 or more of its rows fit, so with a part-pod at the east edge the two orders differ there.
+`@desks drawn` would number the first row of desks 0 to 5. The built-in office numbers its desks the same way but for one case: where the row at the foot has exactly the 8 rows its south desks need and a part-pod stands at the east edge, it numbers the part-pods before the row at the foot.
 
 ### A drawing for one pane
 
