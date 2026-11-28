@@ -10,7 +10,8 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// catalogOf parses text's [furniture] entries.
+// catalogOf parses text's [furniture] entries, which may name its [sprites] by
+// name.
 func catalogOf(t *testing.T, text string) (map[string]*Furniture, error) {
 	t.Helper()
 	var m manifest
@@ -18,7 +19,11 @@ func catalogOf(t *testing.T, text string) (map[string]*Furniture, error) {
 	if err != nil {
 		t.Fatalf("decoding the test manifest: %v", err)
 	}
-	return buildCatalog(m.Furniture, md.Undecoded())
+	sprites := map[string]*Sprite{}
+	for name := range m.Sprites {
+		sprites[name] = nil
+	}
+	return buildCatalog(m.Furniture, md.Undecoded(), sprites)
 }
 
 func TestAnEntryParsesWithItsDefaults(t *testing.T) {

@@ -125,7 +125,7 @@ func (s *Scene) exitSign() (Fixture, bool) {
 // hung on the band, high off it.
 func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
 	e := p.Piece
-	if !e.HasPiece && e.Painter == "" {
+	if !e.HasArt() {
 		return Fixture{}, false
 	}
 	pivot, at, size := pivotOf(e), p.standsAt(topMargin), Size{e.Visual.X, e.Visual.Y}

@@ -41,9 +41,9 @@ var painters = map[string]painter{
 }
 
 // paintPiece draws f, a fixture of catalog entry e, by e's art and traits: its
-// painter, or else the piece its sprite names (f.Piece where it names none) at
-// the frame its traits pick, pinned by f.Pivot and flipped where f.Flipped,
-// then its steam.
+// painter, or else the piece or the [sprites] art its sprite names (f.Piece
+// where it names none) at the frame its traits pick, pinned by f.Pivot and
+// flipped where f.Flipped, then its steam.
 func paintPiece(ctx *Context, buf *pix.Buffer, e *art.Furniture, f *layout.Fixture) {
 	if e.Painter != "" {
 		paint, ok := painters[e.Painter]
@@ -58,6 +58,9 @@ func paintPiece(ctx *Context, buf *pix.Buffer, e *art.Furniture, f *layout.Fixtu
 		p = e.Piece
 	}
 	s, beat := ctx.Pack.Piece(p), ctx.Timing.Beat
+	if e.HasSprite {
+		s = ctx.Pack.Sprite(e.Sprite)
+	}
 	var frame *art.Frame
 	switch {
 	case e.Has(art.TraitBusy):

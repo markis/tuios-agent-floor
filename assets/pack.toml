@@ -123,6 +123,34 @@
 "χ" = "#64b4e6"   # the water cooler's bottle
 # An icon's ink, which the text's colour replaces (pack::ICON_INK_KEY).
 "ι" = "#f0f0f0"
+# The study room's materials ([sprites], for assets/layouts/study-room.layout):
+# a warm storybook palette, saturated as a 16-bit adventure game's. Un-themed.
+"À" = "#a8642e"   # walnut, lit
+"Á" = "#74401c"   # walnut
+"Â" = "#46230e"   # walnut, darkest
+"Ç" = "#d0303c"   # crimson
+"ç" = "#8c1c2c"   # crimson, shaded
+"É" = "#34ae5a"   # emerald
+"é" = "#1e7040"   # emerald, shaded
+"Ö" = "#3a62d8"   # sapphire
+"ö" = "#243c90"   # sapphire, shaded
+"Ú" = "#9a4ed0"   # amethyst
+"ú" = "#5e2c8c"   # amethyst, shaded
+"Ä" = "#f4c44a"   # gold
+"ä" = "#b8862a"   # gold, shaded
+"Ñ" = "#f4e0a8"   # parchment
+"ñ" = "#cbb070"   # parchment, shaded
+"Ø" = "#2e5a44"   # chalkboard slate
+"ø" = "#1e3e2e"   # chalkboard slate, deep
+"Ì" = "#e4eedc"   # chalk
+"Ë" = "#ffd84a"   # flame
+"ë" = "#ff8a1e"   # flame, deep
+"Ê" = "#fff4c0"   # flame, white-hot tip
+"Í" = "#f4ead0"   # candle wax
+"Î" = "#3e3c4c"   # wrought iron
+"î" = "#706e84"   # wrought iron, lit
+"Æ" = "#38cccc"   # potion, teal
+"æ" = "#dc409e"   # potion, magenta
 
 # Shades of a recolor key, derived from it: `level` steps along the key's ramp
 # (`Rgb::ramp`). They carry no colour of their own, so a per-agent recolor
@@ -881,6 +909,58 @@ planes = ["mid"]
 [buildings."walkup@4x"]
 sprite = "building_walkup@4x.sprite"
 
+# Art no piece of the office has, drawn only where a [furniture] entry's sprite
+# names it: a new piece of furniture is data. Write its .sprite file in assets/,
+# name it here with its frames and frame_ms, as [animations] names a piece's, and
+# give the entry `sprite = "<name>"`. A key here is a plain name, and no piece's.
+[sprites.study_table_end_west]
+frames   = ["study_table_end_west.sprite"]
+frame_ms = 600
+
+[sprites.study_table_end_east]
+frames   = ["study_table_end_east.sprite"]
+frame_ms = 600
+
+[sprites.study_table_span]
+frames   = ["study_table_span.sprite"]
+frame_ms = 450
+
+[sprites.study_bookcase]
+frames   = ["study_bookcase.sprite"]
+frame_ms = 600
+
+[sprites.study_chalkboard]
+frames   = ["study_chalkboard.sprite"]
+frame_ms = 600
+
+[sprites.study_quest_board]
+frames   = ["study_quest_board.sprite"]
+frame_ms = 600
+
+[sprites.study_banner]
+frames   = ["study_banner.sprite"]
+frame_ms = 600
+
+[sprites.study_candelabra]
+frames   = ["study_candelabra.sprite"]
+frame_ms = 400
+
+[sprites.study_lectern]
+frames   = ["study_lectern.sprite"]
+frame_ms = 1500
+
+[sprites.study_tea_cart]
+frames   = ["study_tea_cart.sprite"]
+frame_ms = 600
+
+[sprites.study_fern]
+frames   = ["study_fern.sprite"]
+frame_ms = 600
+
+[sprites.study_chest]
+frames   = ["study_chest.sprite"]
+frame_ms = 600
+
 # The furniture catalog: every piece the office stands on, one table each.
 # Read by internal/scene/art/furniture.go; layout.Def is held to it by a test.
 
@@ -1186,3 +1266,88 @@ pivot = "top_left"
 painter = "notice_board"
 visual = [8, 5]
 pivot = "top_left"
+
+# The study room's furniture (assets/layouts/study-room.layout), each drawn from
+# its [sprites] art; only a layout file places it.
+
+# The study table's ends, and the span between two pairs of desks. Each is
+# pinned on the top row of the south desks beside it, covers the filing
+# cabinets the office stands beside them, and blocks the ground between the
+# desks', so nobody walks across the table.
+[furniture.study_table_end_west]
+sprite = "study_table_end_west"
+visual = [7, 15]
+footprint = [7, 11]
+pad = 0
+pivot = "top_left"
+
+[furniture.study_table_end_east]
+sprite = "study_table_end_east"
+visual = [3, 14]
+footprint = [3, 10]
+pad = 0
+pivot = "top_left"
+
+# Its candle starts three rows above the table's top.
+[furniture.study_table_span]
+sprite = "study_table_span"
+visual = [5, 18]
+footprint = [5, 11]
+pad = 0
+pivot = "top_left"
+traits = ["loop", "light"]
+
+[furniture.study_bookcase]
+sprite = "study_bookcase"
+visual = [10, 16]
+footprint = [10, 3]
+pivot = "top_left"
+
+[furniture.study_chalkboard]
+sprite = "study_chalkboard"
+visual = [18, 10]
+pivot = "top_left"
+
+[furniture.study_quest_board]
+sprite = "study_quest_board"
+visual = [12, 9]
+pivot = "top_left"
+
+[furniture.study_banner]
+sprite = "study_banner"
+visual = [7, 10]
+pivot = "top_left"
+
+[furniture.study_candelabra]
+sprite = "study_candelabra"
+visual = [5, 12]
+footprint = [3, 2]
+traits = ["loop", "light"]
+
+[furniture.study_lectern]
+sprite = "study_lectern"
+visual = [9, 12]
+footprint = [7, 3]
+dwell_ms = [9000, 9000]
+pose = "stand"
+chat = "solo"
+traits = ["loop"]
+
+[furniture.study_tea_cart]
+sprite = "study_tea_cart"
+visual = [10, 10]
+footprint = [10, 3]
+dwell_ms = [10000, 8000]
+pose = "hold_coffee"
+chat = "solo"
+traits = ["coffee"]
+
+[furniture.study_fern]
+sprite = "study_fern"
+visual = [7, 10]
+footprint = [5, 3]
+
+[furniture.study_chest]
+sprite = "study_chest"
+visual = [9, 7]
+footprint = [9, 3]

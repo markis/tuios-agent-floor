@@ -196,3 +196,52 @@ func legacyPaintStation(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 		panic("paint: unknown station")
 	}
 }
+
+// An entry whose sprite names [sprites] art is drawn from that art, pinned by
+// its pivot, at the frame its loop trait picks: the study room's candelabra
+// and bookcase.
+func TestAnEntryIsDrawnFromItsSpritesArt(t *testing.T) {
+	pack := testPack(t)
+	s, ok := layout.Compute(layout.Full(100, 80), nil, layout.FloorSeed(0))
+	if !ok {
+		t.Fatal("no office at 100x80")
+	}
+	for _, tc := range []struct {
+		name  string
+		pivot layout.Pivot
+	}{{"study_candelabra", layout.PivotCenter}, {"study_bookcase", layout.PivotTopLeft}} {
+		e, ok := pack.Furniture(tc.name)
+		if !ok || !e.HasSprite {
+			t.Fatalf("%s: %+v; want an entry drawn from [sprites]", tc.name, e)
+		}
+		art0 := pack.Sprite(e.Sprite)
+		shown := map[int]bool{}
+		for _, ms := range []int{0, 400, 1234, 2500, 3600, 4700} {
+			ctx := emptyOffice(t, s, normal(), atHour(10).Add(time.Duration(ms)*time.Millisecond), sky.Clear)
+			at := layout.Point{X: 40, Y: 50}
+			size := layout.Size{W: e.Visual.X, H: e.Visual.Y}
+			f := layout.Fixture{
+				Kind: layout.FixturePiece, At: at, Pivot: tc.pivot, Furniture: e.Name,
+				Visual: layout.Bounds{X: at.X, Y: at.Y, W: size.W, H: size.H},
+			}
+			want := pix.NewBuffer(s.BufW, s.BufH, blank)
+			index := 0
+			if e.Has(art.TraitLoop) {
+				index = loopingFrame(art0, ctx.Timing.Beat)
+			}
+			shown[index] = true
+			frame := art0.FrameAt(index)
+			if tc.pivot == layout.PivotCenter {
+				blitCentred(frame, at, want)
+			} else {
+				art.Blit(frame, at.X, at.Y, want)
+			}
+			got := pix.NewBuffer(s.BufW, s.BufH, blank)
+			paintPiece(ctx, got, e, &f)
+			expectEqual(t, fmt.Sprintf("%s at %d ms", tc.name, ms), got, want)
+		}
+		if e.Has(art.TraitLoop) && len(shown) < 2 {
+			t.Errorf("%s showed only frames %v: want its loop to turn", tc.name, shown)
+		}
+	}
+}
