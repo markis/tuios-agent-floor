@@ -13,6 +13,13 @@ import (
 	"tuios-office/internal/scene/art"
 )
 
+// The record: floors.golden holds one SHA-256 of digest per viewport and floor.
+//
+// On a mismatch the failing floor's full digest is written to a fresh directory
+// (named in the failure, kept after the test). To get the other side, check out
+// the commit before the change and run this test with FLOORS_DIGEST_DIR=<dir>:
+// it then writes every floor's full digest into <dir>, one file per viewport
+// and floor, whether or not it matches. Diff the two directories.
 var update = flag.Bool("update", false, "rewrite testdata/floors.golden")
 
 const goldenPath = "testdata/floors.golden"
@@ -104,6 +111,8 @@ func digest(s *Scene) string {
 	b.WriteString(maskGrid(s))
 	line("Reachable")
 	b.WriteString(reachGrid(s))
+	line("Routed")
+	b.WriteString(routedAndCoarse(s))
 	return b.String()
 }
 
@@ -149,6 +158,32 @@ func reachGrid(s *Scene) string {
 	return b.String()
 }
 
+// routedAndCoarse is the mask's routed area and its coarse graph as route reads
+// them: for every coarse cell, row by row, whether it is walkable, its anchor
+// and its neighbors in step order. The graph's per-cell pixel pieces are
+// unexported and not printed directly; the walkable flag and the anchor are
+// derived from them. Nothing where s has no mask.
+func routedAndCoarse(s *Scene) string {
+	m := s.Walkable
+	if m == nil {
+		return ""
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%v\n", m.Routed())
+	dims := CellDims(m)
+	fmt.Fprintf(&b, "Coarse %v\n", dims)
+	for cy := range dims.H {
+		for cx := range dims.W {
+			fmt.Fprintf(&b, "cell %d,%d walkable %t anchor %v steps", cx, cy, CellWalkable(m, cx, cy), CellAnchor(m, cx, cy))
+			for _, st := range m.Coarse().Neighbors(Cell{cx, cy}) {
+				fmt.Fprintf(&b, " %d,%d,%t", st.Cell.X, st.Cell.Y, st.Diagonal)
+			}
+			b.WriteByte('\n')
+		}
+	}
+	return b.String()
+}
+
 // deskOrigins is the first, middle and last desk's top-left: where the digest
 // asks Stand and Approach to start from.
 func deskOrigins(s *Scene) []Point {
@@ -186,6 +221,12 @@ func TestTodaysFloorsAreTheGoldenOnes(t *testing.T) {
 			}
 			d := digest(s)
 			digests[key] = d
+			if dir := os.Getenv("FLOORS_DIGEST_DIR"); dir != "" {
+				name := strings.NewReplacer(" ", "_", "{", "", "}", "").Replace(key) + ".txt"
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(d), 0o644); err != nil {
+					t.Fatalf("writing %s: %v", name, err)
+				}
+			}
 			lines = append(lines, fmt.Sprintf("%s %x", key, sha256.Sum256([]byte(d))))
 		}
 	}
@@ -210,12 +251,30 @@ func TestTodaysFloorsAreTheGoldenOnes(t *testing.T) {
 			continue
 		}
 		key := strings.TrimSuffix(l[:strings.LastIndex(l, " ")], " ")
-		path := filepath.Join(t.TempDir(), "digest.txt")
-		if d, ok := digests[key]; ok {
-			_ = os.WriteFile(path, []byte(d), 0o644)
-		}
-		t.Errorf("line %d differs:\n got  %s\n want %s\nfull digest of %q written to %s", i+1, l, want[i], key, path)
+		reportMismatch(t, i+1, l, want[i], key, digests)
 	}
+}
+
+// reportMismatch fails t for golden line n, keeping the full digest of the
+// floor that differs in a directory that outlives the test.
+func reportMismatch(t *testing.T, n int, got, want, key string, digests map[string]string) {
+	t.Helper()
+	msg := fmt.Sprintf("line %d differs:\n got  %s\n want %s\n", n, got, want)
+	if d, ok := digests[key]; ok {
+		dir, err := os.MkdirTemp("", "floors-digest-*")
+		if err == nil {
+			path := filepath.Join(dir, "digest.txt")
+			if err = os.WriteFile(path, []byte(d), 0o644); err == nil {
+				msg += fmt.Sprintf("full digest of %q written to %s\n", key, path)
+			}
+		}
+		if err != nil {
+			t.Errorf("could not write the full digest of %q: %v", key, err)
+		}
+	}
+	msg += "to diff against the other side: check out the commit before the change and run this test with " +
+		"FLOORS_DIGEST_DIR=<dir> (an existing directory); it writes every floor's digest there"
+	t.Error(msg)
 }
 
 func computedFloor(t *testing.T) *Scene {
@@ -270,6 +329,50 @@ func TestTheDigestSeesAMovedDesk(t *testing.T) {
 	}
 	if digest(repieced) == base {
 		t.Error("digest does not see a waypoint's piece changed")
+	}
+}
+
+// sameOpenOtherRouted is a copy of m with the same open pixels and a routed area
+// moved by one coarse cell.
+func sameOpenOtherRouted(m *Mask) *Mask {
+	r := m.Routed()
+	r.X += CoarseCellSize
+	r.W -= CoarseCellSize
+	b := NewMaskBuilder(m.Width(), m.Height(), r)
+	for y := range m.Height() {
+		for x := range m.Width() {
+			if !m.Walkable(x, y) {
+				b.MarkBlocked(x, y, 1, 1, 0)
+			}
+		}
+	}
+	return b.Freeze()
+}
+
+func TestTheDigestSeesEverySection(t *testing.T) {
+	base := digest(computedFloor(t))
+	cases := map[string]func(*Scene){
+		"routed area":    func(s *Scene) { s.Walkable = sameOpenOtherRouted(s.Walkable) },
+		"wander weight":  func(s *Scene) { s.WanderZones[0].Weight++ },
+		"lamp":           func(s *Scene) { s.Lamps[0].X++ },
+		"waypoint group": func(s *Scene) { s.Waypoints[0].Group++ },
+		"lane":           func(s *Scene) { s.Lane.X++ },
+		"fixture field": func(s *Scene) {
+			// Fixtures() is rebuilt from the scene, so move what it reads.
+			s.Plants[0].Pos.X++
+		},
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			s := computedFloor(t)
+			if name == "fixture field" && len(s.Plants) == 0 {
+				t.Skip("floor has no plants")
+			}
+			mutate(s)
+			if digest(s) == base {
+				t.Errorf("digest does not see a change to %s", name)
+			}
+		})
 	}
 }
 
