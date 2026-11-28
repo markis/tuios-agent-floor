@@ -182,7 +182,7 @@ func newWriter(f *layout.Floor) (*writer, error) {
 // the finishes, then the blocked boxes, in the floor's order.
 func (w *writer) areas() error {
 	for _, r := range w.f.Regions {
-		if words := strings.Fields(r.Name); len(words) != 1 || words[0] != r.Name || strings.ContainsRune(r.Name, '#') || hasControl(r.Name) {
+		if words := strings.Fields(r.Name); len(words) != 1 || words[0] != r.Name || strings.ContainsRune(r.Name, '#') || unprintable(r.Name) {
 			return fmt.Errorf("region %q %w", r.Name, errWriteName)
 		}
 		line := &meaningLine{rank: rankRegion, meaning: regionMeaning(r)}

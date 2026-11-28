@@ -879,12 +879,19 @@ func hasControl(s string) bool {
 	return strings.ContainsFunc(s, func(r rune) bool { return r < ' ' })
 }
 
+// unprintable reports whether s holds a character that does not print: one
+// below a space, DEL and the other control characters, or an invisible one such
+// as a zero-width space. A region's name is printable characters only.
+func unprintable(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsPrint(r) })
+}
+
 // regionOf reads `<name> [gather] [wander <share>]`.
 func regionOf(words []string) (Meaning, error) {
 	if len(words) == 0 {
 		return Meaning{}, errRegionWords
 	}
-	if hasControl(words[0]) {
+	if unprintable(words[0]) {
 		return Meaning{}, fmt.Errorf("region %q %w", words[0], errControl)
 	}
 	m := Meaning{Kind: Region, Region: words[0]}
@@ -1374,7 +1381,7 @@ func (p *parser) cellFault(furniture bool, r int, c rune) error {
 }
 
 // box is the cells a region spans in one panel, and the line of the first
-// grid it is drawn in.
+// grid it is drawn in: row r of the box is on that line plus r.
 type box struct {
 	top, left, bottom, right int // inclusive
 	line                     int
@@ -1408,7 +1415,7 @@ func (p *parser) checkRegions(pn *panel) error {
 	for _, c := range order {
 		b := boxes[c]
 		if at, holed := hole(pn, c, b); holed {
-			return &LineError{Line: b.line, Err: fmt.Errorf("%s in panel %s %w: column %d, row %d is not it",
+			return &LineError{Line: b.line + at.row, Err: fmt.Errorf("%s in panel %s %w: column %d, row %d is not it",
 				p.boxName(c), pn.Name, errRegionShape, at.col, at.row)}
 		}
 	}

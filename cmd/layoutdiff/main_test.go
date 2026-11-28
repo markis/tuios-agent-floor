@@ -158,6 +158,21 @@ func TestTheLeadSaysWhatMatchesWhatDoesNotAndTheCost(t *testing.T) {
 	}
 }
 
+// The lead's shares are whole percents, and only all of the panes is 100% and
+// only none of them 0%.
+func TestAWholePercentIsAllOnlyForAll(t *testing.T) {
+	for _, c := range []struct {
+		share float64
+		want  string
+	}{
+		{1, "100"}, {618.0 / 619, "99"}, {0.994, "99"}, {0.5, "50"}, {0.004, "1"}, {0, "0"},
+	} {
+		if got := wholePercent(c.share); got != c.want {
+			t.Errorf("wholePercent(%v) = %s, want %s", c.share, got, c.want)
+		}
+	}
+}
+
 func TestTheSpanSaysFewerAndMore(t *testing.T) {
 	for _, c := range []struct {
 		t    largeTotals

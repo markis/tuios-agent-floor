@@ -107,6 +107,22 @@ func TestSnapRefusesANegativeCast(t *testing.T) {
 	}
 }
 
+// A pane with no office is said to be too small or too large, as it is: a
+// layout lays out no floor past blueprint.MaxSide pixels a side.
+func TestSnapSaysWhyAPaneHasNoOffice(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "out.png")
+	if err := run([]string{"--cols", "20", "--rows", "8", out}); !errors.Is(err, errTooSmall) {
+		t.Errorf("20x8: %v, want %v", err, errTooSmall)
+	}
+	wide := strconv.Itoa(blueprint.MaxSide + 1)
+	if err := run([]string{"--cols", wide, "--rows", "59", out}); !errors.Is(err, errTooLarge) {
+		t.Errorf("%sx59: %v, want %v", wide, err, errTooLarge)
+	}
+	if _, err := os.Stat(out); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("an image was written for a pane with no office: %v", err)
+	}
+}
+
 // There is no weather to ask for: the office is always under a clear sky.
 func TestSnapHasNoWeather(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "out.png")

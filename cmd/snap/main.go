@@ -41,6 +41,8 @@ var (
 	errTooSmall = errors.New("is too small for an office")
 	errAgents   = errors.New("--agents is below 0")
 	errBusy     = errors.New("--busy is outside 0..1")
+	errTooLarge = fmt.Errorf("is too large for an office: a layout lays out a floor of at most %d pixels a side",
+		blueprint.MaxSide)
 )
 
 func main() {
@@ -100,9 +102,19 @@ func run(args []string) error {
 	}
 	f, ok := scene.NewEngine(pack).Render(in)
 	if !ok {
-		return fmt.Errorf("%dx%d %w", *cols, *rows, errTooSmall)
+		return fmt.Errorf("%dx%d %w", *cols, *rows, noOffice(in.Viewport))
 	}
 	return writePNG(f.Pixels, fs.Arg(0))
+}
+
+// noOffice is why no office is drawn on v: too large where its floor would be
+// wider or taller than any layout lays one out (blueprint.MaxSide), else too
+// small.
+func noOffice(v layout.Viewport) error {
+	if box, ok := layout.FloorBox(v); ok && max(box.W, box.H) > blueprint.MaxSide {
+		return errTooLarge
+	}
+	return errTooSmall
 }
 
 // writePNG draws px a block to a pixel and writes it to path.
@@ -132,7 +144,14 @@ func writePNG(px *pix.Buffer, path string) error {
 func checkLayout(fs *flag.FlagSet, name string) error {
 	given := false
 	fs.Visit(func(f *flag.Flag) { given = given || f.Name == "layout" })
-	if given && !slices.Contains(blueprint.Names(), name) {
+	if !given {
+		return nil
+	}
+	// Names is none where the layouts don't load: that is said, not every name refused.
+	if err := blueprint.Load(); err != nil {
+		return fmt.Errorf("loading the built-in layouts: %w", err)
+	}
+	if !slices.Contains(blueprint.Names(), name) {
 		return fmt.Errorf("%w %q, choose one of: %s", errLayout, name, strings.Join(blueprint.Names(), ", "))
 	}
 	return nil
