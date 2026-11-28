@@ -1,10 +1,12 @@
 # Layout files: where things stand, 2026-11-28
 
+Switched, 2026-11-28: the owner said to switch, and the default office is now the layout `office` (the files below). The original office, `layout.Compute`, is no longer in the program; it stays in the source as the yardstick for tests and the two developer commands, in package `layout` (a move to its own package needed 54 internal names exported and 20 test files rewritten, so it was not done), and a test checks that the built `tuios-office` and `snap` link none of it. Panes larger than 320x220 pixels are accepted as they are. Read the paragraphs below as the account up to the switch: where they say the default has not switched or that the owner has not answered, that was true then and is not now.
+
 For a person returning to this work. The design is `docs/superpowers/specs/2026-11-27-layout-files-design.md`, and its last section, "Outcome, 2026-11-28", has the full account.
 
 ## Where things stand
 
-Stages 1, 2, 3A, 3B, 4A and 4B are built. Stage 4 as written (five stretching files that match today's office, with `Compute` removed) cannot be met. The owner has not answered which of the three ways forward to take. 4B took option 2 forward without that answer, on what the owner had said when the design was written, before the measurement ("every layout is a file", "as close as possible"), and built it as an approximation: today's office exists as layout files, chosen with `--layout office`. The default has not switched: with no layout chosen the office is `layout.Compute`'s, exactly as before, and nothing was removed. The owner has not yet reviewed the differences.
+Stages 1, 2, 3A, 3B, 4A and 4B are built. Stage 4 as written (five stretching files that match today's office, with `Compute` removed) cannot be met. The owner has not answered which of the three ways forward to take. 4B took option 2 forward without that answer, on what the owner had said when the design was written, before the measurement ("every layout is a file", "as close as possible"), and built it as an approximation: today's office exists as layout files, chosen with `--layout office`. Until the switch (above), with no layout chosen the office was `layout.Compute`'s, exactly as before.
 
 Stage 4A proved that today's office at any one pane size is a layout file: lifted and built back, it is the same office in everything the rest of the program reads on all 12,290 floors tested. The measurement (`2026-11-28-layout-files-4a-parity-notes.md`, sections 3 and 4) found that across pane sizes each floor shows 83 to 136 different sets of pieces present, which fixed, stretch and tile marks alone cannot follow.
 
@@ -14,7 +16,7 @@ Floor 0 is exact at the three reference panes. Elsewhere, over the sweep's 619 p
 
 ## What works today, from a user's side
 
-- `layout = "name"` in `config.toml`, or `--layout NAME` on the command line, chooses a built-in layout. With none chosen the office is today's, unchanged.
+- `layout = "name"` in `config.toml`, or `--layout NAME` on the command line, chooses a built-in layout. With none chosen the office is `office`.
 - Two layouts ship: `open-floor`, and `office`, today's office as files (exact at three panes; elsewhere today's desk count on nearly every pane of the sweep, with desks, seat order and stops often elsewhere; see `docs/office-files-differences.md`, and `docs/office-files-pictures/` for pictures of floor 0).
 - `go run ./cmd/snap --layout open-floor out.png` draws a layout without running the office.
 - `go run ./cmd/layoutgen --floor N --cols C --rows R out.layout` writes today's office at one pane size as a layout file, exact at that pane. It is a starting file to edit, not a layout that follows today's office as the pane changes.
@@ -28,6 +30,6 @@ Floor 0 is exact at the three reference panes. Elsewhere, over the sweep's 619 p
 
 `go test -short ./...` runs the quick checks. `go test ./...` without `-short` runs the full sweeps, which take about a minute.
 
-## The decision that is open
+## The decision that was open, and the answer
 
-Whether the default switches. Read `docs/office-files-differences.md` (and look at `docs/office-files-pictures/`) first. If you say to switch, the plan is `2026-11-28-layout-files-4b-switch.md`, not started; its first task is a decision about panes larger than 320x220 pixels, where the files' desk count often differs from today's. Expect, on switching: most agents sit at a different desk than before (every desk is today's, in today's order, on only about a third of the sweep's panes), agents have other stops to visit on about half or more of the panes, floors on large panes hold a different number of agents, furniture differs as the differences document lists, and the golden files are re-recorded for the file offices. Switching forecloses keeping `Compute` as the default with the files as an option, which is the state today. Not switching changes nothing: `office` stays available as it is, and every user, either way, pays for the files being built in (the program parses them as it starts, about 60 to 90 ms, and is 44% larger than before 4B).
+Whether the default switches. The owner said to switch on 2026-11-28 (see the top). What follows was written before, and says what to expect; read `docs/office-files-differences.md` (and look at `docs/office-files-pictures/`) first. If you say to switch, the plan is `2026-11-28-layout-files-4b-switch.md`, not started; its first task is a decision about panes larger than 320x220 pixels, where the files' desk count often differs from today's. Expect, on switching: most agents sit at a different desk than before (every desk is today's, in today's order, on only about a third of the sweep's panes), agents have other stops to visit on about half or more of the panes, floors on large panes hold a different number of agents, furniture differs as the differences document lists, and the golden files are re-recorded for the file offices. Switching forecloses keeping `Compute` as the default with the files as an option, which is the state today. Not switching changes nothing: `office` stays available as it is, and every user, either way, pays for the files being built in (the program parses them as it starts, about 60 to 90 ms, and is 44% larger than before 4B).

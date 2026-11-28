@@ -236,4 +236,4 @@ Each of these is something a layout file cannot say, so it was left. Counts are 
 - The tests: the built-in sweep test, `TestEveryBuiltInLayoutBuildsAtEverySize`, builds every file at every sweep pane at or above its smallest size: 23.8 s on this machine under `go test -short -count=1`; the whole `internal/scene/blueprint` package takes 32.3 s (one run each, 2026-11-28), where it took 1.9 s before 4B (the final review's).
 - Only `office`, the five head files and the other layouts are listed to choose; the numbered fallbacks and exact drawings are loadable parts and are not listed.
 
-The default has not changed: with no layout chosen every floor is today's office. `open-floor` is a different office by design and is not measured here.
+The default is these files: since 2026-11-28, with no layout chosen the office is `office`, and the original office (`layout.Compute`) is no longer in the program; it stays in the source as the yardstick this document is measured against. Panes larger than the sweep are accepted as the last table above shows them. `open-floor` is a different office by design and is not measured here.
