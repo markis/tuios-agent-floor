@@ -57,7 +57,7 @@ func Build(f *Floor) (*Scene, error) {
 
 	// Check keeps every piece, desk and blocked box off the threshold, so only a
 	// wall or the floor's edge covers it, and no drop opens it.
-	kept := f.Pieces
+	kept := f.clearOfTheSign(inner, topMargin)
 	mask := b.mask(kept)
 	if !mask.Walkable(threshold.X, threshold.Y) {
 		return nil, fmt.Errorf("the door's threshold (%d,%d) %w", threshold.X, threshold.Y, errFloorThresholdWall)
@@ -123,6 +123,22 @@ func (f *Floor) resolvedWalls(inner Bounds, topMargin, canvasH int) []WallPiece 
 	walls, doorways := resolveWalls(requests)
 	reachCanvasEdge(walls, inner, canvasH)
 	return wallPieces(walls, doorways, topMargin)
+}
+
+// clearOfTheSign is f's pieces but each on the wall whose art would cross the
+// neon sign's panel, dropped before anything is built from it, as today's wall
+// decor is (placeWallDecor). A band too short to hang a piece under the sign
+// drops it.
+func (f *Floor) clearOfTheSign(inner Bounds, topMargin int) []Placed {
+	panel := neonPanel(inner)
+	return slices.DeleteFunc(slices.Clone(f.Pieces), func(p Placed) bool {
+		if !p.OnWall {
+			return false
+		}
+		hung := p
+		hung.At = p.standsAt(topMargin)
+		return panel.Overlaps(hung.visualBox())
+	})
 }
 
 // optionalRanks is the ranks pieces drop at, lowest first. Only a rank above 0
