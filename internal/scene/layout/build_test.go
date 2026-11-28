@@ -140,8 +140,9 @@ func TestASofasSeatsTurnWithItsBody(t *testing.T) {
 		f.Pieces[0].Piece = catalogPiece(t, "meeting_sofa")
 		f.Pieces[0].Facing = facing
 		at := f.Pieces[0].At
-		// West to east whichever way it faces: a North sofa is Compute's lower
-		// meeting sofa, its sitters facing the table north of it.
+		// West to east whichever way it faces: facing South in the catalog's
+		// order, which runs so, and facing North taken so. A North sofa is
+		// Compute's lower meeting sofa, its sitters facing the table north of it.
 		want := []Waypoint{
 			{Pos: Point{at.X - 6, at.Y}, Facing: facing, Piece: seat},
 			{Pos: at, Facing: facing, Piece: seat},
@@ -592,5 +593,74 @@ func TestBuildTellsTheWalledDoor(t *testing.T) {
 	}
 	if want := fmt.Sprintf("(%d,%d)", th.X, th.Y); !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "threshold") {
 		t.Errorf("error %q does not name the threshold %s", err, want)
+	}
+}
+
+// todaysIsland is today's kitchen island on some floor at 226x150: its center
+// and its stands, in waypoint order.
+func todaysIsland(t *testing.T) (Point, []Waypoint) {
+	t.Helper()
+	for floor := range goldenFloors {
+		s := mustCompute(t, Full(226, 150), nil, FloorSeed(floor))
+		if s.Pantry != nil && s.Pantry.KitchenIsland != nil {
+			return *s.Pantry.KitchenIsland, seatsOn(s, "island_stand")
+		}
+	}
+	t.Fatal("premise: no floor at 226x150 has a kitchen island")
+	return Point{}, nil
+}
+
+// A kitchen island facing South keeps its stands in the catalog's order, as
+// today's does: east and west of it first, then its two quarter points.
+func TestAnIslandFacingSouthKeepsTheCatalogsOrder(t *testing.T) {
+	center, today := todaysIsland(t)
+	f := plainFloor(t)
+	at := Point{80, 66}
+	f.Pieces = append(f.Pieces, Placed{Piece: catalogPiece(t, "kitchen_island"), At: at, Facing: art.South})
+	built := seatsOn(mustBuild(t, f), "island_stand")
+	if len(built) != len(today) || len(today) != 4 {
+		t.Fatalf("%d stands built, %d today; want 4", len(built), len(today))
+	}
+	for i := range built {
+		b, w := built[i], today[i]
+		if b.Pos.X-at.X != w.Pos.X-center.X || b.Pos.Y-at.Y != w.Pos.Y-center.Y || b.Facing != w.Facing || b.Piece != w.Piece {
+			t.Errorf("stand %d: %+v off %v, today's %+v off %v", i, b, at, w, center)
+		}
+	}
+	dx := make([]int, 0, len(built))
+	for _, w := range built {
+		dx = append(dx, w.Pos.X-at.X)
+	}
+	if !slices.Equal(dx, []int{-13, 13, -5, 5}) {
+		t.Errorf("stands at dx %v, want the catalog's -13, 13, -5, 5", dx)
+	}
+}
+
+// A body facing South keeps its seats in the catalog's order; turned North,
+// East or West, its seats come out west to east, north to south where they
+// share a column.
+func TestATurnedBodysSeatsComeOutWestToEast(t *testing.T) {
+	island := catalogPiece(t, "kitchen_island").Seats
+	couch := catalogPiece(t, "lounge_couch").Seats
+	seat := func(dx, dy int, facing art.Facing) art.Seat { return art.Seat{DX: dx, DY: dy, Facing: facing} }
+	for _, tc := range []struct {
+		name   string
+		seats  []art.Seat
+		facing art.Facing
+		want   []art.Seat
+	}{
+		{"island south", island, art.South, []art.Seat{
+			seat(-13, 0, art.East), seat(13, 0, art.West), seat(-5, 0, art.South), seat(5, 0, art.South),
+		}},
+		{"island north", island, art.North, []art.Seat{
+			seat(-13, 0, art.East), seat(-5, 0, art.North), seat(5, 0, art.North), seat(13, 0, art.West),
+		}},
+		{"couch north", couch, art.North, []art.Seat{seat(-6, 0, art.North), seat(0, 0, art.North), seat(6, 0, art.North)}},
+		{"couch east", couch, art.East, []art.Seat{seat(0, -6, art.East), seat(0, 0, art.East), seat(0, 6, art.East)}},
+		{"couch west", couch, art.West, []art.Seat{seat(0, -6, art.West), seat(0, 0, art.West), seat(0, 6, art.West)}},
+	} {
+		if got := turnedSeats(tc.seats, tc.facing); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: %+v, want %+v", tc.name, got, tc.want)
+		}
 	}
 }
