@@ -420,31 +420,28 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		waypoints = append(waypoints, placeSnackShelf(*plan.pantry, plan.pantryCounterSize)...)
 	}
 
-	equipWaypoints(waypoints)
-
 	// Settle the plants only now, AFTER every waypoint exists.
 	singletons := plantObstacleRects(fishTank, floorLamp, sideTable, kitchenIsland, plan.meetingRooms)
-	plants := settlePlants(candidates, deskArt, waypoints, singletons, plan, floorSeed)
+	plants := settlePlants(candidates, deskArt, plantClearedStops(waypoints, plan), singletons, plan, floorSeed)
 
 	pieces := wallPieces(roomWalls, doorways, plan.topMargin)
 	buildMask := func(plants []PlantItem, wallDecor []WallDecorItem) *Mask {
 		return buildWalkableMask(&maskObstacles{
-			bufW:              bufW,
-			bufH:              bufH,
-			inner:             inner,
-			topMargin:         plan.topMargin,
-			homeDesks:         deskPoints,
-			meetingRooms:      plan.meetingRooms,
-			kitchenIsland:     kitchenIsland,
-			waypoints:         waypoints,
-			plants:            plants,
-			floorLamp:         floorLamp,
-			loungeSideTable:   sideTable,
-			fishTank:          fishTank,
-			wallDecor:         wallDecor,
-			podDecor:          podDecor,
-			wallPieces:        pieces,
-			pantryCounterSize: plan.pantryCounterSize,
+			bufW:            bufW,
+			bufH:            bufH,
+			inner:           inner,
+			topMargin:       plan.topMargin,
+			homeDesks:       deskPoints,
+			meetingRooms:    plan.meetingRooms,
+			kitchenIsland:   kitchenIsland,
+			waypoints:       waypoints,
+			plants:          plants,
+			floorLamp:       floorLamp,
+			loungeSideTable: sideTable,
+			fishTank:        fishTank,
+			wallDecor:       wallDecor,
+			podDecor:        podDecor,
+			wallPieces:      pieces,
 		})
 	}
 	// connected is the router's reach of a connected mask; nil while it is severed.
@@ -459,7 +456,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 		// South is where the demotion pass below retreats, so a reachable south seat
 		// proves no decor arrangement strands a desk.
 		for _, d := range deskPoints {
-			if !deskRoutable(d, art.South, inner, plan.pantryCounterSize, mask, reach) {
+			if !deskRoutable(d, art.South, inner, mask, reach) {
 				return nil
 			}
 		}
@@ -499,7 +496,7 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 	// A narrow band can wall off a back-turned desk's SOUTH front: demote, don't
 	// drop.
 	for i, d := range podDesks {
-		if d.Facing == art.North && !deskRoutable(d.At, d.Facing, inner, plan.pantryCounterSize, walkable, reachable) {
+		if d.Facing == art.North && !deskRoutable(d.At, d.Facing, inner, walkable, reachable) {
 			podDesks[i].Facing = art.South
 		}
 	}
@@ -537,12 +534,23 @@ func Compute(v Viewport, maxDesks *int, floorSeed uint64) (*Scene, bool) { //nol
 	return s, true
 }
 
+// plantClearedStops is the stops a scatter plant steps around: every one but
+// the pantry's counter. The plants settle blind to the counter, and every
+// floor's plants stand where that puts them.
+func plantClearedStops(waypoints []Waypoint, plan *floorPlan) []Waypoint {
+	if plan.pantry == nil {
+		return waypoints
+	}
+	counter := pantryCounterEntry(plan.pantryCounterSize.W)
+	return slices.DeleteFunc(slices.Clone(waypoints), func(w Waypoint) bool { return w.Piece.Name == counter })
+}
+
 // deskRoutable reports whether the seat of the desk at desk, facing facing, has
 // an approach: approachPoint returns the probed cell itself as its "no side"
 // sentinel.
-func deskRoutable(desk Point, facing art.Facing, inner Bounds, counter Size, mask *Mask, reach *ReachSet) bool {
+func deskRoutable(desk Point, facing art.Facing, inner Bounds, mask *Mask, reach *ReachSet) bool {
 	chair := DeskWalkAnchorFacing(desk, facing, inner)
-	return approachPoint(Desk, chair, facing, counter, mask, chair, reach) != chair
+	return approachPoint(DeskFurnitureDef(), chair, facing, mask, chair, reach) != chair
 }
 
 // unreachableWalkableCells is the walkable cells NOT reachable from seed by
@@ -673,43 +681,46 @@ func printerSpot(plan *floorPlan, vending *Point, desks []Point) (Point, bool) {
 // slots; the meeting rooms' sofa and chair slots are the only ones with a room.
 func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, desks []Point) []Waypoint {
 	var waypoints []Waypoint
-	stop := func(pos Point, kind waypointKind, facing art.Facing) {
-		waypoints = append(waypoints, Waypoint{Pos: pos, kind: kind, Facing: facing})
+	stop := func(pos Point, piece *art.Furniture, facing art.Facing) {
+		waypoints = append(waypoints, Waypoint{Pos: pos, Facing: facing, Piece: piece})
 	}
 	if lounge != nil {
-		for _, seat := range art.BundledFurniture()[loungeCouchEntry].Seats {
+		couchSeat := seatEntryOf(loungeCouchEntry)
+		for _, seat := range catalogEntry(loungeCouchEntry).Seats {
 			// SEATED facing: the sitter looks NORTH at the window.
-			stop(Point{max(lounge.CouchCenter.X+seat.DX, 0), lounge.CouchCenter.Y}, couchWaypoint, seat.Facing)
+			stop(Point{max(lounge.CouchCenter.X+seat.DX, 0), lounge.CouchCenter.Y}, couchSeat, seat.Facing)
 		}
 	}
 	if plan.pantry != nil {
 		if pos, ok := pantryCounterCenter(*plan.pantry, plan.pantryCounterSize); ok {
-			stop(pos, pantryWaypoint, art.South)
+			stop(pos, catalogEntry(pantryCounterEntry(plan.pantryCounterSize.W)), art.South)
 		}
 	}
+	// A pod piece whose entry has a dwell is a stop too.
 	for _, d := range podDecor {
-		if kind, ok := d.Kind.waypoint(); ok {
-			stop(d.Pos, kind, art.South)
+		if piece := catalogEntry(CatalogName(d.Kind.Kind())); piece.DwellMS != ([2]int{}) {
+			stop(d.Pos, piece, art.South)
 		}
 	}
 	var vending *Point
 	if pos, ok := vendingSpot(plan.cubicleAisle, plan.podGrid.band.X, plan.podGrid.strideX, desks, plan.inner); ok {
 		vending = &pos
-		stop(pos, vendingMachineWaypoint, art.South)
+		stop(pos, catalogEntry(CatalogName(VendingMachine)), art.South)
 	}
 	if pos, ok := printerSpot(plan, vending, desks); ok {
-		stop(pos, printerWaypoint, art.South)
+		stop(pos, catalogEntry(CatalogName(Printer)), art.South)
 	}
 
 	// Group is the room's TRUE index: a trio-less room keeps its slot, so it never
 	// shifts.
+	sofaSeat, chair := seatEntryOf(CatalogName(MeetingSofaBody)), catalogEntry(CatalogName(MeetingChair))
 	for id, room := range plan.meetingRooms {
 		if room.Trio == nil {
 			continue
 		}
 		table := room.Trio.Table
-		seat := func(x, y int, kind waypointKind, facing art.Facing) {
-			waypoints = append(waypoints, Waypoint{Pos: Point{max(x, 0), y}, kind: kind, Facing: facing, Group: id, HasGroup: true})
+		seat := func(x, y int, piece *art.Furniture, facing art.Facing) {
+			waypoints = append(waypoints, Waypoint{Pos: Point{max(x, 0), y}, Facing: facing, Piece: piece, Group: id, HasGroup: true})
 		}
 		for _, sofa := range room.Trio.Sofas {
 			facing := art.North
@@ -717,13 +728,13 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 				facing = art.South
 			}
 			for _, dx := range seatDX {
-				seat(sofa.X+dx, sofa.Y, meetingSofaWaypoint, facing)
+				seat(sofa.X+dx, sofa.Y, sofaSeat, facing)
 			}
 		}
 		// The offsets must MIRROR: the table blocks a span symmetric about its center,
 		// and an asymmetric pair puts one chair closer to the wood.
-		seat(table.X-meetingChairTableDX, table.Y, meetingChairWaypoint, art.East)
-		seat(table.X+meetingChairTableDX, table.Y, meetingChairWaypoint, art.West)
+		seat(table.X-meetingChairTableDX, table.Y, chair, art.East)
+		seat(table.X+meetingChairTableDX, table.Y, chair, art.West)
 	}
 	return waypoints
 }

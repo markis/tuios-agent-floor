@@ -74,7 +74,6 @@ func TestWallDecorWhiteboardFootprintCentersUnderTheWiderSprite(t *testing.T) {
 	obs := bareObstacles(120, 96)
 	obs.topMargin = 20
 	obs.wallDecor = []WallDecorItem{{WallWhiteboard, pos}}
-	obs.pantryCounterSize = Size{20, 8}
 	mask := buildWalkableMask(&obs)
 	base := pos.Y + Def(Whiteboard).Visual.H - 1
 	for _, c := range []struct {

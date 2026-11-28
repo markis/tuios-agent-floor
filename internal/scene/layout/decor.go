@@ -7,72 +7,8 @@ import (
 	"tuios-office/internal/scene/rng"
 )
 
-// The decor vocabulary: the enums describing every piece of furniture and
-// waypoint kind in the office, plus THE table giving each its geometry.
-
-// waypointKind is a wander destination the Idle state machine can pick; each
-// kind names the catalog piece an arriving agent rests at (equipWaypoints) and
-// the geometry it is approached by. Plants and lamps are decor, not waypoints.
-type waypointKind int
-
-const (
-	// couchWaypoint is the top-of-cubicle viewing couch facing the city windows.
-	// The kinds count from 1: the zero value is no kind, and Kind panics on it.
-	couchWaypoint waypointKind = iota + 1
-	// pantryWaypoint is the pantry counter, kitchen and coffee.
-	pantryWaypoint
-	// phoneBoothWaypoint is the aisle phone booth, an agent stands at its door.
-	phoneBoothWaypoint
-	// standingDeskWaypoint is the aisle standing desk, an alternate workstation.
-	standingDeskWaypoint
-	// vendingMachineWaypoint is the corridor vending machine.
-	vendingMachineWaypoint
-	// printerWaypoint is the corridor printer.
-	printerWaypoint
-	// meetingSofaWaypoint is a meeting-room sofa seat, facing the table.
-	meetingSofaWaypoint
-	// meetingChairWaypoint is a meeting-room spot beside the table, facing it.
-	meetingChairWaypoint
-	// islandWaypoint is a kitchen-island spot at the island edge.
-	islandWaypoint
-	// snackShelfWaypoint is the snack shelf, an agent stands browsing it.
-	snackShelfWaypoint
-)
-
-// waypointKinds is every waypoint kind. Order is not load-bearing.
-var waypointKinds = []waypointKind{
-	couchWaypoint, pantryWaypoint, phoneBoothWaypoint, standingDeskWaypoint,
-	vendingMachineWaypoint, printerWaypoint, meetingSofaWaypoint, meetingChairWaypoint,
-	islandWaypoint, snackShelfWaypoint,
-}
-
-// Kind is this waypoint's geometry kind in the unified furniture table; the
-// waypoint enum carries only ROLE.
-func (k waypointKind) Kind() FurnitureKind {
-	switch k {
-	case couchWaypoint:
-		return Couch
-	case pantryWaypoint:
-		return Pantry
-	case phoneBoothWaypoint:
-		return PhoneBooth
-	case standingDeskWaypoint:
-		return StandingDesk
-	case vendingMachineWaypoint:
-		return VendingMachine
-	case printerWaypoint:
-		return Printer
-	case meetingSofaWaypoint:
-		return MeetingSofa
-	case meetingChairWaypoint:
-		return MeetingChair
-	case islandWaypoint:
-		return IslandStand
-	case snackShelfWaypoint:
-		return SnackShelf
-	}
-	panic("layout: unknown waypoint kind")
-}
+// The decor vocabulary: the enums describing every piece of furniture in the
+// office, plus THE table giving each its geometry.
 
 // DwellWindow is a per-spot idle dwell window. RangeMS == 0 is the DECOR
 // sentinel (not a wander destination).
@@ -174,8 +110,8 @@ type FurnitureDef struct {
 	// Pad is the mask pad (px) around the blocked ground, every side.
 	Pad int
 	// Footprint is the ground footprint the walkable mask stamps (top-down z=0
-	// rect), where HasFootprint; slots that add no obstacle of their own, and
-	// the runtime-sized pantry counter, have none.
+	// rect), where HasFootprint; slots that add no obstacle of their own have
+	// none.
 	Footprint Size
 	// Visual is the visual sprite size in buffer px, distinct from Footprint
 	// (the top-down ground rule): a sprite legitimately overhangs its ground
@@ -204,9 +140,8 @@ type FurnitureDef struct {
 func (d FurnitureDef) StandClearance() int { return d.Pad + 1 }
 
 // FurnitureKind is every geometry-bearing furniture or decor KIND, the
-// unification axis: the role enums (waypointKind, PodDecor, PlantKind,
-// WallDecor) each map onto these via Kind, so an item's shape is defined
-// exactly once.
+// unification axis: the role enums (PodDecor, PlantKind, WallDecor) each map
+// onto these via Kind, so an item's shape is defined exactly once.
 type FurnitureKind int
 
 const (
@@ -317,7 +252,7 @@ func Def(kind FurnitureKind) FurnitureDef {
 }
 
 // DeskFurnitureDef is the home desk descriptor, sugar over the Desk row, kept
-// because the desk is per-agent rather than a waypointKind.
+// because the desk is per-agent rather than a waypoint.
 func DeskFurnitureDef() FurnitureDef { return Def(Desk) }
 
 // DeskGroundW is the desk's blocked-GROUND width: the full sprite width (side
@@ -402,24 +337,19 @@ func DeskSeatRow(desk Point, facing art.Facing) int {
 	return desk.Y + DeskWalkYOff
 }
 
-// seatedFootCell is the cell where a seated agent's WALK visually ends so the
-// seated sprite renders with no arrival jump: the inverse of the render
-// top-left under WalkingYOff. It is present for every OccupiesPos furniture and
-// absent for obstacles, whose sprite renders AT the approach cell. The Desk
-// case takes the South arrangement; a future caller must pass the facing.
-func seatedFootCell(kind FurnitureKind, pos Point, inner Bounds) (Point, bool) {
-	if !Def(kind).OccupiesPos {
+// seatedFootCell is the cell where a walk onto the piece f at pos visually
+// ends, so its occupant renders with no arrival jump: for a sitter (pose sit or
+// side) the inverse of the seat sprite's top-left under WalkingYOff, for any
+// other occupant pos itself. False for a piece no one occupies, whose visitor
+// renders AT the approach cell.
+func seatedFootCell(f *art.Furniture, pos Point) (Point, bool) {
+	if !f.Occupies {
 		return Point{}, false
 	}
-	switch kind { //nolint:exhaustive // the reference's own match ends in _ => unreachable!
-	case Couch, MeetingSofa, MeetingChair:
+	if f.Pose == art.PoseSit || f.Pose == art.PoseSide {
 		return Point{pos.X, pos.Y + (WalkingYOff - SeatRenderYOff)}, true
-	case IslandStand:
-		return pos, true
-	case Desk:
-		return DeskWalkAnchorFacing(pos, art.South, inner), true
 	}
-	panic("layout: furniture sets OccupiesPos but lacks a seated foot cell case")
+	return pos, true
 }
 
 // WallDecor is wall-mounted or wall-leaning furniture, painted as decor in the
@@ -554,8 +484,8 @@ const (
 var PodDecors = []PodDecor{PodPlantTall, PodWhiteboard, PodTv, PodPhoneBooth, PodStandingDesk}
 
 // Kind is its geometry kind in the unified furniture table. PodPlantTall
-// resolves to the SAME row as the free-standing PlantKindTall, and the phone
-// booth and standing desk to the same rows as their waypointKind twins.
+// resolves to the SAME row as the free-standing PlantKindTall; the phone booth
+// and standing desk, whose entries have a dwell, are waypoints too.
 func (p PodDecor) Kind() FurnitureKind {
 	switch p {
 	case PodPlantTall:
@@ -570,18 +500,6 @@ func (p PodDecor) Kind() FurnitureKind {
 		return StandingDesk
 	}
 	panic("layout: unknown pod decor")
-}
-
-// waypoint is the waypoint this decor also is; false for pure decor.
-func (p PodDecor) waypoint() (waypointKind, bool) {
-	switch p {
-	case PodPhoneBooth:
-		return phoneBoothWaypoint, true
-	case PodStandingDesk:
-		return standingDeskWaypoint, true
-	case PodPlantTall, PodWhiteboard, PodTv:
-	}
-	return 0, false
 }
 
 // Piece is the piece it draws.

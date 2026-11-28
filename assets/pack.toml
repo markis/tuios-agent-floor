@@ -896,8 +896,19 @@ pose = "sit"
 chat = "group"
 
 [furniture.pantry_counter]
-visual = [0, 0]
-ground = ["center", "center"]
+sprite = "pantry"
+visual = [32, 10]
+footprint = [32, 3]
+pivot = "top_left"
+dwell_ms = [10000, 8000]
+pose = "hold_coffee"
+chat = "solo"
+traits = ["coffee", "steam"]
+
+[furniture.pantry_counter_small]
+sprite = "pantry_small"
+visual = [20, 8]
+footprint = [20, 3]
 pivot = "top_left"
 dwell_ms = [10000, 8000]
 pose = "hold_coffee"

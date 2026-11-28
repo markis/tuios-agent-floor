@@ -27,19 +27,13 @@ func groundRect(pivot Pivot, pos Point, fp, visual Size, groundX, groundY Ground
 	}
 }
 
-// groundRectOf is the blocked ground rect for an EXPLICIT footprint, placed
-// with this def's visual box and ground aligns.
-func (d FurnitureDef) groundRectOf(pivot Pivot, pos Point, fp Size) Rect {
-	return groundRect(pivot, pos, fp, d.Visual, d.GroundX, d.GroundY)
-}
-
 // groundRect is the blocked ground rect from this def's OWN footprint; false
-// when the piece has none (wall-hung decor, the runtime-sized pantry counter).
+// when the piece has none (wall-hung decor, a seat on another piece).
 func (d FurnitureDef) groundRect(pivot Pivot, pos Point) (Rect, bool) {
 	if !d.HasFootprint {
 		return Rect{}, false
 	}
-	return d.groundRectOf(pivot, pos, d.Footprint), true
+	return groundRect(pivot, pos, d.Footprint, d.Visual, d.GroundX, d.GroundY), true
 }
 
 // eastOfPaddedGround is the first column the mask leaves walkable east of this
@@ -51,13 +45,6 @@ func (d FurnitureDef) eastOfPaddedGround(pivot Pivot, pos Point) (int, bool) {
 		return 0, false
 	}
 	return r.TL.X + r.Size.W + d.Pad, true
-}
-
-// pantryGroundRect is the pantry counter's blocked-ground rect, the
-// RUNTIME-sized twin of groundRect: a shallow strip anchored to the sprite base.
-func pantryGroundRect(pos Point, counter Size) Rect {
-	strip := Size{counter.W, min(PantryFootprintDepth, counter.H)}
-	return groundRect(PivotCenter, pos, strip, counter, GroundCenter, GroundEnd)
 }
 
 // wallRoutingMarginX is the WEST-only routing clearance stamped onto a vertical
@@ -75,20 +62,19 @@ const baseboardH = 3
 type maskObstacles struct {
 	bufW, bufH int
 	// inner is the area inside the insets, the only one walked on.
-	inner             Bounds
-	topMargin         int
-	homeDesks         []Point
-	meetingRooms      []MeetingRoom
-	kitchenIsland     *Point
-	waypoints         []Waypoint
-	plants            []PlantItem
-	floorLamp         *Point
-	loungeSideTable   *Point
-	fishTank          *Point
-	wallDecor         []WallDecorItem
-	podDecor          []PodDecorItem
-	wallPieces        []WallPiece
-	pantryCounterSize Size
+	inner           Bounds
+	topMargin       int
+	homeDesks       []Point
+	meetingRooms    []MeetingRoom
+	kitchenIsland   *Point
+	waypoints       []Waypoint
+	plants          []PlantItem
+	floorLamp       *Point
+	loungeSideTable *Point
+	fishTank        *Point
+	wallDecor       []WallDecorItem
+	podDecor        []PodDecorItem
+	wallPieces      []WallPiece
 }
 
 func buildWalkableMask(obs *maskObstacles) *Mask {
@@ -149,21 +135,12 @@ func buildWalkableMask(obs *maskObstacles) *Mask {
 	}
 	stampAt(KitchenIsland, obs.kitchenIsland)
 
+	// Each stop stamps its piece's own ground. Meeting slots have none: they sit
+	// on sofa and table furniture already stamped above. The pantry counter's is
+	// a shallow strip at its base, while approachPoint scans past its FULL
+	// visual, so the USER parks clear of the whole counter.
 	for _, wp := range obs.waypoints {
-		// Meeting slots have none: they sit on sofa and table furniture already
-		// stamped above.
-		fp, ok := obstacleFootprint(wp.kind, obs.pantryCounterSize)
-		if !ok {
-			continue
-		}
-		def := Def(wp.kind.Kind())
-		if wp.kind == pantryWaypoint {
-			// Only the SOUTH base sits on the floor. standPoint uses the FULL visual
-			// instead, so the USER parks clear of the whole counter.
-			markRect(mask, pantryGroundRect(wp.Pos, fp), def.Pad)
-			continue
-		}
-		markRect(mask, def.groundRectOf(PivotCenter, wp.Pos, fp), def.Pad)
+		stampGround(mask, defOf(wp.Piece), PivotCenter, wp.Pos)
 	}
 
 	for _, p := range obs.plants {

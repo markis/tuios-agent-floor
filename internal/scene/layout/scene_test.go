@@ -27,11 +27,21 @@ func mustCompute(t *testing.T, v Viewport, maxDesks *int, seed uint64) *Scene {
 	return s
 }
 
-// waypointsOf is the office's waypoints of one of kinds, in order.
-func waypointsOf(s *Scene, kinds ...waypointKind) []Waypoint {
+// isA reports whether w rests at kind's catalog entry, or, for the pantry, at
+// either counter's.
+func isA(w Waypoint, kind FurnitureKind) bool {
+	if kind == Pantry && w.Piece.Name == pantryCounterSmallEntry {
+		return true
+	}
+	return w.Piece.Name == CatalogName(kind)
+}
+
+// waypointsOf is the office's waypoints resting at one of kinds' entries, in
+// order.
+func waypointsOf(s *Scene, kinds ...FurnitureKind) []Waypoint {
 	var out []Waypoint
 	for _, w := range s.Waypoints {
-		if slices.Contains(kinds, w.kind) {
+		if slices.ContainsFunc(kinds, func(k FurnitureKind) bool { return isA(w, k) }) {
 			out = append(out, w)
 		}
 	}
@@ -146,7 +156,7 @@ func TestMeetingRoomsVecIndexesAreTheWaypointRoomIds(t *testing.T) {
 		if _, ok := l.meetingRoomBounds(len(l.MeetingRooms)); ok {
 			t.Errorf("seed %d: no room past the last", seed)
 		}
-		for _, wp := range waypointsOf(l, meetingSofaWaypoint, meetingChairWaypoint) {
+		for _, wp := range waypointsOf(l, MeetingSofa, MeetingChair) {
 			if !wp.HasGroup {
 				t.Fatalf("seed %d: meeting slots carry a room id", seed)
 			}
@@ -379,7 +389,7 @@ func TestComputePlacesAllWaypointKinds(t *testing.T) {
 	if len(l.Waypoints) < 2 {
 		t.Errorf("%d waypoints", len(l.Waypoints))
 	}
-	if len(waypointsOf(l, couchWaypoint)) == 0 || len(waypointsOf(l, pantryWaypoint)) == 0 {
+	if len(waypointsOf(l, Couch)) == 0 || len(waypointsOf(l, Pantry)) == 0 {
 		t.Error("the couch and the pantry are unconditional")
 	}
 	for _, w := range l.Waypoints {
@@ -387,26 +397,28 @@ func TestComputePlacesAllWaypointKinds(t *testing.T) {
 	}
 }
 
-// expectInItsArea checks that w lies in the area its kind is placed in.
+// expectInItsArea checks that w lies in the area its piece is placed in.
 func expectInItsArea(t *testing.T, l *Scene, w Waypoint) {
 	t.Helper()
-	switch w.kind {
-	case pantryWaypoint, islandWaypoint, snackShelfWaypoint:
+	switch {
+	case isA(w, Pantry), isA(w, IslandStand), isA(w, SnackShelf):
 		if l.Pantry == nil || !l.Pantry.Bounds.Contains(w.Pos) {
 			t.Errorf("%+v outside the pantry", w)
 		}
-	case couchWaypoint:
+	case isA(w, Couch):
 		if w.Pos.Y < l.TopMargin || w.Pos.Y >= l.CubicleBand.Y+deskGapY {
 			t.Errorf("couch at %v", w.Pos)
 		}
-	case phoneBoothWaypoint, standingDeskWaypoint, vendingMachineWaypoint, printerWaypoint:
+	case isA(w, PhoneBooth), isA(w, StandingDesk), isA(w, VendingMachine), isA(w, Printer):
 		if w.Pos.Y < l.TopMargin {
 			t.Errorf("%+v above the top margin %d", w, l.TopMargin)
 		}
-	case meetingSofaWaypoint, meetingChairWaypoint:
+	case isA(w, MeetingSofa), isA(w, MeetingChair):
 		if len(l.MeetingRooms) == 0 || !w.HasGroup {
 			t.Errorf("%+v", w)
 		}
+	default:
+		t.Errorf("%+v rests at no stop of today's office", w)
 	}
 }
 
@@ -429,7 +441,7 @@ func TestEveryHomeDeskHasAReachableApproachOnItsOwnFarSide(t *testing.T) {
 			if d.Facing == art.North {
 				origin.Y = chair.Y + probeDist
 			}
-			a := l.approachAt(Desk, chair, origin, d.Facing)
+			a := approachPoint(DeskFurnitureDef(), chair, d.Facing, l.Walkable, origin, l.Reachable)
 			if a == chair {
 				t.Errorf("%v desk %v: no reachable approach", size, d)
 			}
@@ -453,7 +465,7 @@ func TestEveryHomeDeskHasAReachableApproachOnItsOwnFarSide(t *testing.T) {
 // is too narrow to route to the sofa seats and is intentionally left bare.
 func TestSofasSeatThreePeople(t *testing.T) {
 	l := mustCompute(t, Full(120, 80), new(4), 0)
-	couch := waypointsOf(l, couchWaypoint)
+	couch := waypointsOf(l, Couch)
 	if len(couch) != 3 {
 		t.Fatalf("lounge couch should seat 3, got %d", len(couch))
 	}
@@ -480,7 +492,7 @@ func TestSofasSeatThreePeople(t *testing.T) {
 			sofas += len(r.Trio.Sofas)
 		}
 	}
-	if got := len(waypointsOf(l, meetingSofaWaypoint)); got != 3*sofas {
+	if got := len(waypointsOf(l, MeetingSofa)); got != 3*sofas {
 		t.Errorf("each meeting sofa seats 3: %d seats on %d sofas", got, sofas)
 	}
 }
@@ -489,7 +501,7 @@ func TestMeetingSlotsTrackMeetingTrios(t *testing.T) {
 	var sawRoom, sawNoRoom, sawDual bool
 	for seed := range uint64(40) {
 		l := mustCompute(t, Full(160, 120), new(8), seed)
-		slots := waypointsOf(l, meetingSofaWaypoint, meetingChairWaypoint)
+		slots := waypointsOf(l, MeetingSofa, MeetingChair)
 		rooms := len(l.MeetingRooms)
 		if rooms == 0 {
 			sawNoRoom = true
@@ -499,10 +511,10 @@ func TestMeetingSlotsTrackMeetingTrios(t *testing.T) {
 			continue
 		}
 		sawRoom = true
-		if len(waypointsOf(l, meetingSofaWaypoint)) == 0 {
+		if len(waypointsOf(l, MeetingSofa)) == 0 {
 			t.Errorf("seed %d: meeting room but no sofa slot", seed)
 		}
-		if len(waypointsOf(l, meetingChairWaypoint)) == 0 {
+		if len(waypointsOf(l, MeetingChair)) == 0 {
 			t.Errorf("seed %d: meeting room but no chair seat", seed)
 		}
 		inRoom1 := false
@@ -559,7 +571,7 @@ func TestMeetingSlotsFaceTheTable(t *testing.T) {
 			if trio == nil {
 				t.Fatalf("seed %d: slot's room hosts a trio", seed)
 			}
-			if w.kind == meetingSofaWaypoint {
+			if isA(w, MeetingSofa) {
 				want := art.North
 				if w.Pos.Y < trio.Table.Y {
 					want = art.South
@@ -568,7 +580,7 @@ func TestMeetingSlotsFaceTheTable(t *testing.T) {
 					t.Errorf("seed %d: sofa %v vs table %v faces %d, want %d", seed, w.Pos, trio.Table, w.Facing, want)
 				}
 			}
-			if w.kind == meetingChairWaypoint {
+			if isA(w, MeetingChair) {
 				want := art.West
 				if w.Pos.X < trio.Table.X {
 					want = art.East
@@ -588,7 +600,7 @@ func TestMeetingChairCellsStayWalkable(t *testing.T) {
 	for seed := range uint64(40) {
 		for _, size := range []Size{{160, 120}, {200, 100}, {240, 140}} {
 			l := mustCompute(t, Full(size.W, size.H), new(8), seed)
-			for _, wp := range waypointsOf(l, meetingChairWaypoint) {
+			for _, wp := range waypointsOf(l, MeetingChair) {
 				if !l.Walkable.Walkable(wp.Pos.X, wp.Pos.Y) {
 					t.Errorf("seed %d @ %v: meeting chair %v is non-walkable", seed, size, wp.Pos)
 				}
@@ -658,7 +670,7 @@ func TestMeetingTableEndsAreChairSeatsNotStands(t *testing.T) {
 	if trio == nil {
 		t.Fatal("trio")
 	}
-	chairs := waypointsOf(l, meetingChairWaypoint)
+	chairs := waypointsOf(l, MeetingChair)
 	if len(chairs) != 2 {
 		t.Fatalf("one chair per table end, got %d", len(chairs))
 	}
@@ -803,8 +815,8 @@ func TestStandingFixturesAreInProportionToAFigure(t *testing.T) {
 
 func TestWaypointDepthBaselineIsItsGroundsSouthRow(t *testing.T) {
 	pos := Point{40, 40}
-	for _, kind := range []waypointKind{vendingMachineWaypoint, printerWaypoint} {
-		def := Def(kind.Kind())
+	for _, kind := range []FurnitureKind{VendingMachine, Printer} {
+		def := Def(kind)
 		ground, ok := def.groundRect(PivotCenter, pos)
 		if !ok {
 			t.Fatalf("kind %d has a footprint", kind)

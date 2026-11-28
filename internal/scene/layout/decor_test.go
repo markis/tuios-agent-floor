@@ -237,7 +237,7 @@ func TestFurnitureTableValues(t *testing.T) {
 	}
 	rows := []row{
 		{Couch, 1, Size{8, 7}, true, Size{8, 7}, DwellWindow{20000, 20000}, GroundCenter, GroundCenter, true, true},
-		{Pantry, 1, Size{}, false, Size{}, DwellWindow{10000, 8000}, GroundCenter, GroundCenter, false, false},
+		{Pantry, 1, Size{32, 3}, true, Size{32, 10}, DwellWindow{10000, 8000}, GroundCenter, GroundEnd, false, false},
 		{PhoneBooth, 1, Size{7, 3}, true, Size{7, 15}, DwellWindow{8000, 22000}, GroundCenter, GroundEnd, false, true},
 		{StandingDesk, 1, Size{8, 3}, true, Size{8, 8}, DwellWindow{8000, 22000}, GroundCenter, GroundEnd, false, true},
 		{VendingMachine, 1, Size{7, 3}, true, Size{7, 13}, DwellWindow{4000, 4000}, GroundCenter, GroundEnd, false, false},
@@ -304,9 +304,6 @@ func TestRolesMapOntoTheirFurnitureAndPieces(t *testing.T) {
 	for _, c := range []struct {
 		got, want FurnitureKind
 	}{
-		{couchWaypoint.Kind(), Couch},
-		{islandWaypoint.Kind(), IslandStand},
-		{snackShelfWaypoint.Kind(), SnackShelf},
 		{WallBookshelf.Kind(), Bookshelf},
 		{WallWhiteboard.Kind(), Whiteboard},
 		{PlantKindFlower.Kind(), PlantFlower},
@@ -317,16 +314,16 @@ func TestRolesMapOntoTheirFurnitureAndPieces(t *testing.T) {
 			t.Errorf("got %d, want %d", c.got, c.want)
 		}
 	}
-	if len(waypointKinds) != 10 || len(PodDecors) != 5 {
-		t.Errorf("%d waypoint kinds, %d pod decors", len(waypointKinds), len(PodDecors))
+	if len(PodDecors) != 5 {
+		t.Errorf("%d pod decors", len(PodDecors))
 	}
 	if PodTv.Piece() != art.TvStand || PlantKindFicus.Piece() != art.Plant || WallExitSign.Piece() != art.ExitSign {
 		t.Error("piece mapping")
 	}
-	if wp, ok := PodPhoneBooth.waypoint(); !ok || wp != phoneBoothWaypoint {
+	if catalogEntry(CatalogName(PodPhoneBooth.Kind())).DwellMS == ([2]int{}) {
 		t.Error("phone booth is a waypoint")
 	}
-	if _, ok := PodTv.waypoint(); ok {
+	if catalogEntry(CatalogName(PodTv.Kind())).DwellMS != ([2]int{}) {
 		t.Error("tv is pure decor")
 	}
 	if !WallBookshelf.StandsOnFloor() || WallBulletinBoard.StandsOnFloor() {
@@ -377,21 +374,18 @@ func TestDeskWalkAnchorAndSeatRow(t *testing.T) {
 }
 
 func TestSeatedFootCell(t *testing.T) {
-	inner := Bounds{X: 0, Y: 0, W: 200, H: 100}
 	pos := Point{X: 50, Y: 60}
+	piece := func(k FurnitureKind) *art.Furniture { return catalogEntry(CatalogName(k)) }
 	for _, k := range []FurnitureKind{Couch, MeetingSofa, MeetingChair} {
-		got, ok := seatedFootCell(k, pos, inner)
+		got, ok := seatedFootCell(piece(k), pos)
 		if !ok || got != (Point{50, 65}) {
 			t.Errorf("kind %d: %v %v", k, got, ok)
 		}
 	}
-	if got, ok := seatedFootCell(IslandStand, pos, inner); !ok || got != pos {
+	if got, ok := seatedFootCell(piece(IslandStand), pos); !ok || got != pos {
 		t.Errorf("island stand: %v %v", got, ok)
 	}
-	if got, ok := seatedFootCell(Desk, pos, inner); !ok || got != DeskWalkAnchorFacing(pos, art.South, inner) {
-		t.Errorf("desk: %v %v", got, ok)
-	}
-	if _, ok := seatedFootCell(PhoneBooth, pos, inner); ok {
+	if _, ok := seatedFootCell(piece(PhoneBooth), pos); ok {
 		t.Error("an obstacle has no seated foot cell")
 	}
 	if got := SeatedSortRow(pos); got != 62 {

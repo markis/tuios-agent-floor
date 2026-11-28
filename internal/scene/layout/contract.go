@@ -1,17 +1,5 @@
 package layout
 
-import "tuios-office/internal/scene/art"
-
-// equipWaypoints gives every waypoint its catalog piece. It runs
-// once, after every constructor has appended, so none can be missed.
-func equipWaypoints(waypoints []Waypoint) {
-	cat := art.BundledFurniture()
-	for i := range waypoints {
-		w := &waypoints[i]
-		w.Piece = cat[CatalogName(w.kind.Kind())]
-	}
-}
-
 // The wander zones' shares of the roll, and the window strip's height
 // (pose/pure.rs:202-215).
 const (
@@ -54,26 +42,27 @@ func lamps(s *Scene) []Point {
 	return []Point{{lamp.X, SortRowAt(PivotCenter, lamp, Def(FloorLamp).Visual.H)}}
 }
 
-// Stand is where an agent's sprite renders when it visits w, coming from origin.
+// Stand is where an agent's sprite renders when it visits w, coming from origin:
+// the walk goal beside an obstacle, the seat itself for a piece it occupies.
 func (s *Scene) Stand(w *Waypoint, origin Point) Point {
-	return s.standAt(w.kind, w.Pos, origin, w.Facing)
+	return standPoint(defOf(w.Piece), w.Pos, s.Walkable, origin, w.Facing, s.Reachable)
 }
 
 // Approach is the route's goal cell when an agent at origin visits w. It
 // returns w.Pos where there is no valid approach.
 func (s *Scene) Approach(w *Waypoint, origin Point) Point {
-	return s.approachAt(w.kind.Kind(), w.Pos, origin, w.Facing)
+	return approachPoint(defOf(w.Piece), w.Pos, w.Facing, s.Walkable, origin, s.Reachable)
 }
 
 // SeatFoot is the cell where a walk onto w ends; false where an agent stands
 // beside it.
 func (s *Scene) SeatFoot(w *Waypoint) (Point, bool) {
-	return seatedFootCell(w.kind.Kind(), w.Pos, s.Inner)
+	return seatedFootCell(w.Piece, w.Pos)
 }
 
 // DeskApproach is the route's goal cell for desk's own seat; the seat's cell
 // where there is none.
 func (s *Scene) DeskApproach(desk HomeDesk) Point {
 	chair := DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
-	return s.approachAt(Desk, chair, chair, desk.Facing)
+	return approachPoint(DeskFurnitureDef(), chair, desk.Facing, s.Walkable, chair, s.Reachable)
 }

@@ -149,18 +149,25 @@ func (r MeetingRoom) sofaEastDrainEdge() (int, bool) {
 	return Def(MeetingSofaBody).eastOfPaddedGround(PivotCenter, r.Trio.Sofas[0])
 }
 
+// The counter's two sizes, its two catalog entries' visuals. The compact one is
+// the fallback for a pantry too narrow for the large.
+var (
+	compactCounter = visualOf(pantryCounterSmallEntry)
+	largeCounter   = visualOf(CatalogName(Pantry))
+)
+
 // PantryCounterLargeW is the counter width that marks the LARGE (detailed
 // kitchen) pantry sprite; consumers test for at least it.
-const PantryCounterLargeW = 32
+var PantryCounterLargeW = largeCounter.W
 
-// The counter's two sizes, its sprite's. The compact one is the fallback for a
-// pantry too narrow for the large, and the size read where no pantry exists. The
-// Pantry furniture row is runtime-sized, so this pair is the counter's only size
-// authority; its ground is pantryGroundRect's shallow strip.
-var (
-	compactCounter = Size{20, 8}
-	largeCounter   = Size{PantryCounterLargeW, 10}
-)
+// pantryCounterEntry is the catalog entry of a counter w px wide: the large one
+// from PantryCounterLargeW up, as PantryCounterPiece picks its sprite.
+func pantryCounterEntry(w int) string {
+	if w >= PantryCounterLargeW {
+		return CatalogName(Pantry)
+	}
+	return pantryCounterSmallEntry
+}
 
 // pantryCounterPieces is the pantry counter pieces, compact then large.
 var pantryCounterPieces = [2]art.Piece{art.PantrySmall, art.Pantry}
@@ -381,9 +388,10 @@ func placeKitchenIsland(pr Bounds, counter Size) (*Point, []Waypoint) {
 	// each other. A BLOCKED pos is fine for a seat: approachPoint finds the lane
 	// BEHIND the island, and the island's south-row sort row occludes the
 	// standers' legs.
+	stand := seatEntryOf(CatalogName(KitchenIsland))
 	var stands []Waypoint
 	for _, s := range seats {
-		stands = append(stands, Waypoint{Pos: Point{max(at.X+s.DX, 0), at.Y + s.DY}, kind: islandWaypoint, Facing: s.Facing})
+		stands = append(stands, Waypoint{Pos: Point{max(at.X+s.DX, 0), at.Y + s.DY}, Facing: s.Facing, Piece: stand})
 	}
 	return &at, stands
 }
@@ -395,5 +403,5 @@ func placeSnackShelf(pr Bounds, counter Size) []Waypoint {
 	if !ok {
 		return nil
 	}
-	return []Waypoint{{Pos: pos, kind: snackShelfWaypoint, Facing: art.West}}
+	return []Waypoint{{Pos: pos, Facing: art.West, Piece: catalogEntry(CatalogName(SnackShelf))}}
 }

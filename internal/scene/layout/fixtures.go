@@ -76,7 +76,7 @@ const (
 	FixtureClock
 )
 
-// Station is a waypoint kind that is furniture in its own right.
+// Station is a waypoint whose piece is furniture in its own right.
 type Station int
 
 const (
@@ -89,6 +89,15 @@ const (
 	// StationSnackShelf is the pantry's snack shelf.
 	StationSnackShelf
 )
+
+// stations is the station each station's catalog entry is.
+var stations = map[string]Station{
+	CatalogName(Pantry):         StationPantryCounter,
+	pantryCounterSmallEntry:     StationPantryCounter,
+	CatalogName(VendingMachine): StationVendingMachine,
+	CatalogName(Printer):        StationPrinter,
+	CatalogName(SnackShelf):     StationSnackShelf,
+}
 
 // Tie says which paints on top where a fixture and a figure (a character, a pet,
 // a mascot) sort at the same row. The order is the paint order.
@@ -341,29 +350,18 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		add(couch)
 		add(centredRow(FixtureSideTable, l.SideTable, LoungeSideTable).drawing(art.SideTable))
 	}
+	// A seat (on the lounge couch, a meeting sofa, a meeting chair rostered after
+	// the lamp, or the island) and a promoted pod-decor slot, whose decor is the
+	// fixture, are no station.
 	for i, wp := range s.Waypoints {
-		var station Station
-		switch wp.kind {
-		case pantryWaypoint:
-			station = StationPantryCounter
-		case vendingMachineWaypoint:
-			station = StationVendingMachine
-		case printerWaypoint:
-			station = StationPrinter
-		case snackShelfWaypoint:
-			station = StationSnackShelf
-		// Seats on the lounge couch, a meeting sofa, a meeting chair (rostered
-		// after the lamp) or the island.
-		case couchWaypoint, meetingSofaWaypoint, meetingChairWaypoint, islandWaypoint:
-			continue
-		// Promoted pod-decor slots, whose decor is the fixture.
-		case phoneBoothWaypoint, standingDeskWaypoint:
+		station, ok := stations[wp.Piece.Name]
+		if !ok {
 			continue
 		}
 		var f *Fixture
 		switch station {
 		case StationPantryCounter:
-			// Runtime-sized: the furniture row is empty on purpose.
+			// The room's counter, which the room sizes and places.
 			if s.Pantry == nil {
 				continue
 			}
@@ -371,13 +369,13 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 			if !ok {
 				continue
 			}
-			f = uprightFixture(FixtureStation, CatalogName(wp.kind.Kind()), wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
+			f = uprightFixture(FixtureStation, wp.Piece.Name, wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
 		case StationSnackShelf:
-			f = centredRow(FixtureStation, wp.Pos, wp.kind.Kind()).drawing(art.SnackShelf)
+			f = centredRow(FixtureStation, wp.Pos, SnackShelf).drawing(art.SnackShelf)
 		case StationVendingMachine:
-			f = centredRow(FixtureStation, wp.Pos, wp.kind.Kind()).drawing(art.VendingMachine)
+			f = centredRow(FixtureStation, wp.Pos, VendingMachine).drawing(art.VendingMachine)
 		case StationPrinter:
-			f = centredRow(FixtureStation, wp.Pos, wp.kind.Kind()).drawing(art.Printer)
+			f = centredRow(FixtureStation, wp.Pos, Printer).drawing(art.Printer)
 		}
 		f.Waypoint, f.Station = i, station
 		add(f)
@@ -396,7 +394,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		add(centredRow(FixtureFloorLamp, l.FloorLamp, FloorLamp).drawing(art.FloorLamp))
 	}
 	for i, wp := range s.Waypoints {
-		if wp.kind != meetingChairWaypoint {
+		if wp.Piece.Name != CatalogName(MeetingChair) {
 			continue
 		}
 		add(&Fixture{
