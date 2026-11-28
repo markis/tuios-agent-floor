@@ -1,7 +1,7 @@
 # Layout files: offices as data
 
 Status: draft for the owner's review, 2026-11-27.
-Outcome: see "Outcome, 2026-11-28" at the end. Stages 1 to 3 are built as designed; stage 4 ended at its proof and a choice for the owner.
+Outcome: see "Outcome, 2026-11-28" at the end. Stages 1 to 3 are built as designed; stage 4 as written cannot be met, and its chosen form (option 2) is built as an approximation, `--layout office`, awaiting the owner's review before the default switches.
 Branch: `layout-files`, from `main` at 7051b2c.
 
 ## Intent
@@ -613,7 +613,7 @@ This is a sketch. The package split is the builder's call.
 
 ## Outcome, 2026-11-28
 
-This section is written after the work, and nothing above it was changed except the status line under the title. It says what was built, what stage 4 proved and measured, why stage 4 as written cannot be met, and the choice that is left.
+This section is written after the work, and nothing above it was changed except the status line under the title. It says what was built, what stage 4 proved and measured, why stage 4 as written cannot be met, the way forward the owner chose and what stage 4B built of it, and the decision that is left (whether the default switches).
 
 ### What was built
 
@@ -635,11 +635,11 @@ The 4A notes (sections 3 and 4) measure how today's office changes with the pane
 
 A file made of fixed, stretch and tile marks cannot reproduce the left column's percent, the half pods, the pieces that appear, give way or slide, or anything seeded. This is a finding of the measurement and of working through the resolver's rules by hand. Some of the entries in the notes' section 4 were worked by hand and not run.
 
-Stage 4 as written asks for five stretching files that match today's office exactly at the three reference panes and closely elsewhere, with `Compute` removed and no general expression language. That cannot be met. One stretching file with fixed features cannot be exact at three unrelated pane sizes, and matching everywhere would mean re-implementing today's layout rules as a rule language, which the design rules out.
+Stage 4 as written asks for five stretching files that match today's office exactly at the three reference panes and closely elsewhere, with `Compute` removed and no general expression language. As written it cannot be met: one stretching file with fixed features cannot be exact at three unrelated pane sizes, and matching everywhere would mean re-implementing today's layout rules as a rule language, which the design rules out. Stage 4B met it in a changed form: chains of drawings, exact at the three panes through `@exact`, close elsewhere, and with `Compute` kept (below).
 
 ### Three ways forward
 
-The owner has not chosen. Two independent reviews recommended the first.
+This is the choice as it stood after 4A. The owner chose the second ("go with 2", "as close as possible"), and stage 4B built it as an approximation (next section). Two independent reviews had recommended the first.
 
 | Way | What it gives | What it costs | What it gives up |
 |---|---|---|---|
@@ -647,9 +647,37 @@ The owner has not chosen. Two independent reviews recommended the first.
 | 2. Five stretching files that are recognisably today's office, with `Compute` removed. | Today's office as files, and `Compute` gone. | Format additions: at least percent splits between panels, a cut mark inside a tile, a per-piece minimum pane size, desk numbering per tile copy, a floor-to-layout table and a seeded pick. | Exactness: the files differ from today's office at most sizes. |
 | 3. Placement rules that match `Compute` everywhere: slide clear of a set, gives way, nearest free spot, clamps, percent with a minimum, conditions, seeded scatter. | An exact match at every size, with `Compute` removable. | A rule language that restates `Compute`'s rules, and a sweep to check it. | The design's rule that there is no expression language. |
 
+### Stage 4B: option 2, built as an approximation
+
+Plan: `docs/superpowers/plans/2026-11-28-layout-files-4b-office-files.md`. Today's office, as `layout.Compute` makes it, now also exists as layout files and is chosen with `--layout office` or `layout = "office"`. The default has not switched and 4B does not switch it.
+
+**What 4B built.**
+- Seven fixed format additions in two rounds, each one fixed thing with no formula, absent meaning "as before": a panel's share as a percent (`@frame … <panel>:<n>%`); the tile cut `T`, after which one last partial copy may end; `from <w>x<h>` (and, in the second round, `until <w>x<h>`) on a piece or finish; `@desks pods`; `@exact <w>x<h> <layout>`; a lane share (`@lane … N%`); `@pieces numbered`. All are documented in `docs/LAYOUTS.md` and fuzzed.
+- Five variants as chains of drawings joined by `@fallback`: standard 25, senior 25, open-plan 20, lounge 25 and dense 29 drawings, each generated from today's office at one pane by `layoutgen` and then given stretch marks, plus three exact drawings of floor 0.
+- The layout `office`: floor `n` takes the file of the variant `layout.Compute` gives it (floors 0 to 4 are standard, senior, open-plan, lounge and dense, repeating as today's table does). The name has no file of its own.
+- A closeness measure (`blueprint.Measure`, `go run ./cmd/layoutdiff [--full]`), a ratchet test that fails when a file gets less close (`internal/scene/blueprint/testdata/office-closeness.golden`), and `docs/office-files-differences.md`.
+
+**How close it is.** These numbers are copied from `docs/office-files-differences.md` (full sweep, 619 panes, each variant against its own floor with `layout.Differences`); they were not re-measured here. At the three reference panes (100x78, 168x116 and 226x148 pixels) floor 0 is today's office exactly: `layout.Differences` finds nothing and all twelve reference images match. Elsewhere:
+
+| Variant (floor) | Identical | Furniture only | Desk count off | Mean desk delta, worst | Walkable cells agreeing |
+|---|---:|---:|---:|---|---:|
+| standard (0) | 7 | 42 | 16 | -0.10, -7 | 90.6% |
+| senior (1) | 4 | 60 | 16 | -0.10, -7 | 91.5% |
+| open-plan (2) | 3 | 16 | 1 | -0.01, -5 | 90.8% |
+| lounge (3) | 4 | 25 | 0 | +0.00, +0 | 92.7% |
+| dense (4) | 4 | 38 | 7 | -0.03, -4 | 91.9% |
+
+Every other pane is counted under its first difference, mostly "desk" (411 to 449 of 619 panes) or "lamp" (120 to 171), and a wander zone on 0 to 2. The files build an office on every pane where today's lays out.
+
+**What a person sees differ.** The desks, lane, wander zones and walls are today's on nearly every pane. Differences are in furniture and in some desk rows and desk order, from things a fixed file cannot say: desk rows a row or two off between the heights the drawings were made at; desks numbered copy by copy, so an agent can get a different desk (wide, short panes); the floor lamp beside the couch a few columns off; plants and pod decor fixed where drawn, since today deals them by a seeded shuffle; on very wide panes the fish tank, lamp, whiteboard and a plant repeat with the desk tile; one desk column short at a few widths. The full list with frequencies is in `docs/office-files-differences.md`, and `docs/office-files-pictures/` has side-by-side pictures of floor 0 at six panes (the three reference pairs are byte-identical).
+
+**What it costs.** 128 layout files (the five chains, three exact drawings and `open-floor`), 3,991,931 bytes of layout text embedded in the program (the compiled program's growth was not measured), all parsed and checked together once at start-up, and about 22.9 s for the built-in sweep test and 31.8 s for the whole blueprint package under `go test -short` (one run each, 2026-11-28, from the Task 4 report).
+
+**What 4B did not do.** `layout.Compute` still makes today's office by default and is not edited; both golden files, the reference images and `open-floor`'s pin are untouched. The files do not replace it.
+
 ### Where the repository stands
 
-The owner has not chosen. Until then the repository is in state 1 without its optional part: `Compute` makes today's office directly, exactly as before, and nothing was removed.
+Option 2 is built as an approximation, and the owner has not yet reviewed it. Until the owner has read `docs/office-files-differences.md` and said to switch, the default is today's office from `layout.Compute`, exactly as before, and `office` is an option beside it. The switch is written as a plan that is not started: `docs/superpowers/plans/2026-11-28-layout-files-4b-switch.md`. Switching also ends the other way, in which `Compute` stays the default and the files stay optional (the state today).
 
 ### Decided along the way, departing from the design above
 
@@ -659,4 +687,4 @@ The owner has not chosen. Until then the repository is in state 1 without its op
 - **The comparison of fixtures by what the painter draws.** `layout.Differences` judges which fixtures could paint over one another by `layout.PaintBox`, not by every field, so differences the painter never reads (fixture list order, facing and others, listed in the gaps file) are not differences.
 - **Panels share the floor by weight and do not nest.** A frame gives each panel a weight from 1 to 9, and a frame's panels are not themselves frames.
 - **The placement features of the design's table are not built.** Of the table under "Placement features", the format has `optional` and `@fallback` and none of the others (position within a region, `beside`, `if`, `alt`, `slide`, `gives_way_to`, `pick`, `scatter`, `@span`). Option 2 or 3 would build some of them.
-- **A layout is the same on every floor.** A file has no per-floor variation, so the floor-to-layout table and the seeded pick of the design's stage 4 do not exist.
+- **A layout file is the same on every floor.** A file has no per-floor variation, and there is no seeded pick. The floor-to-layout table exists only as the built-in name `office`, which gives floor `n` the file of the variant `layout.Compute` gives it (stage 4B).
