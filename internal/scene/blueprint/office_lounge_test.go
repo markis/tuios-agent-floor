@@ -99,7 +99,7 @@ func TestTheLoungeOfficeIsExactWhereItWasDrawn(t *testing.T) {
 
 func TestTheLoungeOfficeIsThisClose(t *testing.T) {
 	panes := layouttest.ShortPanes()
-	c := Measure(loungeOffice, []int{3}, panes)
+	c := Measure(loungeOffice, []int{3}, panes, todaysOffice)
 	if c.Unbuilt != 0 {
 		t.Errorf("%s gives no office on %d of %d floor-panes", loungeOffice, c.Unbuilt, c.Panes)
 	}

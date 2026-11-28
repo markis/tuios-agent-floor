@@ -8,8 +8,8 @@ import (
 // censusSizes spans the layout's sizes: the least one, a spread of window-grid
 // widths and a few that place a lounge and an island (layout/roster/tests.rs).
 var censusSizes = []Size{
-	{minLayoutW, minLayoutH},
-	{minLayoutW, 80},
+	{minLayoutW(), minLayoutH()},
+	{minLayoutW(), 80},
 	{96, 60},
 	{120, 72},
 	{140, 80},

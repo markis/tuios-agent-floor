@@ -276,8 +276,8 @@ func TestFurnitureTableValues(t *testing.T) {
 			t.Errorf("kind %d:\n got  %+v\n want %+v", r.kind, got, r)
 		}
 	}
-	if DeskGroundW != 14 || DeskGroundH != 8 {
-		t.Errorf("desk ground %dx%d, want 14x8", DeskGroundW, DeskGroundH)
+	if DeskGroundW() != 14 || DeskGroundH() != 8 {
+		t.Errorf("desk ground %dx%d, want 14x8", DeskGroundW(), DeskGroundH())
 	}
 	if got := Def(Desk).StandClearance(); got != 3 {
 		t.Errorf("stand clearance %d", got)

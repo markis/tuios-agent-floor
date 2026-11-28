@@ -39,7 +39,7 @@ func TestAPlantsSpotVariesByFloor(t *testing.T) {
 // against the divider and sealed the desks' south: no spot there clears the
 // column, so the floor stands no board.
 func TestTheWidthFloorStandsNoWhiteboard(t *testing.T) {
-	l := mustCompute(t, Full(minLayoutW, 120), nil, 3)
+	l := mustCompute(t, Full(minLayoutW(), 120), nil, 3)
 	if pos, ok := wallDecorOf(l, WallWhiteboard); ok {
 		t.Errorf("a lone pod column has no spot that hides nothing, got %v", pos)
 	}

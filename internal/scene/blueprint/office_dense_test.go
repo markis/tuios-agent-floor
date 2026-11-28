@@ -158,7 +158,7 @@ func TestTheDenseOfficeIsExactWhereItWasDrawn(t *testing.T) {
 
 func TestTheDenseOfficeIsThisClose(t *testing.T) {
 	panes := layouttest.ShortPanes()
-	c := Measure(denseOffice, []int{denseFloor}, panes)
+	c := Measure(denseOffice, []int{denseFloor}, panes, todaysOffice)
 	if c.Unbuilt != 0 {
 		t.Errorf("%s gives no office on %d of %d floor-panes", denseOffice, c.Unbuilt, c.Panes)
 	}

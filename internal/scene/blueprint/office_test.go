@@ -163,7 +163,7 @@ func (r officeRecord) String() string {
 }
 
 func measuredOffice(floor int, panes []layout.Viewport) officeRecord {
-	c := Measure("office", []int{floor}, panes)
+	c := Measure("office", []int{floor}, panes, todaysOffice)
 	return officeRecord{
 		floor, c.Panes, c.Unbuilt, c.Identical, c.FurnitureOnly, c.StopsDiffer, c.DeskDelta.Worst,
 		c.DeskCountSame, c.DeskPlacesSame, c.DesksSame, c.FirstSeatsSame, c.StopsSame,

@@ -11,11 +11,11 @@ import (
 // deskBandMinW is the band width that seats ONE desk: the two terms
 // computePodDesks' x-clamp compares, the first pod's aisle half and the desk's
 // blocked GROUND width (side cabinets included, so NOT DeskW).
-var deskBandMinW = InterPodAisleX/2 + DeskGroundW
+func deskBandMinW() int { return InterPodAisleX/2 + DeskGroundW() }
 
 // deskBandMinH is the Y twin, less the y-clamp's third term, the couch's gap,
 // which seatsADesk adds.
-var deskBandMinH = InterPodAisleY/2 + DeskGroundH
+func deskBandMinH() int { return InterPodAisleY/2 + DeskGroundH() }
 
 // podGrid is the PodSide-square pod lattice over the cubicle band.
 type podGrid struct {
@@ -41,7 +41,7 @@ func (g podGrid) podOrigin(c, r int) Point {
 func (g podGrid) interPodYBands() []Span {
 	// NOT strideY-InterPodAisleY: that prices the SLOT, and a desk's blocked ground
 	// runs to DeskGroundH below its corner, so the overhang rows look free.
-	podH := (PodSide-1)*(DeskH+IntraPodGapY) + DeskGroundH
+	podH := (PodSide-1)*(DeskH+IntraPodGapY) + DeskGroundH()
 	var bands []Span
 	for r := range g.rows - 1 {
 		top := g.podOrigin(0, r).Y
@@ -92,10 +92,10 @@ func computePodDesks(maxDesks *int, grid podGrid) []HomeDesk { //nolint:gocyclo 
 	}
 	// Ground, not slot, on BOTH axes: a walk-behind desk's blocked ground runs
 	// DeskGroundH/W past its Point, and the slot dims let it spill past the band.
-	deskYMax := max(grid.band.Bottom()-DeskGroundH, 0)
+	deskYMax := max(grid.band.Bottom()-DeskGroundH(), 0)
 	// cols floors at 1, so a narrow band's forced pod puts its 2nd desk column past
 	// the edge: an invisible desk whose walk anchor sits outside the mask.
-	deskXMax := max(grid.band.Right()-DeskGroundW, 0)
+	deskXMax := max(grid.band.Right()-DeskGroundW(), 0)
 	var desks []HomeDesk
 	// push reports whether the cap is reached.
 	push := func(x, y int, facing art.Facing) bool {

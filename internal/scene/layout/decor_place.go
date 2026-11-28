@@ -10,12 +10,10 @@ import (
 // wall decor and the scatter plants.
 
 // seatDX is the horizontal seat offsets for a 3-across sofa, relative to the
-// middle-seat anchor, shared by the lounge couch and the meeting sofas.
-// Built from the catalog's meeting_sofa seats; a function call, so it is safe
-// during package initialisation.
-var seatDX = sofaSeatDX()
-
-func sofaSeatDX() [3]int {
+// middle-seat anchor, shared by the lounge couch and the meeting sofas. Built
+// from the catalog's meeting_sofa seats on each call, not as the package starts,
+// so the program, which never lays out today's office, links none of it.
+func seatDX() [3]int {
 	var dx [3]int
 	seats := seatsOf(MeetingSofaBody)
 	if len(seats) != len(dx) {
@@ -36,7 +34,7 @@ func couchPos(band Bounds, topMargin, westClearX int) Point {
 	const couchXPct, couchBelowTopMargin = 35, 3
 	// westClearX is the divider wall's east edge, which the westmost seat's ground
 	// must stay east of, and the side table beyond it.
-	seatReach := -seatDX[0] + Def(Couch).Footprint.W/2
+	seatReach := -seatDX()[0] + Def(Couch).Footprint.W/2
 	westReach := max(seatReach, loungeWestReach())
 	return Point{
 		max(band.X+Pct(band.W, couchXPct), westClearX+westReach),
@@ -60,7 +58,7 @@ func loungeEastGround(couch Point) (int, bool) {
 
 // couchEastGround is the column past the couch's east seat's padded ground.
 func couchEastGround(couch Point) (int, bool) {
-	return Def(Couch).eastOfPaddedGround(PivotCenter, Point{couch.X + seatDX[len(seatDX)-1], couch.Y})
+	return Def(Couch).eastOfPaddedGround(PivotCenter, Point{couch.X + seatDX()[len(seatDX())-1], couch.Y})
 }
 
 // loungeFlankGap is the clear columns between the lounge couch's drawn box and

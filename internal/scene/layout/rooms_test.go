@@ -10,7 +10,7 @@ import (
 // Every way offTheCounter resolves, each on an office whose cooler or bin takes
 // it, the slides on both sides of the fit.
 func TestOffTheCounterResolvesEachWay(t *testing.T) {
-	counter := func(x, y int) *Bounds { return &Bounds{x, y, compactCounter.W, compactCounter.H} }
+	counter := func(x, y int) *Bounds { return &Bounds{x, y, compactCounter().W, compactCounter().H} }
 	cooler := func(x, y int) Bounds { return Bounds{x, y, waterCooler.W, waterCooler.H} }
 	bin := func(x, y int) Bounds { return Bounds{x, y, 4, 5} }
 	const refused = -1
@@ -60,7 +60,7 @@ func TestOffTheCounterResolvesEachWay(t *testing.T) {
 // The premise of offTheCounter's one check per side, and the bin that check
 // keeps inside a room off the office's west edge.
 func TestTheCounterAndTheBinSlidOffItKeepToTheRoomsColumns(t *testing.T) {
-	for _, counterSize := range []Size{compactCounter, largeCounter} {
+	for _, counterSize := range []Size{compactCounter(), largeCounter} {
 		for _, x := range []int{0, 7} {
 			for width := 0; width <= 2*largeCounter.W; width++ {
 				p := PantryRoom{Bounds: Bounds{x, 0, width, 40}, CounterSize: counterSize}
@@ -112,7 +112,7 @@ func TestTheLoungeRugEndsByTheDesks(t *testing.T) {
 }
 
 func TestThePantryCounterPieceFollowsItsWidth(t *testing.T) {
-	if got := PantryCounterPiece(compactCounter.W); got != pantryCounterPieces[0] {
+	if got := PantryCounterPiece(compactCounter().W); got != pantryCounterPieces[0] {
 		t.Errorf("compact: %v", got)
 	}
 	if got := PantryCounterPiece(largeCounter.W); got != pantryCounterPieces[1] {
@@ -243,7 +243,7 @@ func TestSnackShelfHugsTheWestWallAndRefusesNarrowRooms(t *testing.T) {
 	}
 	// Seed 11 at the narrowest buffer leaves the pantry under the shelf's width
 	// gate: the gate is a property of size AND seed, not of size alone.
-	s := mustCompute(t, Full(minLayoutW, 100), nil, 11)
+	s := mustCompute(t, Full(minLayoutW(), 100), nil, 11)
 	if len(waypointsOf(s, SnackShelf)) != 0 {
 		t.Error("a pantry under the shelf's width gate must refuse it")
 	}

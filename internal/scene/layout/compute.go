@@ -9,6 +9,25 @@ import (
 
 // Computing an office: the size gate, the floor's zones and the order its pieces
 // are placed in.
+//
+// Compute is the original, procedural office: today's office before the office
+// files. With no layout chosen the program lays out the layout office, the
+// office files (blueprint.Scene), and nothing it runs calls Compute. It is kept
+// as the yardstick: the tests measure the files against it and pin it (the
+// golden records under testdata), and the two developer commands read it
+// (cmd/layoutgen writes it as a file, cmd/layoutdiff measures the files against
+// it). It and the placement code only it reaches (much of this file, most of
+// pods.go and decor_place.go, and parts of rooms.go, walls.go, mask.go,
+// contract.go, decor.go and placement.go) are not linked into the program,
+// nor computed as the package starts. Three tests guard that:
+// TestTheProgramLinksNoneOfTodaysOffice (internal/scene) builds cmd/tuios-office
+// and cmd/snap and reads their symbols;
+// TestOnlyTheTestsAndToolsNameTodaysOffice (internal/scene) lets only tests,
+// layouttest and the two commands name Compute or MinSize outside this package;
+// TestNothingInLayoutCallsTodaysOffice lets nothing here call them. Some of this
+// file is the program's too: FloorSeed, VariantName and the variant table it
+// reads, topMarginOf, doorOf, connectedReach, demoteWalledNorthDesks,
+// deskRoutable and unreachableWalkableCells, which Build uses.
 
 // midDividerW is the column between the left rooms and the cubicle band.
 const midDividerW = 1
@@ -33,7 +52,7 @@ func bandH(inner Bounds, viewportH int) int {
 // desk: its band holds the first pod row past the couch's gap, the y-clamp's
 // three terms.
 func seatsADesk(inner Bounds, viewportH int) bool {
-	return bandH(inner, viewportH) >= deskBandMinH+couchToDeskExtra(inner.Bottom())
+	return bandH(inner, viewportH) >= deskBandMinH()+couchToDeskExtra(inner.Bottom())
 }
 
 // wallDepthPct is a look choice approved on the terminal, not derived from the
@@ -118,27 +137,28 @@ func widestMidXPct() int {
 // an inset on the top or bottom the gate asks seatsADesk itself, since the top
 // margin is a share of the whole canvas. BOTH axes are SOLVED against the band,
 // and the width against the north wall too: no narrower wall hangs the door clear
-// of the neon.
-var (
-	minLayoutW = func() int {
-		w := max(deskBandMinW, NeonDoorWallW)
-		for bandW(w, widestMidXPct()) < deskBandMinW {
-			w++
-		}
-		return w
-	}()
-	minLayoutH = func() int {
-		h := deskBandMinH
-		for !seatsADesk(Bounds{H: h}, h) {
-			h++
-		}
-		return h
-	}()
-)
+// of the neon. They are solved on each call, a few dozen steps, rather than as
+// the package starts, so the program, which never lays out today's office, links
+// none of it (TestTheProgramLinksNoneOfTodaysOffice).
+func minLayoutW() int {
+	w := max(deskBandMinW(), NeonDoorWallW)
+	for bandW(w, widestMidXPct()) < deskBandMinW() {
+		w++
+	}
+	return w
+}
 
-// MinSize is the smallest viewport no inset frames that lays out, for a painter
-// that has to TELL the user why it draws no office.
-func MinSize() Size { return Size{minLayoutW, minLayoutH} }
+func minLayoutH() int {
+	h := deskBandMinH()
+	for !seatsADesk(Bounds{H: h}, h) {
+		h++
+	}
+	return h
+}
+
+// MinSize is the smallest viewport no inset frames that today's office lays out
+// on, for a painter that has to TELL the user why it draws no office.
+func MinSize() Size { return Size{minLayoutW(), minLayoutH()} }
 
 // meetingFurnitureMinW is the width a meeting room needs to host the sofa body
 // with enough walkable margin for the coarse router to reach the seats buried in
@@ -266,7 +286,7 @@ func newFloorPlan(inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
 
 	// Large counter and a routing clearance each side, else the compact fallback.
 	const counterSideClearance = 2
-	counter := compactCounter
+	counter := compactCounter()
 	if hasPantry && leftW >= PantryCounterLargeW+2*counterSideClearance {
 		counter = largeCounter
 	}
@@ -354,7 +374,7 @@ func (p *floorPlan) firstMeetingRoom() *MeetingRoom {
 // top margin, a share of the whole canvas.
 func officeArea(v Viewport) (Bounds, bool) {
 	inner, ok := v.Inner()
-	return inner, ok && inner.W >= minLayoutW && seatsADesk(inner, v.Size.H)
+	return inner, ok && inner.W >= minLayoutW() && seatsADesk(inner, v.Size.H)
 }
 
 // FloorSeed is a floor's layout seed, from its index: the ONE definition every
@@ -755,7 +775,7 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 			if sofa.Y < table.Y {
 				facing = art.South
 			}
-			for _, dx := range seatDX {
+			for _, dx := range seatDX() {
 				seat(sofa.X+dx, sofa.Y, sofaSeat, facing)
 			}
 		}

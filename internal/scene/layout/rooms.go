@@ -150,11 +150,11 @@ func (r MeetingRoom) sofaEastDrainEdge() (int, bool) {
 }
 
 // The counter's two sizes, its two catalog entries' visuals. The compact one is
-// the fallback for a pantry too narrow for the large.
-var (
-	compactCounter = visualOf(pantryCounterSmallEntry)
-	largeCounter   = visualOf(CatalogName(Pantry))
-)
+// the fallback for a pantry too narrow for the large; only today's office lays
+// it out, so it is read on each call rather than as the package starts.
+var largeCounter = visualOf(CatalogName(Pantry))
+
+func compactCounter() Size { return visualOf(pantryCounterSmallEntry) }
 
 // PantryCounterLargeW is the counter width that marks the LARGE (detailed
 // kitchen) pantry sprite; consumers test for at least it.
