@@ -48,13 +48,16 @@ var (
 	errTooBlocked = fmt.Errorf("the tiles copy over %d blocked boxes", maxBlocked)
 	errApronShape = fmt.Errorf("with @apron, a panel that holds the apron has more than %d rows, the first %d fixed", apronRows, apronRows)
 	errPlaced     = errors.New("is no piece or desk in a cell of its panel")
+	errLaneGrows  = errors.New("with @lane's share, the lane is drawn in fixed rows one after another, in panels side by side")
 )
 
 // MinSize is the smallest floor box f fits: each panel's drawn size, summed
 // along the frame and the largest across it, less the apron's rows, which lie
 // above the floor box, where f draws the apron. Where a panel takes a percent,
 // the size along the frame is the least from which every larger one gives each
-// panel its drawn size (leastAlong).
+// panel its drawn size (leastAlong); where the lane takes a share, the height
+// is the least from which each panel's other rows keep their drawn size as the
+// lane grows (leastHeight).
 func (f *File) MinSize() layout.Size {
 	if f == nil {
 		return layout.Size{}
@@ -76,7 +79,69 @@ func (f *File) MinSize() layout.Size {
 	if f.Apron {
 		drawn.H = max(drawn.H-apronRows, 0)
 	}
+	drawn.H = f.leastHeight(drawn.H)
 	return drawn
+}
+
+// laneRun is the rows of a panel a regions layer draws the lane in: the first
+// and how many, none where the panel draws no lane.
+type laneRun struct{ first, n int }
+
+// laneRows is the rows of p a regions layer draws the lane in; false where
+// they are not one run of fixed rows.
+func (f *File) laneRows(p *Panel) (laneRun, bool) {
+	lane := laneCharOf(f)
+	run := laneRun{first: -1}
+	for r := range p.Rows {
+		if !drawsRow(p, lane, r) {
+			continue
+		}
+		if run.first < 0 {
+			run.first = r
+		}
+		if r != run.first+run.n || p.Rows[r].Kind != Fixed {
+			return laneRun{}, false
+		}
+		run.n++
+	}
+	run.first = max(run.first, 0)
+	return run, true
+}
+
+// laneGrowth is the rows a lane drawn n rows tall gains on a floor h tall:
+// up to its share of h, never fewer than drawn.
+func (f *File) laneGrowth(h, n int) int {
+	if f.LaneShare == 0 || n == 0 {
+		return 0
+	}
+	return max(h*f.LaneShare/100-n, 0)
+}
+
+// leastHeight is the least floor height from h on at which each panel that
+// draws the lane, its lane grown, keeps its other rows' drawn height (as the
+// lane's share grows by at most a row a row of floor, every taller floor does
+// too); h where the lane takes no share, or the lane can't grow (laidOut says
+// why).
+func (f *File) leastHeight(h int) int {
+	if f.LaneShare == 0 || f.Frame.Rows {
+		return h
+	}
+	apron := 0
+	if f.Apron {
+		apron = apronRows
+	}
+	least := h
+	for i := range f.Panels {
+		p := &f.Panels[i]
+		run, ok := f.laneRows(p)
+		if !ok || run.n == 0 {
+			continue
+		}
+		for least <= maxSide && least+apron-f.laneGrowth(least, run.n) < len(p.Rows) {
+			least++
+		}
+	}
+	return least
 }
 
 // leastAlong is the least length of the frame's box along its axis from which,
@@ -141,7 +206,7 @@ func (f *File) resolve(v layout.Viewport, maxDesks *int) (*layout.Floor, error) 
 	fl := &layout.Floor{
 		Viewport: v,
 		Desks:    r.sortedDesks(f.Desks),
-		Pieces:   r.sortedPieces(),
+		Pieces:   r.sortedPieces(f.PiecesNumbered),
 		Regions:  regions,
 		Walls:    f.wallEdges(),
 		Finishes: finishes,
@@ -170,10 +235,11 @@ func (f *File) laid(box layout.Bounds) ([]laidPanel, error) {
 	if least := f.MinSize(); box.W < least.W || box.H < least.H {
 		return nil, fmt.Errorf("the floor %dx%d %w, %dx%d", box.W, box.H, errTooSmall, least.W, least.H)
 	}
+	floorH := box.H
 	if f.Apron {
 		box.Y, box.H = box.Y-apronRows, box.H+apronRows
 	}
-	return f.laidOut(order, box)
+	return f.laidOut(order, box, floorH)
 }
 
 // gathered is what the grids of f's panels, laid out on the floor box, hold.
@@ -491,10 +557,11 @@ type laidPanel struct {
 }
 
 // laidOut is each panel in its box, as "How panels share the floor" says:
-// along the frame each takes its size (frameSizes), across it the whole floor.
-// The first panel's corner is the floor box's. It is an error where a panel's
-// size is under its drawn size.
-func (f *File) laidOut(order []int, box layout.Bounds) ([]laidPanel, error) {
+// along the frame each takes its size (frameSizes), across it the whole floor,
+// a lane with a share grown on a floor floorH tall (laneRowsLaid). The first
+// panel's corner is the floor box's. It is an error where a panel's size is
+// under its drawn size.
+func (f *File) laidOut(order []int, box layout.Bounds, floorH int) ([]laidPanel, error) {
 	stacked := f.Frame.Rows
 	along, across := box.W, box.H
 	if stacked {
@@ -520,12 +587,42 @@ func (f *File) laidOut(order []int, box layout.Bounds) ([]laidPanel, error) {
 		if lp.cols, err = stretched(p.Cols, w); err != nil {
 			return nil, fmt.Errorf("panel %s's columns: %w", p.Name, err)
 		}
-		if lp.rows, err = stretched(p.Rows, h); err != nil {
+		if lp.rows, err = f.laneRowsLaid(p, h, floorH); err != nil {
 			return nil, fmt.Errorf("panel %s's rows: %w", p.Name, err)
 		}
 		laid[i] = lp
 	}
 	return laid, nil
+}
+
+// laneRowsLaid is p's rows filling h, on a floor floorH tall: where p draws a
+// lane with a share, the lane's first row is as many rows taller as the lane
+// gains (laneGrowth), and the rest of the rows stretch and tile in what is
+// left, so the rows below it keep their place from the foot.
+func (f *File) laneRowsLaid(p *Panel, h, floorH int) (axis, error) {
+	if f.LaneShare == 0 {
+		return stretched(p.Rows, h)
+	}
+	run, ok := f.laneRows(p)
+	if !ok || (run.n > 0 && f.Frame.Rows) {
+		return nil, errLaneGrows
+	}
+	grow := f.laneGrowth(floorH, run.n)
+	if h-grow < len(p.Rows) {
+		return nil, fmt.Errorf("%d rows, the lane's %d more taken, %w, %d", h, grow, errTooSmall, len(p.Rows))
+	}
+	a, err := stretched(p.Rows, h-grow)
+	if err != nil || grow == 0 {
+		return a, err
+	}
+	a[run.first].width += grow
+	for i := run.first + 1; i < len(a); i++ {
+		a[i].start += grow
+		if a[i].tiled {
+			a[i].origin += grow
+		}
+	}
+	return a, nil
 }
 
 // frameFits reports whether a frame's box along long gives each panel its
@@ -634,8 +731,17 @@ func (e *extent) bounds() layout.Bounds {
 // furniture layer or a @place line, counted through the file's panels in the
 // order they are written.
 type piece struct {
-	block int
+	block  int
+	number int // its @place line's number, under @pieces numbered; 0 where none
 	layout.Placed
+}
+
+// standsOn reports whether m, a piece or a finish, stands on a floor box
+// floor: at least its From, and narrower or shorter than its Until, where it
+// has one.
+func (m *Meaning) standsOn(floor layout.Bounds) bool {
+	until := m.Until == layout.Size{} || floor.W < m.Until.W || floor.H < m.Until.H
+	return floor.W >= m.From.W && floor.H >= m.From.H && until
 }
 
 // desk is a desk and the block of furniture it is written in; where it stands
@@ -790,7 +896,7 @@ func (r *resolver) placeLine(p *laidPanel, pl Place, block int) error {
 	if r.meaning[i].Kind != Piece || pl.Col < 0 || pl.Col >= len(p.cols) || pl.Row < 0 || pl.Row >= len(p.rows) {
 		return fmt.Errorf("panel %s: @place %q at column %d, row %d %w", p.Name, pl.Char, pl.Col, pl.Row, errPlaced)
 	}
-	return r.place(&r.meaning[i], block, p, p.cols[pl.Col], p.rows[pl.Row])
+	return r.place(&r.meaning[i], block, pl.Number, p, p.cols[pl.Col], p.rows[pl.Row])
 }
 
 // regions gathers a regions layer's cells: each region's and finish's into its
@@ -821,7 +927,11 @@ func (r *resolver) regions(p *laidPanel, g *Grid, earlier []*Grid, blocked [][]b
 				for c := c0; c < c1; c++ {
 					blocked[row][c] = true
 				}
-			case Region, Finish:
+			case Finish:
+				if r.meaning[i].standsOn(r.floor) {
+					r.addCells(&r.extents[i], p, at, cells[c0], row, c0, c1, earlier)
+				}
+			case Region:
 				r.addCells(&r.extents[i], p, at, cells[c0], row, c0, c1, earlier)
 			case Piece:
 				return nil, fmt.Errorf("panel %s, row %d, column %d: %q %w", p.Name, row, c0, cells[c0], errWrongLayer)
@@ -875,7 +985,7 @@ func (r *resolver) furniture(p *laidPanel, g *Grid, block int) error {
 			case Floor:
 			case Piece:
 				for col := c0; col < c1; col++ {
-					if err := r.place(&r.meaning[i], block, p, p.cols[col], p.rows[row]); err != nil {
+					if err := r.place(&r.meaning[i], block, 0, p, p.cols[col], p.rows[row]); err != nil {
 						return err
 					}
 				}
@@ -893,10 +1003,10 @@ func (r *resolver) furniture(p *laidPanel, g *Grid, block int) error {
 // place stands m, anchored where col and row land, in p: at their first copy,
 // or at every copy of a tile it stands in, both ways where it stands in a tile
 // of each; a piece on the wall or the band at the copies of its column alone;
-// nowhere, a piece on a floor box narrower or shorter than its From. block is
-// the block of furniture it is written in.
-func (r *resolver) place(m *Meaning, block int, p *laidPanel, col, row line) error {
-	if r.floor.W < m.From.W || r.floor.H < m.From.H {
+// nowhere, a piece the floor box is out of its range for (standsOn). block is
+// the block of furniture it is written in, number its @place line's number.
+func (r *resolver) place(m *Meaning, block, number int, p *laidPanel, col, row line) error {
+	if !m.standsOn(r.floor) {
 		return nil
 	}
 	rows := row.copies
@@ -925,7 +1035,7 @@ func (r *resolver) place(m *Meaning, block int, p *laidPanel, col, row line) err
 				Piece: m.Entry, At: at, Facing: m.Facing, Optional: m.Optional,
 				OnWall: m.OnWall, OnBand: m.OnBand, SortSouth: m.SortSouth,
 			}
-			r.pieces = append(r.pieces, piece{block, placed})
+			r.pieces = append(r.pieces, piece{block, number, placed})
 		}
 	}
 	return nil
@@ -1028,10 +1138,17 @@ func (r *resolver) sortedDesks(order DeskOrder) []layout.HomeDesk {
 }
 
 // sortedPieces is the pieces by the order of their blocks of furniture, then
-// top to bottom, then left to right.
-func (r *resolver) sortedPieces() []layout.Placed {
+// top to bottom, then left to right; numbered, those placed by numbered @place
+// lines first, by number.
+func (r *resolver) sortedPieces(numbered bool) []layout.Placed {
+	rank := func(p piece) int {
+		if !numbered || p.number == 0 {
+			return math.MaxInt
+		}
+		return p.number
+	}
 	slices.SortStableFunc(r.pieces, func(a, b piece) int {
-		return cmp.Or(cmp.Compare(a.block, b.block), cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
+		return cmp.Or(cmp.Compare(rank(a), rank(b)), cmp.Compare(a.block, b.block), cmp.Compare(a.At.Y, b.At.Y), cmp.Compare(a.At.X, b.At.X))
 	})
 	placed := make([]layout.Placed, len(r.pieces))
 	for i, p := range r.pieces {
