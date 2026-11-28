@@ -122,23 +122,16 @@ func (f *Floor) Check() error {
 	if f == nil {
 		return errFloorNil
 	}
-	inner, ok := f.Viewport.Inner()
-	if !ok {
-		return fmt.Errorf("%w: %dx%d with insets %+v leaves no inner area",
-			errFloorViewport, f.Viewport.Size.W, f.Viewport.Size.H, f.Viewport.Insets)
+	o, err := officeOn(f.Viewport)
+	if err != nil {
+		return err
 	}
-	topMargin := topMarginOf(f.Viewport.Size.H, inner.Y)
-	dw, ok := doorOf(topMargin, inner)
-	if !ok || topMargin >= inner.Bottom() {
-		return fmt.Errorf("%w: %dx%d has no floor below its wall",
-			errFloorViewport, f.Viewport.Size.W, f.Viewport.Size.H)
-	}
-	floor := floorArea(inner, topMargin)
+	floor := floorArea(o.inner, o.topMargin)
 
 	if err := f.checkDesks(floor); err != nil {
 		return err
 	}
-	if err := f.checkPieces(inner, topMargin); err != nil {
+	if err := f.checkPieces(o.inner, o.topMargin); err != nil {
 		return err
 	}
 	if err := f.checkRegions(floor); err != nil {
@@ -147,10 +140,45 @@ func (f *Floor) Check() error {
 	if err := f.checkFinishes(floor); err != nil {
 		return err
 	}
-	if err := f.checkThreshold(dw.threshold); err != nil {
+	if err := f.checkThreshold(o.door.threshold); err != nil {
 		return err
 	}
-	return f.checkSeats(topMargin)
+	return f.checkSeats(o.topMargin)
+}
+
+// office is where an office stands on a viewport: its inner area, the top
+// margin its floor starts at and its door.
+type office struct {
+	inner     Bounds
+	topMargin int
+	door      doorway
+}
+
+// officeOn is where an office stands on v, or why v seats none: its insets
+// leave no inner area, or its wall holds no door, or no floor lies below it.
+func officeOn(v Viewport) (office, error) {
+	inner, ok := v.Inner()
+	if !ok {
+		return office{}, fmt.Errorf("%w: %dx%d with insets %+v leaves no inner area",
+			errFloorViewport, v.Size.W, v.Size.H, v.Insets)
+	}
+	topMargin := topMarginOf(v.Size.H, inner.Y)
+	dw, ok := doorOf(topMargin, inner)
+	if !ok || topMargin >= inner.Bottom() {
+		return office{}, fmt.Errorf("%w: %dx%d has no floor below its wall", errFloorViewport, v.Size.W, v.Size.H)
+	}
+	return office{inner, topMargin, dw}, nil
+}
+
+// FloorBox is the box a floor's pieces stand in on v: its inner area below the
+// top margin, the floor Check holds a Floor's desks, regions and finishes to.
+// It is false where v seats no office, as Check finds it.
+func FloorBox(v Viewport) (Bounds, bool) {
+	o, err := officeOn(v)
+	if err != nil {
+		return Bounds{}, false
+	}
+	return floorArea(o.inner, o.topMargin), true
 }
 
 func (f *Floor) checkDesks(floor Bounds) error {
