@@ -3,9 +3,9 @@ package blueprint
 import (
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // denseOffice is today's dense office, floor 4, as a chain of drawings:
@@ -80,13 +80,13 @@ const (
 func TestTheDenseOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 	// The short sweep, and the smallest pane today's office lays out on, which
 	// the chain's last drawing must fit whatever the sweep holds.
-	least := layout.MinSize(art.Bundled())
+	least := layout.MinSize(worldtest.Office().Pack)
 	panes := append(layouttest.ShortPanes(), layout.Full(least.W, least.H))
 	for _, v := range panes {
-		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor)); !ok {
+		if _, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(denseFloor)); !ok {
 			continue
 		}
-		if _, ok := Scene(art.Bundled(), denseOffice, v, denseFloor, nil); !ok {
+		if _, ok := Scene(worldtest.Office().Pack, denseOffice, v, denseFloor, nil); !ok {
 			t.Errorf("%s gives no office at %+v, where today's floor %d lays out", denseOffice, v, denseFloor)
 		}
 	}
@@ -111,13 +111,13 @@ func meetingDoors(s *layout.Scene) int {
 // drawings come first, so a two-room drawing must never serve a pane under 113
 // tall, nor a one-room drawing a taller pane.
 func TestTheDenseOfficeHasTodaysRooms(t *testing.T) {
-	least := layout.MinSize(art.Bundled())
+	least := layout.MinSize(worldtest.Office().Pack)
 	panes := append(layouttest.ShortPanes(), layout.Full(least.W, least.H))
 	for _, d := range denseDrawings {
 		panes = append(panes, layout.Full(d.w, d.h))
 	}
 	for _, v := range panes {
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(denseFloor))
 		if !ok {
 			continue
 		}
@@ -125,7 +125,7 @@ func TestTheDenseOfficeHasTodaysRooms(t *testing.T) {
 			t.Fatalf("premise: today's floor %d at %+v has %d meeting rooms and %d doors in north-south walls",
 				denseFloor, v, len(today.MeetingRooms), n)
 		}
-		got, ok := Scene(art.Bundled(), denseOffice, v, denseFloor, nil)
+		got, ok := Scene(worldtest.Office().Pack, denseOffice, v, denseFloor, nil)
 		if !ok {
 			continue // TestTheDenseOfficeBuildsWhereverTodaysDoes says so
 		}
@@ -139,12 +139,12 @@ func TestTheDenseOfficeHasTodaysRooms(t *testing.T) {
 func TestTheDenseOfficeIsExactWhereItWasDrawn(t *testing.T) {
 	for _, d := range denseDrawings {
 		v := layout.Full(d.w, d.h)
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(denseFloor))
 		if !ok {
 			t.Fatalf("premise: today's floor %d does not lay out at %dx%d", denseFloor, d.w, d.h)
 		}
 		for _, name := range []string{d.name, denseOffice} {
-			got, ok := Scene(art.Bundled(), name, v, denseFloor, nil)
+			got, ok := Scene(worldtest.Office().Pack, name, v, denseFloor, nil)
 			if !ok {
 				t.Errorf("%s gives no office at %dx%d, where it was drawn", name, d.w, d.h)
 				continue
@@ -159,17 +159,17 @@ func TestTheDenseOfficeIsExactWhereItWasDrawn(t *testing.T) {
 
 func TestTheDenseOfficeIsThisClose(t *testing.T) {
 	panes := layouttest.ShortPanes()
-	c := Measure(art.Bundled(), denseOffice, []int{denseFloor}, panes, todaysOffice)
+	c := Measure(worldtest.Office().Pack, denseOffice, []int{denseFloor}, panes, todaysOffice)
 	if c.Unbuilt != 0 {
 		t.Errorf("%s gives no office on %d of %d floor-panes", denseOffice, c.Unbuilt, c.Panes)
 	}
 	same, lane := 0, 0
 	for _, v := range panes {
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(denseFloor))
 		if !ok {
 			continue
 		}
-		got, ok := Scene(art.Bundled(), denseOffice, v, denseFloor, nil)
+		got, ok := Scene(worldtest.Office().Pack, denseOffice, v, denseFloor, nil)
 		if !ok {
 			continue
 		}

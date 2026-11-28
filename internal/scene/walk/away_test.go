@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/route"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // maxFrameStepPx is pose/tests.rs:920's largest frame-to-frame step.
@@ -205,7 +205,7 @@ func TestWanderLegsApproachTheDeskFromAnAllowedSide(t *testing.T) {
 	if idx < 0 {
 		t.Fatal("no desk with an approach cell")
 	}
-	chair := layout.DeskWalkAnchorFacing(art.Bundled(), l.HomeDesks[idx].At, l.HomeDesks[idx].Facing, l.Inner)
+	chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, l.HomeDesks[idx].At, l.HomeDesks[idx].Facing, l.Inner)
 	id := tripID(t, "/deskleg/%d.jsonl", 3000)
 	f := NewFloor(route.NewAStar())
 	as := sceneOf(old(id, t0, idx))
@@ -261,7 +261,7 @@ func TestAFloorResumedAfterAGapDoesNotReplay(t *testing.T) {
 // pose/tests.rs:1331 an exit while wandering walks out from where it is
 // (Review Focus 1).
 func TestAnExitWhileWanderingWalksOutFromWhereItIs(t *testing.T) {
-	l, ok := layout.Compute(art.Bundled(), layout.Full(160, 120), new(4), 0)
+	l, ok := layout.Compute(worldtest.Office().Pack, layout.Full(160, 120), new(4), 0)
 	if !ok {
 		t.Fatal("no layout")
 	}
@@ -314,9 +314,10 @@ const walkerDwellMaxMS = 16_500
 // cycle old resumes at and leaves its desk early enough to walk in the window.
 func walkerID(t *testing.T, format string) agent.ID {
 	t.Helper()
+	pack := worldtest.Office().Pack
 	for i := range 5000 {
 		id := fromPath(fmt.Sprintf(format, i))
-		if takesTrip(id, 120_000/estWanderCycleMS(art.Bundled(), id)) && seatedDwellMS(art.Bundled(), id) <= walkerDwellMaxMS {
+		if takesTrip(id, 120_000/estWanderCycleMS(pack, id)) && seatedDwellMS(pack, id) <= walkerDwellMaxMS {
 			return id
 		}
 	}
@@ -329,7 +330,7 @@ func walkerID(t *testing.T, format string) agent.ID {
 // window, and a geometry that walks no frame fails.
 func TestWanderIsContinuousAcrossLayoutsAndAgents(t *testing.T) {
 	for _, g := range [][3]int{{120, 96, 0}, {120, 96, 7}, {160, 100, 3}, {96, 80, 11}, {200, 120, 5}} {
-		l, ok := layout.Compute(art.Bundled(), layout.Full(g[0], g[1]), new(16), uint64(g[2]))
+		l, ok := layout.Compute(worldtest.Office().Pack, layout.Full(g[0], g[1]), new(16), uint64(g[2]))
 		if !ok || len(l.HomeDesks) == 0 || len(l.Waypoints) == 0 {
 			continue
 		}
@@ -428,7 +429,7 @@ func TestAnExitAfterAnInstantWalkBackStartsAtTheDesk(t *testing.T) {
 	now := t0.Add(time.Duration(i) * paintFrame)
 	sl.ExitingAt = &now
 	f.Step(l, as, now, clock.Full)
-	chair := layout.DeskWalkAnchorFacing(art.Bundled(), l.HomeDesks[0].At, l.HomeDesks[0].Facing, l.Inner)
+	chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, l.HomeDesks[0].At, l.HomeDesks[0].Facing, l.Inner)
 	if w := f.walks[sl.ID]; w == nil || w.exit == nil || w.exit.from != chair {
 		t.Fatalf("exit %+v, chair %v", f.walks[sl.ID].exit, chair)
 	}
@@ -491,7 +492,7 @@ func TestFullAfterStillReplaysNoOverdueWander(t *testing.T) {
 	if back < 0 {
 		t.Fatal("never walked back")
 	}
-	seatedFrames := int(10 * seatedDwellMS(art.Bundled(), sl.ID) * 30 / 1000)
+	seatedFrames := int(10 * seatedDwellMS(worldtest.Office().Pack, sl.ID) * 30 / 1000)
 	for _, stretch := range [][2]int{{back - 15, back + 180}, {0, seatedFrames}} {
 		f := NewFloor(route.NewAStar())
 		as := sceneOf(sl)
@@ -548,7 +549,7 @@ func TestASubagentWandersLikeAnyone(t *testing.T) {
 
 func classicOffice(t *testing.T) *layout.Scene {
 	t.Helper()
-	l, ok := layout.Compute(art.Bundled(), layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
+	l, ok := layout.Compute(worldtest.Office().Pack, layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
 	if !ok {
 		t.Fatal("no layout")
 	}
@@ -670,7 +671,7 @@ func claimPair(t *testing.T, l *layout.Scene) pair {
 			continue
 		}
 		for _, prev := range byWP[w] {
-			if seatedDwellMS(art.Bundled(), id)+2000 < dwellMS(l.Waypoints[w].Piece, prev) {
+			if seatedDwellMS(worldtest.Office().Pack, id)+2000 < dwellMS(l.Waypoints[w].Piece, prev) {
 				return pair{prev, id, w}
 			}
 		}

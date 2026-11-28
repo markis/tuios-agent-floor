@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // allFurniture is every kind, in table order.
@@ -30,13 +33,13 @@ var (
 
 func TestRepelsPlantsIsExactlyTheSolidNonWaypointBodies(t *testing.T) {
 	for _, k := range []FurnitureKind{FishTank, MeetingSofaBody, MeetingTable, KitchenIsland, FloorLamp, LoungeSideTable} {
-		if !RepelsPlants(art.Bundled(), k) {
+		if !RepelsPlants(worldtest.Office().Pack, k) {
 			t.Errorf("kind %d is a solid body, it must repel plants", k)
 		}
 	}
 	n := 0
 	for _, k := range allFurniture {
-		if RepelsPlants(art.Bundled(), k) {
+		if RepelsPlants(worldtest.Office().Pack, k) {
 			n++
 		}
 	}
@@ -59,32 +62,32 @@ func sameDirs(a, b []dir) bool { return fmt.Sprint(a) == fmt.Sprint(b) }
 
 func TestAllAllowsEverySideForAnyFacing(t *testing.T) {
 	for _, f := range allFacings {
-		if got := allowed(Def(art.Bundled(), Pantry).Approach, f); !sameDirs(got, []dir{dirN, dirS, dirE, dirW}) {
+		if got := allowed(Def(worldtest.Office().Pack, Pantry).Approach, f); !sameDirs(got, []dir{dirN, dirS, dirE, dirW}) {
 			t.Errorf("facing %d: %v", f, got)
 		}
 	}
-	if all := Def(art.Bundled(), Pantry).Approach; all.Allows(art.South, 1, 1) || all.Allows(art.South, 0, 0) {
+	if all := Def(worldtest.Office().Pack, Pantry).Approach; all.Allows(art.South, 1, 1) || all.Allows(art.South, 0, 0) {
 		t.Error("a non-unit direction is never allowed")
 	}
 }
 
 func TestSeatFacingSouthAllowsFrontAndSidesNotBack(t *testing.T) {
-	if got := allowed(Def(art.Bundled(), Couch).Approach, art.South); !sameDirs(got, []dir{dirS, dirE, dirW}) {
+	if got := allowed(Def(worldtest.Office().Pack, Couch).Approach, art.South); !sameDirs(got, []dir{dirS, dirE, dirW}) {
 		t.Errorf("got %v", got)
 	}
 }
 
 func TestSeatFacingNorthRotatesToExcludeTheSouthBack(t *testing.T) {
-	if got := allowed(Def(art.Bundled(), Couch).Approach, art.North); !sameDirs(got, []dir{dirN, dirE, dirW}) {
+	if got := allowed(Def(worldtest.Office().Pack, Couch).Approach, art.North); !sameDirs(got, []dir{dirN, dirE, dirW}) {
 		t.Errorf("got %v", got)
 	}
 }
 
 func TestDeskExcludesItsSouthFront(t *testing.T) {
-	if got := allowed(Def(art.Bundled(), Desk).Approach, art.South); !sameDirs(got, []dir{dirN, dirE, dirW}) {
+	if got := allowed(Def(worldtest.Office().Pack, Desk).Approach, art.South); !sameDirs(got, []dir{dirN, dirE, dirW}) {
 		t.Errorf("got %v", got)
 	}
-	noEast := Def(art.Bundled(), Desk).Approach
+	noEast := Def(worldtest.Office().Pack, Desk).Approach
 	noEast.E = false
 	if got := allowed(noEast, art.South); !sameDirs(got, []dir{dirN, dirW}) {
 		t.Errorf("got %v", got)
@@ -119,14 +122,14 @@ func TestRotationOfEachFacing(t *testing.T) {
 }
 
 func TestTheDeskRowUsesTheDeskApproachPolicy(t *testing.T) {
-	if Def(art.Bundled(), Desk).Approach != (ApproachSides{N: true, E: true, W: true}) {
+	if Def(worldtest.Office().Pack, Desk).Approach != (ApproachSides{N: true, E: true, W: true}) {
 		t.Error("desk is approached from the north and sides, never across its front")
 	}
 }
 
 func TestGroundAlignStaysInsideTheVisualAndFollowsTheDeclaredIntent(t *testing.T) {
 	for _, kind := range allFurniture {
-		def := Def(art.Bundled(), kind)
+		def := Def(worldtest.Office().Pack, kind)
 		if !def.HasFootprint {
 			continue // no static ground
 		}
@@ -169,7 +172,7 @@ func TestFurnitureDefInvariantsHoldForEveryRow(t *testing.T) {
 		}
 	}
 	for _, f := range allFurniture {
-		d := Def(art.Bundled(), f)
+		d := Def(worldtest.Office().Pack, f)
 		if d.Dwell != DwellDecor && d.Dwell.RangeMS <= 0 {
 			t.Errorf("kind %d: half-broken dwell %+v", f, d.Dwell)
 		}
@@ -206,10 +209,10 @@ func expectPlantPot(t *testing.T, f FurnitureKind, d FurnitureDef) {
 	t.Helper()
 	shared := f == PlantFicus || f == PlantTall
 	narrow := f == PlantFlower || f == PlantSucculent
-	if shared && (!d.HasFootprint || d.Footprint != Def(art.Bundled(), PlantFicus).Footprint) {
+	if shared && (!d.HasFootprint || d.Footprint != Def(worldtest.Office().Pack, PlantFicus).Footprint) {
 		t.Errorf("kind %d: plant ground footprint", f)
 	}
-	if narrow && (!d.HasFootprint || d.Footprint.W >= Def(art.Bundled(), PlantFicus).Footprint.W) {
+	if narrow && (!d.HasFootprint || d.Footprint.W >= Def(worldtest.Office().Pack, PlantFicus).Footprint.W) {
 		t.Errorf("kind %d: de-shared plant must be narrower than the ficus's", f)
 	}
 	if shared || narrow {
@@ -218,6 +221,34 @@ func expectPlantPot(t *testing.T, f FurnitureKind, d FurnitureDef) {
 		}
 		if d.Visual.H <= d.Footprint.H {
 			t.Errorf("kind %d: plant must overhang its pot to occlude (visual.h %d > footprint.h %d)", f, d.Visual.H, d.Footprint.H)
+		}
+	}
+}
+
+// Goroutines asking at once for the table of a pack none has asked for are
+// given one table, as each pack's layouts are parsed once (blueprint.bundled).
+func TestAPacksTableIsBuiltOnceWhoeverAsks(t *testing.T) {
+	for range 20 {
+		pack, err := art.LoadPack(assets.FS, "themes/office")
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := make(chan struct{})
+		got := make([]*catalogTable, 32)
+		var wg sync.WaitGroup
+		for i := range got {
+			wg.Go(func() {
+				<-start
+				got[i] = table(pack)
+			})
+		}
+		close(start)
+		wg.Wait()
+		tables.Delete(pack)
+		for i, tab := range got {
+			if tab != got[0] {
+				t.Fatalf("goroutine %d was given another table than goroutine 0's", i)
+			}
 		}
 	}
 }
@@ -271,31 +302,31 @@ func TestFurnitureTableValues(t *testing.T) {
 		t.Fatalf("%d rows for %d kinds", len(rows), len(allFurniture))
 	}
 	for _, r := range rows {
-		d := Def(art.Bundled(), r.kind)
+		d := Def(worldtest.Office().Pack, r.kind)
 		got := row{r.kind, d.Pad, d.Footprint, d.HasFootprint, d.Visual, d.Dwell, d.GroundX, d.GroundY, d.OccupiesPos, d.Exclusive}
 		if got != r {
 			t.Errorf("kind %d:\n got  %+v\n want %+v", r.kind, got, r)
 		}
 	}
-	if DeskGroundW(art.Bundled()) != 14 || DeskGroundH(art.Bundled()) != 8 {
-		t.Errorf("desk ground %dx%d, want 14x8", DeskGroundW(art.Bundled()), DeskGroundH(art.Bundled()))
+	if DeskGroundW(worldtest.Office().Pack) != 14 || DeskGroundH(worldtest.Office().Pack) != 8 {
+		t.Errorf("desk ground %dx%d, want 14x8", DeskGroundW(worldtest.Office().Pack), DeskGroundH(worldtest.Office().Pack))
 	}
-	if got := Def(art.Bundled(), Desk).StandClearance(); got != 3 {
+	if got := Def(worldtest.Office().Pack, Desk).StandClearance(); got != 3 {
 		t.Errorf("stand clearance %d", got)
 	}
 }
 
 func TestApproachSidesOfTheSeatRows(t *testing.T) {
 	for _, k := range []FurnitureKind{Couch, MeetingSofa, MeetingChair} {
-		if Def(art.Bundled(), k).Approach != (ApproachSides{S: true, E: true, W: true}) {
+		if Def(worldtest.Office().Pack, k).Approach != (ApproachSides{S: true, E: true, W: true}) {
 			t.Errorf("kind %d", k)
 		}
 	}
-	if Def(art.Bundled(), IslandStand).Approach != (ApproachSides{N: true, E: true, W: true}) {
+	if Def(worldtest.Office().Pack, IslandStand).Approach != (ApproachSides{N: true, E: true, W: true}) {
 		t.Error("island stand takes the bar approach")
 	}
 	for _, k := range []FurnitureKind{Pantry, PhoneBooth, SnackShelf, Whiteboard} {
-		if Def(art.Bundled(), k).Approach != (ApproachSides{true, true, true, true}) {
+		if Def(worldtest.Office().Pack, k).Approach != (ApproachSides{true, true, true, true}) {
 			t.Errorf("kind %d", k)
 		}
 	}
@@ -321,13 +352,13 @@ func TestRolesMapOntoTheirFurnitureAndPieces(t *testing.T) {
 	if PodTv.Piece() != art.TvStand || PlantKindFicus.Piece() != art.Plant || WallExitSign.Piece() != art.ExitSign {
 		t.Error("piece mapping")
 	}
-	if catalogEntry(art.Bundled(), CatalogName(PodPhoneBooth.Kind())).DwellMS == ([2]int{}) {
+	if catalogEntry(worldtest.Office().Pack, CatalogName(PodPhoneBooth.Kind())).DwellMS == ([2]int{}) {
 		t.Error("phone booth is a waypoint")
 	}
-	if catalogEntry(art.Bundled(), CatalogName(PodTv.Kind())).DwellMS != ([2]int{}) {
+	if catalogEntry(worldtest.Office().Pack, CatalogName(PodTv.Kind())).DwellMS != ([2]int{}) {
 		t.Error("tv is pure decor")
 	}
-	if !WallBookshelf.StandsOnFloor(art.Bundled()) || WallBulletinBoard.StandsOnFloor(art.Bundled()) {
+	if !WallBookshelf.StandsOnFloor(worldtest.Office().Pack) || WallBulletinBoard.StandsOnFloor(worldtest.Office().Pack) {
 		t.Error("only a wall decor with a footprint stands on the floor")
 	}
 }
@@ -344,8 +375,8 @@ func TestSeatCentreNudgeStaysWithinTwoPixelsOfTheDeskMiddle(t *testing.T) {
 	for x := 4; x < 200; x += 3 {
 		for y := 10; y < 90; y += 7 {
 			desk := Point{x, y}
-			c := seatCenterX(art.Bundled(), desk, inner)
-			off := c - (x + Def(art.Bundled(), Desk).Visual.W/2)
+			c := seatCenterX(worldtest.Office().Pack, desk, inner)
+			off := c - (x + Def(worldtest.Office().Pack, Desk).Visual.W/2)
 			if off < -2 || off > 2 {
 				t.Fatalf("desk %v: nudge %d out of range", desk, off)
 			}
@@ -383,15 +414,15 @@ func TestDeskWalkAnchorAndSeatRow(t *testing.T) {
 			t.Errorf("facing %d: %d", f, got)
 		}
 	}
-	a := DeskWalkAnchorFacing(art.Bundled(), desk, art.South, inner)
-	if a.X != seatCenterX(art.Bundled(), desk, inner) || a.Y != 44 {
+	a := DeskWalkAnchorFacing(worldtest.Office().Pack, desk, art.South, inner)
+	if a.X != seatCenterX(worldtest.Office().Pack, desk, inner) || a.Y != 44 {
 		t.Errorf("anchor %v", a)
 	}
 }
 
 func TestSeatedFootCell(t *testing.T) {
 	pos := Point{X: 50, Y: 60}
-	piece := func(k FurnitureKind) *art.Furniture { return catalogEntry(art.Bundled(), CatalogName(k)) }
+	piece := func(k FurnitureKind) *art.Furniture { return catalogEntry(worldtest.Office().Pack, CatalogName(k)) }
 	for _, k := range []FurnitureKind{Couch, MeetingSofa, MeetingChair} {
 		got, ok := seatedFootCell(officeRoom(), piece(k), pos)
 		if !ok || got != (Point{50, 65}) {

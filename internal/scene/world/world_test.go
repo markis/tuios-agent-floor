@@ -80,23 +80,44 @@ func TestTheOfficeThemeLoads(t *testing.T) {
 	if w.Name != "office" || w.Base != "" || w.Layout != "office" {
 		t.Errorf("name %q, base %q, layout %q; want office, none, office", w.Name, w.Base, w.Layout)
 	}
-	if !reflect.DeepEqual(w.Variants, theme.All()) {
-		t.Errorf("the variants are not theme.All, in its order")
-	}
-	for _, want := range theme.All() {
-		if got, ok := w.Variant(want.Name); !ok || got.Name != want.Name {
-			t.Errorf("Variant(%q) = %v, %t", want.Name, got, ok)
-		}
-	}
 	if got, ok := w.Variant("nope"); ok || got != nil {
 		t.Errorf("Variant(nope) = %v, %t; want none", got, ok)
 	}
-	bundled, err := art.LoadBundled()
+	embedded, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(w.Pack, bundled) {
-		t.Error("the office's pack is not the bundled pack")
+	if !reflect.DeepEqual(w.Pack, embedded) {
+		t.Error("the office's pack is not its embedded pack, loaded")
+	}
+}
+
+// The office's variants are its six files, parsed, in its order, and Variant
+// finds each by name.
+func TestTheOfficesVariantsAreItsFilesInItsOrder(t *testing.T) {
+	w, err := Load("office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	order := []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}
+	if len(w.Variants) != len(order) {
+		t.Fatalf("%d variants, want %d", len(w.Variants), len(order))
+	}
+	for i, name := range order {
+		src, err := fs.ReadFile(assets.FS, "themes/office/variants/"+name+".toml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := theme.Parse(name, src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(w.Variants[i], want) {
+			t.Errorf("variant %d is not %s's file, parsed", i, name)
+		}
+		if got, ok := w.Variant(name); !ok || got != w.Variants[i] {
+			t.Errorf("Variant(%q) = %v, %t", name, got, ok)
+		}
 	}
 }
 
@@ -465,5 +486,408 @@ func TestAThemeWithABaseAndAPackBuildsOnItsBasesPack(t *testing.T) {
 	fsys["themes/derived/pack.toml"] = &fstest.MapFile{Data: []byte("[palette]\n\"H\" = \"#ff00ff\"\n")}
 	if _, err := testLoader(fsys).load("derived"); err == nil || !strings.Contains(err.Error(), "themes/derived/pack.toml:2") {
 		t.Errorf("a redefined key: %v", err)
+	}
+}
+
+// A sign whose stutter flashes faster than the photosensitive allow is
+// refused: a flash, or the dark after it, the cycle's wrap too, shorter than
+// the least the neon keeps to, flashes out of order, or more in a second than
+// it allows. The office's own stutter keeps to all of it.
+func TestAStutterThatFlashesTooFastIsALoadError(t *testing.T) {
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	const office = "stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]"
+	line := lineIn(src, office)
+	if line == 0 {
+		t.Fatalf("the office's theme.toml holds no %q", office)
+	}
+	for _, c := range []struct{ name, stutter, flashes, says string }{
+		{"a flash of 75 ms", "5000", "[[1875, 1950], [2125, 2250]]", "lasts at least 100 ms"},
+		{"a flash of 1 ms", "5000", "[[1875, 1876]]", "lasts at least 100 ms"},
+		{"a dark of 50 ms", "5000", "[[1875, 2000], [2050, 2250]]", "lasts at least 100 ms"},
+		{"a dark of 60 ms at the wrap", "5000", "[[50, 2000], [4125, 4990]]", "lasts at least 100 ms"},
+		{"flashes out of order", "5000", "[[2125, 2250], [1875, 2000]]", "after the flash before it"},
+		{"overlapping flashes", "5000", "[[1875, 2200], [2100, 2300]]", "after the flash before it"},
+		{"four flashes in a second", "5000", "[[1000, 1100], [1200, 1300], [1400, 1500], [1600, 1700]]", "at most 3"},
+		{"a short stutter of one flash", "200", "[[0, 100]]", "at most 3"},
+	} {
+		edited := strings.Replace(src, office, "stutter_flashes_ms = "+c.flashes, 1)
+		edited = strings.Replace(edited, "stutter_ms = 5000", "stutter_ms = "+c.stutter, 1)
+		fsys := officeFS(t)
+		fsys[file] = &fstest.MapFile{Data: []byte(edited)}
+		w, err := testLoader(fsys).load("office")
+		var we *Error
+		switch {
+		case err == nil || w != nil:
+			t.Errorf("%s: loaded", c.name)
+		case !errors.As(err, &we) || we.File != file || we.Line != line || !errors.Is(err, errInvalid):
+			t.Errorf("%s: got %v, want %q at %s:%d", c.name, err, errInvalid, file, line)
+		case !strings.Contains(err.Error(), c.says) || !strings.Contains(err.Error(), "photosensitive"):
+			t.Errorf("%s: %v says neither %q nor why", c.name, err, c.says)
+		}
+	}
+	// Today's three flashes in 625 ms, each flash and each dark 125 ms or
+	// more, and three of the least.
+	for _, flashes := range []string{"[[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]", "[[0, 100], [200, 300], [400, 500]]"} {
+		fsys := officeFS(t)
+		fsys[file] = &fstest.MapFile{Data: []byte(strings.Replace(src, office, "stutter_flashes_ms = "+flashes, 1))}
+		if _, err := testLoader(fsys).load("office"); err != nil {
+			t.Errorf("%s: %v", flashes, err)
+		}
+	}
+}
+
+// A figures kind whose recolour keys are not keys of the pack's palette is
+// refused, naming the key: its agents would be drawn in the pack's colors.
+func TestAFigureKeyThePalettesLackIsALoadError(t *testing.T) {
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	const office = `keys = { shirt = "B", pants = "P", hair = "H", skin = "S" }`
+	line := lineIn(src, office)
+	if line == 0 {
+		t.Fatalf("the office's theme.toml holds no %q", office)
+	}
+	for _, c := range []struct{ name, keys string }{
+		{"shirt", `keys = { shirt = "¿", pants = "P", hair = "H", skin = "S" }`},
+		{"pants", `keys = { shirt = "B", pants = "¿", hair = "H", skin = "S" }`},
+		{"hair", `keys = { shirt = "B", pants = "P", hair = "¿", skin = "S" }`},
+		{"skin", `keys = { shirt = "B", pants = "P", hair = "H", skin = "¿" }`},
+	} {
+		fsys := officeFS(t)
+		fsys[file] = &fstest.MapFile{Data: []byte(strings.Replace(src, office, c.keys, 1))}
+		w, err := testLoader(fsys).load("office")
+		var we *Error
+		switch {
+		case err == nil || w != nil:
+			t.Errorf("%s: loaded", c.name)
+		case !errors.As(err, &we) || we.File != file || we.Line != line || !errors.Is(err, errKey):
+			t.Errorf("%s: got %v, want %q at %s:%d", c.name, err, errKey, file, line)
+		case !strings.Contains(err.Error(), c.name+` "¿"`):
+			t.Errorf("%s: %v names neither the key nor its character", c.name, err)
+		}
+	}
+}
+
+// A seam past half a tone dithers the sky's last band into one past it,
+// which the sky holds no tone for: Load refuses one, naming its line, as it
+// does the seam of 0.8 with 16 sky bands that panicked the painter. Half a
+// tone, with as many bands, loads.
+func TestASeamPastHalfAToneIsALoadError(t *testing.T) {
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	line := lineIn(src, "seam = 0.3")
+	if line == 0 || lineIn(src, "sky_bands = 4") == 0 {
+		t.Fatal("the office's theme.toml holds no seam = 0.3 or no sky_bands = 4")
+	}
+	with := func(seam string) fstest.MapFS {
+		edited := strings.Replace(src, "seam = 0.3", "seam = "+seam, 1)
+		edited = strings.Replace(edited, "sky_bands = 4", "sky_bands = 16", 1)
+		fsys := officeFS(t)
+		fsys[file] = &fstest.MapFile{Data: []byte(edited)}
+		return fsys
+	}
+	for _, seam := range []string{"0.8", "0.51", "1.0"} {
+		loadErr(t, with(seam), "office", errRange, file, line)
+	}
+	if _, err := testLoader(with("0.5")).load("office"); err != nil {
+		t.Errorf("a seam of half a tone: %v", err)
+	}
+}
+
+// The sky holds 16 bands: a theme that sets more is refused, naming its line.
+func TestMoreSkyBandsThanTheSkyHoldsIsALoadError(t *testing.T) {
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	fsys := officeFS(t)
+	fsys[file] = &fstest.MapFile{Data: []byte(strings.Replace(src, "sky_bands = 4", "sky_bands = 17", 1))}
+	loadErr(t, fsys, "office", errRange, file, lineIn(src, "sky_bands = 4"))
+}
+
+// withoutKind is a copy of w whose part at index i of Parts, or whose figures
+// where i is -1, has its kind's values set nil.
+func withoutKind(w *World, i int) *World {
+	c := *w
+	v := reflect.ValueOf(&c.Figures).Elem()
+	if i >= 0 {
+		v = reflect.ValueOf(&c.Parts).Elem().Field(i)
+	}
+	for f := range v.NumField() {
+		if _, ok := v.Type().Field(f).Tag.Lookup("kind"); ok {
+			v.Field(f).SetZero()
+		}
+	}
+	return &c
+}
+
+// keyAt is the key of the part at index i of Parts, or topFigures where i is
+// -1.
+func keyAt(i int) string {
+	if i < 0 {
+		return topFigures
+	}
+	return partKeys[i]
+}
+
+// Check knows every kind of every part and of the figures, the art kinds and
+// the cast among them: a part of each kind whose values are nil is named with
+// its kind, and with its values it passes. The study room, a theme of art
+// kinds and characters, passes whole.
+func TestCheckKnowsEveryKind(t *testing.T) {
+	w, err := Load("office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := 0
+	for i := -1; i < len(partKeys); i++ {
+		kinds += checkEveryKindOf(t, w, i)
+	}
+	// the office's eleven, its ten parts' and its figures', and tiles twice,
+	// sprite twice, sky, sprite-hands and characters
+	if kinds != 18 {
+		t.Errorf("%d kinds checked; want 18", kinds)
+	}
+	study, err := Load("study-room")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := study.Check(); err != nil {
+		t.Errorf("the study room: %v", err)
+	}
+}
+
+// checkEveryKindOf checks Check on the part at index i of w's Parts, or its
+// figures where i is -1, of each of its kinds, with its values and without;
+// it returns how many kinds the part has.
+func checkEveryKindOf(t *testing.T, w *World, i int) int {
+	t.Helper()
+	name := "[parts." + keyAt(i) + "]"
+	if i < 0 {
+		name = "[figures]"
+	}
+	part := reflect.TypeFor[Figures]()
+	if i >= 0 {
+		part = reflect.TypeFor[Parts]().Field(i).Type
+	}
+	kinds := 0
+	for f := range part.NumField() {
+		kind, ok := part.Field(f).Tag.Lookup("kind")
+		if !ok {
+			continue
+		}
+		kinds++
+		bare := withoutKind(w, i)
+		v := reflect.ValueOf(&bare.Figures).Elem()
+		if i >= 0 {
+			v = reflect.ValueOf(&bare.Parts).Elem().Field(i)
+		}
+		v.FieldByName("Kind").SetString(kind)
+		if err := bare.Check(); err == nil || !errors.Is(err, errKindValues) ||
+			!strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), `"`+kind+`"`) {
+			t.Errorf("%s of kind %q with no values: Check says %v", name, kind, err)
+		}
+		v.Field(f).Set(reflect.New(part.Field(f).Type.Elem()))
+		if err := bare.Check(); err != nil {
+			t.Errorf("%s of kind %q with its values: Check says %v", name, kind, err)
+		}
+	}
+	return kinds
+}
+
+// Every part and the figures a painter reads have their kind's values: Check
+// says which has none, or names a kind it has not, so that a world built by
+// hand is refused before a painter reads through a nil. A loaded theme has
+// them all.
+func TestCheckNamesAPartWithoutItsKindsValues(t *testing.T) {
+	w, err := Load("office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Check(); err != nil {
+		t.Fatalf("the office: %v", err)
+	}
+	for i := -1; i < len(partKeys); i++ {
+		bare, key := withoutKind(w, i), keyAt(i)
+		name := "[parts." + key + "]"
+		if i < 0 {
+			name = "[figures]"
+		}
+		if err := bare.Check(); err == nil || !strings.Contains(err.Error(), name) || !errors.Is(err, errKindValues) {
+			t.Errorf("%s without its kind's values: Check says %v", key, err)
+		}
+	}
+	odd := *w
+	odd.Parts.Floor.Kind = "marble"
+	if err := odd.Check(); err == nil || !strings.Contains(err.Error(), `"marble"`) || !strings.Contains(err.Error(), "[parts.floor]") {
+		t.Errorf("a floor of a kind it has not: Check says %v", err)
+	}
+	if err := (&World{}).Check(); err == nil {
+		t.Error("an empty world passes Check")
+	}
+}
+
+// Load refuses a theme any of whose parts lacks its kind's values, naming
+// the part's table in the file that set it. No theme file makes one today,
+// for a part's kind and values are read together, so the refusal is checked
+// on a theme resolved by hand.
+func TestLoadRefusesAPartWithoutItsKindsValues(t *testing.T) {
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	w, err := Load("office")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := newDecoder(file, src)
+	for i := -1; i < len(partKeys); i++ {
+		bare, key := withoutKind(w, i), keyAt(i)
+		n := &node{w: bare, from: map[string]*decoder{}}
+		for _, f := range inherited {
+			n.from[f.key] = d
+		}
+		table := topFigures
+		if i >= 0 {
+			table = topParts + "." + key
+		}
+		err := n.checkKinds()
+		var we *Error
+		switch {
+		case !errors.As(err, &we) || !errors.Is(err, errKindValues):
+			t.Errorf("%s: got %v, want %q", key, err, errKindValues)
+		case we.File != file || we.Line != lineIn(src, "["+table+"]"):
+			t.Errorf("%s: got %v, want %s:%d", key, err, file, lineIn(src, "["+table+"]"))
+		}
+	}
+}
+
+// editErr loads the office with each of edits (old, new) made to its
+// theme.toml, failing t unless the error is want, at the line of src that
+// starts with at.
+func editErr(t *testing.T, name string, edits [][2]string, want error, at string) {
+	t.Helper()
+	src := officeFile(t)
+	const file = "themes/office/theme.toml"
+	edited := src
+	for _, e := range edits {
+		if !strings.Contains(edited, e[0]) {
+			t.Fatalf("%s: the office's theme.toml holds no %q", name, e[0])
+		}
+		edited = strings.Replace(edited, e[0], e[1], 1)
+	}
+	line := 0
+	for i, l := range strings.Split(edited, "\n") {
+		if strings.HasPrefix(l, at) {
+			line = i + 1
+			break
+		}
+	}
+	fsys := officeFS(t)
+	fsys[file] = &fstest.MapFile{Data: []byte(edited)}
+	w, err := testLoader(fsys).load("office")
+	var we *Error
+	switch {
+	case err == nil || w != nil:
+		t.Errorf("%s: loaded", name)
+	case !errors.As(err, &we) || we.File != file || we.Line != line || !errors.Is(err, want):
+		t.Errorf("%s: got %v, want %q at %s:%d", name, err, want, file, line)
+	}
+}
+
+// editLoads loads the office with each of edits made to its theme.toml,
+// failing t if it does not load.
+func editLoads(t *testing.T, name string, edits [][2]string) *World {
+	t.Helper()
+	edited := officeFile(t)
+	for _, e := range edits {
+		if !strings.Contains(edited, e[0]) {
+			t.Fatalf("%s: the office's theme.toml holds no %q", name, e[0])
+		}
+		edited = strings.Replace(edited, e[0], e[1], 1)
+	}
+	fsys := officeFS(t)
+	fsys["themes/office/theme.toml"] = &fstest.MapFile{Data: []byte(edited)}
+	w, err := testLoader(fsys).load("office")
+	if err != nil {
+		t.Errorf("%s: %v", name, err)
+	}
+	return w
+}
+
+// A sign's breath swings its halo from its floor to its crest and back once
+// a period: a period shorter than a third of a second swings it more often
+// than the photosensitive allow, which the stutter keeps to, and is refused.
+func TestABreathFasterThanThePhotosensitiveAllowIsALoadError(t *testing.T) {
+	for _, c := range []struct{ name, old, new string }{
+		{"a brand breath of 250 ms", "breath_ms = 6000", "breath_ms = 250"},
+		{"a brand breath of 1 ms", "breath_ms = 6000", "breath_ms = 1"},
+		{"an alert breath of 333 ms", "alert_breath_ms = 3000", "alert_breath_ms = 333"},
+	} {
+		editErr(t, c.name, [][2]string{{"\n" + c.old, "\n" + c.new}}, errInvalid, c.new)
+	}
+	editLoads(t, "breaths of 334 ms", [][2]string{
+		{"\nbreath_ms = 6000", "\nbreath_ms = 334"}, {"alert_breath_ms = 3000", "alert_breath_ms = 334"},
+	})
+}
+
+// A sign whose tube dims need not stutter: an empty stutter loads.
+func TestASignThatNeverStuttersLoads(t *testing.T) {
+	const office = "stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]"
+	w := editLoads(t, "no flashes", [][2]string{{office, "stutter_flashes_ms = []"}})
+	if w != nil && len(w.Parts.Sign.Neon.StutterFlashesMS) != 0 {
+		t.Errorf("flashes %v, want none", w.Parts.Sign.Neon.StutterFlashesMS)
+	}
+}
+
+// A desk's cup, paper and appliances are drawn in keys of the pack's
+// palette, which the furniture recolors: one the palette lacks would keep the
+// pack's color, and is refused, naming its line.
+func TestAFurnitureKeyThePalettesLackIsALoadError(t *testing.T) {
+	for _, key := range []string{"cup_key", "cup_shade_key", "paper_key", "paper_shade_key", "desk_bulb_key", "clock_face_key"} {
+		src := officeFile(t)
+		at := ""
+		for l := range strings.Lines(src) {
+			if strings.HasPrefix(l, key+" = ") {
+				at = strings.TrimSuffix(l, "\n")
+				break
+			}
+		}
+		if at == "" {
+			t.Fatalf("the office's theme.toml sets no %s", key)
+		}
+		editErr(t, key, [][2]string{{at, key + ` = "€"`}}, errKey, key+` = "€"`)
+	}
+	editErr(t, "a vending drink", [][2]string{{`vending_drinks = ["Ч",`, `vending_drinks = ["€",`}}, errKey, "appliance_keys = ")
+	editErr(t, "the printer's tray", [][2]string{{`printer_tray = "Ц"`, `printer_tray = "€"`}}, errKey, "appliance_keys = ")
+}
+
+// The door is drawn shut, opening and open: art of fewer frames is refused.
+func TestADoorOfFewerThanThreeFramesIsALoadError(t *testing.T) {
+	editErr(t, "a door drawn by the desk", [][2]string{{`sprite = "door"`, `sprite = "desk"`}}, errArt, `sprite = "desk"`)
+}
+
+// An error's line is its key's own, a key quoted or dotted as much as a bare
+// one, and a table a dotted key opens is on that key's line.
+func TestTheLineOfAQuotedOrDottedKeyIsItsOwn(t *testing.T) {
+	const window = "[parts.window]\nkind = \"frame\"\ntransom_pct = 70"
+	editErr(t, "a quoted key", [][2]string{{"period = 17", `"period" = 0`}}, errRange, `"period" = 0`)
+	editErr(t, "a key quoted round its spaces", [][2]string{{"period = 17", `  "period"   =   0`}}, errRange, `  "period"`)
+	editErr(t, "a dotted key", [][2]string{{window, "[parts]\nwindow.kind = \"frame\"\nwindow.transom_pct = 700"}},
+		errRange, "window.transom_pct = 700")
+	editErr(t, "a dotted key with spaces", [][2]string{{window, "[parts]\nwindow . kind = \"frame\"\nwindow . transom_pct = 700"}},
+		errRange, "window . transom_pct = 700")
+	editErr(t, "a table opened by a dotted key", [][2]string{{window, "[parts]\nwindow.kind = \"frame\""}}, errMissing, "window.kind")
+	editErr(t, "a quoted table", [][2]string{{window, "[parts.\"window\"]\nkind = \"frame\"\ntransom_pct = 700"}},
+		errRange, "transom_pct = 700")
+}
+
+// A table's header is told from an array's line, and its quoted parts are
+// read as bare ones.
+func TestAHeaderIsToldFromAnArraysLine(t *testing.T) {
+	for l, want := range map[string]string{
+		"[parts.floor]": "parts.floor", "  [[figures]]  # all": "figures", `[parts."floor"]`: "parts.floor",
+		"[ parts . floor ]": "parts.floor", "[5],": "", "[a] b": "", "[a": "", "a = [1]": "", "[[a]": "",
+	} {
+		got, ok := headerName(l)
+		if ok != (want != "") || got != want {
+			t.Errorf("%q opens %q, %t; want %q", l, got, ok, want)
+		}
 	}
 }

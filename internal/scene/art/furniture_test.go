@@ -58,7 +58,7 @@ occupies = true
 dwell_ms = [100, 50]
 
 [furniture.chair]
-painter = "chair"
+painter = "meeting_chair"
 visual = [8, 9]
 pad = 0
 ground = ["start", "center"]
@@ -75,7 +75,7 @@ seats = [{dx = -6, dy = 2, facing = "north"}]`)
 		t.Fatal(err)
 	}
 	want := &Furniture{
-		Name: "chair", Painter: "chair", Visual: image.Pt(8, 9), Pad: 0,
+		Name: "chair", Painter: "meeting_chair", Visual: image.Pt(8, 9), Pad: 0,
 		GroundX: "start", GroundY: "center", Pivot: "top_left", Occupies: true, Exclusive: true,
 		DwellMS: [2]int{100, 50}, Approach: "NE", Pose: "sit", Chat: "group",
 		Seats: []Seat{{DX: -6, DY: 2, Facing: North}}, Seat: "stool",
@@ -181,7 +181,7 @@ func TestTheFirstBadEntryByNameIsReported(t *testing.T) {
 }
 
 func TestThePackCarriesItsCatalog(t *testing.T) {
-	k, err := LoadBundled()
+	k, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,15 +203,19 @@ func TestThePackCarriesItsCatalog(t *testing.T) {
 	}
 }
 
-// The pack's catalog is its own entries, like the bundled pack's.
+// The pack's catalog is its own entries, the same at every parse.
 func TestThePacksCatalogIsItsEntries(t *testing.T) {
-	k, err := LoadBundled()
+	k, err := loadOffice()
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := k.Catalog()
-	if !reflect.DeepEqual(c, Bundled().Catalog()) {
-		t.Error("a pack's catalog parsed afresh is not the bundled pack's")
+	if !reflect.DeepEqual(c, again.Catalog()) {
+		t.Error("the office pack's catalog parsed afresh is not the first parse's")
 	}
 	for name, e := range c {
 		if f, ok := k.Furniture(name); !ok || f != e {

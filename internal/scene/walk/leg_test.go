@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // straight is a test router returning [from, to]; it counts NewLayout calls
@@ -34,7 +34,7 @@ func openMask(n int) *layout.Mask {
 func l120(t *testing.T) *layout.Scene {
 	t.Helper()
 	four := 4
-	s, ok := layout.Compute(art.Bundled(), layout.Full(120, 96), &four, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(120, 96), &four, 0)
 	if !ok {
 		t.Fatal("no layout")
 	}
@@ -103,7 +103,7 @@ func TestRouteJitteredAimsAtTheJitteredGoal(t *testing.T) {
 // pose/tests.rs:976 desk_approach_cell_is_never_inside_the_blocked_desk.
 func TestDeskApproachCellIsNeverInsideTheBlockedDesk(t *testing.T) {
 	s := l120(t)
-	def := layout.Def(art.Bundled(), layout.Desk)
+	def := layout.Def(worldtest.Office().Pack, layout.Desk)
 	fp := def.Footprint
 	gx, gy := def.GroundX.Offset(def.Visual.W, fp.W), def.GroundY.Offset(def.Visual.H, fp.H)
 	anySome := false
@@ -112,7 +112,7 @@ func TestDeskApproachCellIsNeverInsideTheBlockedDesk(t *testing.T) {
 		if !slices.Contains(facings, int(home.Facing)) {
 			facings = append(facings, int(home.Facing))
 		}
-		chair := layout.DeskWalkAnchorFacing(art.Bundled(), home.At, home.Facing, s.Inner)
+		chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, home.At, home.Facing, s.Inner)
 		x0, y0 := home.At.X+gx, home.At.Y+gy
 		pad := layout.ObstaclePadPx
 		inPad := chair.X >= max(x0-pad, 0) && chair.X < x0+fp.W+pad && chair.Y >= max(y0-pad, 0) && chair.Y < y0+fp.H+pad
@@ -141,7 +141,7 @@ func TestDeskApproachCellIsNeverInsideTheBlockedDesk(t *testing.T) {
 func TestDeskLegEndpoint(t *testing.T) {
 	s := l120(t)
 	for _, home := range s.HomeDesks {
-		chair := layout.DeskWalkAnchorFacing(art.Bundled(), home.At, home.Facing, s.Inner)
+		chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, home.At, home.Facing, s.Inner)
 		to, seat := deskLegEndpoint(home, s)
 		if cell, ok := deskApproachCell(home, s); ok {
 			if to != cell || seat == nil || *seat != chair {

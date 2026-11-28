@@ -33,5 +33,20 @@ const (
 	NeonDaylightMin      float32 = 0.5
 )
 
+// Today's sign moods, which room picked the sign's levels among until the
+// theme's sign held them (world.Neon): the office theme's sign must hold each.
+var (
+	// NeonAlert is someone waiting on the user.
+	NeonAlert = NeonLevels{Alert: 1, Power: 1}
+	// NeonRunning is agents working, nobody waiting.
+	NeonRunning = NeonLevels{Alert: 0, Power: 1}
+	// NeonCalm is everyone present idle.
+	NeonCalm = NeonLevels{Alert: 0, Power: 0.62}
+	// NeonVacant is a vacant room: the tube barely holds, and stutters.
+	NeonVacant = NeonLevels{Alert: 0, Power: 0.16}
+	// NeonFlash is a stutter's flash: the starved tube catching for an instant.
+	NeonFlash = NeonLevels{Alert: 0, Power: 0.9}
+)
+
 // Bayer4x4 is today's ordered dither's threshold matrix.
 var Bayer4x4 = [4][4]uint8{{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}}

@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
@@ -19,7 +19,7 @@ var desk = layout.Point{X: 40, Y: 30}
 
 func testPack(t *testing.T) *art.Pack {
 	t.Helper()
-	p, err := art.LoadBundled()
+	p, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,14 +43,14 @@ func inOffice(in *Inputs) *Inputs {
 func momentAt(hour int) *sky.Moment {
 	t := clock.Full.Timing(time.Date(2026, 1, 2, hour, 0, 0, 0, time.UTC))
 	parts := &worldtest.Office().Parts
-	m := sky.Resolve(sky.At(t, sky.Clear), theme.ByName("normal"), &parts.View, &parts.Light, 0, t)
+	m := sky.Resolve(sky.At(t, sky.Clear), worldtest.Variant("normal"), &parts.View, &parts.Light, 0, t)
 	return &m
 }
 
 // officeAt is a 192x80 office with nobody in it.
 func officeAt(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 80), nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(192, 80), nil, 0)
 	if !ok {
 		t.Fatal("192x80 must lay out")
 	}
@@ -416,7 +416,7 @@ func TestEachLampIsLit(t *testing.T) {
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
-func officeRoom() *art.Room { return art.Bundled().Room() }
+func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }
 
 // A sign of art has no tube, so it throws no halo, whatever its levels and the
 // hour.

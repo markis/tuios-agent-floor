@@ -25,6 +25,7 @@ import (
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world"
 )
 
 var errUsage = errors.New("usage: layoutdiff [--full] [--out file.md]")
@@ -65,16 +66,21 @@ func run(args []string, stdout io.Writer) error {
 	if *full {
 		panes, form = layouttest.FullPanes(), "full"
 	}
+	office, err := world.Load("office")
+	if err != nil {
+		return fmt.Errorf("loading the office theme: %w", err)
+	}
+	pack := office.Pack
 	var cs []blueprint.Closeness
 	for _, m := range measured {
-		cs = append(cs, blueprint.Measure(art.Bundled(), m.name, m.floors, panes, todaysOffice))
+		cs = append(cs, blueprint.Measure(pack, m.name, m.floors, panes, todaysOffice(pack)))
 	}
-	large := measureLarge()
-	lead, err := summary(cs, large)
+	large := measureLarge(pack)
+	lead, err := summary(pack, cs, large)
 	if err != nil {
 		return err
 	}
-	text := blueprint.Markdown(cs, lead, method(form, len(panes))) + largeMarkdown(large)
+	text := blueprint.Markdown(cs, lead, method(pack, form, len(panes))) + largeMarkdown(large)
 	if *out == "" {
 		if _, err := io.WriteString(stdout, text); err != nil {
 			return fmt.Errorf("printing the document: %w", err)
@@ -108,9 +114,9 @@ func keptFrom(path string) string {
 	return handWritten + kept
 }
 
-// method says how the numbers were taken.
-func method(form string, panes int) string {
-	least := layout.MinSize(art.Bundled())
+// method says how the numbers were taken, of the office pack.
+func method(pack *art.Pack, form string, panes int) string {
+	least := layout.MinSize(pack)
 	every := ""
 	if form == "short" {
 		every = ", every fifth of them"
@@ -184,24 +190,27 @@ func (c largeCell) String() string {
 	return fmt.Sprintf("%d of %d (%+d)", c.files, c.today, c.files-c.today)
 }
 
-// todaysOffice is today's office of floor on v (layout.Compute, seeded by the
-// floor, from the office pack), the yardstick every layout is measured against.
-func todaysOffice(v layout.Viewport, floor int) (*layout.Scene, bool) {
-	return layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
+// todaysOffice is today's office of a floor on a viewport (layout.Compute,
+// seeded by the floor, from the office pack), the yardstick every layout is
+// measured against.
+func todaysOffice(pack *art.Pack) func(v layout.Viewport, floor int) (*layout.Scene, bool) {
+	return func(v layout.Viewport, floor int) (*layout.Scene, bool) {
+		return layout.Compute(pack, v, nil, layout.FloorSeed(floor))
+	}
 }
 
 // measureLarge is a cell for each of largePanes, a row a pane and a column a
-// measured layout.
-func measureLarge() [][]largeCell {
+// measured layout, both offices laid out in pack.
+func measureLarge(pack *art.Pack) [][]largeCell {
 	rows := make([][]largeCell, len(largePanes))
 	for i, p := range largePanes {
 		v := layout.Full(p.W, p.H)
 		for _, m := range measured {
 			var c largeCell
 			floor := m.floors[0]
-			if today, ok := todaysOffice(v, floor); ok {
+			if today, ok := todaysOffice(pack)(v, floor); ok {
 				c.today, c.todayOK = len(today.HomeDesks), true
-				if got, ok := blueprint.Scene(art.Bundled(), m.name, v, floor, nil); ok {
+				if got, ok := blueprint.Scene(pack, m.name, v, floor, nil); ok {
 					c.files, c.filesOK = len(got.HomeDesks), true
 				}
 			}
@@ -305,8 +314,8 @@ const methodDoc = "docs/superpowers/plans/2026-11-28-layout-files-4b-method.md"
 
 // summary is the document's lead: what matches, what does not and how often,
 // and the cost, in three sentences, from cs, the large-pane rows and the
-// layout files built into the program.
-func summary(cs []blueprint.Closeness, large [][]largeCell) (string, error) {
+// layout files built into the program, measured in the office pack.
+func summary(pack *art.Pack, cs []blueprint.Closeness, large [][]largeCell) (string, error) {
 	built, err := layoutFiles()
 	if err != nil {
 		return "", err
@@ -342,7 +351,7 @@ func summary(cs []blueprint.Closeness, large [][]largeCell) (string, error) {
 		builds = fmt.Sprintf(" except on %d floor-panes", unbuilt)
 	}
 	lt := totalsOf(large, -1)
-	least := layout.MinSize(art.Bundled())
+	least := layout.MinSize(pack)
 	return strings.Join([]string{
 		fmt.Sprintf("Over the %d panes of the sweep (%dx%d to 320x220 pixels), each floor against its own variant's office "+
 			"file, the files build an office wherever today's office does%s, seat today's desk count on %s of panes, and "+

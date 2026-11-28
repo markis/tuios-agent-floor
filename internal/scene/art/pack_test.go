@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestLoadBundled(t *testing.T) {
-	pack, err := LoadBundled()
+func TestTheOfficePackLoads(t *testing.T) {
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func TestLoadBundled(t *testing.T) {
 }
 
 func TestAPackKnowsTheThemeItIsOf(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestAPackKnowsTheThemeItIsOf(t *testing.T) {
 }
 
 func TestBundledPackLoadsNoDensityVariant(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestBundledPackLoadsNoDensityVariant(t *testing.T) {
 }
 
 func TestBundledDeskMarksAndWalks(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,10 +145,12 @@ func TestRejectsPaletteValueNotSixHexDigits(t *testing.T) {
 func TestAnAnimationsBadFramesAndStrideAreNamed(t *testing.T) {
 	files := map[string]string{"i.sprite": "@frame 0\nA", "bad.sprite": "A"}
 	for name, c := range map[string]struct{ animation, want string }{
-		"missing frame": {`frames=["gone.sprite"]`, "missing embedded frame gone.sprite"},
-		"bad frame":     {`frames=["i.sprite", "bad.sprite"]`, "decoding bad.sprite: pixel data before any @frame (line 1)"},
-		"no stride":     {"frames=[\"i.sprite\"]\nframe_ms=100\nstride=0", "[animations.seated] stride 0 is not from 1 to 65535"},
-		"long stride":   {"frames=[\"i.sprite\"]\nframe_ms=100\nstride=65536", "[animations.seated] stride 65536 is not from 1 to 65535"},
+		"missing frame": {`frames=["gone.sprite"]`, "pack.toml:4: missing embedded frame gone.sprite"},
+		"bad frame":     {`frames=["i.sprite", "bad.sprite"]`, "sprites/bad.sprite:1: pixel data before any @frame"},
+		"no stride":     {"frames=[\"i.sprite\"]\nframe_ms=100\nstride=0", "pack.toml:6: [animations.seated] stride 0 is not from 1 to 65535"},
+		"long stride": {
+			"frames=[\"i.sprite\"]\nframe_ms=100\nstride=65536", "pack.toml:6: [animations.seated] stride 65536 is not from 1 to 65535",
+		},
 	} {
 		err := loadErr(t, "[palette]\n\"A\"=\"#010203\"\n[animations.seated]\n"+c.animation+"\n", files)
 		if err.Error() != c.want {
@@ -310,7 +312,7 @@ func TestAClockWithoutAFaceDoesNotParse(t *testing.T) {
 // A desk's art stands a bezel above its row, and a taller one the rows more it
 // has, so both end on one row.
 func TestATallerDeskRisesByTheRowsItAdds(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,7 +359,7 @@ func TestADensityVariantIsSkipped(t *testing.T) {
 // Named is the piece a name keys, else the [sprites] art of that name, else
 // nothing.
 func TestNamedIsAPieceOrASpriteOrNothing(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,7 +388,7 @@ type head struct {
 // Every frame a person is drawn in marks where their head is, and nothing else
 // the pack draws has one.
 func TestEveryCharacterFrameMarksItsHead(t *testing.T) {
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}

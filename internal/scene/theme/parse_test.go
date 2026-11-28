@@ -1,6 +1,7 @@
 package theme
 
 import (
+	"fmt"
 	"io/fs"
 	"math/rand/v2"
 	"reflect"
@@ -15,16 +16,16 @@ func TestEveryVariantParses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != len(order) || len(All()) != len(order) {
-		t.Fatalf("%d files, %d themes, want %d", len(entries), len(All()), len(order))
+	if len(entries) != len(order) || len(office()) != len(order) {
+		t.Fatalf("%d files, %d themes, want %d", len(entries), len(office()), len(order))
 	}
 	for i, name := range order {
 		th, err := Parse(name, []byte(variantSource(t, name)))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if th.Name != name || !reflect.DeepEqual(th, All()[i]) {
-			t.Errorf("%s: All[%d] is %q, want the parsed file", name, i, All()[i].Name)
+		if th.Name != name || !reflect.DeepEqual(th, office()[i]) {
+			t.Errorf("%s: the office's variant %d is %q, want the parsed file", name, i, office()[i].Name)
 		}
 	}
 }
@@ -80,6 +81,41 @@ func TestParseErrorNamesTheLineOfTheKey(t *testing.T) {
 	}
 }
 
+// A variant's name is shown to a person: 1 to 64 printable characters, as
+// every string a theme writes.
+func TestADisplayNameIsAShortPrintableString(t *testing.T) {
+	base := variantSource(t, "normal")
+	before, _, _ := strings.Cut(base, "display_name")
+	line := strings.Count(before, "\n") + 1
+	for name, value := range map[string]string{
+		"too long": strings.Repeat("a", 65), "far too long": strings.Repeat("é", 5000),
+		"an escape": "Co\x1b[31mworking", "a line end": "Co\nworking", "empty": "",
+	} {
+		src := strings.Replace(base, `display_name = "Coworking"`, fmt.Sprintf("display_name = %q", value), 1)
+		_, err := Parse("normal", []byte(src))
+		if want := fmt.Sprintf("normal.toml:%d: ", line); err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%s: err = %v, want it to start %q", name, err, want)
+		}
+	}
+	src := strings.Replace(base, `display_name = "Coworking"`, fmt.Sprintf("display_name = %q", strings.Repeat("é", 64)), 1)
+	if _, err := Parse("normal", []byte(src)); err != nil {
+		t.Errorf("a name of 64 characters: %v", err)
+	}
+}
+
+// A group written as an array of tables is refused at its own line.
+func TestAGroupThatIsNoTableNamesItsLine(t *testing.T) {
+	base := variantSource(t, "normal")
+	before, _, _ := strings.Cut(base, "[surface]")
+	line := strings.Count(before, "\n") + 1
+	for _, header := range []string{"[[surface]]", "[[ surface ]]  # a list"} {
+		_, err := Parse("normal", []byte(strings.Replace(base, "[surface]", header, 1)))
+		if want := fmt.Sprintf("normal.toml:%d: ", line); err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%s: err = %v, want it to start %q", header, err, want)
+		}
+	}
+}
+
 func TestParseNeverPanics(t *testing.T) {
 	hostile := []string{
 		"", "\x00", "[", "]]", "a = ", "[surface]\nwall = [[[", "kind = 1\ndisplay_name = 2",
@@ -94,7 +130,7 @@ func TestParseNeverPanics(t *testing.T) {
 		}
 	}
 	rng := rand.New(rand.NewPCG(1, 2))
-	for _, th := range All() {
+	for _, th := range office() {
 		src := variantSource(t, th.Name)
 		for range 500 {
 			b := []byte(src)

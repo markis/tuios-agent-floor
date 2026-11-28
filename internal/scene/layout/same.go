@@ -23,7 +23,7 @@ var maxDifferences = 200
 
 // Differences is every way b differs from a in what a reader outside layout
 // can see, in a fixed order; nil where they are the same office. It copes with
-// a half-built scene.
+// a half-built scene, one with its pack and without its masks or lists.
 //
 // It compares what digest prints, but for the fixtures, which it holds to what
 // the painter draws, their only reader. They are a set: each fixture of a is
@@ -432,7 +432,7 @@ func steams(pack *art.Pack, f *Fixture) bool {
 }
 
 // entryNamed is the entry called name in pack's catalog: nil where the catalog
-// has none, or where there is no pack, as in a half-built scene.
+// has none, or where there is no pack.
 func entryNamed(pack *art.Pack, name string) *art.Furniture {
 	if pack == nil {
 		return nil

@@ -125,7 +125,7 @@ func TestAFixturePaintsOnlyInsideItsPaintBox(t *testing.T) {
 	reached := map[string]*paintReach{}
 	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
 		for floor := range 5 {
-			s, ok := layout.Compute(art.Bundled(), layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				t.Fatalf("%dx%d floor %d must lay out", wh[0], wh[1], floor)
 			}
@@ -196,7 +196,7 @@ func paintsInsideItsPaintBox(t *testing.T, name string, s *layout.Scene, reached
 			paintFixture(ctx, buf, f)
 		}
 		got, ok := paintedBox(buf, blank)
-		box := layout.PaintBox(art.Bundled(), f)
+		box := layout.PaintBox(worldtest.Office().Pack, f)
 		if !ok {
 			continue
 		}
@@ -487,9 +487,9 @@ func applianceAt(tb testing.TB, station layout.Station, p art.Piece, th *theme.T
 // In every theme, each appliance role lands on the cells the 1x vending art
 // draws in it.
 func TestAVendingMachineTakesItsThemesColours(t *testing.T) {
-	vis := layout.Def(art.Bundled(), layout.VendingMachine).Visual
+	vis := layout.Def(worldtest.Office().Pack, layout.VendingMachine).Visual
 	vx, vy := 30-vis.W/2, 30-vis.H/2
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		a := th.Appliance
 		buf := applianceAt(t, layout.StationVendingMachine, art.VendingMachine, th, 0)
 		for _, c := range []struct {
@@ -512,9 +512,9 @@ func TestAVendingMachineTakesItsThemesColours(t *testing.T) {
 }
 
 func TestAPrinterTakesItsThemesColours(t *testing.T) {
-	vis := layout.Def(art.Bundled(), layout.Printer).Visual
+	vis := layout.Def(worldtest.Office().Pack, layout.Printer).Visual
 	px, py := 30-vis.W/2, 30-vis.H/2
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		a := th.Appliance
 		buf := applianceAt(t, layout.StationPrinter, art.Printer, th, 0)
 		for _, c := range []struct {
@@ -851,7 +851,7 @@ func isAppliance(s layout.Station) bool {
 // The catalog's loop, busy and steam traits are the pieces paintFixture drew
 // that way by kind (legacyPaintFixture).
 func TestTheCatalogsLoopsAndBusyLoops(t *testing.T) {
-	catalog := art.Bundled().Catalog()
+	catalog := worldtest.Office().Pack.Catalog()
 	looping := map[string]bool{}
 	for _, d := range layout.PodDecors {
 		looping[layout.CatalogName(d.Kind())] = true

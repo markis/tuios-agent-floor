@@ -1,8 +1,8 @@
 package layouttest
 
 import (
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The sweep's grid, as the layout package's own sweep tests walk it: every
@@ -17,7 +17,7 @@ const (
 
 // GoldenPanes is the nine panes the golden records cover, in their order.
 func GoldenPanes() []layout.Viewport {
-	least := layout.MinSize(art.Bundled())
+	least := layout.MinSize(worldtest.Office().Pack)
 	return []layout.Viewport{
 		layout.Full(100, 80),
 		layout.Full(168, 116),
@@ -35,7 +35,7 @@ func GoldenPanes() []layout.Viewport {
 // (75x80 and 96x45), each if the grid lacks it: the panes of the sweep's golden
 // records, in their order.
 func SweepPanes() []layout.Viewport {
-	least := layout.MinSize(art.Bundled())
+	least := layout.MinSize(worldtest.Office().Pack)
 	var vs []layout.Viewport
 	onGrid := map[layout.Size]bool{}
 	for w := least.W; w <= gridMaxW; w += gridStepW {

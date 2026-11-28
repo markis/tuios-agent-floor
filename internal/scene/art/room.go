@@ -1,6 +1,7 @@
 package art
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -118,6 +119,22 @@ func (e *manifestError) Error() string { return fmt.Sprintf("%s:%d: %v", e.file,
 
 func (e *manifestError) Unwrap() error { return e.err }
 
+// tableError is err, about key in the manifest's [table], or about the table
+// itself where key is "": loadPack finds its line (manifestLine).
+type tableError struct {
+	table, key string
+	err        error
+}
+
+func (e *tableError) Error() string { return e.err.Error() }
+
+func (e *tableError) Unwrap() error { return e.err }
+
+// inTable is err, about key in [table].
+func inTable(table, key string, err error) error {
+	return &tableError{table: table, key: key, err: err}
+}
+
 // roomKey is a key of [room]: the field it sets, and the least and the most it
 // may be.
 type roomKey struct {
@@ -232,27 +249,75 @@ func (r *Room) check() (string, error) {
 }
 
 // manifestLine is the line of src that sets key in [table], or that opens
-// [table] where key is "" or no line sets it; 1 where src has no [table].
+// [table] where key is "" or no line sets it, or else the first table under
+// it ([animations] is only its [animations.<piece>]); 1 where src has none.
+// A key or a part of a table's name may be quoted: "e" is e, and
+// [buildings."curtain@4x"] is buildings.curtain@4x.
 func manifestLine(src, table, key string) int {
-	cur, tableAt, n := "", 0, 0
+	n, _ := keyLine(src, table, key)
+	return n
+}
+
+// keyLine is manifestLine, and whether a line of src sets key.
+func keyLine(src, table, key string) (int, bool) {
+	cur, tableAt, underAt, n := "", 0, 0, 0
 	for l := range strings.Lines(src) {
 		n++
 		l = strings.TrimSpace(l)
 		if strings.HasPrefix(l, "[") {
-			// the name ends at the first ']', before any comment after it
-			end := strings.IndexByte(l, ']')
-			if end < 0 {
-				end = len(l)
-			}
-			cur = strings.TrimSpace(strings.Trim(l[:end], "["))
-			if cur == table && tableAt == 0 {
+			cur = tableName(l)
+			switch {
+			case cur == table && tableAt == 0:
 				tableAt = n
+			case strings.HasPrefix(cur, table+".") && underAt == 0:
+				underAt = n
 			}
 			continue
 		}
-		if k, _, ok := strings.Cut(l, "="); ok && key != "" && cur == table && strings.TrimSpace(k) == key {
-			return n
+		if k, ok := keyOf(l); ok && key != "" && cur == table && k == key {
+			return n, true
 		}
 	}
-	return max(tableAt, 1)
+	return max(cmp.Or(tableAt, underAt), 1), false
+}
+
+// tableName is the name of the table the header line l opens, each part of
+// it unquoted: [a."b.c"] is a.b.c. The name ends at the first ']' outside
+// quotes, before any comment after it.
+func tableName(l string) string {
+	var (
+		parts  []string
+		part   strings.Builder
+		quoted bool
+	)
+	for _, r := range strings.TrimLeft(l, "[") {
+		switch {
+		case r == '"':
+			quoted = !quoted
+		case quoted:
+			part.WriteRune(r)
+		case r == '.' || r == ']':
+			parts = append(parts, strings.TrimSpace(part.String()))
+			part.Reset()
+			if r == ']' {
+				return strings.Join(parts, ".")
+			}
+		default:
+			part.WriteRune(r)
+		}
+	}
+	return strings.Join(append(parts, strings.TrimSpace(part.String())), ".")
+}
+
+// keyOf is the key the line l sets, unquoted ("e" and 'e' are e); false for
+// a line that sets none.
+func keyOf(l string) (string, bool) {
+	for _, quote := range []string{`"`, `'`} {
+		if rest, ok := strings.CutPrefix(l, quote); ok {
+			k, after, closed := strings.Cut(rest, quote)
+			return k, closed && strings.HasPrefix(strings.TrimSpace(after), "=")
+		}
+	}
+	k, _, ok := strings.Cut(l, "=")
+	return strings.TrimSpace(k), ok
 }

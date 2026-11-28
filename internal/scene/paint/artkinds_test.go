@@ -17,6 +17,7 @@ import (
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/tally"
 	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The tests' art, each a .sprite file's rows, a palette key a cell: a floor
@@ -52,7 +53,7 @@ func spriteFile(rows []string) []byte {
 	return []byte(b.String())
 }
 
-// artPack is the bundled pack with the tests' art beside it.
+// artPack is the office's pack with the tests' art beside it.
 func artPack(tb testing.TB) *art.Pack {
 	tb.Helper()
 	p, err := artPackOnce()
@@ -64,10 +65,7 @@ func artPack(tb testing.TB) *art.Pack {
 
 // artPackOnce loads artPack's pack once for every test.
 var artPackOnce = sync.OnceValues(func() (*art.Pack, error) {
-	base, err := bundled()
-	if err != nil {
-		return nil, err
-	}
+	base := worldtest.Office().Pack
 	fsys := fstest.MapFS{}
 	var manifest strings.Builder
 	for name, rows := range testArt {

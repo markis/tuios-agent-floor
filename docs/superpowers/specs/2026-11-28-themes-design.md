@@ -120,3 +120,64 @@ The program must keep starting fast. The review found that parsing all 128 layou
 - Which built-in computed kinds exist, beyond those the `office` theme needs.
 - The study-room theme's art, within the goals above.
 - Where "agent order" is observed: the order the office's input first lists each agent. The builder finds what the input provides and says so.
+
+## Stage 1, as built (2026-11-28)
+
+Stage 1 is on the branch `themes-1` (plan: `docs/superpowers/plans/2026-11-28-themes-1-office.md`).
+
+**What is there.**
+
+- **The `office` theme** is data under `assets/themes/office/`:
+  - `theme.toml` holds its layout (`office`), its variants in order, its ten parts, its figures and its signals;
+  - `pack.toml` and `sprites/` hold its art, its furniture catalog and the room's geometry, in `[room]`;
+  - `variants/` holds the six colour palettes as data. They were converted once from the generated Go, and `scripts/gen_themes.py` is retired.
+- **The package `world` loads a theme** (`world.Load`). A theme may take what it leaves out from its `base`; a base cycle or a missing base is a load error. A mistake in a theme file is an error that names the file and the line, and seeded never-panic tests cover every format. `world.Load` also refuses:
+  - a part that names art its pack does not draw;
+  - a sign whose stutter flashes faster than the photosensitive allow;
+  - figures recoloured by keys the pack's palette lacks.
+- **Every part is a kind with its values.** The office's are the computed kinds, with today's values: floor `speckle`, wall `band`, window `frame`, view `city-sky`, sign `neon`, door `elevator`, clock `dial`, light `falloff`, glass `see-through`, and furniture and figures `recolour`.
+- **The painters, the layout builder and the engine read the theme.** The painters read their parts and the variant through the per-frame inputs. `layout` and `blueprint` take the theme's pack, with its catalog and its `art.Room`. The room's colours, its sprites and its sizes are the theme's, with the exceptions listed under "What is still chosen in code" (below): three palette keys, one colour, and the desk art's and the figures' effects' own values.
+- **Each of the seven live signals is gated** at the one place that makes it, and the `office` theme keeps them all.
+- **Choosing works as this design says.**
+  - `theme = "office/dracula"` in the config and `--theme office/dracula` choose a theme and a variant. A bare old name such as `dracula` is `office/dracula`. An unknown name warns in the config and falls back, and is an error on the command line.
+  - The theme's layout is the default. `layout =` and `--layout` override it, and `blueprint.Check` refuses, as the office starts, a layout that uses a piece the theme lacks, naming the piece.
+- **Nothing is parsed in the dock and open processes,** neither as a package starts nor at run time: no theme, pack, palette or layout. `TestTheDockRunsWithABrokenTheme` proves it.
+- **The cost.** Measured on this machine (Task 10b), against e78430c, the commit before any theme work:
+  - `--open` takes about 2 ms, against 6 to 7 ms before themes;
+  - the dock holds about 11.9 or 13.9 MB, against about 16.9 or 18.9 MB;
+  - a full office start, timed through `snap` drawing one frame, takes about 105 to 113 ms, against 97 to 101 ms before themes. The difference is `world.Load`, about 13.5 ms, against the pack alone before.
+- **Today's office is unchanged, pixel for pixel.** The frame net (`TestEveryVariantDrawsTodaysFrames`, 90 frames of the six variants), the reference images, the goldens and the closeness numbers are all byte-identical.
+
+**Where it departs from this design or its plan.**
+
+- **The Build gate on the sign and the door is dropped.** Making `Build`, `MinSize` and the floor box agree would have moved the gate into the office's own lay-out. That changes how narrow user layouts lay out, which is a change of behaviour, not a refactor. Today the sign and the door overlap on floors narrower than the sign plus the door's slot (55 in the office).
+- **The palettes are lazy, and `theme.All` and `theme.ByName` are gone.**
+  - At first the palettes were parsed as the package started. That doubled `--open`'s time, so Task 10a made them parsed when first asked for, and the program stopped asking.
+  - Only tests used the two functions after that, and Task 10b moved them into tests: `worldtest.Variants` and `worldtest.Variant`.
+  - `art.Bundled` and `art.LoadBundled` are gone for the same reason. The tools load the office with `world.Load`, and the tests use `worldtest.Office().Pack`.
+- **The room's geometry is on the pack (`art.Room`, `[room]` in `pack.toml`), not in `theme.toml`.** So `layout` needs only the pack, and does not depend on `world`, which would be an import cycle.
+- **The package is `world`, not `theme`.** `theme.Theme` stays the colour palette type, one variant, and `world.World` is the whole theme. This avoided renaming about 30 files, and a cycle (`art` imports `theme`).
+- **A theme's pack is its own or its base's, whole.** Replacing a base's pieces one by one is stage 2's first task.
+- **The `--theme` usage lists `theme/variant` pairs in name order, not picker order.** The order is in `theme.toml`, and the dock and open processes don't parse it.
+
+**What is left for stage 2 and later.**
+
+- Stage 2's plan (`docs/superpowers/plans/2026-11-28-themes-2-study-room.md`):
+  - the pack overlay;
+  - the art part kinds (tiles, sprite frames, a sprite sign and clock face);
+  - the `characters` figures kind, with arrival order;
+  - the `study-room` theme, with its variants and its own records.
+- **What is still chosen in code.** Stage 1 did not move these into theme data. A theme such as stage 2's study room cannot change them from its files.
+  - Three palette keys:
+    - `art.DeskBulbKey` and `art.ClockFaceKey`. The theme's `desk_bulb_key` and `clock_face_key` are parsed, but nothing reads them: the pack is parsed before the parts, and it finds its bulbs and its clock face by the constants.
+    - `outlineKey` (`figure/effects.go`), the pack key a cap's outline is read from.
+  - One colour: `white` (`paint/figures.go`), the anchor a lit screen lifts toward. The sign's white is theme data (`Neon.White`).
+  - The desk screen's rows, in `paint`: the glass rows (`screenGlassRowStart` and `screenGlassRowEnd`), the casing rows and the chin row. The screen's columns are room data; its rows are not.
+  - The steam over a cup: its alpha floor, its share, its rise, and its sideways steps.
+  - The figures' effects: the dust's two columns (`dustEastCol`, `dustWestCol`, columns of an 8-wide sprite, while the sprite's width is room data) and its alpha; the sleep z's rise, rest, peak and offsets; the cap's glyphs and shade level; the breath's period.
+  - The light's shape: the row a monitor's halo sits on, and the spill's one column every two rows. A rule keyed on the variant: monitor halos are painted on the dark variants only.
+  - The glass's edge-on lift (`PaneLift+1`), and the token tower's tiers.
+  - The built-in computations, which are the kinds' own and not values: the cloud model, the sky's clock, and the shapes of the built-in furniture painters (eleven painters a catalog entry names; a theme can replace one with a sprite, not reshape it).
+  - No painter yet reads a part's `kind` to choose what to draw: each part has one kind in stage 1.
+- **The furniture's recolour keys are not checked against the pack's palette at load:** the cup, the paper and the appliances. The figures' keys are checked.
+- **Pets are not theme data yet.** Nothing draws a pet so far.

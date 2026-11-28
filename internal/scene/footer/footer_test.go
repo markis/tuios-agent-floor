@@ -9,7 +9,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/tally"
 	"tuios-office/internal/scene/text"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The key hints of the office's App: no help and no theme picker yet.
@@ -18,7 +18,7 @@ const (
 	alertKeys = " [q]uit "
 )
 
-var normal = theme.ByName("normal")
+var normal = worldtest.Variant("normal")
 
 // office holds slots, in an office of sixteen desks a floor.
 func office(slots ...*agent.Slot) *agent.Scene {
@@ -221,7 +221,7 @@ func TestFooterCrossFloorAlarmPointsAtRequiresActionFloor(t *testing.T) {
 // and padding label_idle, each rung its state's, each tool its kind's glow, the
 // warning label_warn.
 func TestEachSpanTakesItsRolesInk(t *testing.T) {
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		gone := running("gone", "Read x", agent.ToolRead)
 		gone.ExitingAt = new(gone.CreatedAt)
 		s := office(running("a", "Edit x", agent.ToolEdit), requiresAction("b"), slot("c", agent.IdleActivity()), gone)

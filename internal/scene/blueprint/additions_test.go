@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The five fixed additions to the format: a panel's share as a percent, a tile
@@ -338,11 +338,11 @@ func TestAPiecesRoomIsTheFloorsWithoutTheApron(t *testing.T) {
 // for a copy of the tile, as today forces a pod there.
 func latticeText(t *testing.T, v layout.Viewport, order string) (string, bool) {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 	if !ok {
 		return "", false
 	}
-	box, _ := layout.FloorBoxIn(art.Bundled().Room(), v)
+	box, _ := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v)
 	band, first := s.CubicleBand, s.HomeDesks[0].At
 	x0, y0 := first.X-box.X-1, first.Y-box.Y-1
 	foot := box.Y + box.H - band.Y - band.H
@@ -373,7 +373,7 @@ func latticeDesks(t *testing.T, v layout.Viewport, order string) latticeOrders {
 		t.Fatalf("premise: no lattice file at %+v", v.Size)
 	}
 	fl, _ := resolve(t, layoutOf(t, text), v)
-	s, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+	s, _ := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 	return latticeOrders{fl.Desks, s.HomeDesks}
 }
 
@@ -477,7 +477,7 @@ func TestDesksPodByPodDifferOnlyWhereAccepted(t *testing.T) {
 		}
 		drawn++
 		fl, _ := resolve(t, layoutOf(t, text), v)
-		s, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+		s, _ := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 		if !slices.Equal(slices.SortedFunc(slices.Values(fl.Desks), byPlace), slices.SortedFunc(slices.Values(s.HomeDesks), byPlace)) {
 			t.Errorf("%+v: the lattice file seats %d desks, today %d, not at the same places", v.Size, len(fl.Desks), len(s.HomeDesks))
 			continue
@@ -527,7 +527,7 @@ func TestAnExactPaneUsesItsOwnDrawing(t *testing.T) {
 	s, err := load(map[string]string{
 		"big":     withExact(layoutText(t, "big", ""), "@exact 168x86 exact-a"),
 		"exact-a": openFloorText(t, "exact-a"),
-	}, art.Bundled())
+	}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -552,7 +552,7 @@ func TestAnExactPaneUsesItsOwnDrawing(t *testing.T) {
 	s, err = load(map[string]string{
 		"big":    withExact(layoutText(t, "big", ""), "@exact 168x86 sealed"),
 		"sealed": sealedText(t, "sealed"),
-	}, art.Bundled())
+	}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -623,7 +623,7 @@ func TestWhatIsWrongWithTheNewWordsNamesItsLine(t *testing.T) {
 			"two @exact lines name 168x86",
 		},
 	} {
-		_, err := Parse("plain", []byte(c.src), art.Bundled())
+		_, err := Parse("plain", []byte(c.src), worldtest.Office().Pack)
 		var le *LineError
 		at := slices.IndexFunc(strings.Split(c.src, "\n"), func(l string) bool { return strings.HasPrefix(l, c.line) }) + 1
 		switch {
@@ -657,12 +657,8 @@ func TestWhatIsWrongWithTheNewWordsNamesItsLine(t *testing.T) {
 			"mid":  layoutText(t, "mid", "leaf"),
 			"leaf": openFloorText(t, "leaf"),
 		}, []string{"layout big", `@exact 168x86 names "mid", which is no leaf`}},
-		{"an @exact target larger than its pane", map[string]string{
-			"big": withExact(layoutText(t, "big", ""), "@exact 99x86 tgt"),
-			"tgt": layoutText(t, "tgt", ""),
-		}, []string{"layout big", `@exact 99x86 names "tgt", whose smallest floor, 100x50, is larger than the floor box`}},
 	} {
-		_, err := load(c.files, art.Bundled())
+		_, err := load(c.files, worldtest.Office().Pack)
 		var le *LineError
 		switch {
 		case err == nil:
@@ -675,6 +671,32 @@ func TestWhatIsWrongWithTheNewWordsNamesItsLine(t *testing.T) {
 				t.Errorf("%s: %v lacks %q", c.name, err, w)
 			}
 		}
+	}
+}
+
+// An @exact drawing larger than its floor box, in the pack's room, is a fault
+// of the file against the pack: the file is set aside, the rest load, and
+// Check names its line.
+func TestAnExactDrawingLargerThanItsFloorBoxSetsItsFileAside(t *testing.T) {
+	exactAt := strings.Count(strings.Split(withExact(layoutText(t, "big", ""), "@exact"), "@exact")[0], "\n") + 1
+	s, err := load(map[string]string{
+		"big": withExact(layoutText(t, "big", ""), "@exact 99x86 tgt"),
+		"tgt": layoutText(t, "tgt", ""),
+	}, worldtest.Office().Pack)
+	if err != nil {
+		t.Fatalf("load = %v; want big set aside and the rest loaded", err)
+	}
+	err = s.check("big")
+	if le, ok := errors.AsType[*LineError](err); !ok || le.Line != exactAt {
+		t.Errorf("check(big) = %v; want it to name line %d", err, exactAt)
+	}
+	for _, w := range []string{"layout big", `@exact 99x86 names "tgt", whose smallest floor, 100x50, is larger than the floor box`} {
+		if err == nil || !strings.Contains(err.Error(), w) {
+			t.Errorf("check(big) = %v; want it to say %q", err, w)
+		}
+	}
+	if err := s.check("tgt"); err != nil {
+		t.Errorf("check(tgt) = %v; want nil", err)
 	}
 }
 
@@ -704,7 +726,7 @@ func additionsText(t *testing.T) string {
 }
 
 func TestTheAdditionsCorpusLaysOut(t *testing.T) {
-	f, err := Parse("additions", []byte(additionsText(t)), art.Bundled())
+	f, err := Parse("additions", []byte(additionsText(t)), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -721,7 +743,7 @@ func TestTheAdditionsCorpusLaysOut(t *testing.T) {
 			t.Errorf("%+v: Build: %v", v.Size, buildErr)
 		}
 	}
-	s, err := load(map[string]string{"additions": additionsText(t), "exact-target": openFloorText(t, "exact-target")}, art.Bundled())
+	s, err := load(map[string]string{"additions": additionsText(t), "exact-target": openFloorText(t, "exact-target")}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -742,7 +764,7 @@ func exactNeverPanics(t *testing.T, what, src string) bool {
 			t.Errorf("%s, %s at %+v: panicked: %v\n%s", what, step, v, r, debug.Stack())
 		}
 	}()
-	s, err := load(map[string]string{"additions": src, "exact-target": openFloorText(t, "exact-target")}, art.Bundled())
+	s, err := load(map[string]string{"additions": src, "exact-target": openFloorText(t, "exact-target")}, worldtest.Office().Pack)
 	if err != nil {
 		return false
 	}

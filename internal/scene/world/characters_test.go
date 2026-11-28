@@ -242,7 +242,7 @@ func TestWhatIsWrongWithACastNamesItsLine(t *testing.T) {
 		{"an alias of itself", aliases, `aliases = { typing_back = "typing_back" }`, errInvalid, aliases},
 		{"a key twice", keys, `recolour_keys = ["B", "P", "B"]`, errInvalid, keys},
 		{"a key of two characters", keys, `recolour_keys = ["B", "P", "HH"]`, errType, keys},
-		{"a key the pack lacks", keys, `recolour_keys = ["B", "P", "Ⓠ"]`, errArt, keys},
+		{"a key the pack lacks", keys, `recolour_keys = ["B", "P", "Ⓠ"]`, errKey, keys},
 		{"a set too short", set, `["#102030", "#405060"],`, errInvalid, "recolour_sets = ["},
 		{"a set too long", set, `["#102030", "#405060", "#708090", "#000000"],`, errInvalid, "recolour_sets = ["},
 		{"a malformed color", `"#708090"`, `"#70809"`, errType, "recolour_sets = ["},

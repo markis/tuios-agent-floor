@@ -28,16 +28,3 @@ func TestNothingParsesThePackAtInit(t *testing.T) {
 		t.Errorf("%d packs were parsed as the packages started; want none until an office is drawn", loadsAtInit)
 	}
 }
-
-// The office pack is parsed the first time it is asked for, once, and every
-// caller is given that one pack, so a process that draws the office holds one.
-func TestTheBundledPackIsParsedOnceAndShared(t *testing.T) {
-	first := art.Bundled()
-	loads := art.PackLoads()
-	if again := art.Bundled(); again != first {
-		t.Error("a second call parsed another pack")
-	}
-	if n := art.PackLoads(); n != loads {
-		t.Errorf("a second call ran LoadPack %d more times", n-loads)
-	}
-}

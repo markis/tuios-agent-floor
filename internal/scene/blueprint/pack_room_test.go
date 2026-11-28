@@ -7,6 +7,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // packWhere is the office pack with from written as to in its manifest, its
@@ -28,7 +29,7 @@ func TestTheApronIsAsDeepAsThePacksRoomSays(t *testing.T) {
 	deep := packWhere(t, "wall_band_to_top_margin = 4", "wall_band_to_top_margin = 6")
 	panel := panelText("main", pad("1", 60), "======"+pad("1", 28), drawing{fill{'l', 0, 28, 60, 34}}, layerFurniture, drawing{at('D', 2, 12)})
 	text := []byte(laidText("@apron\n", "lD.", panel))
-	office, err := Parse("test", text, art.Bundled())
+	office, err := Parse("test", text, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +45,7 @@ func TestTheApronIsAsDeepAsThePacksRoomSays(t *testing.T) {
 	// The office's apron is four rows, which the panel's fifth, its stretch row,
 	// is below.
 	text = []byte(laidText("@apron\n", "lxBpD.", apronPanel()))
-	if _, err = Parse("test", text, art.Bundled()); err != nil {
+	if _, err = Parse("test", text, worldtest.Office().Pack); err != nil {
 		t.Fatal(err)
 	}
 	_, err = Parse("test", text, deep)
@@ -59,7 +60,7 @@ func TestTheApronIsAsDeepAsThePacksRoomSays(t *testing.T) {
 func TestAFileIsLaidOutInThePacksRoom(t *testing.T) {
 	deep := packWhere(t, "wall_depth_pct = 30", "wall_depth_pct = 40")
 	v := layout.Full(80, 100)
-	officeBox, _ := layout.FloorBoxIn(art.Bundled().Room(), v)
+	officeBox, _ := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v)
 	box, ok := layout.FloorBoxIn(deep.Room(), v)
 	if !ok || box.Y <= officeBox.Y {
 		t.Fatalf("premise: the deeper wall's floor box %+v starts below the office's %+v", box, officeBox)
@@ -86,7 +87,7 @@ func TestAFileIsLaidOutInThePacksRoom(t *testing.T) {
 	if b, ok := layout.FloorBoxIn(deep.Room(), layout.Full(pane.W, pane.H)); !ok || b.W < size.W || b.H < size.H {
 		t.Errorf("the deeper room's pane for a 60x100 floor, %v, holds a floor box of %+v", pane, b)
 	}
-	if office := paneOf(art.Bundled().Room(), size); pane.H <= office.H {
+	if office := paneOf(worldtest.Office().Pack.Room(), size); pane.H <= office.H {
 		t.Errorf("the deeper room's pane for a 60x100 floor is %v, the office's %v; want it taller", pane, office)
 	}
 }

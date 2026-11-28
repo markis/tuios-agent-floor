@@ -2,6 +2,8 @@ package art
 
 import (
 	"bytes"
+	"cmp"
+	"fmt"
 	"math/rand/v2"
 	"os"
 	"reflect"
@@ -10,11 +12,11 @@ import (
 	"testing/fstest"
 )
 
-// overPack loads the test theme "over" from testdata/themes over the bundled
+// overPack loads the test theme "over" from testdata/themes over the embedded
 // office pack.
 func overPack(t *testing.T) packPair {
 	t.Helper()
-	base := Bundled()
+	base := bundled(t)
 	over, err := LoadPackOver(base, os.DirFS("testdata/themes"), "over")
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +118,7 @@ func checkOverCatalog(t *testing.T, over, base *Pack) {
 // A theme's palette adds keys: one the base defines, as a color or a ramp, is
 // an error naming both files and both lines.
 func TestARedefinedPaletteKeyIsAnError(t *testing.T) {
-	base := Bundled()
+	base := bundled(t)
 	type clash struct{ manifest, key, in, baseLine string }
 	const fF = "[palette]\n\"F\" = \"#000000\"\n"
 	for name, c := range map[string]clash{
@@ -189,7 +191,7 @@ func TestARoomKeyReplacesOnlyItself(t *testing.T) {
 // A frame is read from the theme's own sprites/, then from its base's, and an
 // error names a frame neither has.
 func TestAnOverlayReadsFramesOwnFirstThenTheBases(t *testing.T) {
-	base := Bundled()
+	base := bundled(t)
 	fsys := fstest.MapFS{
 		"t/pack.toml": {Data: []byte("[sprites.a]\nframes = [\"own.sprite\"]\nframe_ms = 1\n" +
 			"[sprites.b]\nframes = [\"bookshelf.sprite\"]\nframe_ms = 1\n")},
@@ -215,7 +217,7 @@ func TestAnOverlayReadsFramesOwnFirstThenTheBases(t *testing.T) {
 // Nothing an overlay manifest says panics the load: hostile tables, and the
 // test theme's own manifest mangled byte by byte.
 func TestAMangledOverlayNeverPanics(t *testing.T) {
-	base := Bundled()
+	base := bundled(t)
 	src, err := os.ReadFile("testdata/themes/over/pack.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -264,5 +266,77 @@ func TestAMangledOverlayNeverPanics(t *testing.T) {
 	t.Logf("%d of 1000 mangled overlays load", loaded)
 	if loaded < 1 {
 		t.Errorf("none of 1000 mangled overlays load (%d)", loaded)
+	}
+}
+
+// Every mistake in a theme's pack over its base names the file it is in and
+// the line it is on: the overlay's manifest, its own frame file, or the
+// base's frame file it read where it has none of its own; and a base's entry
+// that seats at an entry the overlay replaced names the replacement's line.
+func TestEveryMistakeInAnOverlayNamesItsFileAndLine(t *testing.T) {
+	var crowded strings.Builder
+	crowded.WriteString("\n[palette]\n")
+	for i := range PaletteCapacity {
+		fmt.Fprintf(&crowded, "%q = \"#010203\"\n", rune(0x100+i))
+	}
+	const (
+		manifest = "t/" + manifestName
+		own      = "t/" + spritesDir + "/own.sprite"
+		keepsake = officeDir + "/" + spritesDir + "/keepsake.sprite"
+	)
+	for _, c := range []struct {
+		name, manifest string
+		// named and line are the file and line the error starts with:
+		// the manifest where named is "".
+		named string
+		line  int
+	}{
+		{name: "not TOML", manifest: "[palette]\n\"F\" = \"#ff00ff\" x\n", line: 2},
+		{name: "a malformed color", manifest: "[palette]\n\"F\" = \"#ff00f\"\n", line: 2},
+		{name: "a palette key of two characters", manifest: "\n[palette]\n\"FF\" = \"#ff00ff\"\n", line: 3},
+		{name: "a palette too full over its base", manifest: crowded.String(), line: 2},
+		{name: "a ramp of a base's ramp", manifest: "[ramps]\n\"F\" = { of = \"h\", level = 2 }\n", line: 2},
+		{name: "a ramp of level 0", manifest: "\n[ramps]\n\"F\" = { of = \"S\", level = 0 }\n", line: 3},
+		{name: "an animation of no piece", manifest: "\n[animations.nope]\nframes = [\"own.sprite\"]\nframe_ms = 1\n", line: 2},
+		{name: "a sprite with no frame time", manifest: "\n[sprites.a]\nframes = [\"own.sprite\"]\n", line: 2},
+		{name: "a frame file nobody has", manifest: "[sprites.a]\nframes = [\"gone.sprite\"]\nframe_ms = 1\n", line: 2},
+		{
+			name: "a bad pixel in its own frame file", manifest: "[sprites.a]\nframes = [\"bad.sprite\"]\nframe_ms = 1\n",
+			named: "t/sprites/bad.sprite", line: 2,
+		},
+		{
+			name: "a bad pixel in a frame file only its base has", manifest: "[sprites.a]\nframes = [\"keepsake.sprite\"]\nframe_ms = 1\n",
+			named: keepsake, line: 2,
+		},
+		{name: "a desk with no cup", manifest: "\n[animations.desk]\nframes = [\"cupless.sprite\"]\nframe_ms = 600\n", line: 3},
+		{name: "an unknown material", manifest: "[city]\nglow = \"+\"\n", line: 2},
+		{name: "a building in no plane", manifest: "[buildings.a]\nsprite = \"own.sprite\"\nplanes = []\n", line: 3},
+		{name: "an unknown furniture key", manifest: "[furniture.stool]\nsprite = \"desk\"\nroom = 1\n", line: 3},
+		{name: "an unknown painter", manifest: "\n[furniture.stool]\npainter = \"trash_can\"\n", line: 3},
+		{
+			name: "a base's seat at an entry it replaced", manifest: "# no dwell\n\n[furniture.couch_seat]\nsprite = \"desk\"\nvisual = [1, 1]\n",
+			line: 3,
+		},
+	} {
+		fsys := officePackFS(t)
+		fsys[keepsake] = &fstest.MapFile{Data: []byte("@frame 0\nQQ\n")}
+		base, err := LoadPack(fsys, officeDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		desk := string(fsys[officeDir+"/"+spritesDir+"/desk.sprite"].Data)
+		fsys[manifest] = &fstest.MapFile{Data: []byte(c.manifest)}
+		fsys[own] = &fstest.MapFile{Data: []byte("@frame 0\nH\n")}
+		fsys["t/sprites/bad.sprite"] = &fstest.MapFile{Data: []byte("@frame 0\nQQ\n")}
+		fsys["t/sprites/cupless.sprite"] = &fstest.MapFile{Data: []byte(strings.Replace(desk, "@mark cup 2 2\n", "", 1))}
+		named := cmp.Or(c.named, manifest)
+		want := fmt.Sprintf("%s:%d: ", named, c.line)
+		pack, err := LoadPackOver(base, fsys, "t")
+		switch {
+		case err == nil || pack != nil:
+			t.Errorf("%s: loaded", c.name)
+		case !strings.HasPrefix(err.Error(), want):
+			t.Errorf("%s: got %q, want it to start %q", c.name, err, want)
+		}
 	}
 }

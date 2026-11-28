@@ -66,7 +66,8 @@ type Placement struct {
 	// is without the breath, and no lower than the top of its desk's art.
 	LabelAnchor layout.Point
 	// Glow is the hue of the work its screen lights its face with; nil for none,
-	// and in a theme that tints no face (Signals.FaceTint).
+	// and in a theme that tints no face or lights no screen (Signals.FaceTint,
+	// Signals.MonitorGlow).
 	Glow *pix.RGB
 	// Effects ride on it, in paint order, all over its sprite but for those that are
 	// Beneath it.
@@ -149,13 +150,13 @@ func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
 }
 
 // atHome is s seated at the desk of that index, its face lit by its screen's
-// work where the theme tints faces and its figures name a skin to tint: a
-// cast's do not.
+// work where the theme tints faces and lights screens (the tint is the screen's
+// light), and its figures name a skin to tint: a cast's do not.
 func atHome(in *Input, s *agent.Slot, index int) Placement {
 	desk := in.Scene.HomeDesks[index]
 	pose, _ := deskSeat(in.Scene, desk).spriteFor(poseOf(s))
 	p := Placement{ID: s.ID, Desk: index, Piece: in.piece(pose)}
-	if in.Signals.FaceTint && in.Figures.Characters == nil {
+	if in.Signals.FaceTint && in.Signals.MonitorGlow && in.Figures.Characters == nil {
 		p.Glow = WorkGlow(s, &in.Theme.ToolGlow)
 	}
 	sprite := in.art(s, p.Piece)

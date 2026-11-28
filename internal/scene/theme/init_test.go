@@ -28,23 +28,3 @@ func TestNothingParsesAPaletteAtInit(t *testing.T) {
 		t.Errorf("%d palettes were parsed as the packages started; want none until an office is drawn", parsesAtInit)
 	}
 }
-
-// The office's variants are parsed the first time they are asked for, once,
-// and every caller is given the same ones.
-func TestTheVariantsAreParsedOnceAndShared(t *testing.T) {
-	first := theme.All()
-	parses := theme.Parses()
-	if parses < int64(len(first)) {
-		t.Errorf("All() gave %d variants after %d parses", len(first), parses)
-	}
-	again := theme.All()
-	if len(again) != len(first) || len(first) == 0 || &again[0] != &first[0] {
-		t.Error("a second call gave other variants")
-	}
-	if theme.ByName(first[0].Name) != first[0] {
-		t.Errorf("ByName(%q) is not All()'s", first[0].Name)
-	}
-	if n := theme.Parses(); n != parses {
-		t.Errorf("asking again parsed %d more palettes", n-parses)
-	}
-}

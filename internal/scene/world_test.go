@@ -2,9 +2,11 @@ package scene
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
+	"tuios-office/assets"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
@@ -42,7 +44,7 @@ func TestAFrameWithNoThemeIsTheCallersMistake(t *testing.T) {
 // The engine draws with its theme's pack, the one its layouts are resolved
 // against: a frame of a theme whose pack is another is the caller's mistake.
 func TestAFrameOfAThemeOfAnotherPackIsTheCallersMistake(t *testing.T) {
-	other, err := art.LoadBundled()
+	other, err := art.LoadPack(assets.FS, "themes/office")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,6 +57,37 @@ func TestAFrameOfAThemeOfAnotherPackIsTheCallersMistake(t *testing.T) {
 	}
 	if said := mistake(t, testEngine(t), inputAt(168, 116)); said != "" {
 		t.Errorf("a frame of the engine's theme says %q", said)
+	}
+}
+
+// A theme a part of which, or whose figures, lack their kind's values is the
+// caller's mistake: the engine names the part before a painter reads through
+// a nil, which world.Load never hands it but a World built by hand can. So it
+// is for the office's kinds, and for the study room's art kinds and cast.
+func TestAFrameOfAPartWithoutItsKindsValuesIsTheCallersMistake(t *testing.T) {
+	parts := reflect.TypeFor[world.Parts]()
+	for _, th := range []struct {
+		world  *world.World
+		engine *Engine
+	}{{officeWorld(), testEngine(t)}, {studyRoomWorld(t), studyRoomEngine(t)}} {
+		for i := -1; i < parts.NumField(); i++ {
+			w := *th.world
+			v, name := reflect.ValueOf(&w.Figures).Elem(), "[figures]"
+			if i >= 0 {
+				v, name = reflect.ValueOf(&w.Parts).Elem().Field(i), "[parts."+strings.ToLower(parts.Field(i).Name)+"]"
+			}
+			for f := range v.NumField() {
+				if _, ok := v.Type().Field(f).Tag.Lookup("kind"); ok {
+					v.Field(f).SetZero()
+				}
+			}
+			in := inputAt(168, 116)
+			in.World, in.Theme = &w, w.Variants[0]
+			if said := mistake(t, th.engine, in); !strings.Contains(said, "Input.World") || !strings.Contains(said, name) {
+				t.Errorf("%s: a theme whose %s (%s) lacks its kind's values says %q; want it to name Input.World and the part",
+					w.Pack.Theme(), name, v.FieldByName("Kind"), said)
+			}
+		}
 	}
 }
 

@@ -13,14 +13,32 @@ import (
 	"testing"
 
 	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func TestEveryBuiltInLayoutLoads(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
+	}
+	// Against the office pack no file is set aside: each parses, and its
+	// @exact drawings fit their floor boxes.
+	s, err := bundled(worldtest.Office().Pack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts, err := embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.files) != len(texts) {
+		t.Errorf("%d of the %d built-in layouts load against the office pack; want all", len(s.files), len(texts))
+	}
+	for name := range texts {
+		if _, ok := Named(worldtest.Office().Pack, name); !ok {
+			t.Errorf("Named(%s) is no layout of the office pack: %v", name, Check(worldtest.Office().Pack, name))
+		}
 	}
 	if !slices.Contains(Names(), "open-floor") {
 		t.Errorf("Names() = %v; want it to hold open-floor", Names())
@@ -28,11 +46,11 @@ func TestEveryBuiltInLayoutLoads(t *testing.T) {
 	if !slices.IsSorted(Names()) {
 		t.Errorf("Names() = %v; want them sorted", Names())
 	}
-	f, ok := Named(art.Bundled(), "open-floor")
+	f, ok := Named(worldtest.Office().Pack, "open-floor")
 	if !ok || f.Name != "open-floor" {
 		t.Errorf("Named(open-floor) = %v, %v; want that layout", f, ok)
 	}
-	if _, ok := Named(art.Bundled(), "no-such-layout"); ok {
+	if _, ok := Named(worldtest.Office().Pack, "no-such-layout"); ok {
 		t.Error("Named(no-such-layout) found a layout")
 	}
 }
@@ -69,14 +87,6 @@ func TestWhatIsWrongWithTheSetOfLayouts(t *testing.T) {
 			map[string]string{"a": layoutText(t, "a", "a")},
 			[]string{"ring", "a -> a"},
 		},
-		"a file that does not parse": {
-			map[string]string{"a": "@layout a\n@bogus\n"},
-			[]string{"a", "line 2"},
-		},
-		"a file named for another layout": {
-			map[string]string{"b": layoutText(t, "a", "")},
-			[]string{"b"},
-		},
 		"a file named office, the name that gives each floor its variant's file": {
 			map[string]string{"office": layoutText(t, "office", "")},
 			[]string{"office", "the name office is taken"},
@@ -84,7 +94,7 @@ func TestWhatIsWrongWithTheSetOfLayouts(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := load(tc.files, art.Bundled())
+			_, err := load(tc.files, worldtest.Office().Pack)
 			if err == nil {
 				t.Fatal("load succeeded; want an error")
 			}
@@ -96,7 +106,7 @@ func TestWhatIsWrongWithTheSetOfLayouts(t *testing.T) {
 		})
 	}
 	t.Run("a chain of fallbacks loads", func(t *testing.T) {
-		s, err := load(map[string]string{"a": layoutText(t, "a", "b"), "b": layoutText(t, "b", "")}, art.Bundled())
+		s, err := load(map[string]string{"a": layoutText(t, "a", "b"), "b": layoutText(t, "b", "")}, worldtest.Office().Pack)
 		if err != nil {
 			t.Fatalf("load: %v", err)
 		}
@@ -104,6 +114,41 @@ func TestWhatIsWrongWithTheSetOfLayouts(t *testing.T) {
 			t.Errorf("names %v; want a, b", s.names)
 		}
 	})
+}
+
+// A file that does not parse is set aside alone: the set loads, the layouts
+// whose chains hold it are refused with its line, and the others lay out.
+func TestAFileThatDoesNotParseIsSetAsideAlone(t *testing.T) {
+	s, err := load(map[string]string{
+		"a": "@layout a\n@bogus\n",
+		"b": layoutText(t, "b", ""),
+		"c": layoutText(t, "c", "a"),
+		"e": layoutText(t, "d", ""),
+	}, worldtest.Office().Pack)
+	if err != nil {
+		t.Fatalf("load = %v; want the files that parse loaded", err)
+	}
+	for name, want := range map[string][]string{
+		"a": {"layout a ", "unknown directive", "(line 2)"},
+		"c": {"layout a ", "unknown directive", "(line 2)"},
+		"e": {"layout e ", "is not the file's name"},
+	} {
+		err := s.check(name)
+		for _, w := range want {
+			if err == nil || !strings.Contains(err.Error(), w) {
+				t.Errorf("check(%s) = %v; want it to say %q", name, err, w)
+			}
+		}
+	}
+	if err := s.check("b"); err != nil {
+		t.Errorf("check(b) = %v; want nil", err)
+	}
+	if _, ok := s.scene("b", layout.Full(168, 116), nil); !ok {
+		t.Error("b, which parses, lays out nothing")
+	}
+	if _, ok := s.scene("c", layout.Full(168, 116), nil); !ok {
+		t.Error("c, which parses and falls back to a file set aside, lays out nothing where it fits")
+	}
 }
 
 // builtInViewports is the sweep's panes and the three reference ones.
@@ -118,15 +163,15 @@ func builtInViewports() []layout.Viewport {
 }
 
 func TestEveryBuiltInLayoutBuildsAtEverySize(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	for _, name := range bundledNames(t) {
-		f, _ := Named(art.Bundled(), name)
+		f, _ := Named(worldtest.Office().Pack, name)
 		least := f.MinSize()
 		fits := 0
 		for _, v := range builtInViewports() {
-			box, ok := layout.FloorBoxIn(art.Bundled().Room(), v)
+			box, ok := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v)
 			if !ok {
 				continue
 			}
@@ -168,7 +213,7 @@ var openFloorPanes = []layout.Viewport{layout.Full(100, 78), layout.Full(168, 11
 func TestTheOpenFloorsOfficeIsPinned(t *testing.T) {
 	lines := make([]string, 0, len(openFloorPanes))
 	for _, v := range openFloorPanes {
-		s, ok := Scene(art.Bundled(), "open-floor", v, 0, nil)
+		s, ok := Scene(worldtest.Office().Pack, "open-floor", v, 0, nil)
 		if !ok {
 			t.Fatalf("open-floor has no office at %dx%d", v.Size.W, v.Size.H)
 		}
@@ -199,7 +244,7 @@ func TestTheOpenFloorsOfficeIsPinned(t *testing.T) {
 // openFloorAt is the open-floor layout built on a w by h pane.
 func openFloorAt(t *testing.T, w, h int) *layout.Scene {
 	t.Helper()
-	f, ok := Named(art.Bundled(), "open-floor")
+	f, ok := Named(worldtest.Office().Pack, "open-floor")
 	if !ok {
 		t.Fatal("no open-floor layout")
 	}
@@ -252,8 +297,8 @@ func TestTheOpenFloorIsAnOffice(t *testing.T) {
 }
 
 func TestTheOpenFloorFitsTheSmallestReferencePane(t *testing.T) {
-	f, _ := Named(art.Bundled(), "open-floor")
-	box, ok := layout.FloorBoxIn(art.Bundled().Room(), layout.Full(100, 78))
+	f, _ := Named(worldtest.Office().Pack, "open-floor")
+	box, ok := layout.FloorBoxIn(worldtest.Office().Pack.Room(), layout.Full(100, 78))
 	if least := f.MinSize(); !ok || least.W > box.W || least.H > box.H {
 		t.Errorf("MinSize %v does not fit the floor box %v of a 100x78 pane", least, box)
 	}
@@ -274,13 +319,13 @@ var referencePanes = []layout.Viewport{layout.Full(100, 78), layout.Full(168, 11
 // the three reference panes (which the short sweep holds too) and at 20x12,
 // which holds no office.
 func TestTheEmptyNameIsTheOfficeLayout(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	same := func(v layout.Viewport, floor int, most *int) {
 		t.Helper()
-		got, ok := Scene(art.Bundled(), "", v, floor, most)
-		want, wantOK := Scene(art.Bundled(), Office, v, floor, most)
+		got, ok := Scene(worldtest.Office().Pack, "", v, floor, most)
+		want, wantOK := Scene(worldtest.Office().Pack, Office, v, floor, most)
 		if ok != wantOK {
 			t.Errorf("%dx%d floor %d, cap %s: Scene(\"\") ok %v; office's %v", v.Size.W, v.Size.H, floor, capText(most), ok, wantOK)
 		} else if diffs := layout.Differences(got, want); diffs != nil {
@@ -298,8 +343,8 @@ func TestTheEmptyNameIsTheOfficeLayout(t *testing.T) {
 			same(v, floor, &four)
 		}
 	}
-	got, ok := MinSize(art.Bundled(), "")
-	if want, _ := MinSize(art.Bundled(), Office); !ok || got != want || got.Size.W == 0 {
+	got, ok := MinSize(worldtest.Office().Pack, "")
+	if want, _ := MinSize(worldtest.Office().Pack, Office); !ok || got != want || got.Size.W == 0 {
 		t.Errorf("MinSize(\"\") = %v, %v; want office's %v", got, ok, want)
 	}
 }
@@ -307,15 +352,15 @@ func TestTheEmptyNameIsTheOfficeLayout(t *testing.T) {
 // The switch takes no office away: wherever today's office laid out a floor,
 // on the short sweep's panes, the office with no layout chosen lays one out.
 func TestNoLayoutChosenStillBuildsWhereverTodaysOfficeDid(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	for _, v := range layouttest.ShortPanes() {
 		for floor := range 10 {
-			if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor)); !ok {
+			if _, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(floor)); !ok {
 				continue
 			}
-			if _, ok := Scene(art.Bundled(), "", v, floor, nil); !ok {
+			if _, ok := Scene(worldtest.Office().Pack, "", v, floor, nil); !ok {
 				t.Errorf("%dx%d floor %d: today's office lays out, the office with no layout chosen does not", v.Size.W, v.Size.H, floor)
 			}
 		}
@@ -326,18 +371,18 @@ func TestNoLayoutChosenStillBuildsWhereverTodaysOfficeDid(t *testing.T) {
 // seats its first desks, as many as the cap allows, and at the reference panes
 // as many as today's office seated under the same cap.
 func TestNoLayoutChosenCapsTheDesksAsBefore(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	for _, v := range referencePanes {
 		for floor := range 10 {
-			whole, ok := Scene(art.Bundled(), "", v, floor, nil)
+			whole, ok := Scene(worldtest.Office().Pack, "", v, floor, nil)
 			if !ok {
 				t.Fatalf("%dx%d floor %d: no office", v.Size.W, v.Size.H, floor)
 			}
 			all := len(whole.HomeDesks)
 			for _, most := range []int{1, 4, all, all + 5} {
-				capped, ok := Scene(art.Bundled(), "", v, floor, &most)
+				capped, ok := Scene(worldtest.Office().Pack, "", v, floor, &most)
 				if !ok {
 					t.Errorf("%dx%d floor %d, cap %d: no office", v.Size.W, v.Size.H, floor, most)
 					continue
@@ -346,7 +391,7 @@ func TestNoLayoutChosenCapsTheDesksAsBefore(t *testing.T) {
 					t.Errorf("%dx%d floor %d, cap %d: desks %v; want the first %d of %v",
 						v.Size.W, v.Size.H, floor, most, capped.HomeDesks, len(want), whole.HomeDesks)
 				}
-				today, ok := layout.Compute(art.Bundled(), v, &most, layout.FloorSeed(floor))
+				today, ok := layout.Compute(worldtest.Office().Pack, v, &most, layout.FloorSeed(floor))
 				if !ok || len(capped.HomeDesks) != len(today.HomeDesks) {
 					t.Errorf("%dx%d floor %d, cap %d: %d desks; today's office seated %d",
 						v.Size.W, v.Size.H, floor, most, len(capped.HomeDesks), len(today.HomeDesks))
@@ -357,31 +402,31 @@ func TestNoLayoutChosenCapsTheDesksAsBefore(t *testing.T) {
 }
 
 func TestANamedLayoutIsItsFilesOffice(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	v := layout.Full(168, 116)
-	ground, ok := Scene(art.Bundled(), "open-floor", v, 0, nil)
+	ground, ok := Scene(worldtest.Office().Pack, "open-floor", v, 0, nil)
 	if !ok {
 		t.Fatal("open-floor does not lay out at 168x116")
 	}
 	if !sameOffice(ground, openFloorAt(t, 168, 116)) {
 		t.Error("Scene(open-floor) is not the file's office")
 	}
-	if office, _ := Scene(art.Bundled(), "", v, 0, nil); sameOffice(ground, office) {
+	if office, _ := Scene(worldtest.Office().Pack, "", v, 0, nil); sameOffice(ground, office) {
 		t.Error("Scene(open-floor) is the office with no layout chosen")
 	}
-	if seventh, ok := Scene(art.Bundled(), "open-floor", v, 7, nil); !ok || !sameOffice(ground, seventh) {
+	if seventh, ok := Scene(worldtest.Office().Pack, "open-floor", v, 7, nil); !ok || !sameOffice(ground, seventh) {
 		t.Error("floor 7 of open-floor is another office than floor 0")
 	}
 	two := 2
-	if capped, ok := Scene(art.Bundled(), "open-floor", v, 0, &two); !ok || len(capped.HomeDesks) != 2 {
+	if capped, ok := Scene(worldtest.Office().Pack, "open-floor", v, 0, &two); !ok || len(capped.HomeDesks) != 2 {
 		t.Errorf("open-floor capped at 2 desks: ok %v", ok)
 	}
-	if _, ok := Scene(art.Bundled(), "nope", v, 0, nil); ok {
+	if _, ok := Scene(worldtest.Office().Pack, "nope", v, 0, nil); ok {
 		t.Error("Scene(nope) lays out")
 	}
-	if _, ok := Scene(art.Bundled(), "open-floor", layout.Full(40, 30), 0, nil); ok {
+	if _, ok := Scene(worldtest.Office().Pack, "open-floor", layout.Full(40, 30), 0, nil); ok {
 		t.Error("open-floor lays out at 40x30")
 	}
 }
@@ -397,7 +442,7 @@ func openFloorText(t *testing.T, name string) string {
 }
 
 func TestALayoutThatDoesntFitFallsBack(t *testing.T) {
-	s, err := load(map[string]string{"big": layoutText(t, "big", "small"), "small": openFloorText(t, "small")}, art.Bundled())
+	s, err := load(map[string]string{"big": layoutText(t, "big", "small"), "small": openFloorText(t, "small")}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -436,18 +481,20 @@ func TestALayoutThatDoesntFitFallsBack(t *testing.T) {
 // Where no layout of a chain is the smallest on both axes, its MinSize is the
 // least of each: under it on either axis, none of them fits.
 func TestTheMinSizeOfAChainIsTheLeastOnEachAxis(t *testing.T) {
+	pack := worldtest.Office().Pack
+	room := pack.Room()
 	drawn := func(name, fallback string, w, h int) *File {
 		return &File{Name: name, Fallback: fallback, Panels: []Panel{{Cols: make([]Mark, w), Rows: make([]Mark, h)}}}
 	}
-	s := set{pack: art.Bundled(), names: []string{"tall", "wide"}, files: map[string]*File{
+	s := set{pack: pack, names: []string{"tall", "wide"}, files: map[string]*File{
 		"wide": drawn("wide", "tall", 150, 30),
 		"tall": drawn("tall", "", 60, 80),
 	}}
 	wide, tall := s.minSize("wide"), s.minSize("tall")
-	if tall != paneOf(art.Bundled().Room(), layout.Size{W: 60, H: 80}) {
-		t.Errorf("minSize(tall) = %v; want the pane of its own floor, %v", tall, paneOf(art.Bundled().Room(), layout.Size{W: 60, H: 80}))
+	if tall != paneOf(room, layout.Size{W: 60, H: 80}) {
+		t.Errorf("minSize(tall) = %v; want the pane of its own floor, %v", tall, paneOf(room, layout.Size{W: 60, H: 80}))
 	}
-	if want := (layout.Size{W: tall.W, H: paneOf(art.Bundled().Room(), layout.Size{W: 150, H: 30}).H}); wide != want {
+	if want := (layout.Size{W: tall.W, H: paneOf(room, layout.Size{W: 150, H: 30}).H}); wide != want {
 		t.Errorf("minSize(wide) = %v; want %v", wide, want)
 	}
 }
@@ -455,35 +502,35 @@ func TestTheMinSizeOfAChainIsTheLeastOnEachAxis(t *testing.T) {
 // The pane MinSize names is the smallest the layout lays out on: one pixel less
 // on either axis, and it does not.
 func TestALayoutsMinSizeIsTheSmallestPaneItLaysOutOn(t *testing.T) {
-	if err := Load(art.Bundled()); err != nil {
+	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	for _, name := range bundledNames(t) {
-		if f, _ := Named(art.Bundled(), name); f.Fallback != "" {
+		if f, _ := Named(worldtest.Office().Pack, name); f.Fallback != "" {
 			continue
 		}
-		pane, ok := MinSize(art.Bundled(), name)
+		pane, ok := MinSize(worldtest.Office().Pack, name)
 		if !ok {
 			t.Errorf("MinSize(%s) is none", name)
 		}
 		least := pane.Size
-		if _, ok := Scene(art.Bundled(), name, pane, 0, nil); !ok {
+		if _, ok := Scene(worldtest.Office().Pack, name, pane, 0, nil); !ok {
 			t.Errorf("%s does not lay out at its MinSize %v", name, least)
 		}
 		for _, short := range []layout.Size{{W: least.W - 1, H: least.H}, {W: least.W, H: least.H - 1}} {
-			if _, ok := Scene(art.Bundled(), name, layout.Full(short.W, short.H), 0, nil); ok {
+			if _, ok := Scene(worldtest.Office().Pack, name, layout.Full(short.W, short.H), 0, nil); ok {
 				t.Errorf("%s lays out at %v, under its MinSize %v", name, short, least)
 			}
 		}
 	}
-	s, err := load(map[string]string{"plain": plainText(t)}, art.Bundled())
+	s, err := load(map[string]string{"plain": plainText(t)}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	if got, want := s.minSize("plain"), (layout.Size{W: 100, H: 71}); got != want {
 		t.Errorf("minSize(plain) = %v; want %v", got, want)
 	}
-	if got, ok := MinSize(art.Bundled(), "nope"); ok || got != (layout.Viewport{}) {
+	if got, ok := MinSize(worldtest.Office().Pack, "nope"); ok || got != (layout.Viewport{}) {
 		t.Errorf("MinSize(nope) = %v, %v; want none", got, ok)
 	}
 }
@@ -496,7 +543,7 @@ func TestALayoutBuildRefusesFallsBack(t *testing.T) {
 	if sealed == layoutText(t, "sealed", "small") {
 		t.Fatal("premise: the sealing edit changed nothing")
 	}
-	s, err := load(map[string]string{"sealed": sealed, "small": openFloorText(t, "small")}, art.Bundled())
+	s, err := load(map[string]string{"sealed": sealed, "small": openFloorText(t, "small")}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -524,7 +571,7 @@ func TestALayoutBuildRefusesFallsBack(t *testing.T) {
 	if bare == sealed {
 		t.Fatal("premise: no @fallback line to drop")
 	}
-	s, err = load(map[string]string{"sealed": bare}, art.Bundled())
+	s, err = load(map[string]string{"sealed": bare}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -538,7 +585,7 @@ func TestALayoutBuildRefusesFallsBack(t *testing.T) {
 // narrower and the other shorter, has a MinSize no layout of it fits, and would
 // fail this by design.
 func TestAChainsMinSizeLaysOut(t *testing.T) {
-	s, err := load(map[string]string{"big": layoutText(t, "big", "small"), "small": openFloorText(t, "small")}, art.Bundled())
+	s, err := load(map[string]string{"big": layoutText(t, "big", "small"), "small": openFloorText(t, "small")}, worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
@@ -557,11 +604,11 @@ func TestAChainsMinSizeLaysOut(t *testing.T) {
 	}
 }
 
-// leastPane is the size of MinSize(art.Bundled(), name), failing t where it
+// leastPane is the size of MinSize(worldtest.Office().Pack, name), failing t where it
 // has none.
 func leastPane(t *testing.T, name string) layout.Size {
 	t.Helper()
-	v, ok := MinSize(art.Bundled(), name)
+	v, ok := MinSize(worldtest.Office().Pack, name)
 	if !ok {
 		t.Fatalf("MinSize(%q) is none", name)
 	}
@@ -572,7 +619,7 @@ func leastPane(t *testing.T, name string) layout.Size {
 // Names leaves out.
 func bundledNames(t *testing.T) []string {
 	t.Helper()
-	s, err := bundled(art.Bundled())
+	s, err := bundled(worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -599,7 +646,7 @@ func groundsOf(s *layout.Scene) []standing {
 	fixtures := s.Fixtures()
 	for i := range fixtures {
 		f := &fixtures[i]
-		e := art.Bundled().Catalog()[f.Furniture]
+		e := worldtest.Office().Pack.Catalog()[f.Furniture]
 		if e == nil || !e.HasFootprint || f.Visual.Bottom() < s.TopMargin {
 			continue
 		}
@@ -633,7 +680,7 @@ func sharedGround(s *layout.Scene) []string {
 // footprint. The succulent gives way, and the printer stays.
 func TestAnOptionalPieceGivesWayToThePrinterItWouldStandOn(t *testing.T) {
 	v := layout.Full(69, 134)
-	s, ok := Scene(art.Bundled(), Office, v, 0, nil)
+	s, ok := Scene(worldtest.Office().Pack, Office, v, 0, nil)
 	if !ok {
 		t.Fatalf("no office at %v floor 0", v.Size)
 	}
@@ -665,7 +712,7 @@ func TestNoTwoPiecesOfABuiltInLayoutShareGround(t *testing.T) {
 		}
 		for _, v := range layouttest.ShortPanes() {
 			for floor := range floors {
-				s, ok := Scene(art.Bundled(), name, v, floor, nil)
+				s, ok := Scene(worldtest.Office().Pack, name, v, floor, nil)
 				if !ok {
 					continue
 				}

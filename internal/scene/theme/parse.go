@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 
@@ -13,7 +15,7 @@ import (
 )
 
 var (
-	tableLine = regexp.MustCompile(`^\s*\[([^\[\]]+)\]`)
+	tableLine = regexp.MustCompile(`^\s*\[\[?\s*([^\[\]]+?)\s*\]`)
 	keyLine   = regexp.MustCompile(`^\s*([A-Za-z0-9_-]+)\s*=`)
 )
 
@@ -52,13 +54,14 @@ func (p *parser) errf(line int, format string, args ...any) error {
 }
 
 // lineOf is the line where the key (or the table, when key is empty) is
-// written, or 1 when it is not there.
+// written, or 1 when it is not there. A key at the top that is written as a
+// table, [key] or [[key]], is on its header's line.
 func (p *parser) lineOf(group, key string) int {
 	cur := ""
 	for i, l := range strings.Split(p.src, "\n") {
 		if m := tableLine.FindStringSubmatch(l); m != nil {
-			cur = strings.TrimSpace(m[1])
-			if key == "" && cur == group {
+			cur = m[1]
+			if key == "" && cur == group || group == "" && cur == key {
 				return i + 1
 			}
 			continue
@@ -130,8 +133,8 @@ func (p *parser) header(md *toml.MetaData, raw map[string]any, th *Theme) error 
 		return p.errf(1, "missing display_name")
 	}
 	dn, ok := raw["display_name"].(string)
-	if !ok || dn == "" {
-		return p.errf(p.lineOf("", "display_name"), "display_name must be a non-empty string")
+	if !ok || !shown(dn) {
+		return p.errf(p.lineOf("", "display_name"), "display_name must be a string of 1 to %d printable characters", maxNameChars)
 	}
 	th.DisplayName = dn
 	if !md.IsDefined("kind") {
@@ -146,6 +149,16 @@ func (p *parser) header(md *toml.MetaData, raw map[string]any, th *Theme) error 
 		return p.errf(p.lineOf("", "kind"), `kind must be "light" or "dark"`)
 	}
 	return nil
+}
+
+// maxNameChars is the most characters a variant's display name may have.
+const maxNameChars = 64
+
+// shown reports whether s may be shown as a variant's name: 1 to
+// maxNameChars printable characters.
+func shown(s string) bool {
+	n := utf8.RuneCountInString(s)
+	return n > 0 && n <= maxNameChars && utf8.ValidString(s) && !strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsPrint(r) })
 }
 
 // group reads the table g into the color group gv, every field required.
@@ -169,21 +182,22 @@ func (p *parser) group(md *toml.MetaData, raw map[string]any, g string, gv refle
 	return nil
 }
 
-// setField stores the value of key in the color or color array f.
+// setField stores the value of key in the color or color array f. It finds
+// the key's line only for an error: a scan of the file for every key would
+// cost each parse more than the rest of it.
 func (p *parser) setField(f reflect.Value, v any, group, key string) error {
-	line := p.lineOf(group, key)
 	if f.Kind() == reflect.Array {
 		list, ok := v.([]any)
 		if !ok {
-			return p.errf(line, "%s.%s must be an array of %d colors", group, key, f.Len())
+			return p.errf(p.lineOf(group, key), "%s.%s must be an array of %d colors", group, key, f.Len())
 		}
 		if len(list) != f.Len() {
-			return p.errf(line, "%s.%s has %d colors, want %d", group, key, len(list), f.Len())
+			return p.errf(p.lineOf(group, key), "%s.%s has %d colors, want %d", group, key, len(list), f.Len())
 		}
 		for i, e := range list {
 			c, err := color(e)
 			if err != nil {
-				return p.errf(line, "%s.%s[%d]: %v", group, key, i, err)
+				return p.errf(p.lineOf(group, key), "%s.%s[%d]: %v", group, key, i, err)
 			}
 			f.Index(i).Set(reflect.ValueOf(c))
 		}
@@ -191,7 +205,7 @@ func (p *parser) setField(f reflect.Value, v any, group, key string) error {
 	}
 	c, err := color(v)
 	if err != nil {
-		return p.errf(line, "%s.%s: %v", group, key, err)
+		return p.errf(p.lineOf(group, key), "%s.%s: %v", group, key, err)
 	}
 	f.Set(reflect.ValueOf(c))
 	return nil
