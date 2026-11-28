@@ -302,6 +302,8 @@ func TestTheFlagChoosesALayout(t *testing.T) {
 		{"", nil, ""},
 		{"", []string{"--layout", "open-floor"}, "open-floor"},
 		{"layout = \"open-floor\"\n", nil, "open-floor"},
+		{"", []string{"--layout", "office"}, "office"},
+		{"layout = \"office\"\n", nil, "office"},
 		{"layout = \"nope\"\n", []string{"--layout", "open-floor"}, "open-floor"},
 		{"layout = \"nope\"\n", nil, ""},
 	} {

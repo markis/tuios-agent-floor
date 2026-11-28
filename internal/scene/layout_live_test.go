@@ -82,7 +82,7 @@ func TestAnOpenFloorOfficeIsLivedIn(t *testing.T) {
 	}
 	totalChats := 0
 	for _, v := range panes {
-		run := liveOpenFloor(t, v)
+		run := liveLayout(t, "open-floor", 0, v, liveMinutes)
 		t.Logf("%v: %d seated, %d stops rested at, %d bubbles", v, len(run.seated), len(run.rested), len(run.chats))
 		venues := map[string]int{}
 		for _, c := range run.chats {
@@ -105,7 +105,8 @@ func TestAnOpenFloorOfficeIsLivedIn(t *testing.T) {
 	}
 }
 
-func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
+// liveLayout lives minutes of simulated time in floor of the layout called name on pane v.
+func liveLayout(t *testing.T, name string, floor int, v layout.Viewport, minutes int) liveRun {
 	t.Helper()
 	run := liveRun{seated: map[agent.ID]bool{}, rested: map[string]bool{}}
 	var at time.Duration
@@ -115,9 +116,9 @@ func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
 		}
 	}()
 	e := testEngine(t)
-	s, ok := e.layoutFor("open-floor", v, 0)
+	s, ok := e.layoutFor(name, v, floor)
 	if !ok {
-		t.Fatalf("%v: open-floor does not fit", v)
+		t.Fatalf("%v: %s does not fit floor %d", v, name, floor)
 	}
 	n := min(liveAgents, len(s.HomeDesks))
 	if n < 4 {
@@ -128,24 +129,24 @@ func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
 	for i := range slots {
 		slots[i] = &agent.Slot{
 			ID: agent.FromParts("claude-code", fmt.Sprintf("/lived/%d.jsonl", i)), Source: "claude-code", Cwd: "/lived",
-			Desk: &agent.FloorDesk{Index: i}, State: agent.IdleActivity(),
+			Desk: &agent.FloorDesk{Floor: floor, Index: i}, State: agent.IdleActivity(),
 		}
 	}
 	office := agent.UniformScene(16)
 	leaves := map[int]time.Duration{n - 1: 20 * time.Minute, n - 2: 24 * time.Minute}
-	for at = 0; at < liveMinutes*time.Minute; at += time.Second {
+	for at = 0; at < time.Duration(minutes)*time.Minute; at += time.Second {
 		now := nightfall.Add(at)
 		for i, sl := range slots {
 			liveStep(office, sl, i, at, leaves[i])
 		}
-		in := live(0, now, office)
-		in.Viewport, in.Layout = v, "open-floor"
+		in := live(floor, now, office)
+		in.Viewport, in.Layout = v, name
 		f, ok := e.Render(in)
 		if !ok {
 			t.Fatalf("%v at %v: no office", v, at)
 		}
 		if f.Layout != s {
-			t.Fatalf("%v at %v: the scene is not open-floor's one", v, at)
+			t.Fatalf("%v at %v: the scene is not %s's one", v, at, name)
 		}
 		liveCheckFrame(t, &run, e, &f, v, at, canvas)
 	}
@@ -155,7 +156,7 @@ func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
 		}
 	}
 	if len(run.rested) == 0 {
-		t.Errorf("%v: nobody rested at a stop in %d minutes", v, liveMinutes)
+		t.Errorf("%v: nobody rested at a stop in %d minutes", v, minutes)
 	}
 	return run
 }

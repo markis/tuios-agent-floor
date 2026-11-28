@@ -93,6 +93,12 @@ func standardTextsWithoutTheShare(t *testing.T) map[string]string {
 			t.Fatal(err)
 		}
 		text := strings.Replace(string(b), "@lane lane 10%\n", "@lane lane\n", 1)
+		// The exact drawings at the reference panes are one-panel files with
+		// a plain lane: they are today's office as it is at those panes.
+		if text == string(b) && strings.Contains(name, "-ref-") {
+			texts[name] = text
+			continue
+		}
 		if text == string(b) {
 			t.Fatalf("premise: %s has no line @lane lane 10%%", name)
 		}

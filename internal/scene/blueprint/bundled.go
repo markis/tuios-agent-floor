@@ -124,16 +124,59 @@ func (s set) ringFrom(name string) []string {
 	return nil
 }
 
-// Names is the built-in layouts' names, sorted.
+// Office is the name of the layout that gives each floor the office file of
+// the variant layout.Compute gives it. It has no file of its own.
+const Office = "office"
+
+// officeFile is the head of the chain that draws floor's office under Office.
+func officeFile(floor int) string { return "office-" + layout.VariantName(floor) }
+
+// officeFiles is the head of each variant's chain, floors 0 to 4 in turn:
+// every variant Compute gives a floor.
+func officeFiles() []string {
+	heads := make([]string, 5)
+	for floor := range heads {
+		heads[floor] = officeFile(floor)
+	}
+	return heads
+}
+
+// listed is the names Names gives: the office, and every layout that is not a
+// part of another, a fallback or an @exact drawing. The parts are loadable
+// but are not offices to choose.
+func (s set) listed() []string {
+	parts := map[string]bool{}
+	for _, f := range s.files {
+		if f.Fallback != "" {
+			parts[f.Fallback] = true
+		}
+		for _, e := range f.Exacts {
+			parts[e.Layout] = true
+		}
+	}
+	names := []string{Office}
+	for _, n := range s.names {
+		if !parts[n] {
+			names = append(names, n)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+// Names is the layouts that can be chosen, sorted: "office", the five office
+// files' heads, and the other built-in layouts. The numbered fallbacks and
+// the exact drawings that make up an office are loadable (Named) but not listed.
 func Names() []string {
 	s, err := bundled()
 	if err != nil {
 		return nil
 	}
-	return slices.Clone(s.names)
+	return s.listed()
 }
 
-// Named is the built-in layout called name.
+// Named is the built-in layout file called name, any of them, listed or not.
+// "office" has no file of its own, so it is none.
 func Named(name string) (*File, bool) {
 	s, err := bundled()
 	if err != nil {
@@ -153,14 +196,17 @@ func Load() error {
 }
 
 // Scene is the office of floor on v under the layout called name: today's office for "",
-// and the built-in layout's for any other name. Where v's floor box is one a layout's @exact
+// the file of floor's variant for "office", and the built-in layout's for any other name. Where v's floor box is one a layout's @exact
 // line names, that drawing is tried first. Where the layout doesn't fit v, or Build refuses
 // it, the layout's fallback is tried, and its fallback in turn. False where none fits.
-// A built-in layout lays out every floor alike, so only today's office reads floor.
+// Any other built-in layout lays out every floor alike, so only today's office and "office" read floor.
 // maxDesks caps the desks; nil seats every desk the office has.
 func Scene(name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Scene, bool) {
 	if name == "" {
 		return layout.Compute(v, maxDesks, layout.FloorSeed(floor))
+	}
+	if name == Office {
+		name = officeFile(floor)
 	}
 	s, err := bundled()
 	if err != nil {
@@ -208,7 +254,7 @@ func built(f *File, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
 }
 
 // MinSize is the smallest viewport the layout called name lays out on, with no insets:
-// layout.MinSize() for "", and for a file the smallest of its own and its fallbacks'.
+// layout.MinSize() for "", the smallest of the five office files' for "office", and for a file the smallest of its own and its fallbacks'.
 // Where none of those is the smallest on both axes it is the least of them on each, a
 // size under which none of them fits. It is the zero Size for a name no layout has.
 func MinSize(name string) layout.Size {
@@ -219,7 +265,23 @@ func MinSize(name string) layout.Size {
 	if err != nil {
 		return layout.Size{}
 	}
+	if name == Office {
+		return s.minSizeOf(officeFiles())
+	}
 	return s.minSize(name)
+}
+
+// minSizeOf is the least, on each axis, of the MinSize of the layouts called names.
+func (s set) minSizeOf(names []string) layout.Size {
+	var least layout.Size
+	for i, name := range names {
+		m := s.minSize(name)
+		if i == 0 {
+			least = m
+		}
+		least = layout.Size{W: min(least.W, m.W), H: min(least.H, m.H)}
+	}
+	return least
 }
 
 // minSize is MinSize for a layout of s: the least, on each axis, of the panes

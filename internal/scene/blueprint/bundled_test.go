@@ -116,7 +116,7 @@ func TestEveryBuiltInLayoutBuildsAtEverySize(t *testing.T) {
 	if err := Load(); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	for _, name := range Names() {
+	for _, name := range bundledNames(t) {
 		f, _ := Named(name)
 		least := f.MinSize()
 		fits := 0
@@ -380,7 +380,7 @@ func TestALayoutsMinSizeIsTheSmallestPaneItLaysOutOn(t *testing.T) {
 	if err := Load(); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	for _, name := range Names() {
+	for _, name := range bundledNames(t) {
 		if f, _ := Named(name); f.Fallback != "" {
 			continue
 		}
@@ -473,4 +473,15 @@ func TestAChainsMinSizeLaysOut(t *testing.T) {
 	if got, want := s.minSize("big"), s.minSize("small"); got != want {
 		t.Errorf("minSize(big) = %v; want small's %v", got, want)
 	}
+}
+
+// bundledNames is every built-in layout file, the parts of an office too, which
+// Names leaves out.
+func bundledNames(t *testing.T) []string {
+	t.Helper()
+	s, err := bundled()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return s.names
 }

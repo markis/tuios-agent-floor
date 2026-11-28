@@ -27,7 +27,7 @@ The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/
 
 ## Layouts
 
-With no layout chosen the office is the one it has always drawn. One other layout is built in, `open-floor`: a lounge and a pantry on the west, rows of desks that grow with the pane, and a lane along the south. Choose it with `layout = "open-floor"` in the config file or `--layout open-floor` on the command line, and look at it without running the office with `go run ./cmd/snap --layout open-floor out.png`. It needs a pane at least 94 columns wide and 35 rows tall; a smaller one reads "too small".
+With no layout chosen the office is the one it has always drawn. Two other layouts are built in. `office` is today's office drawn as layout files: each floor takes the file of the variant today's office gives it, it is exact at the three reference panes and close elsewhere, and `docs/office-files-differences.md` says how close and what stays different. `open-floor` is the other: a lounge and a pantry on the west, rows of desks that grow with the pane, and a lane along the south. Choose either with `layout = "open-floor"` in the config file or `--layout open-floor` (or `office`) on the command line, and look at it without running the office with `go run ./cmd/snap --layout open-floor out.png`. `open-floor` needs a pane at least 94 columns wide and 35 rows tall; a smaller one reads "too small".
 
 A layout is a text file you draw as a grid of characters. `docs/LAYOUTS.md` is the guide to writing one.
 
