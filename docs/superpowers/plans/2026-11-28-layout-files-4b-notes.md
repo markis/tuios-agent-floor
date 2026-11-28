@@ -114,3 +114,13 @@ From the final review's Minor findings, not fixed in the fix wave:
 - **11.** "Above 1024 pixels on a side a file gives no office where today's does (confirmed at 2000x2000). The app clamps below that; `cmd/snap` does not."
 - **12.** "Pictures are of floor 0 only; the plan asked for floors 1 to 4 at 168x59. The README says so and why." `cmd/snap` cannot choose a floor.
 - **13.** "Four git worktrees and their branches remain (`.claude/worktrees/agent-*`, `worktree-agent-*`). A third update flag, `-update-plain-floors`, exists (unchanged_test.go:14). `cmd/layoutgen --px` takes any size and hands it to `Compute`, which has no bound of its own." The worktrees hold the variant agents' work; removing them is the owner's call.
+
+## The switch, 2026-11-28
+
+The owner said to switch and to merge and rebuild. The switch's final review found no Critical or Important issue. Left for later, from that review:
+
+- The default office's light on a floor with more than one floor lamp has no test: the two light tests require exactly one lamp and run over the original office. The open-plan file (floors 2 and 9) has two lamps at 168x116.
+- `TestTheProgramLinksNoneOfTodaysOffice` skips when `go` is not on the path; the two source scans have two small holes that the symbol test covers.
+- Panes larger than 320x220 pixels were accepted as they are by the controller, not asked of the owner separately: the question the owner answered gave the sweep's numbers, not the large-pane table. There the files mostly seat more desks than the original did.
+- Loading the 128 files takes about 100 ms at startup as the reviewer measured it (the plan says 60 to 90 ms).
+- Two tests that start a scratch tuios daemon (`TestTheSourceAgainstAScratchTuios`, `TestTuiosLoadsTheManifest`) were skipped in the one full run without `-short`; they do not touch layout code.
