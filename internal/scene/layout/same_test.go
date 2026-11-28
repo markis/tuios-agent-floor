@@ -43,8 +43,9 @@ func TestDifferencesCopeWithHalfBuiltScenes(t *testing.T) {
 	full := computedFloor(t)
 	half := computedFloor(t)
 	half.Walkable, half.Reachable = nil, nil
-	empty := (&Scene{}).WithPack(worldtest.Office().Pack)
-	if d := Differences(empty, empty); d != nil {
+	// A scene has its pack (Scene.Room); two empty ones with it are alike.
+	empty, alsoEmpty := (&Scene{}).WithPack(worldtest.Office().Pack), (&Scene{}).WithPack(worldtest.Office().Pack)
+	if d := Differences(empty, alsoEmpty); d != nil {
 		t.Errorf("two empty scenes differ: %v", d)
 	}
 	if d := Differences(half, half); d != nil {
