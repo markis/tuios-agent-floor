@@ -1,6 +1,6 @@
 # Themes: a whole world per theme
 
-Status: design, 2026-11-28. Not approved yet.
+Status: approved by the owner, 2026-11-28.
 
 ## Intent
 
