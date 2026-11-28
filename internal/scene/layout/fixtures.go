@@ -74,6 +74,10 @@ const (
 	FixtureNeonSign
 	// FixtureClock is the wall clock.
 	FixtureClock
+	// FixturePiece is a catalog piece a Floor placed (Furniture): a piece or a
+	// finish of a built office, which paint draws by its entry like any kind it
+	// does not name. Waypoint is its stop's, where it is one with no seats.
+	FixturePiece
 )
 
 // Station is a waypoint whose piece is furniture in its own right.
@@ -116,7 +120,8 @@ const (
 type Fixture struct {
 	Kind FixtureKind
 	// At is the point the layout placed it at, which its art is pinned to: its
-	// Pivot says how. For the coat rack it is the pole top.
+	// Pivot says how. For today's coat rack it is the pole top and for today's
+	// pantry counter its center; paint reads both from Visual.
 	At Point
 	// Pivot is how At pins the art: PivotCenter for a center-pinned piece,
 	// PivotTopLeft for the rest. Visual is the box either gives; TopLeft is its
@@ -151,17 +156,18 @@ type Fixture struct {
 	HasContact bool
 
 	// Desk is the floor-local desk index of a desk, its filing cabinet and its
-	// chair. Waypoint is the index into Scene.Waypoints of a station or a
-	// meeting chair. Room is the meeting room of what belongs to one. Item is
-	// the index into Plants, PodDecor or WallDecor. Seat is a meeting sofa's, 0
-	// north and 1 south. All are zero where the kind has none.
+	// chair. Waypoint is the index into Scene.Waypoints of a station, a meeting
+	// chair or a built piece that is a stop. Room is the meeting room of what
+	// belongs to one. Item is the index into Plants, PodDecor or WallDecor. Seat
+	// is a meeting sofa's, 0 north and 1 south. All are zero where the kind has
+	// none.
 	Desk, Waypoint, Room, Item, Seat int
 	// Station is a station's kind.
 	Station Station
 	// FacesAway is a meeting sofa south of its table: we see its back.
 	FacesAway bool
-	// Facing is the way a meeting chair's sitter faces, and the way a desk's
-	// occupant does.
+	// Facing is the way a meeting chair's sitter faces, the way a desk's
+	// occupant does, and the way a built piece faces.
 	Facing art.Facing
 }
 
@@ -231,6 +237,20 @@ func deskFixtures(desks []Point, floorEnd int) []Fixture {
 	return out
 }
 
+// homeDeskFixtures is deskFixtures for desks, each fixture with its desk's
+// facing.
+func homeDeskFixtures(desks []HomeDesk, floorEnd int) []Fixture {
+	at := make([]Point, len(desks))
+	for i, d := range desks {
+		at[i] = d.At
+	}
+	out := deskFixtures(at, floorEnd)
+	for i := range out {
+		out[i].Facing = desks[out[i].Desk].Facing
+	}
+	return out
+}
+
 // deskChairFixtures is each home desk's task chair, where its facing turns it
 // north. The chair sorts at its seat's own row, with FixtureOver, so it draws
 // over its occupant throughout, with no flip where the walk ends and the sit
@@ -251,18 +271,49 @@ func deskChairFixtures(desks []HomeDesk, inner Bounds) []Fixture {
 	return out
 }
 
-// Fixtures is every fixture of this office, backdrop first and then in the
-// order that breaks the y-sort's ties.
-func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the order of the reference's fixtures
+// Fixtures is every fixture of this office: what Build placed where it made the
+// office, today's roster otherwise. The backdrop paints in this order, and the
+// rest break the y-sort's ties by it.
+func (s *Scene) Fixtures() []Fixture {
+	if s.built != nil {
+		return slices.Clone(s.built)
+	}
+	return s.roster()
+}
+
+// signAndClock is the engine's own fixtures on the north wall, no catalog
+// piece's: the neon sign, and the clock where a window post is clear for it.
+func (s *Scene) signAndClock() []Fixture {
+	out := []Fixture{*backdropFixture(FixtureNeonSign, "", s.BoardPanel())}
+	if at, ok := s.clockPos(); ok {
+		out = append(out, *backdropFixture(FixtureClock, "", boxed(at, clockSize)).drawing(art.WallClock))
+	}
+	return out
+}
+
+// doorFixture is the engine's elevator door, sorting at its foot.
+func (s *Scene) doorFixture() Fixture {
+	door := s.DoorRect()
+	return Fixture{
+		Kind: FixtureDoor, At: Point{door.X, door.Y}, Pivot: PivotTopLeft, Visual: door, SortRow: door.Bottom(),
+		Piece: art.Door, HasPiece: true,
+	}
+}
+
+// castsShadow gives f its contact strip: the row under its art's south edge,
+// across its columns.
+func (f *Fixture) castsShadow() {
+	v := f.Visual
+	f.Contact, f.HasContact = Bounds{v.X, v.Bottom(), v.W, 1}, true
+}
+
+// roster is today's office's fixtures, made from its rooms, decor and stops,
+// backdrop first and then in the order that breaks the y-sort's ties.
+func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order of the reference's fixtures
 	floorEnd := s.Inner.Bottom()
-	var out []Fixture
+	out := s.signAndClock()
 	add := func(f *Fixture) { out = append(out, *f) }
 
-	// The neon sign and the clock are the engine's own: no catalog piece.
-	add(backdropFixture(FixtureNeonSign, "", s.BoardPanel()))
-	if at, ok := s.clockPos(); ok {
-		add(backdropFixture(FixtureClock, "", boxed(at, clockSize)).drawing(art.WallClock))
-	}
 	add(backdropFixture(FixtureRunner, runnerEntry, s.Corridor))
 	for i, r := range s.MeetingRooms {
 		if mat, ok := s.doormat(r); ok {
@@ -276,15 +327,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		add(backdropFixture(FixtureIslandMat, areaRugEntry, mat))
 	}
 
-	desks := make([]Point, len(s.HomeDesks))
-	for i, d := range s.HomeDesks {
-		desks[i] = d.At
-	}
-	deskFx := deskFixtures(desks, floorEnd)
-	for i := range deskFx {
-		deskFx[i].Facing = s.HomeDesks[deskFx[i].Desk].Facing
-	}
-	out = append(out, deskFx...)
+	out = append(out, homeDeskFixtures(s.HomeDesks, floorEnd)...)
 
 	for i, r := range s.MeetingRooms {
 		if r.Trio == nil {
@@ -415,11 +458,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 			add(f)
 		}
 	}
-	door := s.DoorRect()
-	add(&Fixture{
-		Kind: FixtureDoor, At: Point{door.X, door.Y}, Pivot: PivotTopLeft, Visual: door, SortRow: door.Bottom(),
-		Piece: art.Door, HasPiece: true,
-	})
+	out = append(out, s.doorFixture())
 	for i, d := range s.WallDecor {
 		size := Def(d.Kind.Kind()).Visual
 		add(&Fixture{
@@ -449,8 +488,7 @@ func (s *Scene) Fixtures() []Fixture { //nolint:gocyclo // the roster in the ord
 		} else if !standsOnFloor(f.Kind) {
 			continue
 		}
-		v := f.Visual
-		f.Contact, f.HasContact = Bounds{v.X, v.Bottom(), v.W, 1}, true
+		f.castsShadow()
 	}
 	return out
 }
@@ -467,6 +505,10 @@ func standsOnFloor(kind FixtureKind) bool {
 		return true
 	case FixtureWall, FixtureMeetingRug, FixtureDoormat, FixtureNoticeBoard, FixtureLoungeRug,
 		FixturePantryMat, FixtureIslandMat, FixtureDoor, FixtureRunner, FixtureNeonSign, FixtureClock:
+		return false
+	case FixturePiece:
+		// Not by its kind: a built piece casts its shadow as it is placed
+		// (Placed.fixture), and today's roster places none.
 		return false
 	}
 	panic("layout: unknown fixture kind")

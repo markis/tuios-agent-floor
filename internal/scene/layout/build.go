@@ -77,7 +77,7 @@ func Build(f *Floor) (*Scene, error) {
 	}
 
 	demoteWalledNorthDesks(desks, inner, mask, reach)
-	return &Scene{
+	s := &Scene{
 		BufW:          b.bufW,
 		BufH:          b.bufH,
 		Inner:         inner,
@@ -87,9 +87,17 @@ func Build(f *Floor) (*Scene, error) {
 		HomeDesks:     desks,
 		Waypoints:     stopsOf(kept, topMargin, f.Regions),
 		WallPieces:    b.walls,
+		WanderZones:   wanderZonesOf(f.Regions, floorArea(inner, topMargin)),
+		Lamps:         lampsOf(kept, topMargin),
+		Lane:          f.regionBounds()[f.Lane],
 		Walkable:      mask,
 		Reachable:     reach,
-	}, nil
+	}
+	s.built = builtFixtures(s, f.Finishes, kept)
+	if err := s.checkContract(); err != nil {
+		return nil, fmt.Errorf("the built office fails its readers: %w", err)
+	}
+	return s, nil
 }
 
 // homeDesks is f's desks in order, cut to MaxDesks; a cap below 0 seats none.

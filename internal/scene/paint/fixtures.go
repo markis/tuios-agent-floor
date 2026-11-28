@@ -147,13 +147,15 @@ const (
 	steamDXSmall = 1
 )
 
-// steamSpout is where the steam rises from a pantry counter.
+// steamSpout is where the steam rises from a pantry counter: off the middle of
+// its box, however the fixture is pinned.
 func steamSpout(f *layout.Fixture) layout.Point {
 	dx := steamDXSmall
 	if f.Piece == art.Pantry {
 		dx = steamDXLarge
 	}
-	return layout.Point{X: max(f.At.X+dx, 0), Y: max(f.At.Y-2, 0)}
+	mid := layout.Point{X: f.Visual.X + f.Visual.W/2, Y: f.Visual.Y + f.Visual.H/2}
+	return layout.Point{X: max(mid.X+dx, 0), Y: max(mid.Y-2, 0)}
 }
 
 const (

@@ -238,6 +238,21 @@ func TestMeetingChairFabricMatchesTheSofaSpritePalette(t *testing.T) {
 	}
 }
 
+// The coat rack's catalog painter draws it over its box, pinned by its pole as
+// today's roster pins it or by its box's corner as a built floor does.
+func TestACoatRackIsDrawnOverItsBoxHoweverItIsPinned(t *testing.T) {
+	pole := layout.Point{X: 10, Y: 2}
+	box := layout.CoatRackRectAt(pole)
+	ctx := &Context{Theme: normal()}
+	for _, at := range []layout.Point{pole, {X: box.X, Y: box.Y}} {
+		buf := pix.NewBuffer(32, 16, blank)
+		painters["coat_rack"](ctx, buf, &layout.Fixture{At: at, Pivot: layout.PivotTopLeft, Visual: box, Furniture: "coat_rack"})
+		if got, ok := paintedBox(buf, blank); !ok || got != box {
+			t.Errorf("pinned at %v: painted %+v, want its box %+v", at, got, box)
+		}
+	}
+}
+
 func TestACoatRackFillsExactlyItsBounds(t *testing.T) {
 	buf := pix.NewBuffer(32, 16, blank)
 	pos := layout.Point{X: 10, Y: 2}

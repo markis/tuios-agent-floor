@@ -97,7 +97,7 @@ func (f *Floor) Check() error {
 		return fmt.Errorf("%w: %dx%d has no floor below its wall",
 			errFloorViewport, f.Viewport.Size.W, f.Viewport.Size.H)
 	}
-	floor := Bounds{inner.X, topMargin, inner.W, inner.Bottom() - topMargin}
+	floor := floorArea(inner, topMargin)
 
 	if err := f.checkDesks(floor); err != nil {
 		return err
@@ -304,6 +304,12 @@ func (f *Floor) checkSeats(topMargin int) error {
 		}
 	}
 	return nil
+}
+
+// floorArea is the floor of an office whose inner area is inner: all of it
+// below the top margin.
+func floorArea(inner Bounds, topMargin int) Bounds {
+	return Bounds{inner.X, topMargin, inner.W, inner.Bottom() - topMargin}
 }
 
 // hasInside reports whether the box lies within b. A box with no size counts as

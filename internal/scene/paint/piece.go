@@ -32,8 +32,11 @@ var painters = map[string]painter{
 	"water_cooler": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 		paintWaterCooler(buf, f.Visual, ctx.Timing.Beat, ctx.Theme)
 	},
-	"trash_bin":    func(_ *Context, buf *pix.Buffer, f *layout.Fixture) { paintTrashBin(buf, f.Visual) },
-	"coat_rack":    func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { paintCoatRack(buf, f.At, ctx.Theme) },
+	"trash_bin": func(_ *Context, buf *pix.Buffer, f *layout.Fixture) { paintTrashBin(buf, f.Visual) },
+	// Its pole tops the middle of its box, however the fixture is pinned.
+	"coat_rack": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
+		paintCoatRack(buf, layout.Point{X: f.Visual.X + f.Visual.W/2, Y: f.Visual.Y}, ctx.Theme)
+	},
 	"notice_board": func(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { paintNoticeBoard(buf, f.Visual, ctx.Theme) },
 }
 

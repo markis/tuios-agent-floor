@@ -169,6 +169,10 @@ type Scene struct {
 	// Reachable is the component an agent can route to, which approachPoint
 	// reads to prefer a reachable side over a merely walkable, walled-off one.
 	Reachable *ReachSet
+
+	// built is the fixtures of an office Build made, which Fixtures returns;
+	// nil for one Compute made, whose fixtures come from its rooms and decor.
+	built []Fixture
 }
 
 // WallBandH is the visible top window-wall band height in px.
