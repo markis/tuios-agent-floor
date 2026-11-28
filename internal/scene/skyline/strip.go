@@ -8,12 +8,11 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
-// The tower light (skyline.rs:156-165).
+// The tower light's salts (skyline.rs:156-165).
 const (
-	// beaconIn is one of the tallest near towers in this many that carries a light.
-	beaconIn uint32 = 2
 	// beaconSalt tells the lights' hashes apart from the planes'.
 	beaconSalt uint32 = 0xB1EC
 	// beaconPhaseSalt is a separate salt for the light's phase.
@@ -44,16 +43,18 @@ func (s *Strip) put(x, y int, c pix.RGB) {
 	}
 }
 
-// look is what a strip is drawn in: each plane's colors and the hour's darkness.
+// look is what a strip is drawn in: the view whose city it is, each plane's
+// colors and the hour's darkness.
 type look struct {
+	view     *world.CitySky
 	colors   [len(Planes)]planeColors
 	darkness float32
 }
 
-func lookOf(tones *sky.Tones, th *theme.Theme) look {
-	l := look{darkness: tones.Darkness}
+func lookOf(v *world.CitySky, tones *sky.Tones, th *theme.Theme) look {
+	l := look{view: v, darkness: tones.Darkness}
 	for _, p := range Planes {
-		l.colors[p] = colorsOf(p, tones, th)
+		l.colors[p] = colorsOf(v, p, tones, th)
 	}
 	return l
 }
@@ -75,7 +76,7 @@ func draw(pack *art.Pack, stands []Stand, runW, glassH int, l *look) *Strip {
 	for i := range stands {
 		st := &stands[i]
 		c := &l.colors[st.Plane]
-		window := func(index int) pix.RGB { return c.window(lit(st.Plane, st.Hash, index, l.darkness)) }
+		window := func(index int) pix.RGB { return c.window(lit(l.view, st.Plane, st.Hash, index, l.darkness)) }
 		if st.Building == nil {
 			s.block(st, c.facade, window)
 			continue
@@ -87,7 +88,7 @@ func draw(pack *art.Pack, stands []Stand, runW, glassH int, l *look) *Strip {
 			frames[key] = f
 		}
 		s.kit(st, f, window)
-		if carriesBeacon(st, tallest) && beaconOn(st.Hash) {
+		if carriesBeacon(l.view, st, tallest) && beaconOn(st.Hash) {
 			if at, ok := beaconCell(f); ok {
 				lights = append(lights, image.Pt(st.X+at.X, st.Top+at.Y))
 			}
@@ -151,15 +152,15 @@ func tallestNear(pack *art.Pack) int {
 }
 
 // carriesBeacon reports whether st carries a light: a near building the pack
-// draws as tall as its tallest, one in beaconIn of them. The band crops every
-// near tower, so only the art's own height tells the tallest apart
+// draws as tall as its tallest, one in the view v's BeaconIn of them. The band
+// crops every near tower, so only the art's own height tells the tallest apart
 // (skyline.rs:170).
-func carriesBeacon(st *Stand, tallest int) bool {
+func carriesBeacon(v *world.CitySky, st *Stand, tallest int) bool {
 	if st.Plane != Near || st.Building == nil {
 		return false
 	}
 	_, h := st.Building.Size()
-	return h >= tallest && hash32(st.Hash^beaconSalt)%beaconIn == 0
+	return h >= tallest && hash32(st.Hash^beaconSalt)%uint32(v.BeaconIn) == 0 //nolint:gosec // a theme's beacon share is from 1 to 1024
 }
 
 // beaconOn reports whether the light on a stand hashed hash shines at the rest

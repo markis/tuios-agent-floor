@@ -43,7 +43,7 @@ func TestThePlanesAreFarToNear(t *testing.T) {
 
 // skyline.rs:677 the_city_is_drawn_far_to_near_across_the_whole_run.
 func TestTheCityIsDrawnFarToNearAcrossTheWholeRun(t *testing.T) {
-	stands := Stands(bundled(t), 120, 20, 0)
+	stands := Stands(bundled(t), officeView(), 120, 20, 0)
 	for i := 1; i < len(stands); i++ {
 		if stands[i-1].Plane > stands[i].Plane {
 			t.Fatalf("stand %d is plane %d after plane %d", i, stands[i].Plane, stands[i-1].Plane)
@@ -58,7 +58,7 @@ func TestTheCityIsDrawnFarToNearAcrossTheWholeRun(t *testing.T) {
 		for i := range in {
 			reach = max(reach, in[i].X+in[i].W)
 		}
-		if gap := depths[p].gap[1]; reach+gap < 120 {
+		if gap := depthOf(officeView().CitySky, p).Gap[1]; reach+gap < 120 {
 			t.Errorf("plane %d reaches %d, short of the run's east end but for a gap of %d", p, reach, gap)
 		}
 	}
@@ -75,7 +75,7 @@ func TestAWiderRunShowsMoreOfTheSameCity(t *testing.T) {
 		}
 		return out
 	}
-	narrow, wide := places(Stands(pack, 60, 20, 0)), places(Stands(pack, 140, 20, 0))
+	narrow, wide := places(Stands(pack, officeView(), 60, 20, 0)), places(Stands(pack, officeView(), 140, 20, 0))
 	if len(narrow) == 0 || len(wide) <= len(narrow) {
 		t.Fatalf("%d stands in 60 columns, %d in 140", len(narrow), len(wide))
 	}
@@ -88,7 +88,7 @@ func TestAWiderRunShowsMoreOfTheSameCity(t *testing.T) {
 
 // skyline.rs:711 a_building_stands_only_in_the_planes_it_names.
 func TestABuildingStandsOnlyInThePlanesItNames(t *testing.T) {
-	stands := Stands(bundled(t), 200, 20, 0)
+	stands := Stands(bundled(t), officeView(), 200, 20, 0)
 	for i := range stands {
 		s := &stands[i]
 		cp, packs := s.Plane.cityPlane()
@@ -107,12 +107,12 @@ func TestABuildingStandsOnlyInThePlanesItNames(t *testing.T) {
 func TestEveryWindowKeepsItsSkyAndShowsEveryPlane(t *testing.T) {
 	pack := bundled(t)
 	for _, glassH := range []int{12, 16, 21, 38, 60} {
-		skyRows := ClearRows(glassH)
+		skyRows := ClearRows(officeView(), glassH)
 		if skyRows <= 0 {
 			t.Errorf("%d-row glass keeps no sky", glassH)
 		}
 		for _, altitude := range []float32{0, 1} {
-			stands := Stands(pack, 120, glassH, altitude)
+			stands := Stands(pack, officeView(), 120, glassH, altitude)
 			for _, p := range Planes {
 				shows := false
 				in := inPlane(stands, p)
@@ -150,7 +150,7 @@ func tallestRise(t *testing.T, stands []Stand, p Plane, glassH int) int {
 func TestFromTheGroundFloorTheNearerPlanesStandTaller(t *testing.T) {
 	pack := bundled(t)
 	for _, glassH := range []int{12, 38, 60} {
-		stands := Stands(pack, 200, glassH, 0)
+		stands := Stands(pack, officeView(), 200, glassH, 0)
 		far, mid, near := tallestRise(t, stands, Far, glassH), tallestRise(t, stands, Mid, glassH),
 			tallestRise(t, stands, Near, glassH)
 		if far > mid || mid > near {
@@ -162,7 +162,7 @@ func TestFromTheGroundFloorTheNearerPlanesStandTaller(t *testing.T) {
 // skyline.rs:786 a_higher_office_sees_the_near_city_lower_and_the_horizon_hold.
 func TestAHigherOfficeSeesTheNearCityLowerAndTheHorizonHold(t *testing.T) {
 	pack := bundled(t)
-	ground, top := Stands(pack, 80, 38, 0), Stands(pack, 80, 38, 1)
+	ground, top := Stands(pack, officeView(), 80, 38, 0), Stands(pack, officeView(), 80, 38, 1)
 	lower := false
 	for i := range min(len(ground), len(top)) {
 		g, h := rise(38, &ground[i]), rise(38, &top[i])
@@ -187,7 +187,7 @@ func TestMoreWindowsBurnAsItDarkens(t *testing.T) {
 	count := func(darkness float32) int {
 		n := 0
 		for i := range 2000 {
-			if _, on := lit(Near, 7, i, darkness); on {
+			if _, on := lit(officeView().CitySky, Near, 7, i, darkness); on {
 				n++
 			}
 		}
@@ -204,8 +204,8 @@ func TestMoreWindowsBurnAsItDarkens(t *testing.T) {
 		t.Error("every window burns all night")
 	}
 	for i := range 2000 {
-		if _, on := lit(Near, 7, i, 0.3); on {
-			if _, still := lit(Near, 7, i, 0.9); !still {
+		if _, on := lit(officeView().CitySky, Near, 7, i, 0.3); on {
+			if _, still := lit(officeView().CitySky, Near, 7, i, 0.9); !still {
 				t.Errorf("window %d is on at 0.3 and off at 0.9", i)
 			}
 		}

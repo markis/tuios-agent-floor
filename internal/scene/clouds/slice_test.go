@@ -36,7 +36,8 @@ func TestANaNSliceHasNoCloud(t *testing.T) {
 	wall := wallAt(t, 140, 84)
 	noon := at(clock.Full, 12, 0, 0)
 	nan := float32(math.NaN())
-	if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: nan}, geometryOf(wall.Axis(), wall.GlassH()), 1); len(m) != 0 {
+	g := geometryOf(officeView(), wall.Axis(), wall.GlassH())
+	if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: nan}, g, 1); len(m) != 0 {
 		t.Errorf("a NaN share: %d masses, want none", len(m))
 	}
 	var c Cache
@@ -47,7 +48,7 @@ func TestANaNSliceHasNoCloud(t *testing.T) {
 
 func TestAnIdleSliceHasNoCloud(t *testing.T) {
 	wall := wallAt(t, 140, 84)
-	g := geometryOf(wall.Axis(), wall.GlassH())
+	g := geometryOf(officeView(), wall.Axis(), wall.GlassH())
 	noon := at(clock.Full, 12, 0, 0)
 	for _, share := range []float32{0, 0.02, 0.0299} {
 		if m := massesOf(busy.Slice{Start: noon.Now.Add(-busy.SliceSpan), Busy: share}, g, 1); len(m) != 0 {
@@ -103,7 +104,7 @@ func TestABusierSliceHasNoFewerCloudCells(t *testing.T) {
 func TestAFullSliceStaysAboveTheCity(t *testing.T) {
 	for _, size := range []layout.Size{{W: 80, H: 60}, {W: 140, H: 84}, {W: 168, H: 116}, {W: 226, H: 148}} {
 		wall := wallAt(t, size.W, size.H)
-		rows := skyline.ClearRows(wall.GlassH())
+		rows := skyline.ClearRows(officeView(), wall.GlassH())
 		for k := range 20 {
 			s := busy.Slice{Start: instant(12, 0, 0).Add(time.Duration(k) * busy.SliceSpan), Busy: 1}
 			cells := cellsOf(wall, s)
@@ -130,7 +131,7 @@ func lowest(cells map[cell]bool) int {
 
 func TestALightSliceIsOneWispHighUp(t *testing.T) {
 	wall := wallAt(t, 140, 84)
-	g := geometryOf(wall.Axis(), wall.GlassH())
+	g := geometryOf(officeView(), wall.Axis(), wall.GlassH())
 	for _, start := range starts() {
 		s := busy.Slice{Start: start, Busy: 0.05}
 		if m := massesOf(s, g, 1); len(m) != 1 || m[0].depth != far {
@@ -144,7 +145,7 @@ func TestALightSliceIsOneWispHighUp(t *testing.T) {
 
 func TestAFullSliceCrowdsItsStretch(t *testing.T) {
 	wall := wallAt(t, 140, 84)
-	g := geometryOf(wall.Axis(), wall.GlassH())
+	g := geometryOf(officeView(), wall.Axis(), wall.GlassH())
 	for _, start := range starts() {
 		s := busy.Slice{Start: start, Busy: 1}
 		masses := massesOf(s, g, 1)
@@ -245,7 +246,7 @@ func TestGrowthKeepsToItsSteps(t *testing.T) {
 // at the depth of its full load.
 func TestAGrowingSliceKeepsItsDepth(t *testing.T) {
 	wall := wallAt(t, 140, 84)
-	g := geometryOf(wall.Axis(), wall.GlassH())
+	g := geometryOf(officeView(), wall.Axis(), wall.GlassH())
 	for _, start := range starts() {
 		s := busy.Slice{Start: start, Busy: 1}
 		masses := massesOf(s, g, 0)

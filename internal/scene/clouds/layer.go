@@ -49,11 +49,12 @@ type Cache struct {
 	entries map[int64]*entry
 }
 
-// shapeKey is everything a slice's masses are shaped by.
+// shapeKey is everything a slice's masses are shaped by: clearRows is the
+// glass rows over the view's city (geometry).
 type shapeKey struct {
-	start           int64
-	busy, grown     float32
-	axisLen, glassH int
+	start                  int64
+	busy, grown, clearRows float32
+	axisLen, glassH        int
 }
 
 // entry is one slice's masses, what they were shaped by, and by index each one's
@@ -70,6 +71,9 @@ type Layer struct {
 	// axisStart is the axis's west end, the first column the clouds lay: west
 	// of it the sign hangs before the glass (outside.Wall.Axis).
 	axisStart int
+	// view is the theme's view, whose city glows on a night's shade and whose
+	// clouds lean to the sky behind them by their depth.
+	view *world.CitySky
 	// tones are the frame's light's, by band, and night its share of night.
 	tones [3]pix.RGB
 	night float32
@@ -91,8 +95,8 @@ type placed struct {
 
 var _ outside.Layer = (*Layer)(nil)
 
-// Layer is the clouds of in's history on in's wall, nil when no mass is drawn.
-// It keeps in c the slices it draws and drops the rest.
+// Layer is the clouds of in's history on in's wall, in in's view, nil when no
+// mass is drawn. It keeps in c the slices it draws and drops the rest.
 func (c *Cache) Layer(in *Input) *Layer {
 	if in == nil || in.Moment == nil {
 		c.entries = nil
@@ -106,16 +110,18 @@ func (c *Cache) Layer(in *Input) *Layer {
 	now := axisOf(in.CPU, in.Moment.Timing)
 	drawn := drawnOf(in.CPU, in.Moment.Timing, now)
 	key := keyOf(in.Moment.Sky)
-	light := key.lighting()
-	c.refresh(drawn, &framing{at: in.Moment.Timing, whole: in.Whole, axis: axis, glassH: glassH, key: key, light: &light})
-	return c.layerOf(drawn, axis, now, key, &light)
+	light := key.lighting(in.View.CitySky)
+	c.refresh(drawn, &framing{at: in.Moment.Timing, whole: in.Whole, view: in.View, axis: axis, glassH: glassH, key: key, light: &light})
+	return c.layerOf(in.View.CitySky, drawn, axis, now, key, &light)
 }
 
 // framing is what a frame draws its slices at, on and under, and whether it is a
-// still image's (Input.Whole).
+// still image's (Input.Whole); view is the theme's, whose city the clouds keep
+// above.
 type framing struct {
 	at     clock.Timing
 	whole  bool
+	view   *world.View
 	axis   layout.Span
 	glassH int
 	key    lightKey
@@ -161,7 +167,7 @@ func (c *Cache) reshape(drawn []busy.Slice, f *framing) {
 	if c.entries == nil {
 		c.entries = map[int64]*entry{}
 	}
-	g := geometryOf(f.axis, f.glassH)
+	g := geometryOf(f.view, f.axis, f.glassH)
 	seen := make(map[int64]bool, len(drawn))
 	for _, s := range drawn {
 		id := s.Start.UnixNano()
@@ -169,7 +175,7 @@ func (c *Cache) reshape(drawn []busy.Slice, f *framing) {
 		if !f.whole {
 			grown = grownOf(s, f.at)
 		}
-		shape := shapeKey{start: id, busy: s.Busy, grown: grown, axisLen: f.axis.Len(), glassH: f.glassH}
+		shape := shapeKey{start: id, busy: s.Busy, grown: grown, clearRows: g.clearRows, axisLen: f.axis.Len(), glassH: f.glassH}
 		if e := c.entries[id]; e == nil || e.shape != shape {
 			masses := massesOf(s, g, grown)
 			if len(masses) == 0 {
@@ -219,9 +225,9 @@ func (e *entry) drawWhere(f *framing, n int, want func(k int) bool) int {
 }
 
 // layerOf is drawn's masses whose rasters c holds, each at its slice's column
-// along axis at now, under the light of key.
-func (c *Cache) layerOf(drawn []busy.Slice, axis layout.Span, now time.Time, key lightKey, light *lighting) *Layer {
-	l := &Layer{axisStart: axis.Start, tones: light.tones, night: key.nightShare()}
+// along axis at now, under the light of key, in the view v.
+func (c *Cache) layerOf(v *world.CitySky, drawn []busy.Slice, axis layout.Span, now time.Time, key lightKey, light *lighting) *Layer {
+	l := &Layer{axisStart: axis.Start, view: v, tones: light.tones, night: key.nightShare()}
 	for _, d := range depths {
 		for _, s := range drawn {
 			e := c.entries[s.Start.UnixNano()]
@@ -242,18 +248,9 @@ func (c *Cache) layerOf(drawn []busy.Slice, axis layout.Span, now time.Time, key
 	return l
 }
 
-// The city's warm light on a night's shade (clouds.rs:412, 631-641).
-var cityGlow = pix.RGB{R: 104, G: 74, B: 62}
-
-const (
-	cityGlowStep float32 = 0.16
-	// The glow takes a shade past glowNight of night, in patches glowGrain
-	// cells across, over glowShare of them.
-	glowNight float32 = 0.5
-	glowGrain float32 = 9.0
-	glowShare float32 = 0.5
-	glowSeed  uint64  = 0x617
-)
+// glowSeed seeds the noise the city's glow takes a night's shade in patches by
+// (clouds.rs:412).
+const glowSeed uint64 = 0x617
 
 // Paint lays the clouds on v's glass, behind every cell front says the city
 // stands in (clouds.rs:1191 at 1x, no rain and no bolt). A nil layer paints
@@ -282,7 +279,7 @@ func (l *Layer) Paint(v *outside.View, front func(x, gy int) bool) {
 		if s := skies[gy]; s.n > 0 {
 			under = s.average()
 		}
-		return memo.mix(l.tone(here.band, x), under, l.masses[here.mass].depth)
+		return memo.mix(l.tone(here.band, x), under, l.view.CloudSkyMix[l.masses[here.mass].depth])
 	})
 }
 
@@ -314,11 +311,13 @@ func (l *Layer) grid(glass layout.Bounds) []cover {
 }
 
 // tone is the frame's tone of b at column x: a night's shade warmed by the
-// city's glow in patches along the axis.
+// city's glow in patches along the axis. The view's CityGlow takes a shade
+// CityGlowStep of the way past GlowNight of night, in patches GlowGrain cells
+// across, over GlowShare of them (clouds.rs:412, 631-641).
 func (l *Layer) tone(b band, x int) pix.RGB {
-	t := l.tones[b]
-	if b == shade && l.night > glowNight && noise(glowSeed, (float32(x)+0.5-float32(l.axisStart))/glowGrain) > glowShare {
-		t = t.Mix(cityGlow, cityGlowStep)
+	t, v := l.tones[b], l.view
+	if b == shade && l.night > v.GlowNight && noise(glowSeed, (float32(x)+0.5-float32(l.axisStart))/v.GlowGrain) > v.GlowShare {
+		t = t.Mix(v.CityGlow, v.CityGlowStep)
 	}
 	return t
 }
@@ -362,14 +361,15 @@ func rowSkies(v *outside.View, px []cover, glass layout.Bounds, front func(x, gy
 // into one sky, mixed once.
 type mixMemo struct {
 	tone, behind, mixed pix.RGB
-	depth               depth
+	share               float32
 	ok                  bool
 }
 
-// mix is tone leaning d's share to behind, its row's sky.
-func (m *mixMemo) mix(tone, behind pix.RGB, d depth) pix.RGB {
-	if !m.ok || m.tone != tone || m.behind != behind || m.depth != d {
-		*m = mixMemo{tone: tone, behind: behind, depth: d, mixed: tone.Mix(behind, d.skyMix()), ok: true}
+// mix is tone leaning share to behind, its row's sky: share is how far a cloud
+// at its depth leans to the sky behind it (the view's CloudSkyMix, clouds.rs:55).
+func (m *mixMemo) mix(tone, behind pix.RGB, share float32) pix.RGB {
+	if !m.ok || m.tone != tone || m.behind != behind || m.share != share {
+		*m = mixMemo{tone: tone, behind: behind, share: share, mixed: tone.Mix(behind, share), ok: true}
 	}
 	return m.mixed
 }

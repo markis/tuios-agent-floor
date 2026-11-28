@@ -7,56 +7,41 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
-// skyline.rs:134-150.
-const (
-	// litDayPct is the percent of windows lit at noon: some offices keep their
-	// lights on by day.
-	litDayPct uint32 = 4
-	// litDayGlow is how strongly a lit window glows at noon, where daylight washes
-	// it out.
-	litDayGlow float32 = 0.25
-	// darkGlassTone is how far a dark window's glass sits from the theme's dark
-	// window toward its building's tone.
-	darkGlassTone float32 = 0.5
-	// perMille is the resolution a window's place in the lit order is drawn at.
-	perMille uint32 = 1000
-	// blinkOffIn is one lit window in this many that stays dark: at the rest beat
-	// the blink's turn is always the first.
-	blinkOffIn uint32 = 12
-)
-
-// beaconRed is an aviation obstruction light's red, the same under every theme
-// (skyline.rs:150).
-var beaconRed = pix.RGB{R: 255, G: 36, B: 28}
+// perMille is the resolution a window's place in the lit order is drawn at
+// (skyline.rs:134-150).
+const perMille uint32 = 1000
 
 // litBelow is the place in the lit order, per mille, below which a window of p
-// burns under darkness: the share of lit windows rises from litDayPct at noon to
-// the plane's own by night (skyline.rs:351-353).
-func litBelow(p Plane, darkness float32) float32 {
-	d := &depths[p]
-	night := float32(d.litNightPct - min(litDayPct, d.litNightPct))
-	share := float32(litDayPct) + float32(night*min(max(darkness, 0), 1))
+// burns under darkness in the view v: the share of lit windows rises from the
+// view's LitDayPct at noon (some offices keep their lights on by day) to the
+// plane's own LitNightPct by night (skyline.rs:351-353).
+func litBelow(v *world.CitySky, p Plane, darkness float32) float32 {
+	d := depthOf(v, p)
+	night := float32(d.LitNightPct - min(v.LitDayPct, d.LitNightPct))
+	share := float32(v.LitDayPct) + float32(night*min(max(darkness, 0), 1))
 	return share * float32(perMille/100)
 }
 
 // litThreshold is the whole number of places litBelow lets burn: two darknesses
 // with one threshold light the same windows.
-func litThreshold(p Plane, darkness float32) int {
-	return int(math.Ceil(float64(litBelow(p, darkness))))
+func litThreshold(v *world.CitySky, p Plane, darkness float32) int {
+	return int(math.Ceil(float64(litBelow(v, p, darkness))))
 }
 
-// lit is whether window index of a stand of p hashed hash burns under darkness,
-// and if so a seed for which of the theme's lit hues it burns in. Each window
-// keeps its place in the lit order, so lights come on one by one as it darkens;
-// at the rest beat a fixed few stay dark (skyline.rs:342, turn 0).
-func lit(p Plane, hash uint32, index int, darkness float32) (uint32, bool) {
-	r := hash32(hash ^ depths[p].salt ^ uint32(index)*0x2545_F491) //nolint:gosec // a hash, which wraps
-	if float32(r%perMille) >= litBelow(p, darkness) {
+// lit is whether window index of a stand of p hashed hash burns under darkness
+// in the view v, and if so a seed for which of the theme's lit hues it burns
+// in. Each window keeps its place in the lit order, so lights come on one by
+// one as it darkens; at the rest beat one lit window in the view's BlinkOffIn
+// stays dark, the blink's turn always the first (skyline.rs:342, turn 0).
+func lit(v *world.CitySky, p Plane, hash uint32, index int, darkness float32) (uint32, bool) {
+	r := hash32(hash ^ saltOf(v, p) ^ uint32(index)*0x2545_F491) //nolint:gosec // a hash, which wraps
+	if float32(r%perMille) >= litBelow(v, p, darkness) {
 		return 0, false
 	}
-	if hash32(r)%blinkOffIn == 0 {
+	if hash32(r)%uint32(v.BlinkOffIn) == 0 { //nolint:gosec // a theme's blink is from 1 to 1024
 		return 0, false
 	}
 	return r / perMille, true
@@ -70,24 +55,28 @@ type planeColors struct {
 	beacon                                            pix.RGB
 }
 
-// colorsOf is p's colors: the hour's building tone lifted by the plane's depth
-// and hazed toward the horizon (skyline.rs:383).
-func colorsOf(p Plane, tones *sky.Tones, th *theme.Theme) planeColors {
-	d := &depths[p]
+// colorsOf is p's colors in the view v: the hour's building tone lifted by the
+// plane's depth and hazed toward the horizon, each material its stops from it
+// (skyline.rs:383). A dark window's glass sits the view's DarkGlassTone from the
+// theme's dark window toward the building's tone; a lit one, and a tower
+// light's red, glow at least the view's LitDayGlow, where daylight washes them
+// out.
+func colorsOf(v *world.CitySky, p Plane, tones *sky.Tones, th *theme.Theme) planeColors {
+	d, stops := depthOf(v, p), &v.MaterialStops
 	o := &th.Office
-	haze := func(c pix.RGB) pix.RGB { return c.Mix(tones.GlassHorizon, d.haze) }
-	tone := o.BuildingLight.Mix(o.BuildingDark, tones.Darkness).Ramp(d.lift)
-	glass := o.CityDarkWindow.Mix(tone, darkGlassTone)
-	glow := max(tones.Darkness, litDayGlow)
+	haze := func(c pix.RGB) pix.RGB { return c.Mix(tones.GlassHorizon, d.Haze) }
+	tone := o.BuildingLight.Mix(o.BuildingDark, tones.Darkness).Ramp(d.Lift)
+	glass := o.CityDarkWindow.Mix(tone, v.DarkGlassTone)
+	glow := max(tones.Darkness, v.LitDayGlow)
 	c := planeColors{
 		facade:  haze(tone),
-		shade:   haze(tone.Ramp(-1)),
-		roof:    haze(tone.Ramp(1)),
+		shade:   haze(tone.Ramp(stops.Shade)),
+		roof:    haze(tone.Ramp(stops.Roof)),
 		glass:   haze(glass),
-		mullion: haze(tone.Ramp(-2)),
-		detail:  haze(tone.Ramp(-1)),
+		mullion: haze(tone.Ramp(stops.Mullion)),
+		detail:  haze(tone.Ramp(stops.Detail)),
 		sign:    haze(tone.Mix(th.Lighting.TwilightA, tones.Darkness)),
-		beacon:  haze(glass.Mix(beaconRed, glow)),
+		beacon:  haze(glass.Mix(v.BeaconRed, glow)),
 	}
 	for i, l := range o.CityLitWindows {
 		c.lit[i] = haze(glass.Mix(l, glow))

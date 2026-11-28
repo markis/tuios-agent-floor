@@ -9,7 +9,8 @@ import (
 )
 
 // The office theme's parts hold the sky's own values: the washes, the sun's
-// tint, the horizon, the weather's ground tints, and the spill's slant.
+// tint, the horizon, the twilight's pull, the weather's ground tints, and the
+// spill's slant.
 func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 	w, err := world.Load("office")
 	if err != nil {
@@ -26,6 +27,7 @@ func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 		{"view daylight_ground_lift", v.DaylightGroundLift, sky.DaylightGroundLift},
 		{"view object_wash_share", v.ObjectWashShare, sky.ObjectWashShare},
 		{"view star_min", v.StarMin, sky.StarMin},
+		{"view twilight_share", v.TwilightShare, sky.TwilightShare},
 		{"view ground_tint_share", v.GroundTintShare, sky.GroundTintShare},
 		{"light spill_slant_max", w.Parts.Light.Falloff.SpillSlantMax, sky.SpillSlantMax},
 	} {
@@ -40,7 +42,7 @@ func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 	}
 	for _, weather := range sky.AllWeathers {
 		got, ok := tints[weather]
-		if want := sky.WeatherGroundTint(weather); !ok || got != want {
+		if want := sky.TodaysGroundTint(weather); !ok || got != want {
 			t.Errorf("the ground tint under %v is %v, want %v", weather, got, want)
 		}
 	}

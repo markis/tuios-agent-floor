@@ -10,6 +10,8 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // testZone is the one zone the tests read: +5:45, neither UTC nor a whole hour
@@ -23,9 +25,10 @@ func atHour(h int) time.Time { return dayZero.Add(time.Duration(h) * time.Hour) 
 
 func normal() *theme.Theme { return theme.ByName("normal") }
 
-// tonesAt is the clear sky's tones at now under th.
+// tonesAt is the clear sky's tones at now under th and the office theme's view.
 func tonesAt(th *theme.Theme, now time.Time) sky.Tones {
-	return sky.ResolveTones(sky.At(clock.Full.Timing(now), sky.Clear), th)
+	parts := &worldtest.Office().Parts
+	return sky.ResolveTones(sky.At(clock.Full.Timing(now), sky.Clear), th, &parts.View, &parts.Light)
 }
 
 // tip is where a building's light sits on its art: the first row that draws a
@@ -56,7 +59,7 @@ func TestALightSitsOnATallestNearTowersTip(t *testing.T) {
 	pack, th := bundled(t), normal()
 	const runW, glassH = 400, 24
 	tones := tonesAt(th, atHour(23))
-	beacon := colorsOf(Near, &tones, th).beacon
+	beacon := colorsOf(officeView().CitySky, Near, &tones, th).beacon
 	strip := Draw(pack, runW, glassH, 0, &tones, th)
 	tallest := 0
 	for _, b := range pack.Buildings() {
@@ -64,7 +67,7 @@ func TestALightSitsOnATallestNearTowersTip(t *testing.T) {
 			tallest = max(tallest, h)
 		}
 	}
-	stands := Stands(pack, runW, glassH, 0)
+	stands := Stands(pack, officeView(), runW, glassH, 0)
 	lights := 0
 	for gy := range glassH {
 		for x := range runW {
@@ -120,10 +123,10 @@ func TestAPlanesColorsAreTheHoursBuildingToneHazed(t *testing.T) {
 	th := normal()
 	tones := tonesAt(th, atHour(23))
 	tone := th.Office.BuildingLight.Mix(th.Office.BuildingDark, tones.Darkness)
-	if got, want := colorsOf(Near, &tones, th).facade, tone.Mix(tones.GlassHorizon, 0); got != want {
+	if got, want := colorsOf(officeView().CitySky, Near, &tones, th).facade, tone.Mix(tones.GlassHorizon, 0); got != want {
 		t.Errorf("near facade %v, want %v", got, want)
 	}
-	if got, want := colorsOf(Far, &tones, th).facade, tone.Ramp(2).Mix(tones.GlassHorizon, 0.5); got != want {
+	if got, want := colorsOf(officeView().CitySky, Far, &tones, th).facade, tone.Ramp(2).Mix(tones.GlassHorizon, 0.5); got != want {
 		t.Errorf("far facade %v, want %v", got, want)
 	}
 }
@@ -131,7 +134,7 @@ func TestAPlanesColorsAreTheHoursBuildingToneHazed(t *testing.T) {
 func TestTheCacheLaysTheCityOutOncePerSize(t *testing.T) {
 	pack, th := bundled(t), normal()
 	noon, dusk := tonesAt(th, atHour(12)), tonesAt(th, atHour(18))
-	in := Input{Pack: pack, RunW: 120, GlassH: 20, Tones: &noon, Theme: th}
+	in := Input{Pack: pack, RunW: 120, GlassH: 20, Tones: &noon, Theme: th, View: officeView()}
 	var c Cache
 	first := c.Strip(&in)
 	if again := c.Strip(&in); again != first {
@@ -155,8 +158,14 @@ func TestTheCacheLaysTheCityOutOncePerSize(t *testing.T) {
 	}
 	in.RunW = 140
 	c.Strip(&in)
-	if b := c.stands; len(b) == 0 || &a[0] == &b[0] {
+	b := c.stands
+	if len(b) == 0 || &a[0] == &b[0] {
 		t.Error("another run kept the old layout")
+	}
+	in.View = viewWhere(func(v *world.CitySky) { v.WestJitter = 64 })
+	c.Strip(&in)
+	if d := c.stands; len(d) == 0 || &b[0] == &d[0] {
+		t.Error("another view kept the old layout")
 	}
 }
 
@@ -194,10 +203,12 @@ func TestAStripReadsNothingOffItsEdges(t *testing.T) {
 	}
 }
 
-// Draw is pack's city across a run runW wide behind a glass glassH tall, seen
-// from altitude, in the colors of tones under th (skyline.rs:452, at 1x). Tests
-// of this package and of skyline_test draw by it; production draws by Cache.
+// Draw is pack's city in the office theme's view across a run runW wide behind
+// a glass glassH tall, seen from altitude, in the colors of tones under th
+// (skyline.rs:452, at 1x). Tests of this package and of skyline_test draw by
+// it; production draws by Cache.
 func Draw(pack *art.Pack, runW, glassH int, altitude float32, tones *sky.Tones, th *theme.Theme) *Strip {
-	l := lookOf(tones, th)
-	return draw(pack, Stands(pack, runW, glassH, altitude), runW, glassH, &l)
+	view := officeView()
+	l := lookOf(view.CitySky, tones, th)
+	return draw(pack, Stands(pack, view, runW, glassH, altitude), runW, glassH, &l)
 }

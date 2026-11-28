@@ -51,6 +51,7 @@ daylight_ground_lift = 0.22
 object_wash_share = 0.55
 star_min = 0.15
 ground_tint_share = 0.15
+twilight_share = 0.5
 # A star is one cell in star_sparsity; its twinkle cycle is base plus up to
 # span-1 beats, and it shines star_twinkle_shown of star_twinkle_phases phases.
 star_color = "#ffffff"
@@ -83,6 +84,9 @@ beacon_in = 2
 block_w = [2, 5]
 block_h_pct = [40, 100]
 west_jitter = 4
+# How many ramp stops a building's shade, roof, mullion and detail sit from
+# its facade, below 0 darker.
+material_stops = { shade = -1, roof = 1, mullion = -2, detail = -1 }
 # The clouds' lit, body and shade tones by day, at sunset and by night, and the
 # city's glow on a night's shade.
 cloud_day = ["#fffbf2", "#e7ebf3", "#b0bdd6"]
@@ -93,6 +97,8 @@ city_glow_step = 0.16
 glow_night = 0.5
 glow_grain = 9.0
 glow_share = 0.5
+# How far a far, mid and near cloud leans to the sky behind it.
+cloud_sky_mix = [0.55, 0.25, 0.0]
 
 # The cast each weather lends the ground (sky.weatherGroundTint).
 [parts.view.ground_tints]
