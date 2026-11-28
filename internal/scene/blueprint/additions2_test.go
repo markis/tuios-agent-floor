@@ -74,9 +74,9 @@ func TestALaneTakesItsShareOfTheFloor(t *testing.T) {
 	}
 }
 
-// standardTexts is every office-standard layout's text, by name, each @lane
-// line given share after its region.
-func standardTexts(t *testing.T, share string) map[string]string {
+// standardTextsWithoutTheShare is every office-standard layout's text, by
+// name, its @lane line's share of the floor taken off.
+func standardTextsWithoutTheShare(t *testing.T) map[string]string {
 	t.Helper()
 	entries, err := fs.ReadDir(assets.FS, "layouts")
 	if err != nil {
@@ -92,9 +92,9 @@ func standardTexts(t *testing.T, share string) map[string]string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		text := strings.Replace(string(b), "@lane lane\n", "@lane lane"+share+"\n", 1)
-		if share != "" && text == string(b) {
-			t.Fatalf("premise: %s has no line @lane lane", name)
+		text := strings.Replace(string(b), "@lane lane 10%\n", "@lane lane\n", 1)
+		if text == string(b) {
+			t.Fatalf("premise: %s has no line @lane lane 10%%", name)
 		}
 		texts[name] = text
 	}
@@ -106,15 +106,16 @@ func standardTexts(t *testing.T, share string) map[string]string {
 
 func TestTheStandardOfficesLaneIsTodaysWithAShare(t *testing.T) {
 	// Today's lane is max(floor(usable*10/100), 8) rows of a floor usable
-	// rows tall. The office-standard drawings, each lane drawn 8 rows, given
-	// @lane lane 10%, have today's lane at every short-sweep pane they lay out.
-	s, err := load(standardTexts(t, " 10%"))
+	// rows tall. The office-standard drawings, each lane drawn 8 rows with
+	// @lane lane 10%, have today's lane at every short-sweep pane they lay
+	// out; the same drawings without the share do not.
+	s, err := load(standardTextsWithoutTheShare(t))
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	fits, wrongBefore := 0, 0
+	fits, wrongWithout := 0, 0
 	for _, v := range layouttest.ShortPanes() {
-		sc, ok := s.scene("office-standard", v, nil)
+		sc, ok := Scene("office-standard", v, 0, nil)
 		if !ok {
 			continue
 		}
@@ -123,13 +124,13 @@ func TestTheStandardOfficesLaneIsTodaysWithAShare(t *testing.T) {
 		if sc.Lane != today.Lane {
 			t.Errorf("%+v: the lane is %+v, today's %+v", v.Size, sc.Lane, today.Lane)
 		}
-		if before, ok := Scene("office-standard", v, 0, nil); ok && before.Lane != today.Lane {
-			wrongBefore++
+		if without, ok := s.scene("office-standard", v, nil); ok && without.Lane != today.Lane {
+			wrongWithout++
 		}
 	}
-	t.Logf("the lane is today's on all %d short-sweep panes the drawings lay out; without the share it was wrong on %d", fits, wrongBefore)
-	if fits == 0 || wrongBefore == 0 {
-		t.Errorf("premise: %d panes laid out, %d wrong without the share", fits, wrongBefore)
+	t.Logf("the lane is today's on all %d short-sweep panes the drawings lay out; without the share it is wrong on %d", fits, wrongWithout)
+	if fits == 0 || wrongWithout == 0 {
+		t.Errorf("premise: %d panes laid out, %d wrong without the share", fits, wrongWithout)
 	}
 }
 
