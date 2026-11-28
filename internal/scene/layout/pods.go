@@ -10,7 +10,7 @@ import (
 
 // deskBandMinW is the band width that seats ONE desk: the two terms
 // computePodDesks' x-clamp compares, the first pod's aisle half and the desk's
-// blocked GROUND width (side cabinets included, so NOT DeskW).
+// blocked GROUND width (side cabinets included, so NOT the room's desk_w).
 func deskBandMinW(pack *art.Pack) int { return InterPodAisleX/2 + DeskGroundW(pack) }
 
 // deskBandMinH is the Y twin, less the y-clamp's third term, the couch's gap,
@@ -96,6 +96,8 @@ func computePodDesks(pack *art.Pack, maxDesks *int, grid podGrid) []HomeDesk { /
 	// cols floors at 1, so a narrow band's forced pod puts its 2nd desk column past
 	// the edge: an invisible desk whose walk anchor sits outside the mask.
 	deskXMax := max(grid.band.Right()-DeskGroundW(pack), 0)
+	// The pods' pitch is the room's desk slot width, not its ground.
+	deskW := pack.Room().DeskW
 	var desks []HomeDesk
 	// push reports whether the cap is reached.
 	push := func(x, y int, facing art.Facing) bool {
@@ -112,7 +114,7 @@ func computePodDesks(pack *art.Pack, maxDesks *int, grid podGrid) []HomeDesk { /
 				o := grid.podOrigin(podC, podR)
 				for r := range PodSide {
 					for c := range PodSide {
-						if push(o.X+c*(DeskW+IntraPodGapX), o.Y+r*(DeskH+IntraPodGapY), podRowFacing(r)) {
+						if push(o.X+c*(deskW+IntraPodGapX), o.Y+r*(DeskH+IntraPodGapY), podRowFacing(r)) {
 							return
 						}
 					}
@@ -124,7 +126,7 @@ func computePodDesks(pack *art.Pack, maxDesks *int, grid podGrid) []HomeDesk { /
 
 	// Partial right-edge columns CONTINUE the pod lattice, so spacing never jumps.
 	partialColX := func(i int) int {
-		return grid.podOrigin(grid.cols+i/PodSide, 0).X + (i%PodSide)*(DeskW+IntraPodGapX)
+		return grid.podOrigin(grid.cols+i/PodSide, 0).X + (i%PodSide)*(deskW+IntraPodGapX)
 	}
 	// PodSide at most: a further column would need a residual wider than the stride
 	// already consumed.
@@ -153,7 +155,7 @@ func computePodDesks(pack *art.Pack, maxDesks *int, grid podGrid) []HomeDesk { /
 		for podC := range grid.cols {
 			x := grid.podOrigin(podC, 0).X
 			for c := range PodSide {
-				if push(x+c*(DeskW+IntraPodGapX), partialY, podRowFacing(0)) {
+				if push(x+c*(deskW+IntraPodGapX), partialY, podRowFacing(0)) {
 					return
 				}
 			}

@@ -107,7 +107,7 @@ func TestTheCatalogsPoseIsTheSeats(t *testing.T) {
 		if w.Piece == nil {
 			t.Fatalf("no catalog entry %q", want.name)
 		}
-		checkLegacySeat(t, waypointSeat(&w), want)
+		checkLegacySeat(t, waypointSeat(officeRoom(), &w), want)
 		facings[want.name]++
 	}
 	for name, entry := range catalog {
@@ -130,3 +130,7 @@ func TestAPoseTheOfficeCannotSeatPanicsNamingIt(t *testing.T) {
 	}()
 	s.spriteFor(art.Seated)
 }
+
+// officeRoom is the office theme's room, which the bundled pack holds and the
+// tests' offices are laid out in.
+func officeRoom() *art.Room { return art.Bundled().Room() }

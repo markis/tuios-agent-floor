@@ -33,10 +33,10 @@ func leaving(name string, index int, at time.Time) *agent.Slot {
 // fitted is where the frame of a walker standing on p starts: centered on it, its
 // feet on its row, an 8x12 frame kept inside the layout's inner area.
 func fitted(s *layout.Scene, p layout.Point) layout.Point {
-	const w, h = layout.CharacterSpriteW, layout.CharacterSpriteH
+	w, h := officeRoom().CharacterSpriteW, officeRoom().CharacterSpriteH
 	return layout.Point{
 		X: max(min(p.X-w/2, s.Inner.Right()-w), s.Inner.X),
-		Y: max(min(p.Y-layout.WalkingYOff, s.Inner.Bottom()-h), s.Inner.Y),
+		Y: max(min(p.Y-officeRoom().WalkingYOff, s.Inner.Bottom()-h), s.Inner.Y),
 	}
 }
 

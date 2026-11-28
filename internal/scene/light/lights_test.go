@@ -228,7 +228,7 @@ func TestAMonitorHaloHangsOverEachScreenInItsHue(t *testing.T) {
 	if halos := Of(s, momentAt(0), pack, Inputs{IndoorScale: 1}).MonitorHalos; len(halos) != 0 {
 		t.Errorf("%d halos over no lit screen", len(halos))
 	}
-	top := &layout.Scene{HomeDesks: []layout.HomeDesk{{At: layout.Point{X: 3}}}}
+	top := (&layout.Scene{HomeDesks: []layout.HomeDesk{{At: layout.Point{X: 3}}}}).WithPack(pack)
 	if c := monitorHalos(top, []Screen{{Hue: edit}})[0].Light; c != (Patch{Center: layout.Point{X: 9}}) {
 		t.Errorf("over a desk on the canvas's first row: %+v", c)
 	}
@@ -263,3 +263,7 @@ func TestEachLampIsLit(t *testing.T) {
 		}
 	}
 }
+
+// officeRoom is the office theme's room, which the bundled pack holds and the
+// tests' offices are laid out in.
+func officeRoom() *art.Room { return art.Bundled().Room() }

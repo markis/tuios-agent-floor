@@ -75,7 +75,7 @@ func TestTheIndicatorNamesItsFloorOverTheDoor(t *testing.T) {
 				t.Errorf("%+v: the floor's name is in %v", tc.place, r.Spans[1].Ink)
 			}
 			cell := s.FloorIndicator()
-			if r.At != (layout.Point{X: s.Door.X + layout.ElevatorW/2, Y: cell.Y}) {
+			if r.At != (layout.Point{X: s.Door.X + officeRoom().ElevatorW/2, Y: cell.Y}) {
 				t.Errorf("%+v at %v, door %v", tc.place, r.At, s.Door)
 			}
 			// Under an odd inset the cell row its point is in is cut by the inset, and
@@ -93,7 +93,7 @@ func TestTheIndicatorNamesItsFloorOverTheDoor(t *testing.T) {
 func TestTheSignsAreTheBoardThenTheIndicator(t *testing.T) {
 	s := laidOut(t, layout.Full(160, 96))
 	place := Place{Index: 1, Floors: 3}
-	b := BuildBoard(tally.Counts{Idle: 1, Total: 1}, 0, place, "", epochBeat(0))
+	b := BuildBoard(tally.Counts{Idle: 1, Total: 1}, 0, place, "", epochBeat(0), officeBoardW())
 	signs := Signs(&b, s, place, normal)
 	runs := b.Runs(normal, s.Board())
 	if len(signs) != len(runs)+1 {

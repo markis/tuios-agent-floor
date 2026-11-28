@@ -31,7 +31,7 @@ func catalogPiece(t *testing.T, name string) *art.Furniture {
 // plainTop is plainFloor's top margin, the floor's first row.
 func plainTop(f *Floor) int {
 	inner, _ := f.Viewport.Inner()
-	return topMarginOf(f.Viewport.Size.H, inner.Y)
+	return topMarginOf(officeRoom(), f.Viewport.Size.H, inner.Y)
 }
 
 // cutOff is the walkable cells of s no walk from its door reaches.
@@ -330,9 +330,9 @@ func TestAWallEdgeIsBuiltWithItsDoor(t *testing.T) {
 	if !above.JambEnd || !below.JambStart {
 		t.Errorf("the doorway's jambs: above %t, below %t", above.JambEnd, below.JambStart)
 	}
-	if above.Start != WallBandH(s.TopMargin) || below.End != s.BufH {
+	if above.Start != WallBandH(officeRoom(), s.TopMargin) || below.End != s.BufH {
 		t.Errorf("the wall runs rows %d to %d, want the wall band's foot %d to the canvas edge %d",
-			above.Start, below.End, WallBandH(s.TopMargin), s.BufH)
+			above.Start, below.End, WallBandH(officeRoom(), s.TopMargin), s.BufH)
 	}
 
 	inside := Point{10, 60}

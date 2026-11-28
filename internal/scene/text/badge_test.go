@@ -1,11 +1,15 @@
 package text
 
 import (
+	"bytes"
+	"io/fs"
 	"math"
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	"tuios-office/assets"
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
@@ -53,7 +57,7 @@ func inEveryTone(s *agent.Slot) [4]*agent.Slot {
 
 // shown is a's badge text among slots.
 func shown(slots []*agent.Slot, a *agent.Slot) string {
-	return badgeText(NamesakesOf(slices.Values(slots)).Nameplate(a))
+	return badgeText(NamesakesOf(slices.Values(slots)).Nameplate(a), officeBadgeCells())
 }
 
 // markerCells is the cells the badge's marker takes.
@@ -99,12 +103,12 @@ func TestALongNamesakesBadgeIsItsNameplateTruncated(t *testing.T) {
 	const label = "cc·a-very-long-project-name"
 	a, b := badged(label, "session-aaaa", 0, running()), badged(label, "session-bbbb", 1, running())
 	names := NamesakesOf(slices.Values([]*agent.Slot{a, b}))
-	badge := NewBadge(layout.Point{}, a, names, normal)
+	badge := NewBadge(layout.Point{}, a, names, officeBadgeCells(), normal)
 	got, whole := badge.Name.Text, names.Nameplate(a)
 	if len(got) >= len(whole.String()) {
 		t.Fatalf("premise: %q is cut", whole.String())
 	}
-	if want := whole.Fit(BadgeCells - markerCells); got != want {
+	if want := whole.Fit(officeBadgeCells() - markerCells); got != want {
 		t.Errorf("reads %q, want %q", got, want)
 	}
 	if !strings.HasSuffix(got, SuffixOf(a.ID).Tail()) {
@@ -124,16 +128,17 @@ func TestEveryDemoTeamsSuffixedBadgeFits(t *testing.T) {
 	}
 }
 
-// The office room's badge is BadgeCells wide: its desk's width, and the cells a
-// badge runs past it.
-func TestTheOfficeRoomsBadgeIsBadgeCellsWide(t *testing.T) {
-	pack, err := art.LoadBundled()
-	if err != nil {
-		t.Fatal(err)
+// A badge never shows a cut name's ellipsis: a decoded label ends in one only
+// past agent.MaxFieldChars chars, and a badge keeps no more chars than cells.
+// The office room's badge, its desk's 10 cells and 4 past them, is far under
+// that, and a pack whose desk would make it 80 wide is refused as it loads.
+func TestABadgeIsNeverWideEnoughToShowACutNamesEllipsis(t *testing.T) {
+	if got := officeBadgeCells(); got != 14 || got >= agent.MaxFieldChars {
+		t.Errorf("the office's badge is %d cells, want 14, under agent.MaxFieldChars (%d)", got, agent.MaxFieldChars)
 	}
-	room := pack.Room()
-	if got := room.BadgeCells(); got != BadgeCells {
-		t.Errorf("the room's badge is %d cells, BadgeCells %d", got, BadgeCells)
+	_, err := officePackWhere(t, "desk_w = 10 ", "desk_w = 76 ")
+	if err == nil || !strings.Contains(err.Error(), "desk_w 76 makes a badge 80 cells wide") {
+		t.Errorf("a pack whose badge is 80 cells wide loads, or is refused for something else: %v", err)
 	}
 }
 
@@ -163,7 +168,7 @@ func TestALabelOfZeroWidthMarksNeverShowsTheCapMark(t *testing.T) {
 // A lone agent's label one char past its badge keeps its source prefix: only a
 // namesake's suffix is kept by cutting the label.
 func TestALoneLabelJustPastItsBadgeKeepsItsSourcePrefix(t *testing.T) {
-	budget := BadgeCells - markerCells
+	budget := officeBadgeCells() - markerCells
 	label := "cc·" + strings.Repeat("r", budget-2)
 	a := badged(label, "sess-abcd", 0, running())
 	if got, want := shown([]*agent.Slot{a}, a), string([]rune(label)[:budget]); got != want {
@@ -171,7 +176,7 @@ func TestALoneLabelJustPastItsBadgeKeepsItsSourcePrefix(t *testing.T) {
 	}
 }
 
-// A long name's badge, marker and all, fills BadgeCells and no more, short only by
+// A long name's badge, marker and all, fills officeBadgeCells() and no more, short only by
 // the half a wide character would split.
 func TestALongNamesBadgeFillsItsCellsMarkerIncluded(t *testing.T) {
 	for _, label := range []string{
@@ -181,7 +186,7 @@ func TestALongNamesBadgeFillsItsCellsMarkerIncluded(t *testing.T) {
 	} {
 		a := badged(label, "sess-abcd", 0, running())
 		badge := BadgeMarker + shown([]*agent.Slot{a}, a)
-		if n := Cells(badge); n < BadgeCells-1 || n > BadgeCells {
+		if n := Cells(badge); n < officeBadgeCells()-1 || n > officeBadgeCells() {
 			t.Errorf("%q takes %d cells", badge, n)
 		}
 	}
@@ -214,7 +219,7 @@ func TestEveryBadgeInkReadsOnItsPlateInEveryTheme(t *testing.T) {
 		agents = append(agents, tones[:]...)
 	}
 	for _, th := range theme.All {
-		plate := NewBadge(layout.Point{}, agents[0], nil, th).Plate
+		plate := NewBadge(layout.Point{}, agents[0], nil, officeBadgeCells(), th).Plate
 		if plate != th.UI.TooltipBg {
 			t.Errorf("%s: the plate is %v, not the tooltip's", th.Name, plate)
 		}
@@ -235,7 +240,7 @@ func TestABadgesNameIsInkedByItsTone(t *testing.T) {
 	ui := &normal.UI
 	tones := inEveryTone(badged("cc·api", "s", 0, running()))
 	for i, want := range []pix.RGB{ui.LabelRunning, ui.LabelRequiresAction, ui.LabelIdle, ui.LabelExiting} {
-		b := NewBadge(layout.Point{}, tones[i], nil, normal)
+		b := NewBadge(layout.Point{}, tones[i], nil, officeBadgeCells(), normal)
 		if b.Name.Ink != want {
 			t.Errorf("tone %d: name %v, want %v", i, b.Name.Ink, want)
 		}
@@ -255,7 +260,7 @@ func TestSixteenAgentsOfOneLabelEachReadTheirOwnSuffix(t *testing.T) {
 	names := NamesakesOf(slices.Values(all))
 	seen := map[string]bool{}
 	for _, a := range all {
-		got := NewBadge(layout.Point{}, a, names, normal).Name.Text
+		got := NewBadge(layout.Point{}, a, names, officeBadgeCells(), normal).Name.Text
 		if want := "cc·src" + SuffixOf(a.ID).Tail(); got != want {
 			t.Errorf("reads %q, want %q", got, want)
 		}
@@ -281,7 +286,7 @@ func TestAnEightyCharEmojiLabelKeepsWholeEmoji(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%d chars: %q, want %q", len([]rune(tc.label)), got, tc.want)
 		}
-		if n := Cells(BadgeMarker + got); n > BadgeCells {
+		if n := Cells(BadgeMarker + got); n > officeBadgeCells() {
 			t.Errorf("%q takes %d cells", got, n)
 		}
 	}
@@ -299,7 +304,7 @@ func TestABadgeAtEachEdgeKeepsToTheTextArea(t *testing.T) {
 		}
 		open, in := v.Insets == layout.Insets{}, s.Inner
 		a := badged("cc\u00b7edge-of-office", "s", 0, running())
-		w := markerCells + Cells(NewBadge(layout.Point{}, a, nil, normal).Name.Text)
+		w := markerCells + Cells(NewBadge(layout.Point{}, a, nil, officeBadgeCells(), normal).Name.Text)
 		midX, midY := in.X+in.W/2, in.Y+in.H/2
 		// the first and last cells wholly inside the insets
 		left, right, top, bottom := in.X, in.Right(), (in.Y+1)/layout.CellRows, in.Bottom()/layout.CellRows
@@ -319,7 +324,7 @@ func TestABadgeAtEachEdgeKeepsToTheTextArea(t *testing.T) {
 			{"top", layout.Point{X: midX, Y: in.Y}, midX - w/2, top, w},
 			{"bottom", layout.Point{X: midX, Y: in.Bottom() + LabelGap}, midX - w/2, bottom, cut(w, 0)},
 		} {
-			b := NewBadge(tc.at, a, nil, normal)
+			b := NewBadge(tc.at, a, nil, officeBadgeCells(), normal)
 			if b.At != tc.at {
 				t.Errorf("%s: the badge hangs at %v, not its anchor %v", tc.edge, b.At, tc.at)
 			}
@@ -348,4 +353,40 @@ func TestABubbleHangsOverItsBadge(t *testing.T) {
 	if y := NewBubble(&b, "LGTM!", normal).At.Y; y != 0 {
 		t.Errorf("a bubble near the top is at row %d", y)
 	}
+}
+
+// officeRoom is the office theme's room, which the bundled pack holds and the
+// tests' offices are laid out in.
+func officeRoom() *art.Room { return art.Bundled().Room() }
+
+// officeBadgeCells is the office room's badge width.
+func officeBadgeCells() int { return officeRoom().BadgeCells() }
+
+// edited is fsys with the file called name holding data.
+type edited struct {
+	fs.FS
+	name string
+	data []byte
+}
+
+func (e edited) Open(name string) (fs.File, error) {
+	if name == e.name {
+		return fstest.MapFS{name: {Data: e.data}}.Open(name)
+	}
+	return e.FS.Open(name)
+}
+
+// officePackWhere is the office theme's pack with the text from of its manifest
+// written as to, and the error that loading it gives.
+func officePackWhere(t *testing.T, from, to string) (*art.Pack, error) {
+	t.Helper()
+	const manifest = "themes/office/pack.toml"
+	src, err := fs.ReadFile(assets.FS, manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Count(src, []byte(from)) != 1 {
+		t.Fatalf("the office pack does not say %q once", from)
+	}
+	return art.LoadPack(edited{assets.FS, manifest, bytes.Replace(src, []byte(from), []byte(to), 1)}, "themes/office")
 }

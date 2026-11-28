@@ -90,23 +90,25 @@ const (
 
 // paintScreenGlow lights the monitor of the desk whose art's top-left is top with
 // work of the hue tint, its scanline on that column of the glass: the casing a
-// column proud of the glass each side, the glass, the chin under it.
-func paintScreenGlow(buf *pix.Buffer, top layout.Point, scanline int, tint pix.RGB, th *theme.Theme) {
+// column proud of the glass each side, the glass, the chin under it, on the
+// room's glass columns.
+func paintScreenGlow(buf *pix.Buffer, room *art.Room, top layout.Point, scanline int, tint pix.RGB, th *theme.Theme) {
+	glassStart, glassEnd := room.ScreenGlassColStart, room.ScreenGlassColEnd
 	frameLit := th.Effects.MonitorFrameLit.Mix(tint, screenCasingTint)
 	put := func(dx, dy int, c pix.RGB) { buf.Put(top.X+dx, top.Y+dy, c) }
 	for dy := range screenCasingRows {
-		for dx := layout.ScreenGlassColStart - 1; dx <= layout.ScreenGlassColEnd+1; dx++ {
+		for dx := glassStart - 1; dx <= glassEnd+1; dx++ {
 			put(dx, dy, frameLit)
 		}
 	}
 	upper := tint.Mix(white, screenUpperLift)
-	for dx := layout.ScreenGlassColStart; dx <= layout.ScreenGlassColEnd; dx++ {
+	for dx := glassStart; dx <= glassEnd; dx++ {
 		put(dx, screenGlassRowStart, upper)
 		put(dx, screenGlassRowEnd, tint)
 		put(dx, screenChinRow, frameLit)
 	}
 	line := tint.Mix(white, scanlineLift)
 	for dy := screenGlassRowStart; dy <= screenGlassRowEnd; dy++ {
-		put(layout.ScreenGlassColStart+scanline, dy, line)
+		put(glassStart+scanline, dy, line)
 	}
 }

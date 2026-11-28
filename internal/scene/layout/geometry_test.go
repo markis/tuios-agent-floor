@@ -123,14 +123,14 @@ func TestPctFloorsAndKeepsIntermediateProductsWide(t *testing.T) {
 }
 
 func TestFloorIndicatorRowsAndExitSignPos(t *testing.T) {
-	r := FloorIndicatorRows(20, 0)
+	r := FloorIndicatorRows(officeRoom(), 20, 0)
 	if r != (Span{18, 20}) {
 		t.Errorf("rows: %v", r)
 	}
-	if got := FloorIndicatorRows(1, 0); got != (Span{0, 2}) {
+	if got := FloorIndicatorRows(officeRoom(), 1, 0); got != (Span{0, 2}) {
 		t.Errorf("a door in the first cell saturates the cell above at 0: %v", got)
 	}
-	if got := FloorIndicatorRows(23, 3); got != (Span{21, 23}) {
+	if got := FloorIndicatorRows(officeRoom(), 23, 3); got != (Span{21, 23}) {
 		t.Errorf("odd offset from inner top: %v", got)
 	}
 	p, ok := ExitSignPos(art.Bundled(), Point{X: 100, Y: 30}, 0)

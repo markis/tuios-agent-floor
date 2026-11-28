@@ -8,14 +8,14 @@ import (
 
 func TestASpillsBoundsHoldEveryRowWhicheverWayItLeans(t *testing.T) {
 	for _, slant := range []float32{-0.7, 0, 0.7} {
-		spill := Emitter{Kind: WindowSpill, Light: Spill{X: 40, W: layout.WindowW, Top: 10, Slant: slant}, Strength: 1}
+		spill := Emitter{Kind: WindowSpill, Light: Spill{X: 40, W: officeRoom().WindowW, Top: 10, Slant: slant}, Strength: 1}
 		b := spill.Bounds()
 		if b.Y != 10 || b.Bottom() != 10+SpillDepth {
 			t.Errorf("slant %v: rows %d..%d, want 10..%d", slant, b.Y, b.Bottom(), 10+SpillDepth)
 		}
 		tightWest, tightEast := false, false
 		for dy := range SpillDepth {
-			r := spillRow(40, layout.WindowW, slant, dy)
+			r := spillRow(40, officeRoom().WindowW, slant, dy)
 			if r.Start < b.X || r.End > b.Right() {
 				t.Errorf("slant %v: row %+v outside bounds %+v", slant, r, b)
 			}
@@ -34,7 +34,7 @@ func TestAnEmittersLevelIsZeroOutsideItsBounds(t *testing.T) {
 	emitters := []Emitter{
 		{Kind: FloorLamp, Light: Halo{Center: layout.Point{X: 30, Y: 30}, Radius: 11, Share: 1}, Strength: 0.5},
 		{Kind: NeonGlow, Light: Glow{At: layout.Point{X: 20, Y: 4}, W: 30, H: 6, Reach: 7}, Strength: 0.4},
-		{Kind: WindowSpill, Light: Spill{X: 40, W: layout.WindowW, Top: 10, Slant: 0.5}, Strength: 0.3},
+		{Kind: WindowSpill, Light: Spill{X: 40, W: officeRoom().WindowW, Top: 10, Slant: 0.5}, Strength: 0.3},
 		{Kind: MonitorHalo, Light: Patch{Center: layout.Point{X: 30, Y: 20}}, Strength: 0.8},
 		{Kind: MonitorHalo, Light: Patch{Center: layout.Point{X: 1}}, Strength: 0.8},
 	}
@@ -78,7 +78,7 @@ func TestALevelAllocatesNothing(t *testing.T) {
 	for _, e := range []Emitter{
 		{Kind: FloorLamp, Light: Halo{Center: layout.Point{X: 30, Y: 30}, Radius: 11, Share: 1}, Strength: 0.5},
 		{Kind: NeonGlow, Light: Glow{At: layout.Point{X: 20, Y: 4}, W: 30, H: 6, Reach: 7}, Strength: 0.4},
-		{Kind: WindowSpill, Light: Spill{X: 40, W: layout.WindowW, Top: 10, Slant: 0.5}, Strength: 0.3},
+		{Kind: WindowSpill, Light: Spill{X: 40, W: officeRoom().WindowW, Top: 10, Slant: 0.5}, Strength: 0.3},
 		{Kind: MonitorHalo, Light: Patch{Center: layout.Point{X: 45, Y: 15}}, Strength: 0.8},
 	} {
 		if n := testing.AllocsPerRun(100, func() { e.LevelAt(45, 15) }); n != 0 {
@@ -95,7 +95,7 @@ func TestALightsPeakIsItsBrightestCell(t *testing.T) {
 		Halo{Center: at(30, 20), Radius: 11, Share: 1},
 		Halo{Center: at(30, 20), Radius: 5, Share: 0.42},
 		Glow{At: at(20, 20), W: 30, H: 8, Reach: NeonHaloRadius},
-		Spill{X: 20, W: layout.WindowW, Top: 10, Slant: 0.3},
+		Spill{X: 20, W: officeRoom().WindowW, Top: 10, Slant: 0.3},
 		Patch{Center: at(30, 20)},
 	} {
 		e := Emitter{Kind: FloorLamp, Light: l, Strength: 0.6}

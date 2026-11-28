@@ -22,7 +22,7 @@ func TestASeededSeatMovesTheChairTheSitterAndTheWalkTogether(t *testing.T) {
 			desk := layout.Point{X: x, Y: y}
 			for _, f := range []art.Facing{art.South, art.North} {
 				center := layout.DeskWalkAnchorFacing(art.Bundled(), desk, f, bareOffice)
-				if got := seatTopLeft(center).X; got != center.X-4 {
+				if got := seatTopLeft(officeRoom(), center).X; got != center.X-4 {
 					t.Errorf("%v facing %d: the sitter starts at %d, its seat is at %d", desk, f, got, center.X)
 				}
 				offsets[center.X-(x+7)] = true
@@ -44,7 +44,7 @@ func TestDeskWalkAnchorSettlesExactlyOnTheSeat(t *testing.T) {
 		for _, f := range facings {
 			seat := layout.DeskWalkAnchorFacing(art.Bundled(), desk, f, bareOffice)
 			want := layout.Point{X: max(seat.X-4, 0), Y: max(seat.Y-12, 0)}
-			if got := seatTopLeft(seat); got != want {
+			if got := seatTopLeft(officeRoom(), seat); got != want {
 				t.Errorf("%v facing %d: %v, want %v", desk, f, got, want)
 			}
 		}
@@ -52,7 +52,7 @@ func TestDeskWalkAnchorSettlesExactlyOnTheSeat(t *testing.T) {
 	for seat, want := range map[layout.Point]layout.Point{
 		{}: {}, {X: 3, Y: 11}: {}, {X: 4, Y: 12}: {}, {X: 5, Y: 13}: {X: 1, Y: 1}, {X: 4, Y: 13}: {Y: 1}, {X: 5, Y: 12}: {X: 1},
 	} {
-		if got := seatTopLeft(seat); got != want {
+		if got := seatTopLeft(officeRoom(), seat); got != want {
 			t.Errorf("a seat at %v is drawn from %v, want %v", seat, got, want)
 		}
 	}
@@ -123,8 +123,8 @@ func TestASeatTiesItsSitterAndHidesThemOnlyFromBehind(t *testing.T) {
 
 func TestABackTurnedSeatPutsTheOccupantPastTheDeskBody(t *testing.T) {
 	for _, desk := range []layout.Point{{X: 40, Y: 30}, {X: 100, Y: 60}} {
-		far := seatTopLeft(layout.DeskWalkAnchorFacing(art.Bundled(), desk, art.South, bareOffice))
-		near := seatTopLeft(layout.DeskWalkAnchorFacing(art.Bundled(), desk, art.North, bareOffice))
+		far := seatTopLeft(officeRoom(), layout.DeskWalkAnchorFacing(art.Bundled(), desk, art.South, bareOffice))
+		near := seatTopLeft(officeRoom(), layout.DeskWalkAnchorFacing(art.Bundled(), desk, art.North, bareOffice))
 		if far.Y >= desk.Y {
 			t.Errorf("who faces the viewer sits above the desk's row: %v, desk %v", far, desk)
 		}
@@ -328,7 +328,7 @@ func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 		{"printer", art.South, art.Standing, false},
 	} {
 		w := layout.Waypoint{Pos: pos, Facing: c.facing, Piece: catalog[c.name]}
-		piece, flip := waypointSeat(&w).spriteFor(art.Seated)
+		piece, flip := waypointSeat(officeRoom(), &w).spriteFor(art.Seated)
 		if piece != c.piece || flip != c.flip {
 			t.Errorf("%s facing %d: %v flipped %v, want %v flipped %v", c.name, c.facing, piece, flip, c.piece, c.flip)
 		}
@@ -351,7 +351,7 @@ func TestASeatedFootCellSettlesOnTheRenderTopLeft(t *testing.T) {
 				if !ok {
 					t.Fatalf("%s has no foot cell", name)
 				}
-				if got, want := walkerTopLeft(foot), waypointSeat(&w).renderTopLeft(); got != want {
+				if got, want := walkerTopLeft(officeRoom(), foot), waypointSeat(officeRoom(), &w).renderTopLeft(); got != want {
 					t.Errorf("%s at %v: walk settles at %v, seat draws at %v", name, w.Pos, got, want)
 				}
 			case "pantry_counter", "vending_machine":
@@ -385,7 +385,7 @@ func TestTheSettleViewMatchesTheSeatedViewForEverySeat(t *testing.T) {
 		if (name == "couch_seat" || name == "meeting_sofa_seat") && w.Facing == art.North {
 			north = true
 		}
-		want := waypointSeat(&w)
+		want := waypointSeat(officeRoom(), &w)
 		got, ok := settleSeat(s, foot)
 		if !ok || got != want {
 			t.Errorf("%s at %v: settle seat %v %v, want %v", name, w.Pos, got, ok, want)
@@ -457,11 +457,11 @@ func TestTheSettleSeatRecognizesTheHomeDesk(t *testing.T) {
 // pixel_painter/tests.rs:2116 the_rank_offset_table.
 func TestTheRankOffsetTable(t *testing.T) {
 	catalog := art.Bundled().Catalog()
-	if got := rankOffsetX(catalog["couch_seat"], 0); got != 0 {
+	if got := rankOffsetX(officeRoom(), catalog["couch_seat"], 0); got != 0 {
 		t.Errorf("couch rank 0: %d", got)
 	}
 	for rank, want := range map[int]int{0: 0, 1: 9, 2: -9, 5: 0} {
-		if got := rankOffsetX(catalog["pantry_counter"], rank); got != want {
+		if got := rankOffsetX(officeRoom(), catalog["pantry_counter"], rank); got != want {
 			t.Errorf("pantry rank %d: %d, want %d", rank, got, want)
 		}
 	}
@@ -476,7 +476,7 @@ func TestNoExclusiveKindStepsAside(t *testing.T) {
 			continue // no agent rests at it
 		}
 		for rank := range 4 {
-			got := rankOffsetX(piece, rank)
+			got := rankOffsetX(officeRoom(), piece, rank)
 			if piece.Exclusive && got != 0 {
 				t.Errorf("exclusive %s steps aside by %d at rank %d", name, got, rank)
 			}
@@ -485,7 +485,7 @@ func TestNoExclusiveKindStepsAside(t *testing.T) {
 			}
 		}
 	}
-	if rankOffsetX(catalog["phone_booth"], 1) != 0 {
+	if rankOffsetX(officeRoom(), catalog["phone_booth"], 1) != 0 {
 		t.Error("the phone booth steps aside")
 	}
 	if !steps {

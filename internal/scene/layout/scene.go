@@ -189,8 +189,13 @@ func (s *Scene) WithPack(pack *art.Pack) *Scene {
 	return &c
 }
 
+// Room is the room this office stands in, its pack's: the wall, windows, sign,
+// door, clock and seats every reader of the office measures by. Never mutate
+// it.
+func (s *Scene) Room() *art.Room { return s.pack.Room() }
+
 // WallBandH is the visible top window-wall band height in px.
-func (s *Scene) WallBandH() int { return WallBandH(s.TopMargin) }
+func (s *Scene) WallBandH() int { return WallBandH(s.Room(), s.TopMargin) }
 
 // WallSpan is the columns the north wall's windows tile.
 func (s *Scene) WallSpan() Span { return WallSpan(s.Inner) }
@@ -199,11 +204,11 @@ func (s *Scene) WallSpan() Span { return WallSpan(s.Inner) }
 // every slot but the door's.
 func (s *Scene) WindowBays() []WindowBay {
 	door := s.DoorRect()
-	return WindowBays(s.WallSpan(), Span{door.X, door.Right()})
+	return WindowBays(s.Room(), s.WallSpan(), Span{door.X, door.Right()})
 }
 
 // DoorRect is the box the elevator door's art covers.
-func (s *Scene) DoorRect() Bounds { return DoorRect(s.Door) }
+func (s *Scene) DoorRect() Bounds { return DoorRect(s.Room(), s.Door) }
 
 // meetingRoomBounds is the bounds of meeting room id; false past the last.
 func (s *Scene) meetingRoomBounds(id int) (Bounds, bool) {

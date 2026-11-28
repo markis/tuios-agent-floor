@@ -7,17 +7,6 @@ import (
 	"tuios-office/internal/scene/theme"
 )
 
-// BadgeCells is a badge's width in cells, its marker included: a label is cut to
-// what the marker leaves. A badge may run this far past its desk's width.
-const BadgeCells = layout.DeskW + badgeOverhang
-
-// badgeOverhang is the cells a badge may run past its desk's width.
-const badgeOverhang = 4
-
-// A decoded label ends in an ellipsis only past agent.MaxFieldChars chars, and a
-// badge keeps no more chars than cells (Nameplate.Fit), so it never shows the mark.
-var _ [agent.MaxFieldChars - BadgeCells - 1]struct{}
-
 // badgeTone is the tone of an agent's activity a badge's name is inked in.
 type badgeTone uint8
 
@@ -79,21 +68,25 @@ func InkOf(s *agent.Slot, th *theme.Theme) BadgeInk {
 	return BadgeInk{Marker: marker, Name: name}
 }
 
-// badgeText is name as a badge shows it after its marker: fit to the cells the
-// marker leaves.
-func badgeText(name Nameplate) string {
-	return name.Fit(BadgeCells - Cells(BadgeMarker))
+// badgeText is name as a badge cells wide shows it after its marker: fit to the
+// cells the marker leaves. A badge is its room's BadgeCells wide (art.Room), its
+// marker included, which runs past its desk's width. A decoded label ends in an
+// ellipsis only past agent.MaxFieldChars chars, and a badge keeps no more chars
+// than cells (Nameplate.Fit); the pack refuses a room whose badge is that wide,
+// so a badge never shows the mark.
+func badgeText(name Nameplate, cells int) string {
+	return name.Fit(cells - Cells(BadgeMarker))
 }
 
-// NewBadge is s's badge hung over at, its figure's label anchor: its name among
-// names, inked as InkOf says, on the plate every badge sits on.
-func NewBadge(at layout.Point, s *agent.Slot, names Namesakes, th *theme.Theme) Badge {
+// NewBadge is s's badge hung over at, its figure's label anchor, cells wide:
+// its name among names, inked as InkOf says, on the plate every badge sits on.
+func NewBadge(at layout.Point, s *agent.Slot, names Namesakes, cells int, th *theme.Theme) Badge {
 	ink := InkOf(s, th)
 	return Badge{
 		Agent:  s.ID,
 		At:     at,
 		Marker: ink.Marker,
-		Name:   Span{Text: badgeText(names.Nameplate(s)), Ink: ink.Name},
+		Name:   Span{Text: badgeText(names.Nameplate(s), cells), Ink: ink.Name},
 		Plate:  th.UI.TooltipBg,
 	}
 }

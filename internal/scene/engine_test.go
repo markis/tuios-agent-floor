@@ -181,12 +181,12 @@ func referenceMask(t *testing.T, e *Engine, in *Input) []image.Rectangle {
 	// A pixel that shows the glass at all differs between two colors of it.
 	onBlack, onWhite := paintedOverGlass(ctx, pix.RGB{}), paintedOverGlass(ctx, pix.RGB{R: 255, G: 255, B: 255})
 	var mask []image.Rectangle
-	rows := layout.WindowRows(s.WallBandH())
+	rows := layout.WindowRows(officeRoom(), s.WallBandH())
 	size := func(b layout.WindowBay) layout.Size { return layout.Size{W: b.W, H: rows.Len()} }
 	bays := s.WindowBays()
 	for i, pane := range s.WindowPanes() {
 		shows := func(x, y int) bool {
-			return !layout.WindowFrame(x-bays[i].X, y-rows.Start, size(bays[i])) && onBlack.At(x, y) != onWhite.At(x, y)
+			return !layout.WindowFrame(officeRoom(), x-bays[i].X, y-rows.Start, size(bays[i])) && onBlack.At(x, y) != onWhite.At(x, y)
 		}
 		for y := pane.Y; y < pane.Y+pane.H; y++ {
 			start := -1

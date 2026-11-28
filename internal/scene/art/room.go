@@ -84,11 +84,11 @@ func (r *Room) NeonDoorWallW() int {
 // width, and the cells a badge may run past it.
 func (r *Room) BadgeCells() int { return r.DeskW + badgeOverhang }
 
-// Room is the room's geometry, from the manifest's [room].
-func (k *Pack) Room() Room { return k.room }
+// Room is the room's geometry, from the manifest's [room]: the pack's own, which
+// every office laid out from it reads. Never mutate it.
+func (k *Pack) Room() *Room { return &k.room }
 
-// badgeOverhang is the cells a badge may run past its desk's width: the text
-// package's, whose tests hold BadgeCells to its own.
+// badgeOverhang is the cells a badge may run past its desk's width.
 const badgeOverhang = 4
 
 // maxRoomPx is the most a value of [room] may be: far past any room a terminal
