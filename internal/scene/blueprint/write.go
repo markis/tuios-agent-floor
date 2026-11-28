@@ -103,10 +103,9 @@ type writer struct {
 // a control character, a floor Check refuses, a region whose name is not one
 // word with no '#' or control character, more meanings than it has characters,
 // a piece or box outside the floor and its apron, a file over the size a
-// layout holds, the comments counted.
-// Before it returns a file, it reads it back, Resolving it at f's viewport
-// under f's cap, and returns an error naming the first field that differs from
-// f, where one does. It never panics.
+// layout holds, the comments counted. Before it returns a file, it reads it
+// back, Resolving it at f's viewport under f's cap, and returns an error
+// naming the first field that differs from f, where one does. It never panics.
 func Write(name string, f *layout.Floor, comments ...string) (string, error) {
 	if f == nil {
 		return "", errWriteNil
