@@ -1,11 +1,44 @@
-// Package theme holds the six office color palettes. generated.go is written
-// by scripts/gen_themes.py from pixtuoid's Rust tables.
 package theme
 
 import (
+	"fmt"
+
+	"tuios-office/assets"
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/pix"
 )
+
+// order is the picker order of All; the variant files are named after it.
+var order = []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}
+
+// All lists every theme in picker order. The variants are the embedded files
+// under themes/office/variants, parsed once when the package loads; a bundled
+// file that does not parse is a build defect, so it panics.
+var All = func() []*Theme {
+	all, err := load()
+	if err != nil {
+		panic("theme: bundled variants: " + err.Error())
+	}
+	return all
+}()
+
+func load() ([]*Theme, error) {
+	all := make([]*Theme, 0, len(order))
+	for _, name := range order {
+		src, err := assets.FS.ReadFile(variantDir + name + ".toml")
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", name, err)
+		}
+		t, err := Parse(name, src)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, t)
+	}
+	return all, nil
+}
+
+const variantDir = "themes/office/variants/"
 
 // ByName returns the theme whose Name is name, or nil when there is none.
 func ByName(name string) *Theme {
