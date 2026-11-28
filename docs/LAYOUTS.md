@@ -526,6 +526,7 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 - `optional takes a rank from 1 to 9`, `wander takes a share from 1 to 1000`, `sorted takes a lead from 0 to 99`: the number is missing or out of range.
 - `a region is region <name> [gather] [wander <share>]`, `a finish is finish <entry> [sorted [<lead>]]`: the words after `region` or `finish` are wrong.
 - `two regions are called "lounge"`: region names are unique.
+- `region "lob\x01by" holds a control character`: a region's name is printable characters only.
 - `'x' is in the legend and no grid draws it`: remove the line, or draw the character. (`floor` and `blocked` may go undrawn.)
 - `printer has no area trait`: `finish` takes only `area_rug`, `doormat` or `runner`.
 - `a desk faces north or south`, `a desk is not wall, band, optional or sort-south`: a desk takes only `north` or `south`.

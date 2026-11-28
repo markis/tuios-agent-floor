@@ -36,7 +36,7 @@ The 256 KiB file cap is unchanged. Each new error has a row in the guide's "What
   - a nil floor, or a name no layout can have;
   - a comment holding a control character;
   - a floor `Check` refuses;
-  - a region name that is not one word without `#`;
+  - a region name that is not one word without `#` or a control character;
   - more meanings than characters (200 are available);
   - a piece, desk or box outside the floor and its apron;
   - a file over 256 KiB;
@@ -47,6 +47,8 @@ The 256 KiB file cap is unchanged. Each new error has a row in the guide's "What
 ### Proved
 
 `TestAWrittenFloorReadsBackTheSame` writes floors 0 to 4 at 100x78, 168x116, 226x148 and 192x158 under `-short`, and over all 608 sweep panes too without it: 3060 floors in about 20 s. On every one, the written file reads back with no `floorDifference` and builds into an office with no `layout.Differences` from `Compute`'s. A throwaway sweep of floors 0 to 9 (6150 floors, the extras and a framed pane included) wrote every one.
+
+After the final review, the lift itself was held wider: without `-short`, `TestALiftedFloorBuildsBackIntoTodaysOffice` also sweeps widths 327 to 400 by heights to 300, heights 221 to 300 by the sweep's widths, five inset panes at three sizes and desk caps of 1, 5 and 12 on the golden panes, 12290 floors in about 70 s, and every one builds back with no `Differences`. A lifted floor's desks already carry `Compute`'s cap, so its `MaxDesks` stays nil. `Differences` now judges which fixtures could paint over one another by `layout.PaintBox`: the art box, grown for a desk by its bezel, lamp, papers and cup steam, and for a steaming entry by its steam, which a test in package paint holds the painter to.
 
 ## 2. What a generated file looks like
 

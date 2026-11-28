@@ -38,7 +38,7 @@ var (
 	errWriteOutside = errors.New("lies outside the floor and the apron above it, which are all a file draws")
 	errWriteSize    = fmt.Errorf("is over the %d KiB a layout file holds", maxFileSize>>10)
 	errWriteBack    = errors.New("reads back other than written")
-	errWriteName    = errors.New("is no name a file can write: one word, with no '#'")
+	errWriteName    = errors.New("is no name a file can write: one word, with no '#' or control character")
 	errWriteComment = errors.New("holds a control character, which would end its line")
 )
 
@@ -101,8 +101,9 @@ type writer struct {
 //
 // It returns an error, and no text, for what it can't write: a comment holding
 // a control character, a floor Check refuses, a region whose name is not one
-// word, more meanings than it has characters, a piece or box outside the floor
-// and its apron, a file over the size a layout holds, the comments counted.
+// word with no '#' or control character, more meanings than it has characters,
+// a piece or box outside the floor and its apron, a file over the size a
+// layout holds, the comments counted.
 // Before it returns a file, it reads it back, Resolving it at f's viewport
 // under f's cap, and returns an error naming the first field that differs from
 // f, where one does. It never panics.
@@ -182,7 +183,7 @@ func newWriter(f *layout.Floor) (*writer, error) {
 // the finishes, then the blocked boxes, in the floor's order.
 func (w *writer) areas() error {
 	for _, r := range w.f.Regions {
-		if words := strings.Fields(r.Name); len(words) != 1 || words[0] != r.Name || strings.ContainsRune(r.Name, '#') {
+		if words := strings.Fields(r.Name); len(words) != 1 || words[0] != r.Name || strings.ContainsRune(r.Name, '#') || hasControl(r.Name) {
 			return fmt.Errorf("region %q %w", r.Name, errWriteName)
 		}
 		line := &meaningLine{rank: rankRegion, meaning: regionMeaning(r)}
@@ -378,11 +379,6 @@ func (w *writer) text(name string, comments []string) string {
 		fmt.Fprintf(&b, "%s %c %d %d\n", dirPlace, p.line.char, p.col, p.row)
 	}
 	return b.String()
-}
-
-// hasControl reports whether s holds a control character, one below a space.
-func hasControl(s string) bool {
-	return strings.ContainsFunc(s, func(r rune) bool { return r < ' ' })
 }
 
 // facingWord is the word a legend or a @wall writes f as.

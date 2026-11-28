@@ -121,6 +121,7 @@ var (
 	errPieceWords    = errors.New("a piece is <entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south], each once")
 	errRank          = errors.New("optional takes a rank from 1 to 9")
 	errRegionWords   = errors.New("a region is region <name> [gather] [wander <share>]")
+	errControl       = errors.New("holds a control character")
 	errShare         = errors.New("wander takes a share from 1 to 1000")
 	errFinishWords   = errors.New("a finish is finish <entry> [sorted [<lead>]]")
 	errLead          = fmt.Errorf("sorted takes a lead from 0 to %d", maxLead)
@@ -691,10 +692,18 @@ func meaningOf(words []string) (Meaning, error) {
 	return pieceOf(words)
 }
 
+// hasControl reports whether s holds a control character, one below a space.
+func hasControl(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return r < ' ' })
+}
+
 // regionOf reads `<name> [gather] [wander <share>]`.
 func regionOf(words []string) (Meaning, error) {
 	if len(words) == 0 {
 		return Meaning{}, errRegionWords
+	}
+	if hasControl(words[0]) {
+		return Meaning{}, fmt.Errorf("region %q %w", words[0], errControl)
 	}
 	m := Meaning{Kind: Region, Region: words[0]}
 	for i := 1; i < len(words); i++ {

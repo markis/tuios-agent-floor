@@ -307,6 +307,12 @@ func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 			return f
 		}, `lane "nowhere"`},
 		{"a name no layout can have", "Floor 0", liftedAt, `"Floor 0"`},
+		{"a region name holding a control character", "gen", func(t *testing.T) *layout.Floor {
+			t.Helper()
+			f := liftedAt(t)
+			f.Regions[slices.IndexFunc(f.Regions, func(r layout.Region) bool { return r.Name == "window" })].Name = "win\x1bdow"
+			return f
+		}, "control character"},
 		{"more meanings than characters", "gen", func(t *testing.T) *layout.Floor {
 			t.Helper()
 			f := liftedAt(t)

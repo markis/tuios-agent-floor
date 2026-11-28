@@ -367,6 +367,7 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"wander 0", put(lastLegend, "  z  region hall wander 0"), on("  z"), "wander takes a share from 1 to 1000"},
 		{"wander 1001", put(lastLegend, "  z  region hall wander 1001"), on("  z"), "wander takes a share from 1 to 1000"},
 		{"a region with no name", put(lastLegend, "  z  region"), on("  z"), "region <name> [gather] [wander <share>]"},
+		{"a region name with a control byte", put(lastLegend, "  z  region a\x01b"), on("  z"), `region "a\x01b" holds a control character`},
 		{"gather twice", put(lastLegend, "  z  region hall gather gather"), on("  z"), //nolint:dupword // a word given twice on purpose
 			"region <name> [gather] [wander <share>]"},
 		{"a finish without the area trait", put(lastLegend, "  z  finish printer"), on("  z"), "printer has no area trait"},
