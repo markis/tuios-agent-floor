@@ -22,7 +22,7 @@ The owner wants to change more than the layout: each layout should be able to co
 What exists today:
 - A theme is colours only: `internal/scene/theme`, read from `assets/themes/office/variants`. There are 6 built-in themes: `normal`, `cyberpunk`, `dracula`, `tokyo-night`, `catppuccin` and `gruvbox`. A theme sets surface, office, lighting, furniture, effect, UI, tool-glow, appliance and source colours.
 - The theme is chosen on its own, separately from the layout: `--theme NAME` or `theme = "name"` in the config.
-- Sprites come from one shared pack, `assets/pack.toml`, with one shared palette, whatever the theme.
+- Sprites come from one shared pack, `assets/themes/office/pack.toml`, with one shared palette, whatever the theme.
 
 Questions to settle in the design:
 - **Pairing.** Does a layout name a default theme, with `--theme` and the config still overriding it, or does a theme belong to the layout outright?

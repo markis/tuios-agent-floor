@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
@@ -120,6 +121,19 @@ func TestEveryDemoTeamsSuffixedBadgeFits(t *testing.T) {
 		if got, want := shown([]*agent.Slot{a, b}, a), label+SuffixOf(a.ID).Tail(); got != want {
 			t.Errorf("%s: %q, want %q", repo, got, want)
 		}
+	}
+}
+
+// The office room's badge is BadgeCells wide: its desk's width, and the cells a
+// badge runs past it.
+func TestTheOfficeRoomsBadgeIsBadgeCellsWide(t *testing.T) {
+	pack, err := art.LoadBundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	room := pack.Room()
+	if got := room.BadgeCells(); got != BadgeCells {
+		t.Errorf("the room's badge is %d cells, BadgeCells %d", got, BadgeCells)
 	}
 }
 

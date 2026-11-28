@@ -26,3 +26,21 @@ func GoldenPanes() []Viewport { return goldenViewports }
 
 // SweepPanes is the sweep's viewports, which layouttest's panes restate.
 func SweepPanes() []Viewport { return sweepViewports() }
+
+// The room's unexported constants, which the office theme's [room] restates
+// and TestTheOfficeRoomIsTodaysGeometry holds it to.
+const (
+	WallDepthPct             = wallDepthPct
+	PostW                    = postW
+	FirstWindowX             = firstWindowX
+	WindowEdgeMargin         = windowEdgeMargin
+	FrameW                   = frameW
+	TransomPct               = transomPct
+	DoorThresholdClearancePx = doorThresholdClearancePx
+	ClockW                   = clockW
+	ClockH                   = clockH
+	ClockY                   = clockY
+	NoticeBoardSill          = noticeBoardSill
+	NoticeBoardGap           = noticeBoardGap
+	SeatedZOff               = seatedZOff
+)

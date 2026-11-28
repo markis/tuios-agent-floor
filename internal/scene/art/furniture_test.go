@@ -203,6 +203,23 @@ func TestThePackCarriesItsCatalog(t *testing.T) {
 	}
 }
 
+// The pack's catalog is its own entries, the ones BundledFurniture holds.
+func TestThePacksCatalogIsItsEntries(t *testing.T) {
+	k, err := LoadBundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := k.Catalog()
+	if !reflect.DeepEqual(map[string]*Furniture(c), BundledFurniture()) {
+		t.Error("the pack's catalog is not BundledFurniture's")
+	}
+	for name, e := range c {
+		if f, ok := k.Furniture(name); !ok || f != e {
+			t.Errorf("Catalog()[%q] is not Furniture(%q)", name, name)
+		}
+	}
+}
+
 func TestABodyNamesItsSeatEntry(t *testing.T) {
 	c, err := catalogOf(t, `
 [furniture.sofa]

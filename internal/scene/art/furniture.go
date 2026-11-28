@@ -102,6 +102,13 @@ func (f *Furniture) HasArt() bool {
 	return f.HasPiece || f.HasSprite || f.Painter != ""
 }
 
+// Catalog is a pack's furniture catalog: each [furniture.<name>] entry, by name.
+type Catalog map[string]*Furniture
+
+// Catalog is the pack's catalog: its own entries, which its reader must not
+// change.
+func (k *Pack) Catalog() Catalog { return k.furniture }
+
 // Furniture is the catalog entry called name.
 func (k *Pack) Furniture(name string) (*Furniture, bool) {
 	f, ok := k.furniture[name]
@@ -125,7 +132,7 @@ var BundledFurniture = sync.OnceValue(func() map[string]*Furniture {
 	if err != nil {
 		panic(fmt.Sprintf("art: the embedded pack is bad: %v", err))
 	}
-	return k.furniture
+	return k.Catalog()
 })
 
 // What can be wrong with a [furniture.<name>] entry.

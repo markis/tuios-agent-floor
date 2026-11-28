@@ -71,7 +71,7 @@ The office needs the pane's `admin` grant to list every session and to move tuio
 
 The config lives at `~/.config/tuios-office/config.toml`. pixoffice's `config.toml` can be copied there, since the keys are the same.
 
-The furniture is described in `assets/pack.toml`, one `[furniture.NAME]` table per piece. A table's numbers set the piece's size, the ground it blocks, where agents stand and sit at it and how long they stay; change one and the office follows. Its art comes from its sprite, or from its built-in painter.
+The furniture is described in `assets/themes/office/pack.toml`, one `[furniture.NAME]` table per piece. A table's numbers set the piece's size, the ground it blocks, where agents stand and sit at it and how long they stay; change one and the office follows. Its art comes from its sprite, or from its built-in painter.
 
 ### Colours over SSH
 

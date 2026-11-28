@@ -20,7 +20,7 @@ func bundled(t *testing.T) *Pack {
 }
 
 // The bundled city's nine buildings, their sizes and planes read off
-// assets/pack.toml and the sprites (notes §4).
+// the office theme's pack.toml and its sprites (notes §4).
 func TestTheBundledCityHasItsNineBuildings(t *testing.T) {
 	pack := bundled(t)
 	names := make([]string, 0, len(pack.Buildings()))
@@ -112,10 +112,10 @@ func TestAWindowIsAFourConnectedRunSortedByColumn(t *testing.T) {
 	}
 }
 
-// bundledManifest is assets/pack.toml's text.
+// bundledManifest is the office theme's pack.toml text.
 func bundledManifest(t *testing.T) string {
 	t.Helper()
-	b, err := fs.ReadFile(assets.FS, manifestName)
+	b, err := fs.ReadFile(assets.FS, officeDir+"/"+manifestName)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,11 +178,11 @@ func TestABadCityIsRefused(t *testing.T) {
 		if edited == src {
 			t.Fatalf("%s: the manifest holds no %q", c.name, c.from)
 		}
-		_, err := loadPack(edited, func(name string) (string, error) {
+		_, err := loadPack(manifestName, edited, func(name string) (string, error) {
 			if s, ok := c.files[name]; ok {
 				return s, nil
 			}
-			b, err := fs.ReadFile(assets.FS, name)
+			b, err := fs.ReadFile(assets.FS, officeDir+"/"+spritesDir+"/"+name)
 			if err != nil {
 				return "", &missingFrameError{name}
 			}
@@ -198,7 +198,7 @@ func TestABadCityIsRefused(t *testing.T) {
 func TestAPackWithoutACityIsRefused(t *testing.T) {
 	const want = "[city] names no key for facade"
 	m, files := filledManifest("")
-	pack, err := loadPack(m, lookupIn(files))
+	pack, err := loadPack(manifestName, m, lookupIn(files))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestAPackWithoutACityIsRefused(t *testing.T) {
 	}
 	cut := func(extra string) error {
 		m, files := filledManifest(extra)
-		_, err := loadPack(strings.Replace(m, fillerCityTable, "", 1), lookupIn(files))
+		_, err := loadPack(manifestName, strings.Replace(m, fillerCityTable, "", 1), lookupIn(files))
 		return err
 	}
 	if err := cut(""); err == nil || err.Error() != want {
