@@ -1,6 +1,6 @@
 # Layout files, stage 4B: how today's standard office became a chain of drawings
 
-This is the method behind `assets/layouts/office-standard.layout` and its fallbacks `office-standard-2` to `office-standard-18`: today's floor 0 (the standard variant) as layout files. It is written for the engineers who draw the other four variants (senior, open plan, lounge, dense) from it, the 4A parity notes (`2026-11-28-layout-files-4a-parity-notes.md`, sections 3 and 4) and the guide (`docs/LAYOUTS.md`). Everything measured here is floor 0 on this branch at the commit that adds these files.
+This is the method behind `assets/layouts/office-standard.layout` and its fallbacks: today's floor 0 (the standard variant) as layout files. **Sections 1 to 10 are the first pass** (18 drawings, commit c55f7b8). **Section 11 is the second pass**, made after the format gained a lane share, numbered pieces, `until` and `layoutgen --px`: it is the chain as committed now (25 drawings) and the steps to apply to a first-pass chain. A variant's author can do the first pass with section 11's words from the start: read sections 2 to 7 for why the chain is shaped as it is, then section 11 for what to write. It is written for the engineers who draw the other four variants (senior, open plan, lounge, dense) from it, the 4A parity notes (`2026-11-28-layout-files-4a-parity-notes.md`, sections 3 and 4) and the guide (`docs/LAYOUTS.md`). Everything measured here is floor 0 on this branch at the commit that adds these files.
 
 ## 1. The result in one paragraph
 
@@ -62,12 +62,7 @@ A pane takes the first drawing that fits it (its floor box at least the drawing'
 
 The work was done with two throwaway tools, both reproduced in the appendices: a test file in `internal/scene/blueprint/` that writes today's floors and measures a directory of drawings (appendix A; delete it before committing), and a Python script that turns a written floor into a two-panel drawing with marks (appendix B). Python is only a text tool here; any language does.
 
-1. **Write today's floor at each pane.** For an even pixel height, `go run ./cmd/layoutgen --floor 0 --cols 137 --rows 61 g-137x120.layout` (rows = height/2 + 1). `layoutgen` takes terminal rows, so it cannot write an odd height such as 45 or 121; for those, the throwaway test calls `blueprint.Write` directly:
-
-   ```
-   ZZ_GEN="137 121 /tmp/s/gen/g-137x121.layout;55 45 /tmp/s/gen/g-55x45.layout" \
-     go test -short -count=1 -v -run TestZZGen ./internal/scene/blueprint/
-   ```
+1. **Write today's floor at each pane**, in pixels: `go run ./cmd/layoutgen --floor 0 --px 137x121 g-137x121.layout`. (`--px` came with the second pass; before it `layoutgen` took terminal rows only, so the first pass wrote odd heights such as 45 and 121 with a throwaway test. `build.py` in appendix B now calls `layoutgen --px` itself.)
 
 2. **Look at what stands where.** Each written floor lists its pieces as `@place` lines; read them against the 4A notes' rules (3.5) to see which stand from the west wall, the room's middle, the divider, the band's west edge or the floor's east edge and foot. The script prints, for each drawing, every piece that falls in a tile's columns or rows.
 3. **Make the two panels and the marks** (section 5): `python3 -I build.py OUTDIR chain` builds every drawing of the chain module (appendix B.3) from the written floors.
@@ -249,9 +244,148 @@ Over the full sweep (`layouttest.FullPanes()`, 619 floor-panes): identical 3, fu
 
 Every pane 55 to 320 wide and 45 to 220 tall (46,816 where today's office lays out): no office built 0, the drawing a pane takes fails to build on 0, today's desk count on 42,296 (90.3%). The misses: one desk column short at widths 178 to 180 (528 panes) and 251 to 252 (338), the fish tank's cut; seven desk rows for today's six at heights 201 to 207 (1,848), four for five at 146 to 148 (798), eight for seven at 218 to 220 (798), the tall drawing's cuts; two rows for three at height 88 (266), where the row tile cannot yet start.
 
+## 11. Second pass: the lane share, numbered pieces, until
+
+The format gained four fixed words for causes measured in the first pass (commit 694b7be; `docs/LAYOUTS.md`, "A lane that grows with the floor", "Pieces in an order of your own, across panels", "A piece or a finish for some sizes of floor", and `layoutgen --px` under "Starting from today's office"). This section is the recipe that applies them to a first-pass chain, in order; each step is mechanical, and appendix B's scripts do all of it.
+
+### 11.1 The steps
+
+1. **Write every floor with `layoutgen --px`.**
+
+   ```
+   go run ./cmd/layoutgen --floor 0 --px 137x166 gen/g-137x166.layout
+   ```
+
+   It writes the same floor as the first pass's throwaway generator, byte for byte below the header (checked at 137x121).
+
+2. **Give every drawing the lane share.** The lane stays drawn 8 rows (fixed, one run in each panel, at the foot); the `@lane` line takes the variant's share:
+
+   ```
+   @lane lane 10%
+   ```
+
+   The lane then has today's height on every pane, and the rows it gains come out of the rows above it in both panels. Two things follow, both measured:
+
+   - **The band is today's height**, so a row cut now differs from exact only by the couch gap's growth (one row per 20 pixels of pane height). For a desk row whose next copy today appears at pane height `h*`, in a drawing whose band is drawn `Hd` rows: `cut = 9 + e(h*) + 36m + 12j + 8 - Hd`, where `e(h) = max(h - 60, 0) div 20` and the desk row today is `9 + e + 36m + 12j` (`m` the pod row, `j` 0 for a south row and 1 for a north one). It must keep `t1 < c1 <= t2 < c2 <= 35` (the tile's desk rows at `t1`, `t2`). Example, `office-standard-6` (drawn at 106x121, band 77): the fifth desk row is today at 146 (`e = 4`, `m = 2`, `j = 0`), so `c1 = 9 + 4 + 72 + 8 - 77 = 16`; the sixth at 166: `c2 = 9 + 5 + 72 + 12 + 8 - 77 = 29`.
+   - **The left column's stretch rows share the floor less the lane's growth**, so a 1:1 split no longer gives today's `floor(usable/2)` to the meeting room. No weights are exact; search them (11.3) over the drawing's own range of heights. On floor 0 the best leave the room a row off on 4 heights in a range of about 35, none on the sweep:
+
+   | Drawn at (usable) | Range served (usable) | With the trio (sofa-table, table-sofa, pantry) | Without the trio (room, pantry) |
+   |---|---|---|---|
+   | 166 (117) | 117 to 154 | 1, 4, 4 | 5, 4 |
+   | 121 (85) | 85 to 116 | 1, 5, 5 | 6, 5 |
+   | 115 (81) | 81 to 116 | 1, 6, 6 | 7, 6 |
+
+   ```
+   west panel row marks, office-standard-6:
+   ==================1===========5===================================5======================
+   ```
+
+   Drawings below 129 pixels tall gain no lane rows (`usable < 90`), so their weights stay 1:1 (or the room alone, where it gives rows to the pantry).
+
+3. **Number the pieces.** Add `@pieces numbered` and end every piece's `@place` line (not a desk's) with a number: today's pieces as the written floor lists them, 100, 200, 300 ..., across both panels; a piece added with `from` right after the piece that comes before it in today's order on a larger floor (`build.py`'s `number`), so 201 after 200:
+
+   ```
+   @pieces numbered
+   ...
+   @panel east
+   @place n 27 7 300
+   @place ! 7 81 201
+   ...
+   @panel west
+   @place l 22 52 100
+   @place m 3 75 200
+   ```
+
+   A two-panel drawing is then exact at any pane, so drawings can now stand where today's printer or pod-decor stops come between the left column's stops (128 tall and up; 160 wide and up at three desk rows).
+
+4. **Add the tall levels the numbered pieces allow**, one drawing per width, each placed so that its range holds only one threshold for each cut:
+
+   - **166** (six desk rows; its range to 220 holds the seventh row's threshold at 208 alone): cuts 26 and 35.
+   - **115** for the drawings with the large counter (137 wide), where the meeting room stops giving rows to the pantry (usable 80), and **121** for the compact counter's (usable 84); their ranges, up to 165, hold the fifth row's threshold at 146 alone: cuts 20 and 33 (115), 16 and 29 (121).
+   - **91** beside 89 for the compact counter's widths (55, 64, 106): from 91 the meeting room gives rows to the pantry by the compact counter's rule (`usable - 42`, usable 64 to 83), so the drawing at 91 has the room's stretch row alone, exact there; the drawing at 89 now serves 89 and 90 only.
+
+   In chain order: 166 at every width; 115 at 137, then 121 at 106, 64, 55; 89 at 137; 91 at 106, 64, 55; 89 at 106, 64, 55; then 65, 57 and 45 as before.
+
+5. **Bound the furniture with `until`, and lay rugs with `from`.** A piece that gives way takes `until`; a rug borrowed from a larger floor is drawn in one more regions layer of its panel with `from`:
+
+   ```
+     w  coat_rack until 108x0
+     %  finish area_rug sorted from 108x44
+     &  meeting_table from 108x44
+     *  meeting_sofa from 108x44
+   ```
+
+   On floor 0: the coat rack in the 106-wide drawings goes at 108, where the trio's east chair arrives; the 64-wide drawings lay the lounge rug from 69; the 106-wide ones the meeting rug (with the trio) from 108 and 44 rows of floor. A blocked box still takes no `from`, so the lounge's seat ground is missing from 69 to 105 wide.
+
+6. **Measure, scan, set the ratchet** (section 4, steps 4 to 7).
+
+### 11.2 The chain now
+
+| # | Layout | Drawn at | Tiles | | # | Layout | Drawn at | Tiles |
+|---|---|---|---|---|---|---|---|---|
+| 1 | office-standard | 137x166 | across 32; down 26, 35 | | 14 | office-standard-14 | 64x89 | down 12, 35 |
+| 2 | office-standard-2 | 106x166 | down 26, 35 | | 15 | office-standard-15 | 55x89 | down 12, 35 |
+| 3 | office-standard-3 | 64x166 | down 26, 35 | | 16 | office-standard-16 | 137x65 | across 32 |
+| 4 | office-standard-4 | 55x166 | down 26, 35 | | 17 | office-standard-17 | 106x65 | none |
+| 5 | office-standard-5 | 137x115 | across 32; down 20, 33 | | 18 | office-standard-18 | 137x57 | across 32 |
+| 6 | office-standard-6 | 106x121 | down 16, 29 | | 19 | office-standard-19 | 106x57 | none |
+| 7 | office-standard-7 | 64x121 | down 16, 29 | | 20 | office-standard-20 | 64x57 | none |
+| 8 | office-standard-8 | 55x121 | down 16, 29 | | 21 | office-standard-21 | 55x57 | none |
+| 9 | office-standard-9 | 137x89 | across 32; down 12, 35 | | 22 | office-standard-22 | 137x45 | across 32 |
+| 10 | office-standard-10 | 106x91 | down 11, 35 | | 23 | office-standard-23 | 106x45 | none |
+| 11 | office-standard-11 | 64x91 | down 11, 35 | | 24 | office-standard-24 | 64x45 | none |
+| 12 | office-standard-12 | 55x91 | down 11, 35 | | 25 | office-standard-25 | 55x45 | none |
+| 13 | office-standard-13 | 106x89 | down 12, 35 | | | | | |
+
+25 drawings, 669,266 bytes (654 KiB); the largest 66 KiB (974 lines); every one exact at its own pane and built at every sweep pane at or above its size.
+
+### 11.3 The weight search
+
+```python
+import itertools
+def share(extra, ws):          # resolve.go's shareOut
+    T = sum(ws)
+    if extra <= 0: return [0] * len(ws)
+    s = [extra * w // T for w in ws]
+    for i in range(extra - sum(s)): s[i % len(ws)] += 1
+    return s
+def lane(u): return max(u * 10 // 100, 8)   # today's lane, the variant's share
+def misses(ud, lo, hi, ws, room_marks):     # heights where the room is not floor(u/2)
+    return [u for u in range(lo, hi)
+            if ud // 2 + sum(share((u - ud) - (lane(u) - lane(ud)), list(ws))[:room_marks]) != u // 2]
+best = min((len(misses(85, 85, 117, ws, 2)), ws) for ws in itertools.product(range(1, 10), repeat=3))
+```
+
+For a drawing whose room gives rows to the pantry, the room takes all the extra (no pantry stretch row), and the search is not needed.
+
+### 11.4 Before and after
+
+| Short sweep, floor 0 (131 floor-panes) | First pass (c55f7b8) | Second pass |
+|---|---:|---:|
+| no office built | 0 | 0 |
+| today's desk count | 126 | 128 |
+| desk columns right / rows right | 128 / 129 | 128 / 131 |
+| lane right | 64 | 131 |
+| lane, wander zones and wall pieces all right | 57 | 130 |
+| identical | 2 | 2 |
+| furniture only | 5 | 8 |
+| first difference `Lane` / `desk` / `lamp` / `desk count` / `wander zone` | 67 / 32 / 22 / 2 / 1 | 0 / 91 / 26 / 3 / 1 |
+| desks against today's, mean and worst | -0.18, -6 | -0.09, -6 |
+| walkable cells in agreement | 86.3% | 90.2% |
+
+Full sweep (619): identical 3 and furniture only 28 before, 4 and 42 after; no office built 0 both. Every pane 55..320 by 45..220 (46,816): today's desk count on 42,296 (90.3%) before, 45,675 (97.6%) after; no office built and no build failure, both.
+
+What is left, by cause (short sweep):
+
+- **`desk` (91)**: desk rows a row off between drawn heights (the couch gap, a row per 20 pixels), and desk order (written order with copies; today's renumbering where a pod's 52 columns fit). Now the commonest first difference because the lane no longer comes first.
+- **`lamp` (26)**: the couch at 35% of the band.
+- **`desk count` (3): 251x67, 251x122, 251x177**: the fish tank's copy and the 2-column-late cut (section 8, item 1), with 178 to 180 wide off the sweep. Removing it needs a drawing per level that tiles east of the fish tank from 178 wide (6 more drawings, about 280 KiB, and their own copies: the printer at 166 tall); not done.
+- **`wander zone` (1): 132x89**: the three-column drawing has the compact counter's donation rule; from 129 wide today's uses the large counter's.
+- The dense scan's other miss: two desk rows for three at height 88, where the pods cannot yet tile down below the doormat (266 panes).
+
 ## Appendix A: the throwaway test
 
-`internal/scene/blueprint/zz_scratch_test.go`, not committed. `TestZZGen` writes today's floors at pixel sizes; `TestZZEval` measures a directory of drawings (loaded with the package's own `load`, so they need not be built in); `TestZZShow` prints one pane's differences and masks; `TestZZWaypoints` the order of waypoints; `TestZZRooms` the meeting room's height by width and height; `TestZZDense` scans every pane; `TestZZPieces` compares fixtures by catalog entry; `TestZZMeasure` prints `Measure` as Markdown. Each is skipped unless its variable is set.
+`internal/scene/blueprint/zz_scratch_test.go`, not committed. `TestZZEval` measures a directory of drawings (loaded with the package's own `load`, so they need not be built in); `TestZZShow` prints one pane's differences and masks; `TestZZWaypoints` the order of waypoints; `TestZZRooms` the meeting room's height by width and height; `TestZZDense` scans every pane; `TestZZPieces` compares fixtures by catalog entry; `TestZZMeasure` prints `Measure` as Markdown. `TestZZGen`, the first pass's generator, is superseded by `layoutgen --px`. Each is skipped unless its variable is set.
 
 ```go
 package blueprint
@@ -799,7 +933,7 @@ func TestZZMeasure(t *testing.T) {
 
 ## Appendix B: the drawing script
 
-Three files in one directory (the scratch directory here), run with `python3 -I build.py OUTDIR chain`. `build.py` calls `TestZZGen` to write any floor it lacks into `gen/`; set `REPO` to the repository. Its floor-0 specifics are `PCT` and, in `extras`, the heights and the pieces added with `from`.
+Three files in one directory, run with `REPO=/path/to/the/repository python3 -I build.py OUTDIR chain` (the chain module below saved as `chain.py`). `build.py` writes any floor it lacks into `gen/` with `layoutgen --px`. Its floor-0 specifics are `PCT`, `FLOOR` and, in `extras`, the heights and the pieces added with `from`; the chain module's are the levels, their cuts and weights, and what each width borrows from a wider floor. Run from scratch (an empty `gen/`), it writes the 25 committed drawings byte for byte.
 
 ### B.1 mk.py: split a written floor into two panels and write the marks
 
@@ -896,9 +1030,18 @@ def make(gen, out, name, spec):
         'west': mark_string(H, spec.get('west_rows', {}), None),
         'east': mark_string(H, spec.get('east_rows', {}), spec.get('east_row_tile')),
     }
-    # places by panel
-    places = {'west': [], 'east': []}
+    # places by panel; under numbered pieces each non-desk place carries its number
+    deskc = {ln.split()[0] for ln in f['legend'] if ln.split(None, 1)[1].startswith('desk ')}
+    numbered = spec.get('numbered')
+    nums, k = [], 0
     for c, col, row in f['places']:
+        if c in deskc:
+            nums.append(None)
+        else:
+            k += 1
+            nums.append(100 * k)
+    places = {'west': [], 'east': []}
+    for (c, col, row), num in zip(f['places'], nums):
         p = 'west' if col < L else 'east'
         lc = col - panels[p][0]
         drop = False
@@ -906,9 +1049,9 @@ def make(gen, out, name, spec):
             if (dc is None or dc == c) and (dp is None or dp == p) and pred(lc, row):
                 drop = True
         if not drop:
-            places[p].append((c, lc, row))
-    for c, p, col, row in spec.get('add', []):
-        places[p].append((c, col, row))
+            places[p].append((c, lc, row, num))
+    for c, p, col, row, num in spec.get('add', []):
+        places[p].append((c, col, row, num))
     # layers by panel, skipping all-floor ones (but keep one regions layer)
     layers = {'west': [], 'east': []}
     for p, (x0, x1) in panels.items():
@@ -917,13 +1060,24 @@ def make(gen, out, name, spec):
             if k > 0 and all(set(r) <= {'.'} for r in cells):
                 continue
             layers[p].append((layer['kind'], cells))
+    # finishes added for larger floors: one regions layer more in their panel
+    for p in panels:
+        rects = [r for r in spec.get('extra_finish', []) if r[1] == p]
+        if rects:
+            w = panels[p][1] - panels[p][0]
+            grid = [['.'] * w for _ in range(H)]
+            for c, _, x0, x1, y0, y1 in rects:
+                for y in range(y0, y1 + 1):
+                    for x in range(x0, x1 + 1):
+                        grid[y][x] = c
+            layers[p].append(('regions', [''.join(r) for r in grid]))
     # used characters
     used = set()
     for p in panels:
         for kind, cells in layers[p]:
             for r in cells:
                 used.update(r)
-        for c, _, _ in places[p]:
+        for c, *_ in places[p]:
             used.add(c)
     legend = []
     froms = spec.get('from', {})
@@ -933,6 +1087,7 @@ def make(gen, out, name, spec):
             continue
         if c in froms:
             meaning += ' from ' + froms[c]
+        meaning += spec.get('suffix', {}).get(c, '')
         legend.append(f'  {c}  {meaning}')
     for c, meaning in spec.get('extra_legend', []):
         legend.append(f'  {c}  {meaning}')
@@ -943,7 +1098,9 @@ def make(gen, out, name, spec):
     o.append(f'@layout {name}')
     if spec.get('fallback'):
         o.append(f"@fallback {spec['fallback']}")
-    o.append('@lane lane')
+    o.append('@lane lane' + (f" {spec['lane_share']}%" if spec.get('lane_share') else ''))
+    if numbered:
+        o.append('@pieces numbered')
     o.append('@apron')
     o.append(f"@desks {spec.get('desks', 'pods')}")
     o.extend(f['walls'])
@@ -964,7 +1121,7 @@ def make(gen, out, name, spec):
         deskchars = {ln.split()[0] for ln in f['legend'] if ln.split(None, 1)[1].startswith('desk ')}
         rest = []
         grid = None
-        for c, col, row in places[p]:
+        for c, col, row, num in places[p]:
             if (col, row) in inlayer and c in deskchars:
                 if grid is None:
                     grid = [['.'] * len(cols[p]) for _ in range(H)]
@@ -972,13 +1129,13 @@ def make(gen, out, name, spec):
             elif c in deskchars:
                 o.append(f'@place {c} {col} {row}')
             else:
-                rest.append((c, col, row))
+                rest.append((c, col, row, num))
         if grid is not None:
             o.append('@layer furniture')
             for m, r in zip(rows[p], grid):
                 o.append(f"{m}  {''.join(r)}")
-        for c, col, row in rest:
-            o.append(f'@place {c} {col} {row}')
+        for c, col, row, num in rest:
+            o.append(f'@place {c} {col} {row}' + (f' {num}' if numbered else ''))
     text = '\n'.join(o) + '\n'
     open(out, 'w').write(text)
     return {'W': W, 'H': H, 'L': L, 'bytes': len(text), 'lines': text.count('\n')}
@@ -991,10 +1148,11 @@ def make(gen, out, name, spec):
 
 usage: python3 -I build.py OUTDIR CHAINMODULE
 CHAINMODULE (a .py file beside this one) defines DRAWINGS: dicts with name, w, h
-(pixels), coltile, rowtile, cuts (row cuts), colcuts, meeting_only, borrow,
-comment. Floors are generated into gen/ by the throwaway TestZZGen.
-Floor-0 specifics to change for another variant: PCT, and the heights and
-pieces in extras().
+(pixels), coltile, rowtile, cuts (row cuts), colcuts, meeting_only, ww/ww1
+(the west panel's stretch weights), borrow, comment. Today's floors are written
+into gen/ by cmd/layoutgen --px; REPO (environment) is the repository's root.
+Floor-0 specifics to change for another variant: PCT, FLOOR, and the heights
+and pieces in extras().
 """
 import os
 import subprocess
@@ -1004,20 +1162,23 @@ S = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, S)
 import mk  # noqa: E402
 
-REPO = '/path/to/tuios-office'  # the repository's root
+REPO = os.environ.get('REPO', '.')  # the repository's root
 PCT = 28  # the variant's left column, percent of the width (4A notes 3.1)
+FLOOR = 0  # the floor of today's office the variant is
+GEN = os.path.join(S, os.environ.get('GEN', 'gen'))  # today's floors, written by layoutgen
 
 
 def gen(drawings, gdir):
+    """Write today's floor at each drawing's pane into gdir with cmd/layoutgen --px."""
     os.makedirs(gdir, exist_ok=True)
-    spec = ';'.join(f"{d['w']} {d['h']} {gdir}/g-{d['w']}x{d['h']}.layout" for d in drawings
-                    if not os.path.exists(f"{gdir}/g-{d['w']}x{d['h']}.layout"))
-    if not spec:
-        return
-    env = dict(os.environ, ZZ_GEN=spec)
-    r = subprocess.run(['go', 'test', '-short', '-count=1', '-v', '-run', 'TestZZGen', './internal/scene/blueprint/'],
-                       cwd=REPO, env=env, capture_output=True, text=True)
-    print(r.stdout[-2000:], r.stderr[-2000:])
+    for d in drawings:
+        out = f"{gdir}/g-{d['w']}x{d['h']}.layout"
+        if os.path.exists(out):
+            continue
+        r = subprocess.run(['go', 'run', './cmd/layoutgen', '--floor', str(FLOOR), '--px', f"{d['w']}x{d['h']}", out],
+                           cwd=REPO, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit(r.stderr)
 
 
 def legend_of(f):
@@ -1091,7 +1252,7 @@ def spec_for(d, a):
                 break
         d['_ct'] = (at, ts, cuts)
     else:
-        east[east_stretch(d, a, extras(d, a)) + 1] = '1'
+        east[east_stretch(d, a, extras(d, a)[:2]) + 1] = '1'
     if d.get('rowtile'):
         band1 = a['band1']                  # file row past the band
         b = band1 - 36 - 1                  # file row of the tile's first row
@@ -1109,12 +1270,18 @@ def spec_for(d, a):
         d['_rt'] = (b, ts, cuts)
     else:
         erows[a['band1'] - 1] = '1'
-    extra_legend, add = extras(d, a)
-    west = d.get('west_cols') or west_stretch(a)
+    extra_legend, add, finishes = extras(d, a)
+    west = d.get('west_cols') or west_stretch(a, extra_legend, add, finishes)
     wrows = d.get('west_rows') or west_rows(d, a, extra_legend, add)
+    suffix = {}
+    if d['w'] == 106:
+        for c, x, y in a['f']['places']:
+            if name_of(a, c) == 'coat_rack':
+                suffix[c] = ' until 108x0'
     return dict(pct=PCT, east_cols=east, east_col_tile=col_tile, east_rows=erows, east_row_tile=row_tile,
                 west_cols=west, west_rows=wrows, drop=drop, warn=warn, desks='written',
                 fallback=d.get('fallback'), extra_legend=extra_legend, add=add,
+                extra_finish=finishes, suffix=suffix, numbered=True, lane_share=10,
                 desk_layer=d.get('_desk_layer', []))
 
 
@@ -1144,7 +1311,7 @@ def east_stretch(d, a, ex=((), ())):
         else:
             west_of.append(off)
     xleg = dict(ex[0])
-    for c, panel, col, y in ex[1]:
+    for c, panel, col, y, *_ in ex[1]:
         if panel == 'east':
             n = xleg[c].split()[0]
             (east_of if n == 'printer' else west_of).append(col - 1)
@@ -1169,24 +1336,24 @@ def finish_cols(a, x0, x1):
     return list(seen.values())
 
 
-def west_stretch(a):
+def west_stretch(a, extra_legend=(), add=(), finishes=()):
     """Stretch columns A and B of the west panel: A east of the pieces that
     stand from the west wall (bin, shelf, screen), B west of those that stand
     from the divider (cooler, coat rack); between them the room's middle (trio,
     counter, island, rugs) moves by half of what the column gains."""
     L = a['L']
     westp, eastp, midp = [], [], []
-    for c, x, y in a['f']['places']:
-        if x >= L:
-            continue
-        n = name_of(a, c)
+    xleg = dict(extra_legend)
+    placed = [(c, x, y, name_of(a, c)) for c, x, y in a['f']['places'] if x < L]
+    placed += [(c, x, y, xleg[c].split()[0]) for c, panel, x, y, *_ in add if panel == 'west']
+    for c, x, y, n in placed:
         if n in ('trash_bin', 'snack_shelf', 'meeting_screen'):
             westp.append(x)
         elif n in ('water_cooler', 'coat_rack'):
             eastp.append(x)
         else:
             midp.append(x)
-    rugs = finish_cols(a, 0, L)
+    rugs = finish_cols(a, 0, L) + [[x0, x1] for c, panel, x0, x1, y0, y1 in finishes if panel == 'west']
     A = max(westp) + 1 if westp else min(5, L // 3)
     for r0, r1 in rugs:
         if r0 <= A <= r1:
@@ -1213,22 +1380,23 @@ def west_rows(d, a, extra_legend=(), add=()):
     prow = min(r for r, row in enumerate(f['layers'][0]['rows']) if pchar in row)
     lane0 = a['lane0']
     L = a['L']
-    sofas = sorted(y for c, x, y in f['places'] if x < L and name_of(a, c) == 'meeting_sofa')
-    table = [y for c, x, y in f['places'] if x < L and name_of(a, c) == 'meeting_table']
+    xleg = dict(extra_legend)
+    allp = [(c, x, y, name_of(a, c)) for c, x, y in f['places'] if x < L]
+    allp += [(c, x, y, xleg[c].split()[0]) for c, panel, x, y, *_ in add if panel == 'west']
+    sofas = sorted(y for c, x, y, n in allp if n == 'meeting_sofa')
+    table = [y for c, x, y, n in allp if n == 'meeting_table']
     rows = {}
     if len(sofas) == 2 and table:
         yn, ys, yt = sofas[0], sofas[1], table[0]
-        rows[(yn + yt) // 2] = '1'
-        rows[(yt + ys + 1) // 2] = '1'
-        pw = '2'
+        m1, m2, pw = d.get('ww', (1, 1, 2))
+        rows[(yn + yt) // 2] = str(m1)
+        rows[(yt + ys + 1) // 2] = str(m2)
     else:
-        rows[(4 + prow - 1) // 2] = '1'
-        pw = '1'
+        m, pw = d.get('ww1', (1, 1))
+        rows[(4 + prow - 1) // 2] = str(m)
+    pw = str(pw)
     if not d.get('meeting_only'):
-        xleg = dict(extra_legend)
-        placed = [(c, x, y, name_of(a, c)) for c, x, y in f['places'] if x < L]
-        placed += [(c, x, y, xleg[c].split()[0]) for c, panel, x, y in add if panel == 'west']
-        foot = [y for c, x, y, n in placed if y >= prow and
+        foot = [y for c, x, y, n in allp if y >= prow and
                 n in ('pantry_counter', 'pantry_counter_small', 'trash_bin', 'kitchen_island')]
         p = (min(foot) if foot else lane0) - 1
         top = [y for c, x, y in f['places'] if x < L and y >= prow and name_of(a, c) in ('water_cooler',)]
@@ -1246,27 +1414,31 @@ def extras(d, a):
     L, W, H = a['L'], a['W'], a['H']
     bandW = W - L - 1
     names = {name_of(a, c) for c, x, y in a['f']['places']}
-    legend, add = [], []
+    legend, add, finishes = [], [], []
     chars = iter(EXTRA_CHARS)
     def put(meaning, panel, col, row):
         names.add(meaning.split()[0])
         c = next(chars)
         legend.append((c, meaning))
         add.append((c, panel, col, row))
+    def lay(meaning, panel, x0, x1, y0, y1):
+        c = next(chars)
+        legend.append((c, meaning))
+        finishes.append((c, panel, x0, x1, y0, y1))
     pchar = [c for c, m in a['leg'].items() if m.startswith('region pantry')][0]
     prow = min(r for r, row in enumerate(a['f']['layers'][0]['rows']) if pchar in row)
     wide = d.get('coltile')
-    if d['h'] == 121:
+    if d['h'] in (115, 121):
         put('vending_machine from 0x100', 'east', 1 + 6, H - 8)
         if not wide:
             put('printer from 57x90', 'east', 1 + bandW - 10, H - 5)
-    if wide and d['h'] in (65, 89, 121):
+    if wide and d['h'] in (65, 89, 115, 121, 166):
         if 'coat_rack' not in names:
-            put('coat_rack from 140x0', 'west', L - 7, {65: 7, 89: 7, 121: 17}[d['h']])
+            put('coat_rack from 140x0', 'west', L - 7, {65: 7, 89: 7, 115: 16, 121: 17, 166: 25}[d['h']])
         if 'trash_bin' not in names:
             put('trash_bin from 140x0', 'west', 1, H - 14)
         if 'kitchen_island' not in names and d['h'] >= 89:
-            put('kitchen_island from 150x0', 'west', L // 2, H - (27 if d['h'] == 89 else 29))
+            put('kitchen_island from 150x0', 'west', L // 2, H - {89: 27, 115: 28, 121: 29, 166: 36}[d['h']])
     if d['h'] in (57, 65):
         if 'water_cooler' not in names:
             put('water_cooler from 0x51', 'west', L - 7, prow + 6)
@@ -1275,10 +1447,27 @@ def extras(d, a):
         if 'meeting_screen' not in names:
             put('meeting_screen optional 2 wall from 58x49', 'west', 1, 0)
     for w2, wanted, frm in d.get('borrow', []):
-        if not os.path.exists(f"{S}/gen/g-{w2}x{d['h']}.layout"):
-            gen([dict(w=w2, h=d['h'])], f"{S}/gen")
-        b = analyse(f"{S}/gen/g-{w2}x{d['h']}.layout")
+        if not os.path.exists(f"{GEN}/g-{w2}x{d['h']}.layout"):
+            gen([dict(w=w2, h=d['h'])], GEN)
+        b = analyse(f"{GEN}/g-{w2}x{d['h']}.layout")
         L2 = b['L']
+        for m in wanted:
+            if not m.startswith('finish '):
+                continue
+            fc = [c for c, mm in b['leg'].items() if mm == m]
+            box = None
+            for layer in b['f']['layers']:
+                for r, row in enumerate(layer['rows']):
+                    for x, ch in enumerate(row):
+                        if fc and ch == fc[0]:
+                            box = [x, x, r, r] if box is None else [min(box[0], x), max(box[1], x), min(box[2], r), max(box[3], r)]
+            if box is None:
+                continue
+            if box[0] > L2:
+                lay(m + ' from ' + frm, 'east', box[0] - L2, box[1] - L2, box[2], box[3])
+            else:
+                dx = L // 2 - L2 // 2
+                lay(m + ' from ' + frm, 'west', box[0] + dx, box[1] + dx, box[2], box[3])
         for c, x, y in b['f']['places']:
             if name_of(b, c) not in wanted:
                 continue
@@ -1292,11 +1481,48 @@ def extras(d, a):
         couch = [x for c, x, y in a['f']['places'] if name_of(a, c) == 'lounge_couch']
         if couch:
             put('fish_tank from 113x0', 'east', couch[0] - L + 23, 3)
-    return legend, add
+    return legend, number(d, a, legend, add), finishes
+
+
+def ref_order(d):
+    """Today's piece order on a floor where the drawing's added pieces stand."""
+    w = 160 if d.get('coltile') else d['w'] + 16
+    h = 160 if d['h'] >= 89 else 85
+    path = f"{GEN}/g-{w}x{h}.layout"
+    if not os.path.exists(path):
+        gen([dict(w=w, h=h)], GEN)
+    b = analyse(path)
+    return [name_of(b, c) for c, x, y in b['f']['places'] if name_of(b, c) != 'desk']
+
+
+def number(d, a, legend, add):
+    """Numbers for added pieces under @pieces numbered: today's pieces are
+    numbered 100, 200, ... as written; an added piece goes right after the
+    piece that comes before it in today's order on a larger floor."""
+    have = [name_of(a, c) for c, x, y in a['f']['places'] if name_of(a, c) != 'desk']
+    num_of = {}
+    for i, n in enumerate(have):
+        num_of[n] = 100 * (i + 1)
+    order = ref_order(d)
+    xleg = dict(legend)
+    used = {}
+    out = []
+    for c, panel, col, row in add:
+        n = xleg[c].split()[0]
+        base = 100 * (len(have) + 1)
+        if n in order:
+            base = 0
+            for prev in reversed(order[:order.index(n)]):
+                if prev in num_of:
+                    base = num_of[prev]
+                    break
+        used[base] = used.get(base, 0) + 1
+        out.append((c, panel, col, row, base + used[base]))
+    return out
 
 
 def build(drawings, outdir):
-    gdir = os.path.join(S, 'gen')
+    gdir = GEN
     gen(drawings, gdir)
     os.makedirs(outdir, exist_ok=True)
     for p in os.listdir(outdir):
@@ -1327,30 +1553,36 @@ if __name__ == '__main__':
 
 ```python
 # The chain for floor 0: R2, R1, b2, b1, a by height; widths 137 (pods tile across), 106, 64, 55.
+# Levels in chain order: height, row tile, row cuts, widths, options.
 LEVELS = [
-    (121, True, [20, 32], (137, 106, 64, 55)),
-    (89, True, [12, 35], (137, 106, 64, 55)),
-    (65, False, None, (137, 106)),
-    (57, False, None, (137, 106, 64, 55)),
-    (45, False, None, (137, 106, 64, 55)),
+    (166, True, [26, 35], (137, 106, 64, 55), dict(ww=(1, 4, 4), ww1=(5, 4))),
+    (115, True, [20, 33], (137,), dict(ww=(1, 6, 6), ww1=(7, 6))),
+    (121, True, [16, 29], (106, 64, 55), dict(ww=(1, 5, 5), ww1=(6, 5))),
+    (89, True, [12, 35], (137,), dict(meeting_only=True)),
+    (91, True, [11, 35], (106, 64, 55), dict(meeting_only=True)),
+    (89, True, [12, 35], (106, 64, 55), {}),
+    (65, False, None, (137, 106), {}),
+    (57, False, None, (137, 106, 64, 55), {}),
+    (45, False, None, (137, 106, 64, 55), {}),
 ]
 DRAWINGS = []
-for h, rt, cuts, widths in LEVELS:
+for h, rt, cuts, widths, opts in LEVELS:
     for w in widths:
         ct = w == 137
-        d = dict(w=w, h=h, coltile=ct, rowtile=rt, cuts=cuts, meeting_only=(h == 89 and w >= 129))
+        d = dict(w=w, h=h, coltile=ct, rowtile=rt, cuts=cuts, **opts)
         if ct:
             d['colcuts'] = [32]
         if w == 64:
-            d['borrow'] = [(69, ('lounge_couch', 'floor_lamp', 'side_table'), '69x0'),
+            d['borrow'] = [(69, ('lounge_couch', 'floor_lamp', 'side_table',
+                                 'finish area_rug sorted 1', 'finish area_rug sorted 2'), '69x0'),
                            (76, ('pantry_counter_small', 'coat_rack'), '75x0')]
         if w == 106 and h >= 64:
-            d['borrow'] = [(108, ('meeting_sofa', 'meeting_table', 'meeting_chair'), '108x44')]
+            d['borrow'] = [(108, ('meeting_sofa', 'meeting_table', 'meeting_chair', 'finish area_rug sorted'), '108x44')]
         DRAWINGS.append(d)
 for i, d in enumerate(DRAWINGS):
     d['name'] = 'office-standard' + ('' if i == 0 else f'-{i+1}')
 
-KIND = {121: 'four desk rows, the meeting room half the floor', 89: 'three desk rows',
+KIND = {166: 'six desk rows', 115: 'four desk rows', 91: 'three desk rows, the meeting room giving rows to the pantry', 121: 'four desk rows, the meeting room half the floor', 89: 'three desk rows',
         65: 'two desk rows and the meeting trio', 57: 'two desk rows', 45: 'one desk row'}
 COLS = {137: 'four desk columns', 106: 'three desk columns', 64: 'two desk columns', 55: 'one desk column'}
 n = len(DRAWINGS)
@@ -1364,8 +1596,10 @@ for i, d in enumerate(DRAWINGS):
     if d.get('coltile'):
         c.append(f"# The pods tile across: a 52-column tile from the third desk column, cut after {d['colcuts'][0]}.")
     if d.get('rowtile'):
-        c.append(f"# The pods tile down: a 36-row tile from the {'third' if d['h'] == 121 else 'second'} desk row, cut after {d['cuts'][0]} and {d['cuts'][1]} rows.")
-    c.append("# Pieces with from appear where today's office shows them on a larger floor.")
+        c.append(f"# The pods tile down: a 36-row tile from the { {166: 'fifth', 121: 'third', 115: 'third'}.get(d['h'], 'second') } desk row, cut after {d['cuts'][0]} and {d['cuts'][1]} rows.")
+    c.append("# The lane is a tenth of the floor's height, never under its 8 drawn rows; the pieces are")
+    c.append("# numbered in today's order across both panels.")
+    c.append("# Pieces and rugs with from and until stand on the sizes of floor today's office shows them on.")
     c.append("# Method and measurements: docs/superpowers/plans/2026-11-28-layout-files-4b-method.md")
     d['comment'] = [x[2:] for x in c]
 ```
