@@ -549,7 +549,9 @@ func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
 	if got := seatEntryOf(loungeCouchEntry); got != c["couch_seat"] {
 		t.Errorf("seatEntryOf(lounge couch) = %v", got)
 	}
-	want := []art.Seat{{DX: -6, Facing: art.North}, {Facing: art.North}, {DX: 6, Facing: art.North}}
+	// As the sofa's: a seat's facing is its sitter's on a body facing South. The
+	// lounge places its couch facing North.
+	want := []art.Seat{{DX: -6, Facing: art.South}, {Facing: art.South}, {DX: 6, Facing: art.South}}
 	if !slices.Equal(lounge.Seats, want) {
 		t.Errorf("lounge seats %v, want %v", lounge.Seats, want)
 	}

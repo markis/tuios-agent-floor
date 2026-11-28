@@ -53,7 +53,7 @@ func Build(f *Floor) (*Scene, error) {
 	for i, d := range desks {
 		b.desks[i] = d.At
 	}
-	b.walls = f.wallPieces(inner, topMargin, b.bufH)
+	b.walls = f.resolvedWalls(inner, topMargin, b.bufH)
 
 	// Check keeps every piece, desk and blocked box off the threshold, so only a
 	// wall or the floor's edge covers it, and no drop opens it.
@@ -101,10 +101,10 @@ func (f *Floor) homeDesks() []HomeDesk {
 	return slices.Clone(f.Desks[:n])
 }
 
-// wallPieces is f's wall edges as the office's wall pieces: each a run along
-// its side of its region, its door cut, run on to the canvas's edge where it
-// meets the floor's, as Compute's room walls are.
-func (f *Floor) wallPieces(inner Bounds, topMargin, canvasH int) []WallPiece {
+// resolvedWalls is f's wall edges as the office's wall pieces: each a run
+// along its side of its region, its door cut, run on to the canvas's edge where
+// it meets the floor's, as Compute's room walls are.
+func (f *Floor) resolvedWalls(inner Bounds, topMargin, canvasH int) []WallPiece {
 	bounds := f.regionBounds()
 	requests := make([]wallRequest, 0, len(f.Walls))
 	for _, w := range f.Walls {

@@ -1,8 +1,10 @@
 package layout
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"slices"
 
 	"tuios-office/internal/scene/art"
 )
@@ -34,7 +36,10 @@ type Region struct {
 type WallEdge struct {
 	Region string
 	Side   art.Facing // North, South, East or West
-	Doors  []int      // each a percent along the edge, 0..100; one a wall at most today
+	// Doors are each a percent along the edge, 0..100. A wall cuts one door at
+	// most today; edges of two regions that are one wall share it, so a door
+	// written on both is that one door.
+	Doors []int
 }
 
 // Finish is a flat area drawn under everything: a rug, a mat, the runner.
@@ -179,13 +184,19 @@ func (f *Floor) checkWalls() error {
 		side   art.Facing
 	}
 	sides := map[side]bool{}
-	runs := map[WallSegment]int{} // the first edge on each run
+	// run is one wall the edges resolve to: its distinct door positions, and the
+	// first edge that gave it one (-1 before any).
+	type run struct {
+		doors []int
+		edge  int
+	}
+	runs := map[WallSegment]*run{}
 	for i, w := range f.Walls {
 		b, ok := bounds[w.Region]
 		if !ok {
 			return fmt.Errorf("wall on region %q: %w", w.Region, errFloorNoRegion)
 		}
-		run, ok := edgeOf(b, w.Side)
+		seg, ok := edgeOf(b, w.Side)
 		if !ok {
 			return fmt.Errorf("wall on region %q: side %d %w", w.Region, w.Side, errFloorWallSide)
 		}
@@ -194,23 +205,31 @@ func (f *Floor) checkWalls() error {
 				return fmt.Errorf("wall on region %q: door at %d: %w", w.Region, d, errFloorDoor)
 			}
 		}
-		if len(w.Doors) > 1 {
-			return fmt.Errorf("wall on region %q %s: %d doors; %w", w.Region, facingNames[w.Side], len(w.Doors), errFloorDoors)
+		doors := slices.Compact(slices.Sorted(slices.Values(w.Doors)))
+		if len(doors) > 1 {
+			return fmt.Errorf("wall on region %q %s: %d doors; %w", w.Region, facingNames[w.Side], len(doors), errFloorDoors)
 		}
 		k := side{w.Region, w.Side}
 		if sides[k] {
 			return fmt.Errorf("wall on region %q: %w", w.Region, errFloorSideTwice)
 		}
 		sides[k] = true
-		if j, shared := runs[run]; shared {
-			if doors := len(f.Walls[j].Doors) + len(w.Doors); doors > 1 {
-				o := f.Walls[j]
-				return fmt.Errorf("walls on regions %q %s and %q %s are one wall with %d doors; %w",
-					o.Region, facingNames[o.Side], w.Region, facingNames[w.Side], doors, errFloorDoors)
-			}
-			continue
+		r := runs[seg]
+		if r == nil {
+			r = &run{edge: -1}
+			runs[seg] = r
 		}
-		runs[run] = i
+		for _, d := range doors {
+			if slices.Contains(r.doors, d) {
+				continue
+			}
+			if r.edge >= 0 {
+				o := f.Walls[r.edge]
+				return fmt.Errorf("walls on regions %q %s and %q %s are one wall with %d doors; %w",
+					o.Region, facingNames[o.Side], w.Region, facingNames[w.Side], len(r.doors)+1, errFloorDoors)
+			}
+			r.doors, r.edge = append(r.doors, d), i
+		}
 	}
 	return nil
 }
@@ -341,11 +360,11 @@ func (p Placed) standsAt(topMargin int) Point {
 }
 
 // rests is the waypoints an agent rests at on the piece, on a floor whose first
-// row is topMargin: one a seat, at the entry its seat key names, the seat's
-// offset and facing turned to the piece's; or, where it has no seats but is a
-// stop, one where it stands, facing as it does, at its own entry. None where
-// nobody rests on it. A seat whose entry the catalog lacks has a nil Piece,
-// which Check refuses.
+// row is topMargin: one a seat, at the entry its seat key names, the seats
+// turned to the piece's facing and in turnedSeats's order, west to east; or,
+// where it has no seats but is a stop, one where it stands, facing as it does,
+// at its own entry. None where nobody rests on it. A seat whose entry the
+// catalog lacks has a nil Piece, which Check refuses.
 func (p Placed) rests(topMargin int) []Waypoint {
 	at := p.standsAt(topMargin)
 	if len(p.Piece.Seats) == 0 {
@@ -355,12 +374,27 @@ func (p Placed) rests(topMargin int) []Waypoint {
 		return []Waypoint{{Pos: at, Facing: p.Facing, Piece: p.Piece}}
 	}
 	entry := art.BundledFurniture()[p.Piece.Seat]
-	rests := make([]Waypoint, len(p.Piece.Seats))
-	for i, s := range p.Piece.Seats {
-		t := turnSeat(s, p.Facing)
+	seats := turnedSeats(p.Piece.Seats, p.Facing)
+	rests := make([]Waypoint, len(seats))
+	for i, t := range seats {
 		rests[i] = Waypoint{Pos: Point{at.X + t.DX, at.Y + t.DY}, Facing: t.Facing, Piece: entry}
 	}
 	return rests
+}
+
+// turnedSeats is a body's seats once it faces facing: each turned (turnSeat),
+// then taken in the order of where they end up, west to east, and north to
+// south where two share a column. So a body's seats come out in one order
+// whichever way it faces: a couch's are left, middle, right.
+func turnedSeats(seats []art.Seat, facing art.Facing) []art.Seat {
+	turned := make([]art.Seat, len(seats))
+	for i, s := range seats {
+		turned[i] = turnSeat(s, facing)
+	}
+	slices.SortStableFunc(turned, func(a, b art.Seat) int {
+		return cmp.Or(cmp.Compare(a.DX, b.DX), cmp.Compare(a.DY, b.DY))
+	})
+	return turned
 }
 
 // The way a seat faces once its body is turned: each map takes the facing the
