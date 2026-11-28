@@ -216,8 +216,9 @@ func wrongFloors() []wrongFloor {
 
 // A piece on the band hangs its art's foot noticeBoardSill rows above the band's
 // last row; a band too short to hold the art below the canvas's first row holds
-// none. The shortest band a pane has holds every piece Check lets hang, so the
-// rule is held here and not through Check.
+// none. The shortest band a pane has holds every piece of today's office Check
+// lets hang; a taller piece drawn from [sprites] art, which only a layout file
+// places, Check refuses there (below).
 func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
 	// The least top margin, under no inset: a band 16 rows deep.
 	const top = minWallDepth
@@ -228,11 +229,46 @@ func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
 		t.Errorf("a piece 15 tall hangs on the shortest band, from row %d", y)
 	}
 	for name, e := range art.BundledFurniture() {
-		if len(e.Seats) > 0 || e.DwellMS != ([2]int{}) {
+		if len(e.Seats) > 0 || e.DwellMS != ([2]int{}) || e.HasSprite {
 			continue
 		}
 		if _, ok := bandTop(top, e.Visual.Y); !ok {
 			t.Errorf("%s, %d tall, does not fit the shortest band: Check now refuses it there", name, e.Visual.Y)
+		}
+	}
+}
+
+// Check refuses a piece too tall for the band it hangs on, here the study
+// room's bookcase on the shortest band, and takes it on a deeper one.
+func TestABandTooShortForAPieceRefusesIt(t *testing.T) {
+	bookcase := art.BundledFurniture()["study_bookcase"]
+	if bookcase == nil {
+		t.Fatal("the catalog has no study_bookcase")
+	}
+	if _, ok := bandTop(minWallDepth, bookcase.Visual.Y); ok {
+		t.Fatalf("premise: study_bookcase, %d tall, fits the shortest band", bookcase.Visual.Y)
+	}
+	for _, h := range []int{60, 90} {
+		f := plainFloor(t)
+		f.Viewport = Full(120, h)
+		inner, _ := f.Viewport.Inner()
+		top := topMarginOf(h, inner.Y)
+		f.Regions = []Region{
+			{Name: "floor", Bounds: Bounds{0, top, 120, h - top}, Wander: 1},
+			{Name: "lane", Bounds: Bounds{0, h - 12, 120, 12}},
+		}
+		f.Pieces = []Placed{{Piece: bookcase, At: Point{40, 0}, Facing: art.South, OnBand: true}}
+		for i := range f.Desks {
+			f.Desks[i].At.Y = top + 4
+		}
+		err := f.Check()
+		switch _, fits := bandTop(top, bookcase.Visual.Y); {
+		case fits && err != nil:
+			t.Errorf("a %d-row pane, band from top margin %d: Check refuses the bookcase: %v", h, top, err)
+		case !fits && !errors.Is(err, errFloorBandShort):
+			t.Errorf("a %d-row pane, band from top margin %d: Check says %v; want the band too short", h, top, err)
+		case h == 60 && fits:
+			t.Errorf("premise: a 60-row pane's band, from top margin %d, holds the bookcase", top)
 		}
 	}
 }

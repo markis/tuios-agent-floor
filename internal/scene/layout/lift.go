@@ -359,7 +359,7 @@ func seatGrounds(s *Scene) []Bounds {
 	var out []Bounds
 	for _, w := range s.Waypoints {
 		e := w.Piece
-		if e == nil || len(e.Seats) > 0 || e.HasPiece || e.Painter != "" {
+		if e == nil || len(e.Seats) > 0 || e.HasArt() {
 			continue
 		}
 		def := defOf(e)

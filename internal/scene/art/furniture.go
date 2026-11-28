@@ -68,9 +68,10 @@ type Seat struct {
 // Furniture is one [furniture.<name>] entry.
 type Furniture struct {
 	Name         string
-	Sprite       string // a piece's [animations] name, or ""
+	Sprite       string // a piece's [animations] name, a [sprites] name, or ""
 	Piece        Piece  // the piece Sprite names, where HasPiece
 	HasPiece     bool
+	HasSprite    bool        // Sprite names [sprites] art, which no piece is
 	Painter      string      // a built-in painter's name, or ""
 	Visual       image.Point // w, h
 	Footprint    image.Point // w, h; meaningful where HasFootprint
@@ -93,6 +94,12 @@ type Furniture struct {
 // Has reports whether f carries trait t.
 func (f *Furniture) Has(t Trait) bool {
 	return slices.Contains(f.Traits, t)
+}
+
+// HasArt reports whether f is drawn: from a piece, from [sprites] art, or by a
+// painter. A seat has none.
+func (f *Furniture) HasArt() bool {
+	return f.HasPiece || f.HasSprite || f.Painter != ""
 }
 
 // Furniture is the catalog entry called name.
@@ -125,7 +132,7 @@ var BundledFurniture = sync.OnceValue(func() map[string]*Furniture {
 var (
 	errFurnitureKey      = errors.New("has an unknown key")
 	errFurnitureTrait    = errors.New("has an unknown trait")
-	errFurnitureSprite   = errors.New("sprite names no piece (a density variant is none)")
+	errFurnitureSprite   = errors.New("sprite names no piece and no [sprites] art (a density variant is none)")
 	errFurnitureArt      = errors.New("sets both sprite and painter")
 	errFurnitureVisual   = errors.New("visual must be [w, h], both 0 or more")
 	errFurnitureFoot     = errors.New("footprint must be [w, h], from 0 to the visual")
@@ -178,8 +185,9 @@ var facings = map[string]Facing{"north": North, "south": South, "east": East, "w
 
 // buildCatalog validates the entries in name order, so a pack reports the same
 // bad entry first every load. undecoded is every key the decode left unread;
-// those under [furniture] are errors.
-func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key) (map[string]*Furniture, error) {
+// those under [furniture] are errors. sprites is the [sprites] art an entry's
+// sprite may name where it names no piece.
+func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key, sprites map[string]*Sprite) (map[string]*Furniture, error) {
 	var unknown []toml.Key
 	for _, key := range undecoded {
 		if len(key) > 0 && key[0] == "furniture" {
@@ -201,7 +209,8 @@ func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key) (map[s
 	out := make(map[string]*Furniture, len(entries))
 	for _, n := range names {
 		e := entries[n]
-		f, err := e.build(n)
+		_, sprite := sprites[e.Sprite]
+		f, err := e.build(n, sprite)
 		if err != nil {
 			return nil, fmt.Errorf("[furniture.%s] %w", n, err)
 		}
@@ -238,9 +247,11 @@ func checkSeatEntry(f *Furniture, all map[string]*Furniture) error {
 	return nil
 }
 
-func (e *furnitureToml) build(name string) (*Furniture, error) {
+// build is the entry called name; sprite is whether its sprite names [sprites]
+// art.
+func (e *furnitureToml) build(name string, sprite bool) (*Furniture, error) {
 	f := &Furniture{
-		Name: name, Sprite: e.Sprite, Painter: e.Painter, Pad: defaultPad,
+		Name: name, Sprite: e.Sprite, HasSprite: sprite, Painter: e.Painter, Pad: defaultPad,
 		GroundX: "center", GroundY: "end", Pivot: "center", Approach: "NSEW",
 		Occupies: e.Occupies, Exclusive: e.Exclusive, Pose: Pose(e.Pose), Chat: ChatNone, Seat: e.Seat,
 	}
@@ -254,19 +265,13 @@ func (e *furnitureToml) build(name string) (*Furniture, error) {
 	return f, nil
 }
 
-// buildArt reads the sprite or painter and the visual and footprint sizes. A
-// sprite is a piece's own [animations] name, not a density variant's, which
-// the pack does not load.
+// buildArt reads the sprite or painter and the visual and footprint sizes.
 func (e *furnitureToml) buildArt(f *Furniture) error {
 	if e.Sprite != "" && e.Painter != "" {
 		return errFurnitureArt
 	}
-	if e.Sprite != "" {
-		p, variant, ok := parseKey(e.Sprite)
-		if !ok || variant {
-			return fmt.Errorf("%w: %q", errFurnitureSprite, e.Sprite)
-		}
-		f.Piece, f.HasPiece = p, true
+	if err := e.buildPiece(f); err != nil {
+		return err
 	}
 	if len(e.Visual) != 2 || e.Visual[0] < 0 || e.Visual[1] < 0 {
 		return fmt.Errorf("%w, not %v", errFurnitureVisual, e.Visual)
@@ -280,6 +285,21 @@ func (e *furnitureToml) buildArt(f *Furniture) error {
 		return fmt.Errorf("%w, not %v", errFurnitureFoot, e.Footprint)
 	}
 	f.Footprint, f.HasFootprint = image.Pt(e.Footprint[0], e.Footprint[1]), true
+	return nil
+}
+
+// buildPiece reads the piece the sprite names: a piece's own [animations] name,
+// not a density variant's, which the pack does not load. A [sprites] name
+// (HasSprite, which build set) names none.
+func (e *furnitureToml) buildPiece(f *Furniture) error {
+	if e.Sprite == "" || f.HasSprite {
+		return nil
+	}
+	p, variant, ok := parseKey(e.Sprite)
+	if !ok || variant {
+		return fmt.Errorf("%w: %q", errFurnitureSprite, e.Sprite)
+	}
+	f.Piece, f.HasPiece = p, true
 	return nil
 }
 

@@ -61,7 +61,7 @@ var entries = sync.OnceValue(func() catalog {
 		switch {
 		case e.Has(art.TraitArea):
 			c.finishes = append(c.finishes, e)
-		case e.Has(art.TraitDesk), isStop(e) && len(e.Seats) == 0 && !e.HasPiece && e.Painter == "":
+		case e.Has(art.TraitDesk), isStop(e) && len(e.Seats) == 0 && !e.HasArt():
 		case rest:
 			c.pieces = append(c.pieces, e)
 			c.rests = append(c.rests, e)
