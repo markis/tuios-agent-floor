@@ -15,8 +15,9 @@ type Difference struct {
 	Got  string // the second's
 }
 
-// maxDifferences caps what Differences returns; a last entry counts the rest.
-const maxDifferences = 200
+// maxDifferences caps what each section of Differences lists; a last entry counts the rest.
+// Per section, so one flood cannot hide another part; a test lowers it.
+var maxDifferences = 200
 
 // Differences is every way b differs from a in what a reader outside layout
 // can see, in a fixed order; nil where they are the same office. It compares
@@ -31,14 +32,20 @@ func Differences(a, b *Scene) []Difference {
 		c.add("scene", presence(a != nil), presence(b != nil))
 		return c.out
 	}
-	c.scalars(a, b)
-	c.desks(a, b)
-	c.waypoints(a, b)
-	c.lists(a, b)
-	c.grids(a, b)
-	c.fixtures(a, b)
-	if c.more > 0 {
-		c.out = append(c.out, Difference{Part: "more", Got: fmt.Sprintf("%d more differences not listed", c.more)})
+	for _, sec := range []struct {
+		name string
+		do   func(a, b *Scene)
+	}{
+		{"scalars", c.scalars},
+		{"desks", c.desks},
+		{"waypoints", c.waypoints},
+		{"lists", c.lists},
+		{"grids", c.grids},
+		{"fixtures", c.fixtures},
+	} {
+		c.section = sec.name
+		sec.do(a, b)
+		c.flush()
 	}
 	return c.out
 }
@@ -50,9 +57,21 @@ func presence(ok bool) string {
 	return "nil"
 }
 
+// comparison collects differences; each section (scalars, desks, waypoints,
+// lists, grids, fixtures) has its own cap, so a flood in one cannot hide a
+// difference in another.
 type comparison struct {
-	out  []Difference
-	more int
+	out     []Difference
+	section string
+	n, more int
+}
+
+// flush ends a section, saying how many of its differences the cap held back.
+func (c *comparison) flush() {
+	if c.more > 0 {
+		c.out = append(c.out, Difference{Part: "more " + c.section, Got: fmt.Sprintf("%d more differences not listed", c.more)})
+	}
+	c.n, c.more = 0, 0
 }
 
 // add records a difference where the two texts differ.
@@ -60,10 +79,16 @@ func (c *comparison) add(part, want, got string) {
 	if want == got {
 		return
 	}
-	if len(c.out) >= maxDifferences {
+	c.force(part, want, got)
+}
+
+// force records a difference whatever the texts say.
+func (c *comparison) force(part, want, got string) {
+	if c.n >= maxDifferences {
 		c.more++
 		return
 	}
+	c.n++
 	c.out = append(c.out, Difference{part, want, got})
 }
 
@@ -182,7 +207,12 @@ func (c *comparison) grids(a, b *Scene) {
 	case (a.Walkable == nil) != (b.Walkable == nil):
 		c.add("mask", presence(a.Walkable != nil), presence(b.Walkable != nil))
 	case a.Walkable != nil:
+		wa := fmt.Sprintf("%dx%d", a.Walkable.Width(), a.Walkable.Height())
+		wb := fmt.Sprintf("%dx%d", b.Walkable.Width(), b.Walkable.Height())
 		d := gridDiff(maskGrid(a), maskGrid(b))
+		if wa != wb {
+			d = verdict{"size " + wa, "size " + wb}
+		}
 		c.add("mask", d.want, d.got)
 	}
 	switch {
@@ -249,10 +279,12 @@ func gridDiff(want, got string) verdict {
 }
 
 func (c *comparison) fixtures(a, b *Scene) {
-	fa, okA := readFixtures(a)
-	fb, okB := readFixtures(b)
-	if !okA || !okB {
-		c.add("fixtures", readability(okA), readability(okB))
+	ra, rb := readFixtures(a), readFixtures(b)
+	fa, fb := ra.fixtures, rb.fixtures
+	if ra.problem != "" || rb.problem != "" {
+		// An office whose fixtures can't be listed is never the same office,
+		// even when both can't.
+		c.force("fixtures", unreadable(ra.problem), unreadable(rb.problem))
 		return
 	}
 	n := c.length("fixture count", len(fa), len(fb))
@@ -262,27 +294,51 @@ func (c *comparison) fixtures(a, b *Scene) {
 	}
 }
 
-func readability(ok bool) string {
-	if ok {
+func unreadable(problem string) string {
+	if problem == "" {
 		return "readable"
 	}
-	return "unreadable"
+	return "unreadable: " + problem
 }
 
-// readFixtures is s's fixtures; false where s is too half-built to lay them out.
-func readFixtures(s *Scene) ([]Fixture, bool) {
+// fixturesProblem is why s's fixtures can't be listed, "" where they can: an
+// office Build made lists what it placed; one Compute made is rostered from its
+// waypoints, each of which must name a piece.
+func fixturesProblem(s *Scene) string {
+	if s.built != nil {
+		return ""
+	}
+	for i := range s.Waypoints {
+		if s.Waypoints[i].Piece == nil {
+			return fmt.Sprintf("waypoint %d has no piece", i)
+		}
+	}
+	return ""
+}
+
+// readFixtures is s's fixtures, or why they can't be listed. Fixtures is called
+// only where fixturesProblem finds none; the recover is a last net, and says
+// what it caught.
+type fixtureList struct {
+	fixtures []Fixture
+	problem  string
+}
+
+func readFixtures(s *Scene) fixtureList {
+	if p := fixturesProblem(s); p != "" {
+		return fixtureList{problem: p}
+	}
 	var out []Fixture
-	ok := false
+	problem := ""
 	func() {
 		defer func() {
-			if recover() != nil {
-				out, ok = nil, false
+			if r := recover(); r != nil {
+				out, problem = nil, fmt.Sprintf("Fixtures panicked: %v", r)
 			}
 		}()
 		out = s.Fixtures()
-		ok = true
 	}()
-	return out, ok
+	return fixtureList{out, problem}
 }
 
 // kindsThePainterReads are the fixture kinds something outside layout tells
