@@ -70,6 +70,50 @@ func wrongFloors() []wrongFloor {
 		{"a desk facing east", func(f *Floor) { f.Desks[1].Facing = art.East }, []string{"desk 1", "east", "a desk faces north or south"}},
 		{"a desk facing west", func(f *Floor) { f.Desks[2].Facing = art.West }, []string{"desk 2", "west"}},
 		{"a desk facing 9", func(f *Floor) { f.Desks[0].Facing = art.Facing(9) }, []string{"desk 0", "facing 9"}},
+		{"a desk cap of 0", func(f *Floor) { f.MaxDesks = new(0) }, []string{"MaxDesks 0", "seat someone"}},
+		{"a desk cap below 0", func(f *Floor) { f.MaxDesks = new(-1) }, []string{"MaxDesks -1", "seat someone"}},
+		// Turned East, its seats run north to south, the first on row 24, above
+		// the floor's first, 27.
+		{"a couch turned east against the wall", func(f *Floor) {
+			f.Pieces[0].At, f.Pieces[0].Facing = Point{30, 30}, art.East
+		}, []string{"piece 0 lounge_couch", "(30,24)", "outside the floor"}},
+		// Its west stand, 13 west of its middle, is off the canvas.
+		{"an island against the west wall", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["kitchen_island"], At: Point{10, 60}, Facing: art.South})
+		}, []string{"piece 3 kitchen_island", "(-3,60)", "outside the floor"}},
+		// A stop on the wall is visited at its art's middle, on the band.
+		{"a printer on the wall", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["printer"], At: Point{60, 0}, Facing: art.South, OnWall: true})
+		}, []string{"piece 3 printer", "(60,23)", "outside the floor"}},
+		{"a couch seat placed alone", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["couch_seat"], At: Point{70, 62}, Facing: art.South})
+		}, []string{"piece 3 couch_seat", "a seat is placed through its body"}},
+		{"a sofa seat placed alone", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["meeting_sofa_seat"], At: Point{70, 62}, Facing: art.South})
+		}, []string{"piece 3 meeting_sofa_seat", "a seat is placed through its body"}},
+		{"an island stand placed alone", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["island_stand"], At: Point{70, 62}, Facing: art.South})
+		}, []string{"piece 3 island_stand", "a seat is placed through its body"}},
+		{"a finish with no width", func(f *Floor) {
+			f.Finishes = []Finish{{Piece: cat["area_rug"], Bounds: Bounds{10, 40, 0, 10}}}
+		}, []string{"finish 0 area_rug", "empty"}},
+		{"a finish with a negative box", func(f *Floor) {
+			f.Finishes = []Finish{{Piece: cat["area_rug"], Bounds: Bounds{10, 40, 10, -4}}}
+		}, []string{"finish 0 area_rug", "empty"}},
+		// Row 60 from column 0 to 80, and from 40 to 120: the first's solid run
+		// would cover a door in the second.
+		{"two walls on one line that overlap", func(f *Floor) {
+			f.Regions = append(f.Regions,
+				Region{Name: "a", Bounds: Bounds{0, 50, 80, 10}},
+				Region{Name: "b", Bounds: Bounds{40, 60, 80, 10}})
+			f.Walls = []WallEdge{{Region: "a", Side: art.South}, {Region: "b", Side: art.North, Doors: []int{50}}}
+		}, []string{`"a" south`, `"b" north`, "overlap"}},
+		{"a wall inside another on one line", func(f *Floor) {
+			f.Regions = append(f.Regions,
+				Region{Name: "a", Bounds: Bounds{0, 50, 120, 10}},
+				Region{Name: "b", Bounds: Bounds{40, 60, 30, 10}})
+			f.Walls = []WallEdge{{Region: "b", Side: art.North, Doors: []int{50}}, {Region: "a", Side: art.South}}
+		}, []string{`"b" north`, `"a" south`, "overlap"}},
 		{"a nil piece", func(f *Floor) { f.Pieces[2].Piece = nil }, []string{"piece 2"}},
 		{"the printer on the window wall", func(f *Floor) { f.Pieces[1].At.Y = 2 }, []string{"printer"}},
 		// Its 8 rows from 16 to 23, all on the apron above the floor's first, 27.
@@ -262,6 +306,29 @@ func TestAFacingHasAName(t *testing.T) {
 	}
 }
 
+// Two rooms side by side, each walled on the row under it: their runs share
+// only the column where they meet, and are two walls, a door each.
+func TestWallsThatTouchEndToEndAreTwo(t *testing.T) {
+	f := plainFloor(t)
+	f.Regions = append(f.Regions,
+		Region{Name: "a", Bounds: Bounds{0, 50, 60, 10}},
+		Region{Name: "b", Bounds: Bounds{60, 50, 60, 10}})
+	f.Walls = []WallEdge{{Region: "a", Side: art.South, Doors: []int{50}}, {Region: "b", Side: art.South, Doors: []int{50}}}
+	if err := f.Check(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestANilFloorIsAnError(t *testing.T) {
+	var f *Floor
+	if err := f.Check(); err == nil || !strings.Contains(err.Error(), "no floor") {
+		t.Errorf("a nil floor's Check: %v", err)
+	}
+	if s, err := Build(nil); s != nil || err == nil {
+		t.Errorf("Build(nil) gave %v, %v", s, err)
+	}
+}
+
 func TestOneDoorOnBothFacesOfAWallIsOneDoor(t *testing.T) {
 	f := plainFloor(t)
 	f.Regions = append(f.Regions,
@@ -299,6 +366,7 @@ func TestACouchNextDoorSharesNoSeat(t *testing.T) {
 // floorsThatAreNoOffice is floors far from plainFloor that seat no office.
 func floorsThatAreNoOffice() map[string]*Floor {
 	return map[string]*Floor{
+		"nil":           nil,
 		"empty":         {},
 		"zero viewport": {Viewport: Full(0, 0), Desks: []HomeDesk{{}}, Pieces: []Placed{{}}},
 		"zero size":     {Viewport: Viewport{Size: Size{0, 90}}},

@@ -175,11 +175,12 @@ func TestASeatWithNoSideToWalkUpFromIsSkipped(t *testing.T) {
 	wantAllInReach(t, s)
 }
 
+// A cap of 0 or fewer seats no one, which Check refuses (wrongFloors).
 func TestMaxDesksCutsTheDesks(t *testing.T) {
 	for _, tc := range []struct {
 		max  int
 		want int
-	}{{2, 2}, {9, 4}, {0, 0}, {-1, 0}} {
+	}{{1, 1}, {2, 2}, {4, 4}, {9, 4}} {
 		f := plainFloor(t)
 		f.MaxDesks = new(tc.max)
 		s := mustBuild(t, f)

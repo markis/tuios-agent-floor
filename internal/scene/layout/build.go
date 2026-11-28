@@ -100,11 +100,12 @@ func Build(f *Floor) (*Scene, error) {
 	return s, nil
 }
 
-// homeDesks is f's desks in order, cut to MaxDesks; a cap below 0 seats none.
+// homeDesks is f's desks in order, cut to MaxDesks, which Check holds at 1 or
+// more.
 func (f *Floor) homeDesks() []HomeDesk {
 	n := len(f.Desks)
 	if f.MaxDesks != nil {
-		n = min(n, max(*f.MaxDesks, 0))
+		n = min(n, *f.MaxDesks)
 	}
 	return slices.Clone(f.Desks[:n])
 }
