@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func TestABuiltFloorsLaneAndZones(t *testing.T) {
@@ -157,7 +158,7 @@ func wantPrinter(t *testing.T, s *Scene, at Point) {
 // the catalog lacks, or is pinned otherwise than its entry says.
 func wantEntriesPivots(t *testing.T, fixtures []Fixture) {
 	t.Helper()
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	for i := range fixtures {
 		fx := &fixtures[i]
 		if fx.Furniture == "" {
@@ -460,7 +461,7 @@ var todaysPieces = map[FixtureKind]bool{
 // first row is topMargin; false for a wall decor hung higher than a piece on the
 // wall stands (the exit sign).
 func asPlaced(want *Fixture, topMargin int) (Placed, bool) {
-	e := art.Bundled().Catalog()[want.Furniture]
+	e := worldtest.Office().Pack.Catalog()[want.Furniture]
 	p := Placed{Piece: e, At: want.At, Facing: art.South}
 	switch {
 	case want.Kind == FixtureMeetingChair:
@@ -545,7 +546,7 @@ func TestABuiltPieceIsDrawnAsTodaysRosterDrawsIt(t *testing.T) {
 						t.Errorf("%v floor %d: no %s stop at %v", v, floor, want.Furniture, want.At)
 					}
 				}
-				got, ok := p.fixture(art.Bundled(), s.TopMargin, index)
+				got, ok := p.fixture(worldtest.Office().Pack, s.TopMargin, index)
 				if !ok || drawingOf(&got, p.Piece, stop) != drawingOf(&want, p.Piece, stop) {
 					t.Errorf("%v floor %d: built %s (%t)\n%+v\ntoday's\n%+v", v, floor, want.Furniture, ok, got, want)
 				}
@@ -666,7 +667,7 @@ func floorOn(t *testing.T, vp Viewport) *Floor {
 	top := topMarginOf(officeRoom(), vp.Size.H, inner.Y)
 	floor := floorArea(inner, top)
 	f := &Floor{
-		Pack:     art.Bundled(),
+		Pack:     worldtest.Office().Pack,
 		Viewport: vp,
 		Regions: []Region{
 			{Name: "floor", Bounds: floor, Wander: 1},
@@ -724,9 +725,9 @@ func TestABuiltFloorHangsTheExitSignAsTodaysDoes(t *testing.T) {
 // A door so far west that the exit sign over it would cross the neon sign has
 // none, as today's wall decor drops there.
 func TestNoExitSignHangsOverTheNeonSign(t *testing.T) {
-	s := &Scene{pack: art.Bundled(), Inner: Bounds{0, 0, 120, 90}, Door: Point{5, 9}}
-	pos, ok := ExitSignPos(art.Bundled(), s.Door, s.Inner.Y)
-	if !ok || !s.BoardPanel().Overlaps(boxed(pos, Def(art.Bundled(), ExitSign).Visual)) {
+	s := &Scene{pack: worldtest.Office().Pack, Inner: Bounds{0, 0, 120, 90}, Door: Point{5, 9}}
+	pos, ok := ExitSignPos(worldtest.Office().Pack, s.Door, s.Inner.Y)
+	if !ok || !s.BoardPanel().Overlaps(boxed(pos, Def(worldtest.Office().Pack, ExitSign).Visual)) {
 		t.Fatalf("premise: the sign at %v (%t) does not cross the neon sign %v", pos, ok, s.BoardPanel())
 	}
 	if f, ok := s.exitSign(); ok {
@@ -780,21 +781,21 @@ func TestAPieceOnTheWallOverTheDoorDrops(t *testing.T) {
 	shelf := catalogPiece(t, "bookshelf")
 	plain := mustBuild(t, floorOn(t, v))
 	door := plain.Door
-	sign, ok := ExitSignPos(art.Bundled(), door, plain.Inner.Y)
+	sign, ok := ExitSignPos(worldtest.Office().Pack, door, plain.Inner.Y)
 	if !ok {
 		t.Fatal("premise: no exit sign over the door")
 	}
 	for name, x := range map[string]int{
 		"across the door's columns": door.X + 1,
 		"across the exit sign":      sign.X,
-		"across the door's edge":    door.X - Def(art.Bundled(), Bookshelf).Visual.W + 1,
+		"across the door's edge":    door.X - Def(worldtest.Office().Pack, Bookshelf).Visual.W + 1,
 	} {
 		f := floorOn(t, v)
 		f.Pieces = []Placed{{Piece: shelf, At: Point{x, 0}, Facing: art.South, OnWall: true}}
 		hung := f.Pieces[0]
 		hung.At = hung.standsAt(officeRoom(), plain.TopMargin)
 		doorBox := DoorRect(officeRoom(), door)
-		if !doorBox.Overlaps(hung.visualBox()) && !boxed(sign, Def(art.Bundled(), ExitSign).Visual).Overlaps(hung.visualBox()) {
+		if !doorBox.Overlaps(hung.visualBox()) && !boxed(sign, Def(worldtest.Office().Pack, ExitSign).Visual).Overlaps(hung.visualBox()) {
 			t.Fatalf("%s: premise: the shelf %v misses the door %v and the sign", name, hung.visualBox(), doorBox)
 		}
 		s := mustBuild(t, f)

@@ -219,8 +219,8 @@ type catalogTable struct {
 // process.
 var tables sync.Map
 
-// table is pack's catalog by kind. It panics where the catalog lacks a kind's
-// entry.
+// table is pack's catalog by kind: one table a pack, whichever goroutines ask
+// first. It panics where the catalog lacks a kind's entry.
 func table(pack *art.Pack) *catalogTable {
 	if v, ok := tables.Load(pack); ok {
 		if t, isTable := v.(*catalogTable); isTable {
@@ -228,7 +228,11 @@ func table(pack *art.Pack) *catalogTable {
 		}
 	}
 	t := newCatalogTable(pack)
-	tables.Store(pack, t)
+	if v, loaded := tables.LoadOrStore(pack, t); loaded {
+		if first, isTable := v.(*catalogTable); isTable {
+			return first
+		}
+	}
 	return t
 }
 

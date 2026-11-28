@@ -24,7 +24,7 @@ func atHour(h int) time.Time { return dayZero.Add(time.Duration(h) * time.Hour) 
 // onDay is local h:00, day days after day 0, counted by calendar.
 func onDay(day, h int) time.Time { return dayZero.AddDate(0, 0, day).Add(time.Duration(h) * time.Hour) }
 
-func normal() *theme.Theme { return theme.ByName("normal") }
+func normal() *theme.Theme { return worldtest.Variant("normal") }
 
 // momentAt is the clear sky at now under th, seen from the ground.
 func momentAt(th *theme.Theme, now time.Time) sky.Moment {
@@ -39,7 +39,7 @@ func momentIn(th *theme.Theme, timing clock.Timing, w sky.Weather) sky.Moment {
 
 func sceneOf(tb testing.TB, w, h int) *layout.Scene {
 	tb.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(w, h), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(w, h), nil, layout.FloorSeed(0))
 	if !ok {
 		tb.Fatalf("%dx%d must lay out", w, h)
 	}
@@ -48,4 +48,4 @@ func sceneOf(tb testing.TB, w, h int) *layout.Scene {
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
-func officeRoom() *art.Room { return art.Bundled().Room() }
+func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }

@@ -17,6 +17,7 @@ import (
 	"tuios-office/internal/scene/route"
 	"tuios-office/internal/scene/text"
 	"tuios-office/internal/scene/walk"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The office wanders: idle agents get up, rest away and come back, chat where they
@@ -270,7 +271,7 @@ func TestABubbleHangsOverItsSpeakersBadge(t *testing.T) {
 // classicWander is the office the reference's pixel painter tests lay out.
 func classicWander(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(192, 160), new(layout.ClassicOfficeDesks), 0)
 	if !ok {
 		t.Fatal("192x160 lays out no office")
 	}

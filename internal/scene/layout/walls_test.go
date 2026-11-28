@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // censusSizes spans the layout's sizes: the least one, a spread of window-grid
@@ -14,8 +14,8 @@ import (
 // as the test binary starts.
 var censusSizes = sync.OnceValue(func() []Size {
 	return []Size{
-		{minLayoutW(art.Bundled()), minLayoutH(art.Bundled())},
-		{minLayoutW(art.Bundled()), 80},
+		{minLayoutW(worldtest.Office().Pack), minLayoutH(worldtest.Office().Pack)},
+		{minLayoutW(worldtest.Office().Pack), 80},
 		{96, 60},
 		{120, 72},
 		{140, 80},

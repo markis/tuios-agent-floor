@@ -6,7 +6,6 @@ import (
 
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
@@ -16,7 +15,7 @@ import (
 // alert; the rest of the board, and a neon's brand, are as the office writes
 // them.
 func TestASignOfArtWritesTheBrandInItsInk(t *testing.T) {
-	th := theme.ByName("dracula")
+	th := worldtest.Variant("dracula")
 	office := worldtest.Office()
 	art := &world.Sign{Kind: "sprite", Sprite: &world.SpriteSign{Sprite: "board", Ink: "ui.label_idle", AlertInk: "office.clock_rim"}}
 	without := office.Signals

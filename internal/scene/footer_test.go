@@ -9,7 +9,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/text"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The key hints of the office's App: no help and no theme picker yet.
@@ -21,7 +21,7 @@ const (
 // footing is the footer of floor fl of office, width cells wide, with warning,
 // in the normal theme.
 func footing(office *agent.Scene, fl, width int, warning string) []text.Span {
-	return FooterOf(&Input{Theme: theme.ByName("normal"), Agents: office, Floor: fl}, width, warning, footerKeys, "", footerAlertKeys)
+	return FooterOf(&Input{Theme: worldtest.Variant("normal"), Agents: office, Floor: fl}, width, warning, footerKeys, "", footerAlertKeys)
 }
 
 // footerLine is what a terminal writes of footing.
@@ -261,7 +261,7 @@ func TestStatusSpansTextMatchesSummaryAcrossTiers(t *testing.T) {
 }
 
 func TestStatusSpansColorCodeStateSegments(t *testing.T) {
-	normal := theme.ByName("normal")
+	normal := worldtest.Variant("normal")
 	spans := footing(peopled(runningWith("Edit src/a.rs", "a"), waitingAgent("b"), idleAgent("c")), 0, 120, "")
 	for _, tc := range []struct {
 		glyph string
@@ -295,7 +295,7 @@ func TestFooterCountsAgreeWithBoardOnWalkout(t *testing.T) {
 // The footer half of footer_tool_hue_reads_kind_field: a dispatch shows as
 // "Delegating", and is inked by its typed kind, the agent glow.
 func TestFooterToolHueReadsKindField(t *testing.T) {
-	normal := theme.ByName("normal")
+	normal := worldtest.Variant("normal")
 	spans := footing(peopled(runningKind("Delegating", agent.ToolTask, "lead")), 0, 160, "")
 	for _, sp := range spans {
 		if sp.Text == "Delegating×1" {
@@ -319,7 +319,7 @@ func TestFooterCrossFloorAlarmSkipsTheFloorShown(t *testing.T) {
 
 // panels/widgets/footer.rs's: the running rung is inked label_running.
 func TestBuildStatusSpansTintsTheRunningRungViaTheSharedToneAuthority(t *testing.T) {
-	normal := theme.ByName("normal")
+	normal := worldtest.Variant("normal")
 	for _, sp := range footing(peopled(runningWith("Bash ls", "a")), 0, 200, "") {
 		if sp.Text == "●1 R" {
 			if sp.Ink != normal.UI.LabelRunning {
@@ -380,7 +380,7 @@ func TestTheFooterNeedsNoOffice(t *testing.T) {
 	s := peopled(idleAgent("a"), idleAgent("b"))
 	want := footerLine(s, 0, 60, "")
 	for _, v := range []layout.Viewport{layout.Full(168, 116), layout.Full(10, 10), {}} {
-		in := &Input{Viewport: v, Theme: theme.ByName("normal"), Agents: s}
+		in := &Input{Viewport: v, Theme: worldtest.Variant("normal"), Agents: s}
 		if got := glyphsOf(FooterOf(in, 60, "", footerKeys, "", footerAlertKeys)); got != want {
 			t.Errorf("%+v: %q, want %q", v, got, want)
 		}

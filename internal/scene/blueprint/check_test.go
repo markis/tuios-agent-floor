@@ -2,6 +2,7 @@ package blueprint
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -11,9 +12,10 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
-// officePack is the office theme's pack parsed afresh: equal to art.Bundled()
+// officePack is the office theme's pack parsed afresh: equal to worldtest.Office().Pack
 // in every value, and another pointer, which no other test has asked about.
 func officePack(t *testing.T) *art.Pack {
 	t.Helper()
@@ -63,7 +65,7 @@ func TestALayoutNamingAPieceThePackLacksIsRefused(t *testing.T) {
 }
 
 func TestOnlyTheLayoutsThatNameALackedPieceAreRefused(t *testing.T) {
-	// study_chest is no entry every office lays out, and only study-room names it.
+	// study_chest is no furniture kind's entry, and only study-room names it.
 	pack := officePackWithout(t, "study_chest")
 	const want = "layout study-room uses piece study_chest, which theme office has no entry for"
 	if err := Check(pack, "study-room"); err == nil || err.Error() != want {
@@ -89,7 +91,7 @@ func TestAPackLackingAnEntryEveryOfficeLaysOutIsRefused(t *testing.T) {
 	if err == nil {
 		t.Fatal("Check(a pack without bulletin_board, office-standard) = nil; want an error naming it")
 	}
-	for _, want := range []string{"theme office", "bulletin_board", "every office lays out"} {
+	for _, want := range []string{"theme office", "bulletin_board", "a furniture kind", "every kind's entry"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("Check(a pack without bulletin_board, office-standard) = %q; want it to name %q", err, want)
 		}
@@ -99,16 +101,144 @@ func TestAPackLackingAnEntryEveryOfficeLaysOutIsRefused(t *testing.T) {
 	}
 }
 
+// areaRug is the office pack's area_rug entry, as its manifest gives it.
+const areaRug = "[furniture.area_rug]\npainter = \"area_rug\"\nvisual = [0, 0]\npivot = \"top_left\"\ntraits = [\"area\"]\n"
+
+// A built-in layout that fails against a theme's pack, in its room or in its
+// entries' traits, is set aside alone, as one naming a piece the pack lacks is:
+// Check refuses a layout whose chain holds it, naming that file and its line,
+// and passes the layouts whose chains don't, which load as before.
+func TestALayoutThatFailsAgainstAPackIsSetAsideAlone(t *testing.T) {
+	tests := map[string]struct {
+		pack    *art.Pack
+		aside   []string          // files set aside
+		refused map[string]string // what Check says of each layout refused
+		checked []string          // layouts Check passes, which load
+		laidOut []string          // layouts Check passes and that lay out
+	}{
+		"an apron of five rows, which one file's panel stretches within": {
+			pack:  packWhere(t, "wall_band_to_top_margin = 4", "wall_band_to_top_margin = 5"),
+			aside: []string{"office-lounge-25"},
+			refused: map[string]string{
+				"office-lounge": "layout office-lounge-25 does not lay out with theme office: " +
+					"with @apron, panel west's first 5 rows are the apron's, fixed: row 4 is '6' (line 135)",
+				"": "layout office-lounge-25 does not lay out with theme office: " +
+					"with @apron, panel west's first 5 rows are the apron's, fixed: row 4 is '6' (line 135)",
+			},
+			// Their desks' region starts on the floor's first row, which a
+			// five-row apron covers, so they load and lay out at no size.
+			checked: []string{"office-standard", "office-dense", "office-open-plan", "office-senior"},
+			laidOut: []string{"open-floor", "study-room"},
+		},
+		"a rug with no area trait, which open-floor lays no rug of": {
+			pack:  packWhere(t, areaRug, strings.Replace(areaRug, "traits = [\"area\"]\n", "", 1)),
+			aside: []string{"study-room", "office-dense", "office-standard-ref-100x78"},
+			refused: map[string]string{
+				"study-room":      "layout study-room does not lay out with theme office: finish area_rug has no area trait (line 56)",
+				"office-standard": "layout office-standard does not lay out with theme office: finish area_rug has no area trait (line 62)",
+				"office-dense":    "layout office-dense does not lay out with theme office: finish area_rug has no area trait (line 64)",
+			},
+			laidOut: []string{"open-floor"},
+		},
+		"an apron of two rows, over which an @exact drawing is larger than its floor box": {
+			pack:  packWhere(t, "wall_band_to_top_margin = 4", "wall_band_to_top_margin = 2"),
+			aside: []string{"office-standard"},
+			refused: map[string]string{
+				"office-standard": "layout office-standard does not lay out with theme office: " +
+					"@exact 100x55 names \"office-standard-ref-100x78\", whose smallest floor, 100x57, " +
+					"is larger than the floor box it is named for (line 16)",
+			},
+			laidOut: []string{"open-floor", "study-room", "office-lounge", "office-dense"},
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			if err := Load(tc.pack); err != nil {
+				t.Fatalf("Load = %v; want nil: a file that fails against the pack is set aside", err)
+			}
+			for _, file := range tc.aside {
+				if _, ok := Named(tc.pack, file); ok {
+					t.Errorf("Named(%s) is a layout; want it set aside", file)
+				}
+			}
+			for layoutName, want := range tc.refused {
+				if err := Check(tc.pack, layoutName); err == nil || err.Error() != want {
+					t.Errorf("Check(%q) = %v;\nwant %q", layoutName, err, want)
+				}
+			}
+			for _, layoutName := range append(slices.Clone(tc.checked), tc.laidOut...) {
+				if err := Check(tc.pack, layoutName); err != nil {
+					t.Errorf("Check(%q) = %v; want nil: its chain holds no file set aside", layoutName, err)
+				}
+				if _, ok := Named(tc.pack, layoutName); !ok {
+					t.Errorf("Named(%q) is none; want it loaded", layoutName)
+				}
+			}
+			for _, layoutName := range tc.laidOut {
+				least, ok := MinSize(tc.pack, layoutName)
+				if !ok {
+					t.Errorf("MinSize(%q) is none", layoutName)
+					continue
+				}
+				if _, ok := Scene(tc.pack, layoutName, least, 0, nil); !ok {
+					t.Errorf("Scene(%q) at its MinSize %v is none", layoutName, least.Size)
+				}
+				if _, ok := Scene(tc.pack, layoutName, layout.Full(168, 116), 0, nil); !ok {
+					t.Errorf("Scene(%q) at 168x116 is none", layoutName)
+				}
+			}
+		})
+	}
+}
+
+// No value of the room's apron that the pack takes refuses every layout, and
+// nothing asked of the layouts panics at any of them.
+func TestNoApronRefusesEveryLayout(t *testing.T) {
+	for _, rows := range []int{0, 1, 2, 3, 5, 6, 40, 100, 1023, 1024} {
+		pack := packWhere(t, "wall_band_to_top_margin = 4", fmt.Sprintf("wall_band_to_top_margin = %d", rows))
+		if err := Load(pack); err != nil {
+			t.Errorf("an apron of %d rows: Load = %v; want nil", rows, err)
+		}
+		for _, name := range append(Names(), "") {
+			err := Check(pack, name)
+			if err != nil && strings.Contains(err.Error(), "loading the built-in layouts") {
+				t.Errorf("an apron of %d rows: Check(%q) = %v; want only its own chain checked", rows, name, err)
+			}
+			_, _ = MinSize(pack, name)
+			_, _ = Scene(pack, name, layout.Full(168, 116), 1, nil)
+		}
+		sets.Delete(pack) // tens of megabytes a pack, not kept for the next
+	}
+}
+
+// Where the pack lacks a furniture kind's entry, no office is built with it,
+// whatever the layout places, and MinSize says so as Check does: no size, where
+// a size would read as "too small" at every pane.
+func TestMinSizeIsNoneWhereThePackLacksAKindsEntry(t *testing.T) {
+	pack := officePackWithout(t, "printer")
+	for _, name := range []string{"study-room", "open-floor", ""} {
+		if err := Check(pack, name); err == nil {
+			t.Errorf("premise: Check(a pack without printer, %q) = nil", name)
+		}
+		if _, ok := Scene(pack, name, layout.Full(168, 116), 0, nil); ok {
+			t.Errorf("premise: Scene(a pack without printer, %q) at 168x116 is an office", name)
+		}
+		if least, ok := MinSize(pack, name); ok {
+			t.Errorf("MinSize(a pack without printer, %q) = %v; want none", name, least.Size)
+		}
+	}
+}
+
 func TestEveryLayoutChecksAgainstTheOfficePack(t *testing.T) {
 	for _, name := range append(Names(), "") {
-		if err := Check(art.Bundled(), name); err != nil {
+		if err := Check(worldtest.Office().Pack, name); err != nil {
 			t.Errorf("Check(the office pack, %q) = %v", name, err)
 		}
 	}
 }
 
 func TestCheckRefusesNoLayoutAndNoPack(t *testing.T) {
-	if err := Check(art.Bundled(), "no-such-layout"); err == nil || !strings.Contains(err.Error(), "no-such-layout") {
+	if err := Check(worldtest.Office().Pack, "no-such-layout"); err == nil || !strings.Contains(err.Error(), "no-such-layout") {
 		t.Errorf("Check(no-such-layout) = %v; want an error naming it", err)
 	}
 	if err := Check(nil, "open-floor"); err == nil {
@@ -186,7 +316,7 @@ func TestNamesParsesNoLayout(t *testing.T) {
 	if got := setLoads.Load() - before; got != 0 {
 		t.Errorf("Names parsed the layouts %d times; want none", got)
 	}
-	s, err := bundled(art.Bundled())
+	s, err := bundled(worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}

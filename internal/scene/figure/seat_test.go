@@ -10,6 +10,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // Ports of S/pixel_painter/tests.rs.
@@ -21,7 +22,7 @@ func TestASeededSeatMovesTheChairTheSitterAndTheWalkTogether(t *testing.T) {
 		for y := 20; y < 90; y += 5 {
 			desk := layout.Point{X: x, Y: y}
 			for _, f := range []art.Facing{art.South, art.North} {
-				center := layout.DeskWalkAnchorFacing(art.Bundled(), desk, f, bareOffice)
+				center := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk, f, bareOffice)
 				if got := seatTopLeft(officeRoom(), center).X; got != center.X-4 {
 					t.Errorf("%v facing %d: the sitter starts at %d, its seat is at %d", desk, f, got, center.X)
 				}
@@ -42,7 +43,7 @@ func TestASeededSeatMovesTheChairTheSitterAndTheWalkTogether(t *testing.T) {
 func TestDeskWalkAnchorSettlesExactlyOnTheSeat(t *testing.T) {
 	for _, desk := range []layout.Point{{X: 40, Y: 30}, {X: 100, Y: 60}, {X: 7, Y: 5}, {}} {
 		for _, f := range facings {
-			seat := layout.DeskWalkAnchorFacing(art.Bundled(), desk, f, bareOffice)
+			seat := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk, f, bareOffice)
 			want := layout.Point{X: max(seat.X-4, 0), Y: max(seat.Y-12, 0)}
 			if got := seatTopLeft(officeRoom(), seat); got != want {
 				t.Errorf("%v facing %d: %v, want %v", desk, f, got, want)
@@ -66,7 +67,7 @@ func TestDeskSitterFeetRowIsItsSortRowOnTheDocumentedSideOfTheDesk(t *testing.T)
 			if p.TopLeft.Y+12 != p.SortRow {
 				t.Errorf("facing %d: its feet's row %d is not its sort row %d", f, p.TopLeft.Y+12, p.SortRow)
 			}
-			deskRow := desk.Y + layout.DeskFurnitureDef(art.Bundled()).Visual.H
+			deskRow := desk.Y + layout.DeskFurnitureDef(worldtest.Office().Pack).Visual.H
 			if (p.SortRow < deskRow) != (f == art.South) {
 				t.Errorf("facing %d: it sorts at %d, its desk at %d", f, p.SortRow, deskRow)
 			}
@@ -77,7 +78,7 @@ func TestDeskSitterFeetRowIsItsSortRowOnTheDocumentedSideOfTheDesk(t *testing.T)
 // The geometry table's desk height must match the art's: the desk blits one row
 // above its own, for its bezel.
 func TestDeskSortRowIsTheVisualSouth(t *testing.T) {
-	if got, want := layout.DeskFurnitureDef(art.Bundled()).Visual.H, bundled(t).Piece(art.Desk).FrameAt(0).H()-1; got != want {
+	if got, want := layout.DeskFurnitureDef(worldtest.Office().Pack).Visual.H, bundled(t).Piece(art.Desk).FrameAt(0).H()-1; got != want {
 		t.Errorf("a desk is %d rows, its art covers %d", got, want)
 	}
 }
@@ -87,7 +88,7 @@ func TestASeatTiesItsSitterAndHidesThemOnlyFromBehind(t *testing.T) {
 	chairs := 0
 	for _, size := range [][2]int{{160, 96}, {192, 158}, {240, 160}, {320, 200}} {
 		for floor := range 4 {
-			s, ok := layout.Compute(art.Bundled(), layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				continue
 			}
@@ -123,12 +124,12 @@ func TestASeatTiesItsSitterAndHidesThemOnlyFromBehind(t *testing.T) {
 
 func TestABackTurnedSeatPutsTheOccupantPastTheDeskBody(t *testing.T) {
 	for _, desk := range []layout.Point{{X: 40, Y: 30}, {X: 100, Y: 60}} {
-		far := seatTopLeft(officeRoom(), layout.DeskWalkAnchorFacing(art.Bundled(), desk, art.South, bareOffice))
-		near := seatTopLeft(officeRoom(), layout.DeskWalkAnchorFacing(art.Bundled(), desk, art.North, bareOffice))
+		far := seatTopLeft(officeRoom(), layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk, art.South, bareOffice))
+		near := seatTopLeft(officeRoom(), layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk, art.North, bareOffice))
 		if far.Y >= desk.Y {
 			t.Errorf("who faces the viewer sits above the desk's row: %v, desk %v", far, desk)
 		}
-		if near.Y < desk.Y || near.Y >= desk.Y+layout.DeskFurnitureDef(art.Bundled()).Visual.H {
+		if near.Y < desk.Y || near.Y >= desk.Y+layout.DeskFurnitureDef(worldtest.Office().Pack).Visual.H {
 			t.Errorf("who turns their back reaches the desk's row and overlaps it: %v, desk %v", near, desk)
 		}
 	}
@@ -265,7 +266,7 @@ func TestASitterIsKeptInsideTheInsets(t *testing.T) {
 // An office laid out inside insets keeps every figure inside them.
 func TestNoFigureIsDrawnUnderTheChrome(t *testing.T) {
 	v := layout.Viewport{Size: layout.Size{W: 200, H: 130}, Insets: layout.Insets{Top: 8, Right: 6, Bottom: 10, Left: 4}}
-	s, ok := layout.Compute(art.Bundled(), v, nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, v, nil, 0)
 	if !ok {
 		t.Fatal("no office")
 	}
@@ -310,7 +311,7 @@ func TestTheBreathIsPhasedByTheID(t *testing.T) {
 // pixel_painter/tests.rs:328 a_seats_view_maps_facing_to_sprite_and_flip.
 func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 	pos := layout.Point{X: 40, Y: 30}
-	catalog := art.Bundled().Catalog()
+	catalog := worldtest.Office().Pack.Catalog()
 	for _, c := range []struct {
 		name   string
 		facing art.Facing
@@ -339,7 +340,7 @@ func TestASeatsViewMapsFacingToSpriteAndFlip(t *testing.T) {
 func TestASeatedFootCellSettlesOnTheRenderTopLeft(t *testing.T) {
 	met := map[string]bool{}
 	for floor := range 5 {
-		s, ok := layout.Compute(art.Bundled(), layout.Full(226, 150), nil, layout.FloorSeed(floor))
+		s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(226, 150), nil, layout.FloorSeed(floor))
 		if !ok {
 			t.Fatalf("floor %d lays out no office", floor)
 		}
@@ -414,7 +415,7 @@ func TestTheSettleViewMatchesTheSeatedViewForEverySeat(t *testing.T) {
 func TestAnIslandSettleSortsBehindTheCounter(t *testing.T) {
 	seen := 0
 	for seed := range uint64(5) {
-		s, ok := layout.Compute(art.Bundled(), layout.Full(240, 160), new(16), seed)
+		s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(240, 160), new(16), seed)
 		if !ok {
 			t.Fatal("no office")
 		}
@@ -447,7 +448,7 @@ func TestAnIslandSettleSortsBehindTheCounter(t *testing.T) {
 func TestTheSettleSeatRecognizesTheHomeDesk(t *testing.T) {
 	s := l158(t)
 	desk := s.HomeDesks[0]
-	chair := layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, s.Inner)
+	chair := layout.DeskWalkAnchorFacing(worldtest.Office().Pack, desk.At, desk.Facing, s.Inner)
 	got, ok := settleSeat(s, chair)
 	if !ok || got != deskSeat(s, desk) || got.sortRow() != chair.Y {
 		t.Errorf("settle seat %v %v, sort %d, want the desk's at %d", got, ok, got.sortRow(), chair.Y)
@@ -456,7 +457,7 @@ func TestTheSettleSeatRecognizesTheHomeDesk(t *testing.T) {
 
 // pixel_painter/tests.rs:2116 the_rank_offset_table.
 func TestTheRankOffsetTable(t *testing.T) {
-	catalog := art.Bundled().Catalog()
+	catalog := worldtest.Office().Pack.Catalog()
 	if got := rankOffsetX(officeRoom(), catalog["couch_seat"], 0); got != 0 {
 		t.Errorf("couch rank 0: %d", got)
 	}
@@ -470,7 +471,7 @@ func TestTheRankOffsetTable(t *testing.T) {
 // pixel_painter/tests.rs:2131 no_exclusive_kind_steps_aside.
 func TestNoExclusiveKindStepsAside(t *testing.T) {
 	steps := false
-	catalog := art.Bundled().Catalog()
+	catalog := worldtest.Office().Pack.Catalog()
 	for name, piece := range catalog {
 		if piece.Pose == "" {
 			continue // no agent rests at it

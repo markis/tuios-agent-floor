@@ -22,6 +22,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The frame net: every color theme, drawn whole at the three reference panes
@@ -180,7 +181,7 @@ func drawThemeFrames(t *testing.T) themeNet {
 	t.Helper()
 	got := map[string]string{}
 	frames := map[string]*pix.Buffer{}
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		e := testEngine(t)
 		for _, p := range themePanes {
 			for _, m := range themeMoments {
@@ -194,7 +195,7 @@ func drawThemeFrames(t *testing.T) themeNet {
 			}
 		}
 	}
-	if want := len(theme.All()) * len(themePanes) * len(themeMoments); len(got) != want {
+	if want := len(worldtest.Variants()) * len(themePanes) * len(themeMoments); len(got) != want {
 		t.Fatalf("%d frames, want %d", len(got), want)
 	}
 	return themeNet{got, frames}

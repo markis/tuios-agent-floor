@@ -4,15 +4,15 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/tally"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func laidOut(t *testing.T, v layout.Viewport) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatalf("%+v does not lay out", v)
 	}

@@ -282,7 +282,7 @@ func TestABrokenStudyRoomThemeIsAStartError(t *testing.T) {
 		},
 		{
 			"a sprite in a key no palette has", "sprites/sign.sprite", replace("Ä Ȃ", "Ä ☃"),
-			`^decoding sign\.sprite: unknown palette key '☃' \(line 9\)`,
+			`^themes/study-room/sprites/sign\.sprite:9: unknown palette key '☃'$`,
 		},
 		{
 			"a variant's key mistyped", "variants/night.toml", replace("wall_trim =", "wall_trimm ="),

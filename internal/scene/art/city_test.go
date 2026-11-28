@@ -12,7 +12,7 @@ import (
 
 func bundled(t *testing.T) *Pack {
 	t.Helper()
-	pack, err := LoadBundled()
+	pack, err := loadOffice()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestABadCityIsRefused(t *testing.T) {
 			}
 			return string(b), nil
 		})
-		if err == nil || err.Error() != c.want {
+		if said(err) != c.want {
 			t.Errorf("%s: got %v, want %s", c.name, err, c.want)
 		}
 	}
@@ -213,10 +213,10 @@ func TestAPackWithoutACityIsRefused(t *testing.T) {
 		_, err := loadPackOver(nil, manifestName, strings.Replace(m, fillerCityTable, "", 1), lookupIn(files))
 		return err
 	}
-	if err := cut(""); err == nil || err.Error() != want {
+	if err := cut(""); said(err) != want {
 		t.Errorf("no city: got %v", err)
 	}
-	if err := cut("[buildings.box]\nsprite = \"filler.sprite\"\nplanes = [\"mid\"]\n"); err == nil || err.Error() != want {
+	if err := cut("[buildings.box]\nsprite = \"filler.sprite\"\nplanes = [\"mid\"]\n"); said(err) != want {
 		t.Errorf("buildings without a city: got %v", err)
 	}
 }

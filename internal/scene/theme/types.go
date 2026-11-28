@@ -1,5 +1,6 @@
-// Package theme holds the color palettes of the office, parsed from the
-// variant files embedded in assets.
+// Package theme is a color palette: one variant of a theme, its type, and
+// Parse, which reads a variant file. world.Load parses a theme's variants from
+// its variants/ directory.
 package theme
 
 import "tuios-office/internal/scene/pix"

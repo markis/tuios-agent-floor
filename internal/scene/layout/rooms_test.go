@@ -5,15 +5,18 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // Every way offTheCounter resolves, each on an office whose cooler or bin takes
 // it, the slides on both sides of the fit.
 func TestOffTheCounterResolvesEachWay(t *testing.T) {
 	counter := func(x, y int) *Bounds {
-		return &Bounds{x, y, compactCounter(art.Bundled()).W, compactCounter(art.Bundled()).H}
+		return &Bounds{x, y, compactCounter(worldtest.Office().Pack).W, compactCounter(worldtest.Office().Pack).H}
 	}
-	cooler := func(x, y int) Bounds { return Bounds{x, y, waterCooler(art.Bundled()).W, waterCooler(art.Bundled()).H} }
+	cooler := func(x, y int) Bounds {
+		return Bounds{x, y, waterCooler(worldtest.Office().Pack).W, waterCooler(worldtest.Office().Pack).H}
+	}
 	bin := func(x, y int) Bounds { return Bounds{x, y, 4, 5} }
 	const refused = -1
 	for _, c := range []struct {
@@ -40,11 +43,11 @@ func TestOffTheCounterResolvesEachWay(t *testing.T) {
 		if p == nil {
 			t.Fatalf("%dx%d seed %d: a pantry", c.w, c.h, c.seed)
 		}
-		got, ok := p.CounterRect(art.Bundled())
+		got, ok := p.CounterRect(worldtest.Office().Pack)
 		if ok != (c.counter != nil) || ok && got != *c.counter {
 			t.Errorf("%dx%d seed %d: counter %v %v", c.w, c.h, c.seed, got, ok)
 		}
-		slid, ok := p.offTheCounter(art.Bundled(), c.piece)
+		slid, ok := p.offTheCounter(worldtest.Office().Pack, c.piece)
 		if c.x == refused {
 			if ok {
 				t.Errorf("%dx%d seed %d: must refuse, got %v", c.w, c.h, c.seed, slid)
@@ -62,11 +65,11 @@ func TestOffTheCounterResolvesEachWay(t *testing.T) {
 // The premise of offTheCounter's one check per side, and the bin that check
 // keeps inside a room off the office's west edge.
 func TestTheCounterAndTheBinSlidOffItKeepToTheRoomsColumns(t *testing.T) {
-	for _, counterSize := range []Size{compactCounter(art.Bundled()), largeCounter(art.Bundled())} {
+	for _, counterSize := range []Size{compactCounter(worldtest.Office().Pack), largeCounter(worldtest.Office().Pack)} {
 		for _, x := range []int{0, 7} {
-			for width := 0; width <= 2*largeCounter(art.Bundled()).W; width++ {
+			for width := 0; width <= 2*largeCounter(worldtest.Office().Pack).W; width++ {
 				p := PantryRoom{Bounds: Bounds{x, 0, width, 40}, CounterSize: counterSize}
-				c, ok := p.CounterRect(art.Bundled())
+				c, ok := p.CounterRect(worldtest.Office().Pack)
 				if ok != (width > counterSize.W) {
 					t.Errorf("%v: counter %v", p.Bounds, ok)
 				}
@@ -77,7 +80,7 @@ func TestTheCounterAndTheBinSlidOffItKeepToTheRoomsColumns(t *testing.T) {
 				if !inColumns(c) {
 					t.Errorf("%v outside %v", c, p.Bounds)
 				}
-				if bin, ok := p.TrashBinRect(art.Bundled()); ok && (!inColumns(bin) || bin.Overlaps(c)) {
+				if bin, ok := p.TrashBinRect(worldtest.Office().Pack); ok && (!inColumns(bin) || bin.Overlaps(c)) {
 					t.Errorf("%v vs %v in %v", bin, c, p.Bounds)
 				}
 			}
@@ -114,10 +117,10 @@ func TestTheLoungeRugEndsByTheDesks(t *testing.T) {
 }
 
 func TestThePantryCounterPieceFollowsItsWidth(t *testing.T) {
-	if got := PantryCounterPiece(art.Bundled(), compactCounter(art.Bundled()).W); got != pantryCounterPieces[0] {
+	if got := PantryCounterPiece(worldtest.Office().Pack, compactCounter(worldtest.Office().Pack).W); got != pantryCounterPieces[0] {
 		t.Errorf("compact: %v", got)
 	}
-	if got := PantryCounterPiece(art.Bundled(), largeCounter(art.Bundled()).W); got != pantryCounterPieces[1] {
+	if got := PantryCounterPiece(worldtest.Office().Pack, largeCounter(worldtest.Office().Pack).W); got != pantryCounterPieces[1] {
 		t.Errorf("large: %v", got)
 	}
 }
@@ -145,7 +148,7 @@ func TestKitchenIslandPlacesOnRoomyPantriesAndRefusesSmall(t *testing.T) {
 		}
 	}
 	slices.SortFunc(bartenders, func(a, b Point) int { return a.X - b.X })
-	quarter := Def(art.Bundled(), KitchenIsland).Visual.W / 4
+	quarter := Def(worldtest.Office().Pack, KitchenIsland).Visual.W / 4
 	want := []Point{{island.X - quarter, island.Y}, {island.X + quarter, island.Y}}
 	if !slices.Equal(bartenders, want) {
 		t.Errorf("two South-facing bartender slots at the island's quarter points: got %v, want %v", bartenders, want)
@@ -240,12 +243,12 @@ func TestSnackShelfHugsTheWestWallAndRefusesNarrowRooms(t *testing.T) {
 	if len(shelves) == 0 {
 		t.Fatal("roomy pantry hosts the shelf")
 	}
-	if got, want := shelves[0].Pos.X, l.Pantry.Bounds.X+1+Def(art.Bundled(), SnackShelf).Visual.W/2; got != want {
+	if got, want := shelves[0].Pos.X, l.Pantry.Bounds.X+1+Def(worldtest.Office().Pack, SnackShelf).Visual.W/2; got != want {
 		t.Errorf("west-wall hug: %d, want %d", got, want)
 	}
 	// Seed 11 at the narrowest buffer leaves the pantry under the shelf's width
 	// gate: the gate is a property of size AND seed, not of size alone.
-	s := mustCompute(t, Full(minLayoutW(art.Bundled()), 100), nil, 11)
+	s := mustCompute(t, Full(minLayoutW(worldtest.Office().Pack), 100), nil, 11)
 	if len(waypointsOf(s, SnackShelf)) != 0 {
 		t.Error("a pantry under the shelf's width gate must refuse it")
 	}
@@ -258,18 +261,18 @@ func TestCoatRackYieldsToTheEastChairInNarrowFittedRooms(t *testing.T) {
 	if narrow.Trio == nil {
 		t.Fatal("120x160 hosts a fitted room")
 	}
-	if pos, ok := narrow.CoatRackPos(art.Bundled()); ok {
+	if pos, ok := narrow.CoatRackPos(worldtest.Office().Pack); ok {
 		t.Errorf("narrow fitted room drops the rack instead of interpenetrating the chair: %v", pos)
 	}
 	roomy := mustCompute(t, Full(192, 160), new(testDefaultDesks), 0).MeetingRooms[0]
-	if _, ok := roomy.CoatRackPos(art.Bundled()); !ok {
+	if _, ok := roomy.CoatRackPos(worldtest.Office().Pack); !ok {
 		t.Error("roomy fitted room keeps the rack")
 	}
 }
 
 func TestARoomTooShortForTheRackDropsIt(t *testing.T) {
 	room := MeetingRoom{Bounds: Bounds{0, 0, 30, 4}}
-	if pos, ok := room.CoatRackPos(art.Bundled()); ok {
+	if pos, ok := room.CoatRackPos(worldtest.Office().Pack); ok {
 		t.Errorf("got %v", pos)
 	}
 }
@@ -278,10 +281,10 @@ func TestARoomTooShortForTheRackDropsIt(t *testing.T) {
 // painters draw.
 func TestPantryAndMeetingProceduralRectsMatchThePaintedGeometry(t *testing.T) {
 	pantry := PantryRoom{Bounds: Bounds{10, 20, 40, 40}, CounterSize: Size{20, 8}}
-	if got, ok := pantry.WaterCoolerRect(art.Bundled()); !ok || got != (Bounds{10 + 40 - 7, 20 + 6, 4, 9}) {
+	if got, ok := pantry.WaterCoolerRect(worldtest.Office().Pack); !ok || got != (Bounds{10 + 40 - 7, 20 + 6, 4, 9}) {
 		t.Errorf("water cooler %v %v", got, ok)
 	}
-	if got, ok := pantry.TrashBinRect(art.Bundled()); !ok || got != (Bounds{10 + 3, 20 + 40 - 14, 4, 5}) {
+	if got, ok := pantry.TrashBinRect(worldtest.Office().Pack); !ok || got != (Bounds{10 + 3, 20 + 40 - 14, 4, 5}) {
 		t.Errorf("trash bin %v %v", got, ok)
 	}
 	meeting := MeetingRoom{Bounds: Bounds{100, 30, 44, 40}}
@@ -291,10 +294,10 @@ func TestPantryAndMeetingProceduralRectsMatchThePaintedGeometry(t *testing.T) {
 	// A too-small room has none, so the hit-test's box vanishes in lockstep with
 	// the sprite.
 	tinyPantry := PantryRoom{Bounds: Bounds{0, 0, 10, 10}, CounterSize: Size{20, 8}}
-	if got, ok := tinyPantry.WaterCoolerRect(art.Bundled()); ok {
+	if got, ok := tinyPantry.WaterCoolerRect(worldtest.Office().Pack); ok {
 		t.Errorf("tiny pantry's cooler %v", got)
 	}
-	if got, ok := tinyPantry.TrashBinRect(art.Bundled()); ok {
+	if got, ok := tinyPantry.TrashBinRect(worldtest.Office().Pack); ok {
 		t.Errorf("tiny pantry's bin %v", got)
 	}
 	tinyMeeting := MeetingRoom{Bounds: Bounds{0, 0, 10, 40}}
@@ -305,7 +308,7 @@ func TestPantryAndMeetingProceduralRectsMatchThePaintedGeometry(t *testing.T) {
 
 func TestSofaEastDrainEdgeReadsThePlacedSofaAndIsNoneWhenBare(t *testing.T) {
 	bounds := Bounds{10, 10, 40, 60}
-	trio := placeTrio(art.Bundled(), bounds, false)
+	trio := placeTrio(worldtest.Office().Pack, bounds, false)
 	room := MeetingRoom{Bounds: bounds, Trio: &trio}
 	// placeTrio centers the sofa on the room's mid-column.
 	if trio.Sofas[0].X != bounds.X+bounds.W/2 {
@@ -315,11 +318,11 @@ func TestSofaEastDrainEdgeReadsThePlacedSofaAndIsNoneWhenBare(t *testing.T) {
 	obs.meetingRooms = []MeetingRoom{room}
 	mask := buildWalkableMask(&obs)
 	want := firstWalkableEast(t, mask, trio.Sofas[0].X, trio.Sofas[0].Y)
-	if got, ok := room.sofaEastDrainEdge(art.Bundled()); !ok || got != want {
+	if got, ok := room.sofaEastDrainEdge(worldtest.Office().Pack); !ok || got != want {
 		t.Errorf("drain edge %d %v, want %d", got, ok, want)
 	}
 	bare := MeetingRoom{Bounds: bounds}
-	if got, ok := bare.sofaEastDrainEdge(art.Bundled()); ok {
+	if got, ok := bare.sofaEastDrainEdge(worldtest.Office().Pack); ok {
 		t.Errorf("a bare room drains nothing, got %d", got)
 	}
 }
@@ -327,7 +330,7 @@ func TestSofaEastDrainEdgeReadsThePlacedSofaAndIsNoneWhenBare(t *testing.T) {
 // A coat rack's base is the last row of its art: CoatRackBaseDY rows under the
 // pole top, one short of the coat_rack entry's height.
 func TestACoatRacksBaseIsItsArtsLastRow(t *testing.T) {
-	if got, want := CoatRackBaseDY+1, visualOf(art.Bundled(), coatRackEntry).H; got != want {
+	if got, want := CoatRackBaseDY+1, visualOf(worldtest.Office().Pack, coatRackEntry).H; got != want {
 		t.Errorf("CoatRackBaseDY+1 is %d, the coat_rack entry is %d rows tall", got, want)
 	}
 }

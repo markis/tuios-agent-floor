@@ -3,9 +3,9 @@ package blueprint
 import (
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // seniorOffice is today's senior office, floor 1, as a chain of drawings:
@@ -65,13 +65,13 @@ const (
 func TestTheSeniorOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 	// The short sweep, and the smallest pane today's office lays out on, which
 	// the chain's last drawing must fit whatever the sweep holds.
-	least := layout.MinSize(art.Bundled())
+	least := layout.MinSize(worldtest.Office().Pack)
 	panes := append(layouttest.ShortPanes(), layout.Full(least.W, least.H))
 	for _, v := range panes {
-		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(1)); !ok {
+		if _, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(1)); !ok {
 			continue
 		}
-		if _, ok := Scene(art.Bundled(), seniorOffice, v, 1, nil); !ok {
+		if _, ok := Scene(worldtest.Office().Pack, seniorOffice, v, 1, nil); !ok {
 			t.Errorf("%s gives no office at %+v, where today's floor 1 lays out", seniorOffice, v)
 		}
 	}
@@ -80,12 +80,12 @@ func TestTheSeniorOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 func TestTheSeniorOfficeIsExactWhereItWasDrawn(t *testing.T) {
 	for _, d := range seniorDrawings {
 		v := layout.Full(d.w, d.h)
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(1))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(1))
 		if !ok {
 			t.Fatalf("premise: today's floor 1 does not lay out at %dx%d", d.w, d.h)
 		}
 		for _, name := range []string{d.name, seniorOffice} {
-			got, ok := Scene(art.Bundled(), name, v, 1, nil)
+			got, ok := Scene(worldtest.Office().Pack, name, v, 1, nil)
 			if !ok {
 				t.Errorf("%s gives no office at %dx%d, where it was drawn", name, d.w, d.h)
 				continue
@@ -100,17 +100,17 @@ func TestTheSeniorOfficeIsExactWhereItWasDrawn(t *testing.T) {
 
 func TestTheSeniorOfficeIsThisClose(t *testing.T) {
 	panes := layouttest.ShortPanes()
-	c := Measure(art.Bundled(), seniorOffice, []int{1}, panes, todaysOffice)
+	c := Measure(worldtest.Office().Pack, seniorOffice, []int{1}, panes, todaysOffice)
 	if c.Unbuilt != 0 {
 		t.Errorf("%s gives no office on %d of %d floor-panes", seniorOffice, c.Unbuilt, c.Panes)
 	}
 	same := 0
 	for _, v := range panes {
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(1))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(1))
 		if !ok {
 			continue
 		}
-		if got, ok := Scene(art.Bundled(), seniorOffice, v, 1, nil); ok && len(got.HomeDesks) == len(today.HomeDesks) {
+		if got, ok := Scene(worldtest.Office().Pack, seniorOffice, v, 1, nil); ok && len(got.HomeDesks) == len(today.HomeDesks) {
 			same++
 		}
 	}

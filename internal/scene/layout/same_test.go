@@ -18,16 +18,17 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/rng"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func TestAnOfficeIsTheSameAsItself(t *testing.T) {
 	for _, v := range goldenViewports() {
 		for floor := range goldenFloors {
-			s, ok := Compute(art.Bundled(), v, nil, FloorSeed(floor))
+			s, ok := Compute(worldtest.Office().Pack, v, nil, FloorSeed(floor))
 			if !ok {
 				continue
 			}
-			again, _ := Compute(art.Bundled(), v, nil, FloorSeed(floor))
+			again, _ := Compute(worldtest.Office().Pack, v, nil, FloorSeed(floor))
 			if d := Differences(s, s); d != nil {
 				t.Fatalf("%v floor %d differs from itself: %v", v, floor, d)
 			}
@@ -42,8 +43,9 @@ func TestDifferencesCopeWithHalfBuiltScenes(t *testing.T) {
 	full := computedFloor(t)
 	half := computedFloor(t)
 	half.Walkable, half.Reachable = nil, nil
-	empty := (&Scene{}).WithPack(art.Bundled())
-	if d := Differences(empty, empty); d != nil {
+	// A scene has its pack (Scene.Room); two empty ones with it are alike.
+	empty, alsoEmpty := (&Scene{}).WithPack(worldtest.Office().Pack), (&Scene{}).WithPack(worldtest.Office().Pack)
+	if d := Differences(empty, alsoEmpty); d != nil {
 		t.Errorf("two empty scenes differ: %v", d)
 	}
 	if d := Differences(half, half); d != nil {
@@ -153,8 +155,10 @@ func fixtureFieldMutations(t *testing.T) []mutation {
 		name := field.Name
 		for _, read := range []bool{true, false} {
 			i := 3
-			if PainterReads(art.Bundled(), &fixtures[i], name) != read {
-				i = slices.IndexFunc(fixtures, func(f Fixture) bool { return f.Furniture != "" && PainterReads(art.Bundled(), &f, name) == read })
+			if PainterReads(worldtest.Office().Pack, &fixtures[i], name) != read {
+				i = slices.IndexFunc(fixtures, func(f Fixture) bool {
+					return f.Furniture != "" && PainterReads(worldtest.Office().Pack, &f, name) == read
+				})
 			}
 			if i < 0 {
 				continue
@@ -325,7 +329,7 @@ func TestWhatTheComparisonIgnoresIsIgnored(t *testing.T) {
 		f.Station++
 		f.FacesAway = !f.FacesAway
 		f.HasPiece = !f.HasPiece
-		if !PainterReads(art.Bundled(), f, "Kind") {
+		if !PainterReads(worldtest.Office().Pack, f, "Kind") {
 			f.Kind = FixtureLoungeRug
 			if fa[i].Kind == FixtureLoungeRug {
 				f.Kind = FixtureLoungeCouch
@@ -337,7 +341,7 @@ func TestWhatTheComparisonIgnoresIsIgnored(t *testing.T) {
 			"Piece":    func() { f.Piece = (f.Piece + 1) % art.Piece(5) },
 			"At":       func() { f.At = Point{f.At.X + 3, f.At.Y - 2} },
 		} {
-			if !PainterReads(art.Bundled(), &fa[i], field) {
+			if !PainterReads(worldtest.Office().Pack, &fa[i], field) {
 				change()
 				changed[field]++
 			}
@@ -373,7 +377,7 @@ func TestWhatTheComparisonIgnoresIsIgnored(t *testing.T) {
 // and given its row and tie, so a swap changes the order of those two alone.
 func TestFixturesWhosePaintMeetsAreOrdered(t *testing.T) {
 	steams := func(f Fixture) bool {
-		e := art.Bundled().Catalog()[f.Furniture]
+		e := worldtest.Office().Pack.Catalog()[f.Furniture]
 		return e != nil && e.Has(art.TraitSteam)
 	}
 	northDesk := func(f Fixture) bool { return f.Kind == FixtureDesk && f.Facing == art.North }
@@ -791,8 +795,8 @@ func TestTheDigestAndTheComparisonAgree(t *testing.T) {
 	pick := func() (*Scene, func() *Scene) {
 		for {
 			v, seed := goldenViewports()[intn(len(goldenViewports()))], FloorSeed(intn(goldenFloors))
-			if s, ok := Compute(art.Bundled(), v, nil, seed); ok {
-				return s, func() *Scene { again, _ := Compute(art.Bundled(), v, nil, seed); return again }
+			if s, ok := Compute(worldtest.Office().Pack, v, nil, seed); ok {
+				return s, func() *Scene { again, _ := Compute(worldtest.Office().Pack, v, nil, seed); return again }
 			}
 		}
 	}
@@ -859,6 +863,7 @@ func applied(s *Scene, mutate func(*Scene)) bool {
 // (wantSamePaintOrder).
 func blankedLeftOut(t *testing.T, what string, a, b *Scene) [2]*Scene {
 	t.Helper()
+	pack := worldtest.Office().Pack
 	ca, cb := *a, *b
 	fa, fb := a.Fixtures(), b.Fixtures()
 	match := matchedIn(t, what, fa, fb)
@@ -871,7 +876,7 @@ func blankedLeftOut(t *testing.T, what string, a, b *Scene) [2]*Scene {
 		// is zeroed: a zeroed Kind is a desk's.
 		var unread []reflect.StructField
 		for _, field := range fields {
-			if field.IsExported() && !PainterReads(art.Bundled(), &fa[i], field.Name) && !PainterReads(art.Bundled(), &ordered[i], field.Name) {
+			if field.IsExported() && !PainterReads(pack, &fa[i], field.Name) && !PainterReads(pack, &ordered[i], field.Name) {
 				unread = append(unread, field)
 			}
 		}
@@ -921,7 +926,7 @@ func wantSamePaintOrder(t *testing.T, what string, fa, fb []Fixture, match []int
 	for i := range fa {
 		for k := i + 1; k < len(fa); k++ {
 			x, y := &fa[i], &fa[k]
-			if x.Backdrop != y.Backdrop || !x.Backdrop && !PaintBox(art.Bundled(), x).Overlaps(PaintBox(art.Bundled(), y)) {
+			if x.Backdrop != y.Backdrop || !x.Backdrop && !PaintBox(worldtest.Office().Pack, x).Overlaps(PaintBox(worldtest.Office().Pack, y)) {
 				continue
 			}
 			if pa[i] < pa[k] != (pb[match[i]] < pb[match[k]]) {

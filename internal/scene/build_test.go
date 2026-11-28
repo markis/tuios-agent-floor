@@ -13,6 +13,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/paint"
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // builtTop is the first floor row of a 120x90 pane.
@@ -23,10 +24,10 @@ const builtTop = 27
 // bookshelf on the wall, a printer in the lane and a plant.
 func builtFloor(t *testing.T) *layout.Scene {
 	t.Helper()
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	pt := func(x, y int) layout.Point { return layout.Point{X: x, Y: y} }
 	f := &layout.Floor{
-		Pack:     art.Bundled(),
+		Pack:     worldtest.Office().Pack,
 		Viewport: layout.Full(120, 90),
 		Regions: []layout.Region{
 			{Name: "floor", Bounds: layout.Bounds{X: 0, Y: builtTop, W: 120, H: 90 - builtTop}, Wander: 1},
@@ -87,7 +88,7 @@ func TestABuiltFloorPaintsAndWalks(t *testing.T) {
 	for _, a := range working {
 		d := s.HomeDesks[a.Desk.Index]
 		p := figureOf(t, ctx.Figures, a.ID)
-		wantFigureAt(t, &p, layout.DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner))
+		wantFigureAt(t, &p, layout.DeskWalkAnchorFacing(worldtest.Office().Pack, d.At, d.Facing, s.Inner))
 	}
 	// The visitor stands beside the printer, where the built scene says.
 	visitors := 0

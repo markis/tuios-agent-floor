@@ -12,6 +12,7 @@ import (
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The marks plain.layout writes: its @cols and its rows' marks, top to bottom.
@@ -49,7 +50,7 @@ func marks(s string) []Mark {
 
 func TestAPlainFileParses(t *testing.T) {
 	src := plainText(t)
-	f, err := Parse("plain", []byte(src), art.Bundled())
+	f, err := Parse("plain", []byte(src), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +62,7 @@ func TestAPlainFileParses(t *testing.T) {
 	}
 	wantPlainPanel(t, src, &f.Panels[0])
 
-	cat := art.Bundled().Catalog()
+	cat := worldtest.Office().Pack.Catalog()
 	want := map[rune]Meaning{
 		'.': {Kind: Floor},
 		'x': {Kind: Blocked},
@@ -130,11 +131,11 @@ func wantPlainPanel(t *testing.T, src string, p *Panel) {
 
 func TestCRLFIsRead(t *testing.T) {
 	src := plainText(t)
-	want, err := Parse("plain", []byte(src), art.Bundled())
+	want, err := Parse("plain", []byte(src), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Parse("plain", []byte(strings.ReplaceAll(src, "\n", "\r\n")), art.Bundled())
+	got, err := Parse("plain", []byte(strings.ReplaceAll(src, "\n", "\r\n")), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,11 +146,11 @@ func TestCRLFIsRead(t *testing.T) {
 
 func TestAByteOrderMarkIsSkipped(t *testing.T) {
 	src := plainText(t)
-	want, err := Parse("plain", []byte(src), art.Bundled())
+	want, err := Parse("plain", []byte(src), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Parse("plain", []byte("\ufeff"+src), art.Bundled())
+	got, err := Parse("plain", []byte("\ufeff"+src), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("a file that starts with a byte-order mark: %v", err)
 	}
@@ -163,7 +164,7 @@ func TestAByteOrderMarkIsSkipped(t *testing.T) {
 // legend is still a comment, unless it reads as a legend line for '#'.
 func TestWhatALayoutFileIgnores(t *testing.T) {
 	src := plainText(t)
-	want, err := Parse("plain", []byte(src), art.Bundled())
+	want, err := Parse("plain", []byte(src), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +180,7 @@ func TestWhatALayoutFileIgnores(t *testing.T) {
 		{"blank lines in the legend", strings.Replace(src, "@legend\n", "@legend\n\n\n", 1), true},
 		{"a blank line before a grid's first row", strings.Replace(src, "@layer furniture\n", "@layer furniture\n\n", 1), true},
 	} {
-		got, err := Parse("plain", []byte(c.src), art.Bundled())
+		got, err := Parse("plain", []byte(c.src), worldtest.Office().Pack)
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
@@ -542,7 +543,7 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"a file that is not UTF-8", put(lastLegend, "  \xff  floor"), next(lastLegend, 1), "not UTF-8"},
 	} {
 		lines := c.edit(strings.Split(plainText(t), "\n"))
-		_, err := Parse("plain", []byte(strings.Join(lines, "\n")), art.Bundled())
+		_, err := Parse("plain", []byte(strings.Join(lines, "\n")), worldtest.Office().Pack)
 		var le *LineError
 		switch {
 		case err == nil:
@@ -560,7 +561,7 @@ func TestAnApronStackedIsTheFirstPanels(t *testing.T) {
 	// below it may be short, and start with a stretch row.
 	side := "@panel side\n@cols  1\n@layer regions\n1  .\n@layer furniture\n1  .\n"
 	text := strings.Replace(plainText(t), "@lane lane\n", "@lane lane\n@apron\n", 1) + side + "@frame rows main:1 side:1\n"
-	f, err := Parse("plain", []byte(text), art.Bundled())
+	f, err := Parse("plain", []byte(text), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -582,7 +583,7 @@ func TestFloorAndBlockedNeedNotBeDrawn(t *testing.T) {
 	// floor and blocked floor are the format's own meanings: a file need not
 	// use either.
 	text := strings.Replace(plainText(t), "  r  finish runner", "  r  finish runner\n  y  blocked\n  z  floor", 1)
-	if _, err := Parse("plain", []byte(text), art.Bundled()); err != nil {
+	if _, err := Parse("plain", []byte(text), worldtest.Office().Pack); err != nil {
 		t.Errorf("a legend with floor and blocked characters no grid draws: %v", err)
 	}
 }
@@ -609,7 +610,7 @@ func TestAPieceTheFloorCannotPlaceIsRefused(t *testing.T) {
 		{stop, art.East, true},
 		{stop, art.West, true},
 	} {
-		err := pieceFault(art.Bundled(), &Meaning{Kind: Piece, Entry: c.entry, Facing: c.facing})
+		err := pieceFault(worldtest.Office().Pack, &Meaning{Kind: Piece, Entry: c.entry, Facing: c.facing})
 		if (err == nil) != c.ok {
 			t.Errorf("%s facing %d: %v, want ok %t", c.entry.Name, c.facing, err, c.ok)
 		}
@@ -663,7 +664,7 @@ var newSyntax = []string{"@apron", "@place", "@desks", " band", " sort-south", "
 // words (secondRoundText).
 func newSyntaxTexts(t *testing.T) []syntaxText {
 	t.Helper()
-	s, ok := layout.Compute(art.Bundled(), layout.Full(168, 116), nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(168, 116), nil, layout.FloorSeed(0))
 	if !ok {
 		t.Fatal("today's floor 0 does not lay out at 168x116")
 	}
@@ -691,7 +692,7 @@ func mustNotPanic(t *testing.T, name, file, src string) bool {
 			t.Fatalf("%s: Parse panicked: %v", name, r)
 		}
 	}()
-	_, err := Parse(file, []byte(src), art.Bundled())
+	_, err := Parse(file, []byte(src), worldtest.Office().Pack)
 	var le *LineError
 	if err != nil && (!errors.As(err, &le) || le.Line < 1) {
 		t.Errorf("%s: %v names no line", name, err)

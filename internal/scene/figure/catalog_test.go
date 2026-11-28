@@ -6,6 +6,7 @@ import (
 
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // legacySeat is what a waypoint seat showed at one facing before the catalog's
@@ -101,7 +102,7 @@ func checkLegacySeat(t *testing.T, s seat, want legacySeat) {
 // Every waypoint piece's seat shows its occupant at every facing as its kind's
 // seat always did, and every piece an agent rests at is frozen.
 func TestTheCatalogsPoseIsTheSeats(t *testing.T) {
-	catalog := art.Bundled().Catalog()
+	catalog := worldtest.Office().Pack.Catalog()
 	facings := map[string]int{}
 	for _, want := range legacySeats {
 		w := layout.Waypoint{Facing: want.facing, Piece: catalog[want.name]}
@@ -134,4 +135,4 @@ func TestAPoseTheOfficeCannotSeatPanicsNamingIt(t *testing.T) {
 
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
-func officeRoom() *art.Room { return art.Bundled().Room() }
+func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }

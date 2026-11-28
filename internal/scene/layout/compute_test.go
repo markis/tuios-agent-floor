@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The seeds and widths of the reference's placement sweep the tests here reuse
@@ -25,7 +25,7 @@ func TestComputeNeverPanics(t *testing.T) {
 	for w := 0; w <= 420; w += stride(7, 35) {
 		for h := 0; h <= 260; h += stride(5, 20) {
 			for seed := range uint64(4) {
-				if s, ok := Compute(art.Bundled(), Full(w, h), nil, seed); ok && len(s.HomeDesks) == 0 {
+				if s, ok := Compute(worldtest.Office().Pack, Full(w, h), nil, seed); ok && len(s.HomeDesks) == 0 {
 					t.Fatalf("%dx%d seed %d: office without desks", w, h, seed)
 				}
 			}
@@ -34,10 +34,10 @@ func TestComputeNeverPanics(t *testing.T) {
 }
 
 func TestComputeLaysOutAnOfficeThatFitsAndRefusesOneThatDoesNot(t *testing.T) {
-	if s, ok := Compute(art.Bundled(), Full(192, 64), nil, 0); !ok || len(s.HomeDesks) == 0 {
+	if s, ok := Compute(worldtest.Office().Pack, Full(192, 64), nil, 0); !ok || len(s.HomeDesks) == 0 {
 		t.Error("192x64 must lay out at least one desk")
 	}
-	if _, ok := Compute(art.Bundled(), Full(10, 10), nil, 0); ok {
+	if _, ok := Compute(worldtest.Office().Pack, Full(10, 10), nil, 0); ok {
 		t.Error("10x10 must not lay out")
 	}
 }
@@ -55,12 +55,12 @@ func TestComputeIsDeterministic(t *testing.T) {
 }
 
 func TestMinSizeIsTheSmallestViewportThatLaysOut(t *testing.T) {
-	if got := MinSize(art.Bundled()); got != (Size{minLayoutW(art.Bundled()), minLayoutH(art.Bundled())}) {
+	if got := MinSize(worldtest.Office().Pack); got != (Size{minLayoutW(worldtest.Office().Pack), minLayoutH(worldtest.Office().Pack)}) {
 		t.Errorf("got %v", got)
 	}
 	// The width floor must hold the door clear of the neon sign.
-	if minLayoutW(art.Bundled()) < NeonDoorWallW {
-		t.Errorf("least width %d under the neon and door's %d", minLayoutW(art.Bundled()), NeonDoorWallW)
+	if minLayoutW(worldtest.Office().Pack) < NeonDoorWallW {
+		t.Errorf("least width %d under the neon and door's %d", minLayoutW(worldtest.Office().Pack), NeonDoorWallW)
 	}
 }
 
@@ -106,6 +106,7 @@ func TestEveryFloorVariantStandsASideRoom(t *testing.T) {
 // door threshold's column: the scan finds the width where the east edge meets
 // the column, which is kept, and the width below it, which is dropped.
 func TestTheLoungeIsKeptIffItsEastGroundReachesNoFurtherThanTheThreshold(t *testing.T) {
+	pack := worldtest.Office().Pack
 	type row struct {
 		w, east, threshold int
 		kept, hasEast      bool
@@ -113,11 +114,11 @@ func TestTheLoungeIsKeptIffItsEastGroundReachesNoFurtherThanTheThreshold(t *test
 	h := 160
 	for seed := range uint64(sweepSeeds) {
 		var scan []row
-		for w := minLayoutW(art.Bundled()); w <= narrowBandMaxW; w++ {
+		for w := minLayoutW(pack); w <= narrowBandMaxW; w++ {
 			l := mustCompute(t, Full(w, h), nil, seed)
 			inner, _ := Full(w, h).Inner()
-			plan := newFloorPlan(art.Bundled(), inner, h, seed)
-			east, hasEast := loungeEastGround(art.Bundled(), couchPos(art.Bundled(), plan.podGrid.band, plan.topMargin, plan.loungeWestClear))
+			plan := newFloorPlan(pack, inner, h, seed)
+			east, hasEast := loungeEastGround(pack, couchPos(pack, plan.podGrid.band, plan.topMargin, plan.loungeWestClear))
 			scan = append(scan, row{w, east, l.DoorThreshold.X, l.Lounge != nil, hasEast})
 		}
 		exact := -1
@@ -145,14 +146,14 @@ func TestTheLoungeIsKeptIffItsEastGroundReachesNoFurtherThanTheThreshold(t *test
 // STAMPS IT, so it drops the lounge exactly when the lamp would block the
 // threshold.
 func TestTheLampsEastGroundIsTheColumnPastItsStampedGround(t *testing.T) {
-	flanks := loungeFlanksOf(art.Bundled(), 60)
+	flanks := loungeFlanksOf(worldtest.Office().Pack, 60)
 	lamp := Point{flanks.lampX, 50}
 	obs := bareObstacles(160, 96)
 	obs.topMargin = 20
 	obs.floorLamp = &lamp
 	mask := buildWalkableMask(&obs)
 	want := firstWalkableEast(t, mask, lamp.X, lamp.Y)
-	if got, ok := flanks.eastGround(art.Bundled()); !ok || got != want {
+	if got, ok := flanks.eastGround(worldtest.Office().Pack); !ok || got != want {
 		t.Errorf("got %d %v, want %d", got, ok, want)
 	}
 }
@@ -160,15 +161,16 @@ func TestTheLampsEastGroundIsTheColumnPastItsStampedGround(t *testing.T) {
 // The same pin for the east seat: the gate's column is the first one the mask
 // leaves walkable past the couch's seats.
 func TestTheCouchsEastGroundIsTheColumnPastItsStampedSeats(t *testing.T) {
+	pack := worldtest.Office().Pack
 	couch := Point{60, 50}
 	obs := bareObstacles(160, 96)
 	obs.topMargin = 20
-	for _, dx := range seatDX(art.Bundled()) {
-		obs.waypoints = append(obs.waypoints, Waypoint{Pos: Point{couch.X + dx, couch.Y}, Piece: catalogEntry(art.Bundled(), CatalogName(Couch))})
+	for _, dx := range seatDX(pack) {
+		obs.waypoints = append(obs.waypoints, Waypoint{Pos: Point{couch.X + dx, couch.Y}, Piece: catalogEntry(pack, CatalogName(Couch))})
 	}
 	mask := buildWalkableMask(&obs)
 	want := firstWalkableEast(t, mask, obs.waypoints[len(obs.waypoints)-1].Pos.X, couch.Y)
-	if got, ok := couchEastGround(art.Bundled(), couch); !ok || got != want {
+	if got, ok := couchEastGround(pack, couch); !ok || got != want {
 		t.Errorf("got %d %v, want %d", got, ok, want)
 	}
 }
@@ -178,7 +180,7 @@ func TestTheCouchsEastGroundIsTheColumnPastItsStampedSeats(t *testing.T) {
 func TestAVendingMachineStandsOnlyWhereItsAisleFits(t *testing.T) {
 	bareOffice := Bounds{0, 0, u16Max, u16Max}
 	stands := func(h, w int) bool {
-		_, ok := vendingSpot(art.Bundled(), Bounds{0, 100, w, h}, 0, 0, nil, bareOffice)
+		_, ok := vendingSpot(worldtest.Office().Pack, Bounds{0, 100, w, h}, 0, 0, nil, bareOffice)
 		return ok
 	}
 	wide := vendingMinAisleW + 1
@@ -213,10 +215,11 @@ func TestADegradedDenseFloorReadsTheStandardColumnPercent(t *testing.T) {
 // Neither floor carries a SAFETY MARGIN: it catches a floor set too HIGH, which
 // on the width axis nothing else can.
 func TestNeitherFloorCarriesASafetyMargin(t *testing.T) {
-	if under := minLayoutW(art.Bundled()) - 1; bandW(under, widestMidXPct()) >= deskBandMinW(art.Bundled()) && under >= NeonDoorWallW {
+	pack := worldtest.Office().Pack
+	if under := minLayoutW(pack) - 1; bandW(under, widestMidXPct()) >= deskBandMinW(pack) && under >= NeonDoorWallW {
 		t.Errorf("the width floor is not tight: %d px still clears the band and the neon", under)
 	}
-	if under := minLayoutH(art.Bundled()) - 1; seatsADesk(art.Bundled(), Bounds{H: under}, under) {
+	if under := minLayoutH(pack) - 1; seatsADesk(pack, Bounds{H: under}, under) {
 		t.Errorf("the height floor is not tight: %d px still seats a desk", under)
 	}
 }
@@ -257,7 +260,7 @@ func TestTheSizeGateAdmitsExactlyTheOfficesThatSeatADesk(t *testing.T) {
 	for inset := range size.H {
 		for _, insets := range []Insets{{Top: inset}, {Bottom: inset}} {
 			v := Viewport{Size: size, Insets: insets}
-			if l, ok := Compute(art.Bundled(), v, nil, 0); ok {
+			if l, ok := Compute(worldtest.Office().Pack, v, nil, 0); ok {
 				if len(l.HomeDesks) == 0 {
 					t.Errorf("%+v: a deskless office", insets)
 				}
@@ -270,8 +273,8 @@ func TestTheSizeGateAdmitsExactlyTheOfficesThatSeatADesk(t *testing.T) {
 				t.Fatalf("%+v: an area inside the insets", insets)
 			}
 			if topMarginOf(officeRoom(), size.H, inner.Y) < inner.Bottom() {
-				plan := newFloorPlan(art.Bundled(), inner, size.H, 0)
-				if n := len(computePodDesks(art.Bundled(), nil, plan.podGrid)); n != 0 {
+				plan := newFloorPlan(worldtest.Office().Pack, inner, size.H, 0)
+				if n := len(computePodDesks(worldtest.Office().Pack, nil, plan.podGrid)); n != 0 {
 					t.Errorf("%+v: a refused office its plan seats %d at", insets, n)
 				}
 			}
@@ -286,7 +289,7 @@ func TestTheSizeGateAdmitsExactlyTheOfficesThatSeatADesk(t *testing.T) {
 // canvas refuses the office rather than overflowing the top margin.
 func TestATopInsetAtTheCanvasEdgeIsRefused(t *testing.T) {
 	v := Viewport{Size: Size{150, u16Max}, Insets: Insets{Top: u16Max - 1}}
-	if _, ok := Compute(art.Bundled(), v, nil, 0); ok {
+	if _, ok := Compute(worldtest.Office().Pack, v, nil, 0); ok {
 		t.Error("must be refused")
 	}
 }
@@ -327,12 +330,12 @@ func TestTheOpenPlanGoldensSeedIsTheOpenPlan(t *testing.T) {
 // to past the sweep's largest the gate lets through exactly those at least that
 // large.
 func TestTodaysSmallestOfficeIsWhatItWas(t *testing.T) {
-	if got := MinSize(art.Bundled()); got != (Size{55, 45}) {
+	if got := MinSize(worldtest.Office().Pack); got != (Size{55, 45}) {
 		t.Errorf("MinSize() = %v; it was 55x45", got)
 	}
 	for w := 1; w <= 330; w++ {
 		for h := 1; h <= 230; h++ {
-			if _, ok := officeArea(art.Bundled(), Full(w, h)); ok != (w >= 55 && h >= 45) {
+			if _, ok := officeArea(worldtest.Office().Pack, Full(w, h)); ok != (w >= 55 && h >= 45) {
 				t.Errorf("%dx%d: the gate says %v; it said %v", w, h, ok, !ok)
 			}
 		}

@@ -13,7 +13,8 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 const paintFrame = time.Second / 30
@@ -88,7 +89,7 @@ func todays(t *testing.T, e *Engine, in *Input) *Input {
 	if slices.ContainsFunc(e.layouts, func(c cachedLayout) bool { return c.key == key }) {
 		return in
 	}
-	s, ok := layout.Compute(art.Bundled(), in.Viewport, nil, layout.FloorSeed(in.Floor))
+	s, ok := layout.Compute(worldtest.Office().Pack, in.Viewport, nil, layout.FloorSeed(in.Floor))
 	if !ok {
 		t.Fatalf("floor %d: today's office does not lay out at %v", in.Floor, in.Viewport.Size)
 	}
@@ -99,12 +100,18 @@ func todays(t *testing.T, e *Engine, in *Input) *Input {
 	return in
 }
 
+// sign is the office theme's sign, whose moods its room shows.
+func sign() *world.Neon { return worldtest.Office().Parts.Sign.Neon }
+
+// lit is the light of a lit floor whose sign is at l.
+func lit(l world.NeonLevels) shown { return shown{1, light.NeonLevels(l)} }
+
 // dark is the light of a floor that has been vacant for long.
-var dark = shown{0.10, light.NeonVacant}
+func dark() shown { return shown{0.10, light.NeonLevels(sign().Vacant)} }
 
 func (s shown) is(want shown) bool {
-	if s.neon == light.NeonFlash {
-		s.neon = light.NeonVacant
+	if s.neon == light.NeonLevels(sign().Flash) {
+		s.neon = light.NeonLevels(sign().Vacant)
 	}
 	return math.Abs(float64(s.lamp-want.lamp)) < 1e-6 && s.neon == want.neon
 }
@@ -153,13 +160,13 @@ func TestTheRoomFollowsWhoIsInIt(t *testing.T) {
 		agents *agent.Scene
 		want   shown
 	}{
-		{"nil", nil, dark},
-		{"nobody", peopled(), dark},
-		{"one waits", peopled(edits(), waits), shown{1, light.NeonAlert}},
-		{"one works", peopled(edits(), idles), shown{1, light.NeonRunning}},
-		{"one idles", peopled(idles), shown{1, light.NeonCalm}},
-		{"one leaves", peopled(exiting(edits())), shown{1, light.NeonCalm}},
-		{"one leaves, one idles", peopled(exiting(edits()), idles), shown{1, light.NeonCalm}},
+		{"nil", nil, dark()},
+		{"nobody", peopled(), dark()},
+		{"one waits", peopled(edits(), waits), lit(sign().Alert)},
+		{"one works", peopled(edits(), idles), lit(sign().Running)},
+		{"one idles", peopled(idles), lit(sign().Calm)},
+		{"one leaves", peopled(exiting(edits())), lit(sign().Calm)},
+		{"one leaves, one idles", peopled(exiting(edits()), idles), lit(sign().Calm)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := testEngine(t)
@@ -168,7 +175,7 @@ func TestTheRoomFollowsWhoIsInIt(t *testing.T) {
 			}
 			at := nightfall
 			got := shownBy(t, e, live(0, at, tc.agents))
-			if !got.is(shown{1, tc.want.neon}) && !got.is(shown{1, light.NeonCalm}) {
+			if !got.is(shown{1, tc.want.neon}) && !got.is(lit(sign().Calm)) {
 				t.Errorf("at first: %+v", got)
 			}
 			for range 100 {
@@ -197,10 +204,10 @@ func TestAOneFloorSessionStepsOnlyTheAgentsAtItsDesks(t *testing.T) {
 			t.Fatalf("frame %d: %+v, want %+v", i, got, want)
 		}
 	}
-	if !got.is(dark) {
+	if !got.is(dark()) {
 		t.Errorf("the floor does not dim: %+v", got)
 	}
-	if got := shownBy(t, e, live(1, nightfall, whole)); !got.is(shown{1, light.NeonRunning}) {
+	if got := shownBy(t, e, live(1, nightfall, whole)); !got.is(lit(sign().Running)) {
 		t.Errorf("upstairs: %+v", got)
 	}
 }
@@ -234,7 +241,7 @@ func TestAMonitorHaloHangsOverEachLitScreenOnly(t *testing.T) {
 		seated("nowhere", len(f.Layout.HomeDesks), editing()),
 		seated("below", -1, editing()),
 	)
-	for _, th := range theme.All() {
+	for _, th := range worldtest.Variants() {
 		for _, in := range []*Input{live(0, nightfall, agents), still(live(0, nightfall, agents))} {
 			in.Theme = th
 			ctx, _, _ := e.contextOf(in)
@@ -313,26 +320,26 @@ func TestEachFloorKeepsItsOwnLight(t *testing.T) {
 	at := nightfall
 	for range int(12 * time.Second / paintFrame) {
 		at = at.Add(paintFrame)
-		if got := shownOn(live(1, at, work)); !got.is(shown{1, light.NeonRunning}) {
+		if got := shownOn(live(1, at, work)); !got.is(lit(sign().Running)) {
 			t.Fatalf("floor 1: %+v", got)
 		}
 		shownOn(live(0, at, work))
 	}
-	if got := shownOn(live(0, at, nil)); !got.is(dark) {
+	if got := shownOn(live(0, at, nil)); !got.is(dark()) {
 		t.Errorf("floor 0: %+v", got)
 	}
 	for i := 2; i < agent.MaxFloors; i++ {
-		if got := shownOn(live(i, at, nil)); !got.is(shown{1, light.NeonCalm}) {
+		if got := shownOn(live(i, at, nil)); !got.is(lit(sign().Calm)) {
 			t.Errorf("floor %d, not seen before: %+v", i, got)
 		}
 	}
 	// A minute on floor 1: it dims as it was seen to empty, and lights at once.
 	at = at.Add(time.Minute)
-	if got := shownOn(live(0, at, nil)); !got.is(dark) {
+	if got := shownOn(live(0, at, nil)); !got.is(dark()) {
 		t.Errorf("floor 0, a minute on: %+v", got)
 	}
 	at = at.Add(time.Minute)
-	if got := shownOn(live(0, at, peopled(upstairs, seated("b", 0, editing())))); !got.is(shown{1, light.NeonRunning}) {
+	if got := shownOn(live(0, at, peopled(upstairs, seated("b", 0, editing())))); !got.is(lit(sign().Running)) {
 		t.Errorf("floor 0, refilled meanwhile: %+v", got)
 	}
 }
@@ -344,13 +351,13 @@ func TestAFloorPastTheTenthIsDrawnAsAStill(t *testing.T) {
 	shownOn := func(in *Input) shown { t.Helper(); return shownBy(t, e, todays(t, e, in)) }
 	for _, i := range []int{-1, agent.MaxFloors, agent.MaxFloors + 5} {
 		for range 3 {
-			if got := shownOn(live(i, nightfall, nil)); got != shownOn(still(live(i, nightfall, nil))) || !got.is(dark) {
+			if got := shownOn(live(i, nightfall, nil)); got != shownOn(still(live(i, nightfall, nil))) || !got.is(dark()) {
 				t.Errorf("floor %d: %+v", i, got)
 			}
 		}
 	}
 	for i := range agent.MaxFloors {
-		if got := shownOn(live(i, nightfall, nil)); !got.is(shown{1, light.NeonCalm}) {
+		if got := shownOn(live(i, nightfall, nil)); !got.is(lit(sign().Calm)) {
 			t.Errorf("floor %d: %+v", i, got)
 		}
 	}
@@ -372,13 +379,13 @@ func TestAFloorsLightOutlivesAResizeAndNoOfficeIsNoLook(t *testing.T) {
 	}
 	// Emptied at 2 s, as far as it was looked at: not at 1 s.
 	shownBy(t, e, sized(168, 116, 2*time.Second, nil))
-	if got := shownBy(t, e, sized(168, 116, 6900*time.Millisecond, nil)); !got.is(shown{1, light.NeonCalm}) {
+	if got := shownBy(t, e, sized(168, 116, 6900*time.Millisecond, nil)); !got.is(lit(sign().Calm)) {
 		t.Errorf("4.9 s emptied: %+v", got)
 	}
-	if got := shownBy(t, e, sized(226, 148, 20*time.Second, nil)); !got.is(dark) {
+	if got := shownBy(t, e, sized(226, 148, 20*time.Second, nil)); !got.is(dark()) {
 		t.Errorf("18 s emptied, at another size: %+v", got)
 	}
-	if got := shownBy(t, e, sized(120, 80, 20*time.Second+paintFrame, nil)); !got.is(dark) {
+	if got := shownBy(t, e, sized(120, 80, 20*time.Second+paintFrame, nil)); !got.is(dark()) {
 		t.Errorf("at a third: %+v", got)
 	}
 }

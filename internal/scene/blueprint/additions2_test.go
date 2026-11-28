@@ -10,9 +10,9 @@ import (
 	"unicode/utf8"
 
 	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The second round of fixed additions: the lane's height as a share of the
@@ -116,18 +116,18 @@ func TestTheStandardOfficesLaneIsTodaysWithAShare(t *testing.T) {
 	// rows tall. The office-standard drawings, each lane drawn 8 rows with
 	// @lane lane 10%, have today's lane at every short-sweep pane they lay
 	// out; the same drawings without the share do not.
-	s, err := load(standardTextsWithoutTheShare(t), art.Bundled())
+	s, err := load(standardTextsWithoutTheShare(t), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	fits, wrongWithout := 0, 0
 	for _, v := range layouttest.ShortPanes() {
-		sc, ok := Scene(art.Bundled(), "office-standard", v, 0, nil)
+		sc, ok := Scene(worldtest.Office().Pack, "office-standard", v, 0, nil)
 		if !ok {
 			continue
 		}
 		fits++
-		today, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+		today, _ := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 		if sc.Lane != today.Lane {
 			t.Errorf("%+v: the lane is %+v, today's %+v", v.Size, sc.Lane, today.Lane)
 		}
@@ -241,7 +241,7 @@ func TestATwoPanelWrittenFloorReadsBack(t *testing.T) {
 	// tall today's stops alternate between the left column and the band.
 	// Without it the pieces come panel by panel, and the office differs.
 	for _, v := range []layout.Viewport{layout.Full(168, 130), layout.Full(226, 148)} {
-		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
+		today, ok := layout.Compute(worldtest.Office().Pack, v, nil, layout.FloorSeed(0))
 		if !ok {
 			t.Fatalf("premise: today's floor 0 lays out at %+v", v.Size)
 		}
@@ -249,7 +249,7 @@ func TestATwoPanelWrittenFloorReadsBack(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		box, _ := layout.FloorBoxIn(art.Bundled().Room(), v)
+		box, _ := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v)
 		for _, numbered := range []bool{true, false} {
 			split := splitInTwo(t, text, box.W, 28, numbered)
 			built, err := layout.Build(readBack(t, "gen", split, v, nil))
@@ -406,7 +406,7 @@ func TestWhatIsWrongWithTheSecondRoundsWordsNamesItsLine(t *testing.T) {
 			"until 70x0 is not past from 80x0",
 		},
 	} {
-		_, err := Parse(layoutNameOf(c.src), []byte(c.src), art.Bundled())
+		_, err := Parse(layoutNameOf(c.src), []byte(c.src), worldtest.Office().Pack)
 		var le *LineError
 		at := slices.IndexFunc(strings.Split(c.src, "\n"), func(l string) bool { return strings.HasPrefix(l, c.line) }) + 1
 		switch {
@@ -445,7 +445,7 @@ func secondRoundText(t *testing.T) string {
 }
 
 func TestTheSecondRoundsCorpusLaysOut(t *testing.T) {
-	f, err := Parse("second-round", []byte(secondRoundText(t)), art.Bundled())
+	f, err := Parse("second-round", []byte(secondRoundText(t)), worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
 	}

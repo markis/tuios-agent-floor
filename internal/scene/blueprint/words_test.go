@@ -10,6 +10,7 @@ import (
 
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // The legend words and directives a lifted floor needs: sort-south, band and
@@ -69,7 +70,7 @@ func TestAPiecesAndAFinishsWordsReachTheFloor(t *testing.T) {
 	if couch := fl.Pieces[1]; couch.Piece.Name != "lounge_couch" || !couch.SortSouth || couch.Facing != art.North {
 		t.Errorf("the couch: %+v, want a lounge couch facing north that sorts south", couch)
 	}
-	rug := art.Bundled().Catalog()["area_rug"]
+	rug := worldtest.Office().Pack.Catalog()["area_rug"]
 	want := []layout.Finish{
 		{Piece: rug, Bounds: moved(box, layout.Bounds{X: 2, Y: 2, W: 10, H: 6})[0], Sorted: true},
 		{Piece: rug, Bounds: moved(box, layout.Bounds{X: 30, Y: 2, W: 10, H: 6})[0], Sorted: true, Lead: 2},
@@ -80,7 +81,7 @@ func TestAPiecesAndAFinishsWordsReachTheFloor(t *testing.T) {
 }
 
 func TestTheNewWordsAreMeanings(t *testing.T) {
-	entry := art.Bundled().Catalog()
+	entry := worldtest.Office().Pack.Catalog()
 	for _, c := range []struct {
 		words string
 		want  Meaning
@@ -91,7 +92,7 @@ func TestTheNewWordsAreMeanings(t *testing.T) {
 		{"finish area_rug sorted 0", Meaning{Kind: Finish, Entry: entry["area_rug"], Sorted: true}},
 		{"finish doormat sorted 99", Meaning{Kind: Finish, Entry: entry["doormat"], Sorted: true, Lead: 99}},
 	} {
-		m, err := meaningOf(art.Bundled(), strings.Fields(c.words))
+		m, err := meaningOf(worldtest.Office().Pack, strings.Fields(c.words))
 		if err != nil || m != c.want {
 			t.Errorf("%q: %+v, %v; want %+v", c.words, m, err, c.want)
 		}
@@ -182,7 +183,7 @@ func TestTheApronIsDrawnAboveTheFloor(t *testing.T) {
 		t.Errorf("MinSize %v, want %v: the apron's rows are above the floor", f.MinSize(), want)
 	}
 	fl, box := resolve(t, f, paneFor(t, layout.Size{W: 60, H: 30}))
-	top := box.Y - art.Bundled().Room().WallBandToTopMargin
+	top := box.Y - worldtest.Office().Pack.Room().WallBandToTopMargin
 	wantDesks(t, fl, box, layout.Point{X: 2, Y: 8})
 	if want := moved(box, layout.Bounds{X: 25, Y: -2, W: 10, H: 5}); !reflect.DeepEqual(fl.Blocked, want) {
 		t.Errorf("blocked %v, want %v, reaching two rows onto the apron", fl.Blocked, want)

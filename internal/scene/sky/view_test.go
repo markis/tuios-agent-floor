@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
@@ -115,7 +114,7 @@ func groundTint(t *world.GroundTints, w Weather) *pix.RGB {
 func TestASkyWithNoCityResolvesItsSkysTones(t *testing.T) {
 	s := officeView().CitySky.Sky
 	bare := &world.View{Kind: "sky", Sky: &s}
-	th := theme.ByName("dracula")
+	th := worldtest.Variant("dracula")
 	for _, h := range []int{0, 6, 12, 18, 21} {
 		for w := Clear; w <= Smog; w++ {
 			at := atWith(atHour(h), w)

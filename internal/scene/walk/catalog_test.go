@@ -4,11 +4,12 @@ import (
 	"testing"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // catalogPiece is the bundled catalog's entry called name.
 func catalogPiece(name string) *art.Furniture {
-	f, ok := art.Bundled().Catalog()[name]
+	f, ok := worldtest.Office().Pack.Catalog()[name]
 	if !ok {
 		panic("walk test: the catalog has no entry for " + name)
 	}

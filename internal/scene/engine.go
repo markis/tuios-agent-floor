@@ -286,16 +286,20 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) 
 	return ctx, bubbles, true
 }
 
-// worldOf is in's theme, which its frame is drawn from. A frame with none, or
-// with a theme whose pack is not the engine's, is the caller's mistake, and
-// panics: the engine's layouts are resolved against its pack, and the frame
-// is drawn with it.
+// worldOf is in's theme, which its frame is drawn from. A frame with none,
+// with a theme whose pack is not the engine's, or with a part a painter would
+// read through a nil (world.World.Check), is the caller's mistake, and
+// panics: the engine's layouts are resolved against its pack, the frame is
+// drawn with it, and each painter reads its part's kind's values.
 func (e *Engine) worldOf(in *Input) *world.World {
 	switch {
 	case in.World == nil:
 		panic("scene: Input.World is nil: a frame is drawn from a loaded theme (world.Load)")
 	case in.World.Pack != e.pack:
 		panic("scene: Input.World's pack is not the engine's: an engine draws the themes of the pack it is made with (NewEngine)")
+	}
+	if err := in.World.Check(); err != nil {
+		panic("scene: Input.World is no theme a painter can draw: " + err.Error())
 	}
 	return in.World
 }

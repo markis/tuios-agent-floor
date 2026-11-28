@@ -3,9 +3,9 @@ package light
 import (
 	"testing"
 
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // A theme's shadows are its own: their strength by day and by night, and how
@@ -109,7 +109,7 @@ func TestNightSoftensAShadow(t *testing.T) {
 }
 
 func TestEveryFixtureContactCastsAShadowUnderItsSouthEdge(t *testing.T) {
-	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 80), nil, 0)
+	s, ok := layout.Compute(worldtest.Office().Pack, layout.Full(192, 80), nil, 0)
 	if !ok {
 		t.Fatal("must lay out")
 	}

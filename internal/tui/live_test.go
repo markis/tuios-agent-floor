@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/floor"
 	"tuios-office/internal/scene/layout"
@@ -213,7 +212,7 @@ func (s *told) seats(caps *[agent.MaxFloors]int) { s.caps = append(s.caps, *caps
 // The source starts with them, so the first frame at that size tells them to nobody again: only a
 // frame of another size does, and then one of that size again.
 func TestTheBootCapacitiesAreNotToldAgain(t *testing.T) {
-	need := Need(art.Bundled(), "")
+	need := Need(worldtest.Office().Pack, "")
 	for _, tc := range []struct {
 		cols, rows, most int
 		fits             bool
@@ -221,9 +220,9 @@ func TestTheBootCapacitiesAreNotToldAgain(t *testing.T) {
 		var seats told
 		o := liveOffice(t, Live{Seats: seats.seats, MostDesks: tc.most})
 		boot := o.Boot(tc.cols, tc.rows)
-		first := Capacities(art.Bundled(), tc.cols, tc.rows, tc.most, "")
+		first := Capacities(worldtest.Office().Pack, tc.cols, tc.rows, tc.most, "")
 		if !tc.fits {
-			first = Capacities(art.Bundled(), need.X, need.Y, tc.most, "")
+			first = Capacities(worldtest.Office().Pack, need.X, need.Y, tc.most, "")
 		}
 		if boot != first {
 			t.Errorf("%+v: it boots with %v, want %v", tc, boot, first)
@@ -237,7 +236,7 @@ func TestTheBootCapacitiesAreNotToldAgain(t *testing.T) {
 				t.Errorf("%+v: %v", tc, boot)
 			}
 		}
-		other := Capacities(art.Bundled(), 120, 40, tc.most, "")
+		other := Capacities(worldtest.Office().Pack, 120, 40, tc.most, "")
 		o.Paint(120, 39, t0)
 		o.Paint(tc.cols, tc.rows-FooterRows, t0)
 		want := [][agent.MaxFloors]int{other, boot}
@@ -249,8 +248,8 @@ func TestTheBootCapacitiesAreNotToldAgain(t *testing.T) {
 		}
 	}
 	// A terminal past what an App paints is seated as the most it paints.
-	most := floor.Capacities(art.Bundled(), layout.Full(maxCols, (maxRows-FooterRows)*2), 0, "")
-	if huge := Capacities(art.Bundled(), 5000, 3000, 0, ""); huge != most || huge[0] == 0 {
+	most := floor.Capacities(worldtest.Office().Pack, layout.Full(maxCols, (maxRows-FooterRows)*2), 0, "")
+	if huge := Capacities(worldtest.Office().Pack, 5000, 3000, 0, ""); huge != most || huge[0] == 0 {
 		t.Errorf("a huge terminal seats %v, the largest an App paints %v", huge, most)
 	}
 }
@@ -260,7 +259,7 @@ func TestTheBootCapacitiesAreNotToldAgain(t *testing.T) {
 func TestAResizeTellsTheDesksOnceAnOfficeFits(t *testing.T) {
 	var seats told
 	o := liveOffice(t, Live{Seats: seats.seats})
-	big, small := Capacities(art.Bundled(), 226, 75, 0, ""), Capacities(art.Bundled(), 168, 60, 0, "")
+	big, small := Capacities(worldtest.Office().Pack, 226, 75, 0, ""), Capacities(worldtest.Office().Pack, 168, 60, 0, "")
 	for i, tc := range []struct {
 		cols, rows int
 		want       [][agent.MaxFloors]int
@@ -303,7 +302,7 @@ func (r *reseating) seats(caps *[agent.MaxFloors]int) {
 // After a resize, the first frame at the new size is of the scene before it, and tells the new
 // desks; the second has every agent at a desk the new layout has, and draws each of the floor's.
 func TestAgentsTakeTheNewLayoutsDesksWithinTwoFrames(t *testing.T) {
-	caps := Capacities(art.Bundled(), 226, 75, 0, "")
+	caps := Capacities(worldtest.Office().Pack, 226, 75, 0, "")
 	feed := &reseating{scene: agent.NewScene(&caps)}
 	for i := range 40 {
 		s := idleAt(fmt.Sprintf("a%02d", i), 0, 0)
@@ -313,7 +312,7 @@ func TestAgentsTakeTheNewLayoutsDesksWithinTwoFrames(t *testing.T) {
 	feed.scene.SeatUnseated(func(*agent.Slot) bool { return true }, func(*agent.Slot) *time.Time { return nil })
 	o := liveOffice(t, Live{Scene: feed.newest, Seats: feed.seats})
 	o.Paint(226, 74, t0)
-	smaller := Capacities(art.Bundled(), 120, 40, 0, "")
+	smaller := Capacities(worldtest.Office().Pack, 120, 40, 0, "")
 	if smaller[0] >= caps[0] {
 		t.Fatalf("premise: %v seats no fewer than %v", smaller, caps)
 	}

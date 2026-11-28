@@ -238,8 +238,8 @@ func TestARoomAtItsLimitsLoads(t *testing.T) {
 	}
 }
 
-// A value that is no whole number is refused by the decode, which names its
-// line.
+// A value that is no whole number is refused by the decode, and the error
+// names its line.
 func TestARoomValueThatIsNoWholeNumberNamesItsLine(t *testing.T) {
 	m, files := filledManifest("")
 	for _, c := range []struct{ from, to, line string }{
@@ -249,8 +249,8 @@ func TestARoomValueThatIsNoWholeNumberNamesItsLine(t *testing.T) {
 	} {
 		edited := strings.Replace(m, c.from, c.to, 1)
 		err := loadErr(t, edited, files)
-		want := fmt.Sprintf("%s: toml: line %d ", manifestName, lineIn(edited, c.line))
-		if !strings.Contains(err.Error(), want) {
+		want := fmt.Sprintf("%s:%d: ", manifestName, lineIn(edited, c.line))
+		if !strings.HasPrefix(err.Error(), want) {
 			t.Errorf("%q: got %v; want it to hold %q", c.line, err, want)
 		}
 	}
