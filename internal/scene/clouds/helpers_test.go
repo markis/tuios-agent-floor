@@ -53,14 +53,14 @@ func clearAt(t clock.Timing) *sky.Moment { return momentOf(sky.At(t, sky.Clear),
 
 // frame is the layer c draws over wall at t for cpu, under a clear sky.
 func frame(c *Cache, wall outside.Wall, t clock.Timing, cpu []busy.Slice) *Layer {
-	return c.Layer(&Input{Moment: clearAt(t), Wall: wall, CPU: cpu})
+	return c.Layer(&Input{Moment: clearAt(t), Wall: wall, CPU: cpu, View: officeView()})
 }
 
 // settled is the layer c draws over wall at t for cpu once no raster is missing:
 // the frame repeated, at most 30 times.
 func settled(tb testing.TB, c *Cache, wall outside.Wall, t clock.Timing, cpu []busy.Slice) *Layer {
 	tb.Helper()
-	return settledUnder(tb, c, &Input{Moment: clearAt(t), Wall: wall, CPU: cpu})
+	return settledUnder(tb, c, &Input{Moment: clearAt(t), Wall: wall, CPU: cpu, View: officeView()})
 }
 
 // settledUnder is the layer c draws for in once no raster is missing: the frame
@@ -97,9 +97,9 @@ type cell struct{ x, y int }
 // frame: columns about its x, rows 0 <= row < GlassH() from the glass's top.
 func cellsOf(wall outside.Wall, s busy.Slice) map[cell]bool {
 	glassH := wall.GlassH()
-	light := mixed(1, 0, 0)
+	light := mixed(officeView().CitySky, 1, 0, 0)
 	cells := map[cell]bool{}
-	masses := massesOf(s, geometryOf(wall.Axis(), glassH), 1)
+	masses := massesOf(s, geometryOf(officeView(), wall.Axis(), glassH), 1)
 	for i := range masses {
 		r := light.draw(&masses[i], glassH)
 		for j, b := range r.bands {

@@ -48,7 +48,8 @@ func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 }
 
 // theTwinkleIsTodays checks that the view's twinkle, its cycle and the phases a
-// star shows in, has every star shine on the beats the painter's does.
+// star shows in, has every star shine on the beats it shone on before the view
+// held it, and that the painter, under the office theme's view, agrees.
 func theTwinkleIsTodays(t *testing.T, v *world.CitySky) {
 	t.Helper()
 	for y := range 8 {
@@ -57,9 +58,14 @@ func theTwinkleIsTodays(t *testing.T, v *world.CitySky) {
 			cycle := uint64(v.StarCycleBaseBeats) + seed%uint64(v.StarCycleSpanBeats)
 			for ms := uint64(0); ms < 200_000; ms += 3 * clock.FullTickMS {
 				phase := ms / (cycle * clock.FullTickMS)
-				want := (seed+phase)*rng.GoldenGamma%uint64(v.StarTwinklePhases) < uint64(v.StarTwinkleShown)
-				if got := outside.StarTwinkle(x, y, clock.BeatAtMS(ms)); got != want {
-					t.Fatalf("the star at (%d, %d) at %d ms: the view has it shine %t, the painter %t", x, y, ms, want, got)
+				view := (seed+phase)*rng.GoldenGamma%uint64(v.StarTwinklePhases) < uint64(v.StarTwinkleShown)
+				beat := clock.BeatAtMS(ms)
+				today := outside.TodaysTwinkle(x, y, beat)
+				if view != today {
+					t.Fatalf("the star at (%d, %d) at %d ms: the view has it shine %t, today %t", x, y, ms, view, today)
+				}
+				if got := outside.StarTwinkle(x, y, beat); got != today {
+					t.Fatalf("the star at (%d, %d) at %d ms: the painter has it shine %t, today %t", x, y, ms, got, today)
 				}
 			}
 		}

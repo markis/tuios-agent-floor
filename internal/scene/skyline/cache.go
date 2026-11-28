@@ -9,7 +9,7 @@ import (
 
 // Input is what a strip is drawn from: the pack's city across a run RunW wide
 // behind a glass GlassH tall, seen from Altitude, in the colors of Tones under
-// Theme. Tones and Theme are never nil.
+// Theme, standing and lit as View says. Tones, Theme and View are never nil.
 type Input struct {
 	Pack         *art.Pack
 	RunW, GlassH int
@@ -21,9 +21,12 @@ type Input struct {
 	View *world.View
 }
 
-// plan is what the city's layout depends on.
+// plan is what the city's layout depends on: the view among it, by its city's
+// values (a theme's view is loaded once, so the pointer holds from frame to
+// frame).
 type plan struct {
 	pack         *art.Pack
+	view         *world.CitySky
 	runW, glassH int
 	altitude     float32
 }
@@ -36,9 +39,9 @@ type paint struct {
 	burn   [len(Planes)]int
 }
 
-// Cache keeps the city between frames: its stands for one size, altitude and
-// pack, and the strip drawn from them while its colors and its burning windows
-// hold. The zero value is ready.
+// Cache keeps the city between frames: its stands for one size, altitude, pack
+// and view, and the strip drawn from them while its colors and its burning
+// windows hold. The zero value is ready.
 type Cache struct {
 	plan    plan
 	planned bool
@@ -47,19 +50,20 @@ type Cache struct {
 	strip   *Strip
 }
 
-// Strip is the city in, laid out anew only when its size, altitude or pack
+// Strip is the city in, laid out anew only when its size, altitude, pack or view
 // changes, and drawn anew only when that or its theme, a plane's colors or a
 // plane's lit share does.
 func (c *Cache) Strip(in *Input) *Strip {
-	if p := (plan{in.Pack, in.RunW, in.GlassH, in.Altitude}); !c.planned || c.plan != p {
+	v := in.View.CitySky
+	if p := (plan{in.Pack, v, in.RunW, in.GlassH, in.Altitude}); !c.planned || c.plan != p {
 		c.plan, c.planned = p, true
-		c.stands = Stands(in.Pack, in.RunW, in.GlassH, in.Altitude)
+		c.stands = Stands(in.Pack, in.View, in.RunW, in.GlassH, in.Altitude)
 		c.strip = nil
 	}
-	l := lookOf(in.Tones, in.Theme)
+	l := lookOf(v, in.Tones, in.Theme)
 	p := paint{theme: in.Theme, colors: l.colors}
 	for _, pl := range Planes {
-		p.burn[pl] = litThreshold(pl, l.darkness)
+		p.burn[pl] = litThreshold(v, pl, l.darkness)
 	}
 	if c.strip == nil || c.paint != p {
 		c.paint = p

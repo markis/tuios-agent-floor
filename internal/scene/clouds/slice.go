@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/rng"
 	"tuios-office/internal/scene/skyline"
+	"tuios-office/internal/scene/world"
 )
 
 // idleBelow is the busy share under which a slice hangs no cloud.
@@ -35,11 +36,12 @@ type geometry struct {
 	slot, clearRows float32
 }
 
-// geometryOf is the geometry of a time axis over a glass glassH tall.
-func geometryOf(axis layout.Span, glassH int) geometry {
+// geometryOf is the geometry of a time axis over a glass glassH tall, before
+// view's city.
+func geometryOf(view *world.View, axis layout.Span, glassH int) geometry {
 	return geometry{
 		slot:      float32(axis.Len()) / busy.Kept,
-		clearRows: float32(skyline.ClearRows(glassH)),
+		clearRows: float32(skyline.ClearRows(view, glassH)),
 	}
 }
 

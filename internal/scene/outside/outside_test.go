@@ -162,7 +162,7 @@ func TestTheCityStandsBeforeTheSkyAndTheCloudsGoBetween(t *testing.T) {
 	city := pix.RGB{R: 1, G: 2, B: 3}
 	rec := &recorder{t: t, runX: wall.Run().Start, column: city}
 	views := Views(&Input{
-		Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light, Window: officeWindow(),
+		Moment: &m, Wall: wall, Theme: th, View: officeView(), Light: &worldtest.Office().Parts.Light, Window: officeWindow(),
 		City: column{x: 10, c: city}, Clouds: rec,
 	})
 	if len(views) != len(wall.Bays) || rec.calls != len(views) {

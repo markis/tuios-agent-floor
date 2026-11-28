@@ -79,7 +79,7 @@ func TestTheCityHoldsAcrossFramesAgentsAndAPause(t *testing.T) {
 	second := atmosphereInput(140, 84, noon.Add(time.Second), nil)
 	second.Agents = refimg.SampleScene(noon, 12, 6)
 	third := atmosphereInput(140, 84, noon, nil)
-	clearRows := skyline.ClearRows(glassHOf(t, e, first))
+	clearRows := skyline.ClearRows(&officeWorld().Parts.View, glassHOf(t, e, first))
 	city := func(in *Input) []cell {
 		var out []cell
 		for _, c := range cellsOf(t, e, in) {
@@ -110,6 +110,50 @@ func TestTheCityHoldsAcrossFramesAgentsAndAPause(t *testing.T) {
 	}
 	if !slices.Equal(a, city(third)) {
 		t.Error("the city changed across a pause")
+	}
+}
+
+// stripOf is the city the engine draws in's frame with: the frame drawn, then
+// the strip its cache holds for that frame.
+func stripOf(t *testing.T, e *Engine, in *Input) *skyline.Strip {
+	t.Helper()
+	ctx, _, ok := e.contextOf(in)
+	if !ok {
+		t.Fatal("too small")
+	}
+	strip, _ := e.outsideOf(in, ctx.Scene, &ctx.Moment).City.(*skyline.Strip)
+	if strip == nil {
+		t.Fatal("no city")
+	}
+	return strip
+}
+
+// Review focus 5: two frames of one variant draw the city strip once, for each
+// of the office theme's variants, asked of the world by name each frame as a
+// caller would; the next variant draws its own.
+func TestOneVariantReusesTheCityStrip(t *testing.T) {
+	e := testEngine(t)
+	w := officeWorld()
+	noon := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	var last *skyline.Strip
+	for _, variant := range w.Variants {
+		strips := make([]*skyline.Strip, 0, 2)
+		for _, now := range []time.Time{noon, noon.Add(time.Second)} {
+			in := atmosphereInput(140, 84, now, nil)
+			th, ok := w.Variant(variant.Name)
+			if !ok {
+				t.Fatalf("the office theme has no variant %s", variant.Name)
+			}
+			in.Theme = th
+			strips = append(strips, stripOf(t, e, in))
+		}
+		if strips[0] != strips[1] {
+			t.Errorf("two frames of %s drew the city twice", variant.Name)
+		}
+		if strips[0] == last {
+			t.Errorf("%s showed the city of the variant before it", variant.Name)
+		}
+		last = strips[1]
 	}
 }
 
@@ -165,7 +209,7 @@ func TestTheCloudsAreTheCPUs(t *testing.T) {
 		full := pixelsOf(t, e, atmosphereInput(w, h, now, cpuAt(now, 1)))
 		s, _ := e.layoutFor("", layout.Full(w, h), 0)
 		wall, sign := outside.WallOf(s), s.BoardPanel()
-		clearRows := skyline.ClearRows(wall.GlassH())
+		clearRows := skyline.ClearRows(&officeWorld().Parts.View, wall.GlassH())
 		clouded := 0
 		for y := range full.H() {
 			for x := range full.W() {
@@ -199,7 +243,7 @@ func TestNoCloudHidesBehindTheSign(t *testing.T) {
 	for _, size := range [][2]int{{80, 60}, {140, 84}, {168, 116}} {
 		s, _ := e.layoutFor("", layout.Full(size[0], size[1]), 0)
 		wall, sign := outside.WallOf(s), s.BoardPanel()
-		clearRows := skyline.ClearRows(wall.GlassH())
+		clearRows := skyline.ClearRows(&officeWorld().Parts.View, wall.GlassH())
 		none := cellsOf(t, e, atmosphereInput(size[0], size[1], now, nil))
 		full := cellsOf(t, e, atmosphereInput(size[0], size[1], now, cpuAt(now, 1)))
 		if len(none) != len(full) {
@@ -272,7 +316,7 @@ func TestEveryFloorShowsTheSameSky(t *testing.T) {
 	if outside.WallOf(sa).Axis() != outside.WallOf(sb).Axis() || outside.WallOf(sa).GlassH() != outside.WallOf(sb).GlassH() {
 		t.Fatal("the floors' walls differ")
 	}
-	clearRows := skyline.ClearRows(outside.WallOf(sa).GlassH())
+	clearRows := skyline.ClearRows(&officeWorld().Parts.View, outside.WallOf(sa).GlassH())
 	var a, b []cell
 	for _, c := range cellsOf(t, e, ground) {
 		if c.gy < clearRows {
@@ -318,7 +362,7 @@ func TestAPaneAtItsLeastShowsNoClouds(t *testing.T) {
 	e := testEngine(t)
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 	with := atmosphereInput(55, 46, now, cpuAt(now, 1))
-	if rows := skyline.ClearRows(glassHOf(t, e, with)); rows != 5 {
+	if rows := skyline.ClearRows(&officeWorld().Parts.View, glassHOf(t, e, with)); rows != 5 {
 		t.Fatalf("%d clear rows, the plan says 5", rows)
 	}
 	s, _ := e.layoutFor("", with.Viewport, 0)
