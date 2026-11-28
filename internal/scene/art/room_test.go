@@ -25,7 +25,6 @@ post_w = 3
 first_window_x = 3
 window_edge_margin = 2
 frame_w = 1
-transom_pct = 70
 neon_panel_x = 1
 neon_panel_y = 1
 neon_panel_w = 30
@@ -173,8 +172,8 @@ func TestWhatIsWrongWithARoomNamesItsLine(t *testing.T) {
 			"[room] elevator_h 1025 is not from 1 to 1024",
 		},
 		{
-			"a percent past the whole", "transom_pct = 70\n", "transom_pct = 101\n", "transom_pct = 101", errRoomRange,
-			"[room] transom_pct 101 is not from 0 to 100",
+			"a percent past the whole", "wall_depth_pct = 30\n", "wall_depth_pct = 101\n", "wall_depth_pct = 101", errRoomRange,
+			"[room] wall_depth_pct 101 is not from 0 to 100",
 		},
 		{
 			"a border that fills the sign", "neon_panel_border = 1\n", "neon_panel_border = 4\n", "neon_panel_border = 4", errRoomBorder,

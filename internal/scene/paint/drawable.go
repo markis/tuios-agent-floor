@@ -2,6 +2,7 @@ package paint
 
 import (
 	"cmp"
+	"math"
 	"slices"
 
 	"tuios-office/internal/scene/art"
@@ -10,6 +11,7 @@ import (
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // layer says which of two drawables on one row paints on top; the order is the
@@ -65,12 +67,13 @@ func blitCentredFlipped(f *art.Frame, at layout.Point, buf *pix.Buffer) {
 	}
 }
 
-// queueRoomWalls is every band of every room wall. Queued after the fixtures, so
-// the glass also covers a chair tied with a band's row.
-func queueRoomWalls(s *layout.Scene, th *theme.Theme) []drawable {
+// queueRoomWalls is every band of every room wall, its glass the theme's sg.
+// Queued after the fixtures, so the glass also covers a chair tied with a band's
+// row.
+func queueRoomWalls(s *layout.Scene, th *theme.Theme, sg *world.SeeThrough) []drawable {
 	var out []drawable
 	for _, p := range s.WallPieces {
-		g, dark := newGlass(p, th), th.Office.RoomWallTrimDark
+		g, dark := newGlass(p, th, sg), th.Office.RoomWallTrimDark
 		for _, b := range p.SortBands() {
 			// A character tied with a band's row still paints behind the glass.
 			out = append(out, drawable{row: b.Depth, layer: overFigures, paint: func(_ *Context, buf *pix.Buffer) {
@@ -97,27 +100,6 @@ func paintWallBand(buf *pix.Buffer, p layout.WallPiece, g *glass, rows layout.Sp
 	}
 }
 
-const (
-	// mullionStride is about how far apart a run's posts stand: it reads as
-	// paneled partitions instead of one unbroken sheet.
-	mullionStride = 10
-	// glintAt is how far into a pane, along plus across, its glint runs: the
-	// diagonal shine a pane catches in its top corner. Its second stroke runs
-	// glintGap beyond its first.
-	glintAt  = 5
-	glintGap = 2
-	// paneLift is the ramp stops a pane lifts what is behind it: the haze that
-	// makes it glass. Edge-on it is seen through more glass, so a stop denser.
-	paneLift = 3
-)
-
-// What the theme's trim is lifted by for a glass frame's rim, and for its posts
-// and sill.
-var (
-	rimLift  = [3]uint8{125, 135, 124}
-	postLift = [3]uint8{18, 52, 86}
-)
-
 // glass is one room wall's glass. The panes are see-through: a pane cell is what
 // lies behind it, stepped up its own ramp, so a figure behind the glass keeps its
 // hues and a cell that was one color stays one. Only the frame and a face-on
@@ -131,22 +113,34 @@ type glass struct {
 	// posts is where each mullion stands along the run, west or north first:
 	// spread evenly over its clear run, so none doubles a jamb or a joint's frame.
 	posts []int
+	// glintAt is how far into a pane, along plus across, its glint runs: the
+	// diagonal shine a pane catches in its top corner. Its second stroke runs
+	// glintGap beyond its first.
+	glintAt, glintGap int
 }
 
-func newGlass(p layout.WallPiece, th *theme.Theme) *glass {
+// newGlass is p's glass, as the theme's sg makes it: the variant's trim lifted
+// by its rim's and its posts' lifts, panes that lift what is behind them its
+// pane's ramp stops (edge-on, it is seen through more glass, so a stop denser),
+// and posts about its stride apart, so it reads as paneled partitions instead of
+// one unbroken sheet.
+func newGlass(p layout.WallPiece, th *theme.Theme, sg *world.SeeThrough) *glass {
 	trim, size := th.Office.RoomWallTrimLight, p.Visual().Size
 	lift := func(by [3]uint8) pix.RGB {
-		up := func(v, by uint8) uint8 { return v + min(by, 255-v) }
+		up := func(v, by uint8) uint8 { return v + min(by, math.MaxUint8-v) }
 		return pix.RGB{R: up(trim.R, by[0]), G: up(trim.G, by[1]), B: up(trim.B, by[2])}
 	}
-	g := &glass{rim: lift(rimLift), post: lift(postLift), faceOn: p.Axis == layout.Horizontal, depth: size.H}
-	stops := paneLift
+	g := &glass{
+		rim: lift(sg.RimLift), post: lift(sg.PostLift), faceOn: p.Axis == layout.Horizontal, depth: size.H,
+		glintAt: sg.GlintAt, glintGap: sg.GlintGap,
+	}
+	stops := sg.PaneLift
 	if !g.faceOn {
-		g.depth, stops = size.W, paneLift+1
+		g.depth, stops = size.W, sg.PaneLift+1
 	}
 	g.pane = light.NewSteppedColours(stops)
-	run := p.ClearRun()
-	panes := max((run.Len()+mullionStride/2)/mullionStride, 1)
+	run, stride := p.ClearRun(), sg.MullionStride
+	panes := max((run.Len()+stride/2)/stride, 1)
 	for k := 1; k < panes; k++ {
 		g.posts = append(g.posts, run.Start+run.Len()*k/panes)
 	}
@@ -166,11 +160,11 @@ func (g *glass) over(under pix.RGB, dx, dy int) pix.RGB {
 			start, mullion = p, p == along
 		}
 	}
-	glint := along - start + across - glintAt
+	glint := along - start + across - g.glintAt
 	switch {
 	case mullion || across+1 == g.depth:
 		return g.post
-	case across == 0 || (g.faceOn && (glint == 0 || glint == glintGap)):
+	case across == 0 || (g.faceOn && (glint == 0 || glint == g.glintGap)):
 		return g.rim
 	}
 	return g.pane.Of(under)

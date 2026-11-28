@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"tuios-office/internal/scene/theme"
 )
 
 func TestLoadBundled(t *testing.T) {
@@ -356,30 +354,26 @@ func TestADensityVariantIsSkipped(t *testing.T) {
 	}
 }
 
-func TestOverridesTakeTheThemeColours(t *testing.T) {
-	th := theme.All()[0]
-	a := ApplianceOverrides(&th.Appliance)
-	if len(a) != 13 || a['Ч'].C != th.Appliance.VendingDrinks[0] {
-		t.Errorf("appliances %v", a)
-	}
-	d := DeskPropOverrides(th)
-	if len(d) != 4 || d['V'].C != th.Furniture.CoffeeCup || d['¤'].C != th.Furniture.Paper {
-		t.Errorf("desk props %v", d)
-	}
-}
-
-func TestEveryOverrideKeyIsAnOpaqueKeyOfTheBundledPalette(t *testing.T) {
+// Named is the piece a name keys, else the [sprites] art of that name, else
+// nothing.
+func TestNamedIsAPieceOrASpriteOrNothing(t *testing.T) {
 	pack, err := LoadBundled()
 	if err != nil {
 		t.Fatal(err)
 	}
-	th := theme.All()[0]
-	for _, m := range []map[rune]Pixel{ApplianceOverrides(&th.Appliance), DeskPropOverrides(th)} {
-		for k := range m {
-			if px, ok := pack.Palette().Get(k); !ok || !px.Opaque {
-				t.Errorf("key %q is not an opaque palette key", k)
-			}
+	if got := pack.Named(Door.Name()); got != pack.Piece(Door) {
+		t.Errorf("%q is %p, not its piece %p", Door.Name(), got, pack.Piece(Door))
+	}
+	for name, s := range pack.sprites {
+		if _, piece := pieceNamed(name); !piece && pack.Named(name) != s {
+			t.Errorf("%q is not its [sprites] art", name)
 		}
+	}
+	if len(pack.sprites) == 0 {
+		t.Error("the bundled pack has no [sprites] art to name")
+	}
+	if got := pack.Named("no such art"); got != nil {
+		t.Errorf("a name of nothing is %v", got)
 	}
 }
 

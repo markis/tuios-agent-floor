@@ -143,7 +143,7 @@ func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //no
 	case layout.FixtureMeetingChair:
 		// The backrest is on the side away from the table: a chair facing east
 		// stands west of it.
-		paintMeetingChair(buf, chairBoxAt(f.At), f.Facing == art.East, th)
+		paintMeetingChair(buf, chairBoxAt(f.At), f.Facing == art.East, th, officeFurniture())
 	case layout.FixtureCoatRack:
 		paintCoatRack(buf, f.At, th)
 	case layout.FixtureDoormat:
@@ -157,15 +157,15 @@ func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //no
 	case layout.FixtureKitchenIsland:
 		paintKitchenIsland(buf, f.At, layout.Def(art.Bundled(), layout.KitchenIsland).Visual, th)
 	case layout.FixtureWaterCooler:
-		paintWaterCooler(buf, f.Visual, beat, th)
+		paintWaterCooler(buf, f.Visual, beat, th, officeFurniture())
 	case layout.FixtureTrashBin:
-		paintTrashBin(buf, f.Visual)
+		paintTrashBin(buf, f.Visual, officeFurniture())
 	case layout.FixtureRunner:
-		paintRunner(buf, f.Visual, th)
+		paintRunner(buf, f.Visual, th, officeFurniture())
 	case layout.FixtureNeonSign:
-		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, neonLookOf(ctx.Lights.NeonLevels, th))
+		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, neonLookOf(ctx.Lights.NeonLevels, th, officeParts().Sign.Neon))
 	case layout.FixtureClock:
-		paintClock(buf, f.TopLeft(), ctx.Timing.Now, th)
+		paintClock(buf, f.TopLeft(), ctx.Timing.Now, th, officeParts().Clock.Dial)
 	default:
 		panic("paint: unknown fixture kind")
 	}
@@ -185,11 +185,11 @@ func legacyPaintStation(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 			dx = -2
 		}
 		spout := layout.Point{X: max(f.At.X+dx, 0), Y: max(f.At.Y-2, 0)}
-		paintSteam(buf, spout, ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam)
+		paintSteam(buf, spout, ctx.Timing.Beat, ctx.Theme.Effects.CoffeeSteam, officeFurniture())
 	case layout.StationVendingMachine, layout.StationPrinter:
 		busy := f.Waypoint >= 0 && f.Waypoint < len(ctx.Busy) && ctx.Busy[f.Waypoint]
 		frame := applianceFrame(s, busy, ctx.Timing.Beat)
-		blitCentred(s.Recolored(frame, art.ApplianceOverrides(&ctx.Theme.Appliance)), f.At, buf)
+		blitCentred(s.Recolored(frame, applianceOverrides(&officeFurniture().ApplianceKeys, &ctx.Theme.Appliance)), f.At, buf)
 	case layout.StationSnackShelf:
 		blitCentred(s.FrameAt(0), f.At, buf)
 	default:

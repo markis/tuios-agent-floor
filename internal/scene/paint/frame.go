@@ -57,8 +57,8 @@ type Context struct {
 func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	s, th, tones := ctx.Scene, ctx.Theme, &ctx.Moment.Tones
 	lit := &ctx.Parts.Light
-	w := wallOf(s)
-	paintGroundAndWalls(buf, w, tones, th)
+	w := wallOf(s, &ctx.Parts.Window)
+	paintGroundAndWalls(buf, w, tones, th, ctx.Parts)
 	paintWindows(buf, w, ctx.Outside, tones, th)
 	for _, spill := range ctx.Lights.Spills {
 		paintLight(buf, lit, spill, th.Lighting.SunSpill)
@@ -103,7 +103,7 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	// ties, the layer decides which paints on top, and the queue only among one
 	// layer's.
 	queue = append(queue, queueFigures(ctx)...)
-	queue = append(queue, queueRoomWalls(s, th)...)
+	queue = append(queue, queueRoomWalls(s, th, ctx.Parts.Glass.SeeThrough)...)
 	sortDrawables(queue)
 	// What differs from here is exactly what the foreground painted. After the
 	// shadows and the halos, which already carry the hour: folding them in would
@@ -124,7 +124,7 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	// Late, so the light lands on the shelf and the clock instead of behind them;
 	// after the wash, since the sign's light isn't dimmed with the room it falls
 	// on.
-	paintLight(buf, lit, ctx.Lights.Neon, neonLookOf(ctx.Lights.NeonLevels, th).halo)
+	paintLight(buf, lit, ctx.Lights.Neon, neonLookOf(ctx.Lights.NeonLevels, th, ctx.Parts.Sign.Neon).halo)
 	return drawn
 }
 

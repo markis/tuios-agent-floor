@@ -1,11 +1,14 @@
 package paint
 
 import (
+	"math"
+
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // What an agent adds to the frame: its figure, what rides on it, and what its
@@ -59,12 +62,12 @@ func paintEffect(buf *pix.Buffer, e *figure.Effect) {
 	}
 }
 
-// paintPapers paints the props that stand on a desk, in the theme's paper.
+// paintPapers paints the props that stand on a desk, in the variant's paper.
 func paintPapers(ctx *Context, buf *pix.Buffer, papers []figure.Prop) {
 	if len(papers) == 0 {
 		return
 	}
-	over := art.DeskPropOverrides(ctx.Theme)
+	over := propOverrides(ctx.Parts.Furniture.Recolour, ctx.Theme)
 	for _, p := range papers {
 		f := ctx.Pack.Piece(p.Piece).Recolored(p.Frame, over)
 		if p.Mirrored {
@@ -74,40 +77,54 @@ func paintPapers(ctx *Context, buf *pix.Buffer, papers []figure.Prop) {
 	}
 }
 
+// propOverrides are the pack keys the desk props take the variant's colors in,
+// the furniture part f's: their cup's body and shadow, and the token tower's and
+// its sheet's paper.
+func propOverrides(f *world.RecolourFurniture, th *theme.Theme) map[rune]art.Pixel {
+	c := &th.Furniture
+	return map[rune]art.Pixel{
+		f.CupKey:        opaque(c.CoffeeCup),
+		f.CupShadeKey:   opaque(c.CoffeeCupShadow),
+		f.PaperKey:      opaque(c.Paper),
+		f.PaperShadeKey: opaque(c.PaperShade),
+	}
+}
+
 // The rows of a monitor's casing and chin, from its desk art's top: the glass's
 // are screenGlassRowStart to screenGlassRowEnd.
 const (
 	screenCasingRows = 2
 	screenChinRow    = 4
-	// screenCasingTint is how far a lit casing takes the work's hue: untinted, the
-	// theme's cool lit frame reads as a metal plate capping the glow.
-	screenCasingTint = 0.35
-	// screenUpperLift and scanlineLift are how far the glass's upper row and its
-	// scanline are lifted toward white.
-	screenUpperLift = 0.4
-	scanlineLift    = 0.7
 )
+
+// white is the top of every channel, which a lift toward white climbs toward.
+var white = pix.RGB{R: math.MaxUint8, G: math.MaxUint8, B: math.MaxUint8}
 
 // paintScreenGlow lights the monitor of the desk whose art's top-left is top with
 // work of the hue tint, its scanline on that column of the glass: the casing a
 // column proud of the glass each side, the glass, the chin under it, on the
-// room's glass columns.
-func paintScreenGlow(buf *pix.Buffer, room *art.Room, top layout.Point, scanline int, tint pix.RGB, th *theme.Theme) {
+// room's glass columns. The furniture part f says how far a lit casing takes the
+// work's hue (untinted, the variant's cool lit frame reads as a metal plate
+// capping the glow), and how far the glass's upper row and its scanline are
+// lifted toward white.
+func paintScreenGlow(
+	buf *pix.Buffer, room *art.Room, top layout.Point, scanline int, tint pix.RGB, th *theme.Theme, f *world.RecolourFurniture,
+) {
 	glassStart, glassEnd := room.ScreenGlassColStart, room.ScreenGlassColEnd
-	frameLit := th.Effects.MonitorFrameLit.Mix(tint, screenCasingTint)
+	frameLit := th.Effects.MonitorFrameLit.Mix(tint, f.ScreenCasingTint)
 	put := func(dx, dy int, c pix.RGB) { buf.Put(top.X+dx, top.Y+dy, c) }
 	for dy := range screenCasingRows {
 		for dx := glassStart - 1; dx <= glassEnd+1; dx++ {
 			put(dx, dy, frameLit)
 		}
 	}
-	upper := tint.Mix(white, screenUpperLift)
+	upper := tint.Mix(white, f.ScreenUpperLift)
 	for dx := glassStart; dx <= glassEnd; dx++ {
 		put(dx, screenGlassRowStart, upper)
 		put(dx, screenGlassRowEnd, tint)
 		put(dx, screenChinRow, frameLit)
 	}
-	line := tint.Mix(white, scanlineLift)
+	line := tint.Mix(white, f.ScanlineLift)
 	for dy := screenGlassRowStart; dy <= screenGlassRowEnd; dy++ {
 		put(glassStart+scanline, dy, line)
 	}
