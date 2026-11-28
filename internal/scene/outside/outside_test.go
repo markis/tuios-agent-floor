@@ -79,7 +79,7 @@ func TestAViewHoldsTheGlassAndNoneOfTheJoinery(t *testing.T) {
 		for dy := range size.H {
 			for dx := range size.W {
 				got, ok := v.At(dx, dy)
-				if want := !layout.WindowFrame(dx, dy, size); ok != want || (ok && got != c) {
+				if want := !layout.WindowFrame(officeRoom(), dx, dy, size); ok != want || (ok && got != c) {
 					t.Fatalf("bay %d (%d,%d): %v %v, want ok %v showing %v", bay.Idx, dx, dy, got, ok, want, c)
 				}
 			}
@@ -103,7 +103,7 @@ func TestEachVisitsTheGlassRowByRow(t *testing.T) {
 	var want, got []cell
 	for dy := range size.H {
 		for dx := range size.W {
-			if !layout.WindowFrame(dx, dy, size) {
+			if !layout.WindowFrame(officeRoom(), dx, dy, size) {
 				want = append(want, cell{bay.X + dx, rows.Start + dy, dy - 1})
 			}
 		}
@@ -180,7 +180,7 @@ func TestTheCityStandsBeforeTheSkyAndTheCloudsGoBetween(t *testing.T) {
 	bay, rows := wall.Bays[0], wall.Rows()
 	want := 0
 	for dy := range rows.Len() {
-		if !layout.WindowFrame(wall.Run().Start+10-bay.X, dy, layout.Size{W: bay.W, H: rows.Len()}) {
+		if !layout.WindowFrame(officeRoom(), wall.Run().Start+10-bay.X, dy, layout.Size{W: bay.W, H: rows.Len()}) {
 			want++
 		}
 	}

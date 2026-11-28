@@ -43,3 +43,7 @@ func sceneOf(tb testing.TB, w, h int) *layout.Scene {
 	}
 	return s
 }
+
+// officeRoom is the office theme's room, which the bundled pack holds and the
+// tests' offices are laid out in.
+func officeRoom() *art.Room { return art.Bundled().Room() }

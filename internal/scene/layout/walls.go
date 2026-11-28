@@ -219,10 +219,10 @@ func (p WallPiece) SortBands() []SortBand {
 	return bands
 }
 
-// wallPieces is every room wall as a WallPiece, its jambs where doorways cut its
-// ends.
-func wallPieces(walls []WallSegment, doorways []Doorway, topMargin int) []WallPiece {
-	topWallH := WallBandH(topMargin)
+// wallPieces is every room wall as a WallPiece under room's wall band, its
+// jambs where doorways cut its ends.
+func wallPieces(room *art.Room, walls []WallSegment, doorways []Doorway, topMargin int) []WallPiece {
+	topWallH := WallBandH(room, topMargin)
 	pieces := make([]WallPiece, 0, len(walls))
 	for _, seg := range walls {
 		p := WallPiece{Axis: seg.Axis, Line: seg.Line, Start: seg.Start, End: seg.End}

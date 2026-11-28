@@ -104,22 +104,22 @@ func TestASheetFallsAsTheReferenceHasIt(t *testing.T) {
 
 // The beat counts from the epoch, so its phase outgrows a u16.
 func TestTheScanlineKeepsSteppingPastAU16Phase(t *testing.T) {
-	col := func(step uint64) int { return scanlineColumn(0, clock.BeatAtMS(step*125+1)) }
+	col := func(step uint64) int { return scanlineColumn(officeRoom(), 0, clock.BeatAtMS(step*125+1)) }
 	if got, want := col(math.MaxUint16+1), (col(math.MaxUint16)+1)%6; got != want {
 		t.Errorf("column %d, want %d", got, want)
 	}
 	at := clock.BeatAtMS(7 * 125)
-	if got, want := scanlineColumn(3, at), (scanlineColumn(0, at)+3)%6; got != want {
+	if got, want := scanlineColumn(officeRoom(), 3, at), (scanlineColumn(officeRoom(), 0, at)+3)%6; got != want {
 		t.Errorf("column %d, want %d: each desk a column on from its west neighbor's", got, want)
 	}
 	for _, ms := range []uint64{0, 124, 125, 749, 750, 1_700_000_000_000, math.MaxUint64} {
 		for x := range 400 {
-			if got, want := scanlineColumn(x, clock.BeatAtMS(ms)), int((ms/125%6+uint64(x)%6)%6); got != want {
+			if got, want := scanlineColumn(officeRoom(), x, clock.BeatAtMS(ms)), int((ms/125%6+uint64(x)%6)%6); got != want {
 				t.Fatalf("desk %d at %d ms: column %d, want %d", x, ms, got, want)
 			}
 		}
 	}
-	if got := scanlineColumn(17, clock.Still.Beat(rigNow)); got != 5 {
+	if got := scanlineColumn(officeRoom(), 17, clock.Still.Beat(rigNow)); got != 5 {
 		t.Errorf("at rest it is on column %d, want 17 %% 6", got)
 	}
 }

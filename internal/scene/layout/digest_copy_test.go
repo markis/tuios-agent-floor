@@ -34,7 +34,7 @@ func TestLayouttestsDigestIsLayoutsOwn(t *testing.T) {
 	if built == 0 {
 		t.Fatal("no random floor built: the copy is held to no built office")
 	}
-	scenes = append(scenes, &layout.Scene{})
+	scenes = append(scenes, (&layout.Scene{}).WithPack(art.Bundled()))
 	for i, s := range scenes {
 		if got, want := layouttest.Digest(s), layout.Digest(s); got != want {
 			t.Errorf("scene %d (%dx%d): layouttest.Digest differs from layout's digest:\n%s", i, s.BufW, s.BufH, firstDifferentLine(got, want))

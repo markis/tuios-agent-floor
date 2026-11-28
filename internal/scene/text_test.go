@@ -63,7 +63,7 @@ func TestAClassicFrameHandsOverItsBadgesAndSignsApart(t *testing.T) {
 		t.Errorf("the text keeps to %+v, not the text area %+v", f.Text.Within, f.Layout.TextArea())
 	}
 	place := text.Place{Index: 0, Floors: 1}
-	board := text.WallBoard(floorOnly(in.Agents, 0), place, in.Timing)
+	board := text.WallBoard(floorOnly(in.Agents, 0), place, in.Timing, f.Layout.Room().NeonPanelInnerW())
 	if want := text.Signs(&board, f.Layout, place, in.Theme); !sameRuns(f.Text.Signs, want) {
 		t.Errorf("the signs are %+v, want the board's then the indicator: %+v", f.Text.Signs, want)
 	}

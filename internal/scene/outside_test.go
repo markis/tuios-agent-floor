@@ -232,7 +232,7 @@ func TestTheRoomsLightIgnoresTheClouds(t *testing.T) {
 	}
 	with, without := render(cpuAt(now, 1)), render(nil)
 	s, _ := e.layoutFor("", layout.Full(140, 84), 0)
-	rows := layout.WindowRows(s.WallBandH())
+	rows := layout.WindowRows(officeRoom(), s.WallBandH())
 	inGlass := func(x, y int) bool {
 		for _, b := range s.WindowBays() {
 			g := b.GlassBox(rows)

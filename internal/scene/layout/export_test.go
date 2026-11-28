@@ -27,20 +27,55 @@ func GoldenPanes() []Viewport { return goldenViewports() }
 // SweepPanes is the sweep's viewports, which layouttest's panes restate.
 func SweepPanes() []Viewport { return sweepViewports() }
 
-// The room's unexported constants, which the office theme's [room] restates
-// and TestTheOfficeRoomIsTodaysGeometry holds it to.
+// Today's room, as the constants it was before the office theme's [room] held
+// it: TestTheOfficeRoomIsTodaysGeometry holds the room to them. Nothing but the
+// tests reads them; the office reads its pack's room. WallBandToTopMargin is
+// the package's own until blueprint reads the room, and TransomPct is
+// WindowFrame's until the window part carries it.
 const (
-	WallDepthPct             = wallDepthPct
-	PostW                    = postW
-	FirstWindowX             = firstWindowX
-	WindowEdgeMargin         = windowEdgeMargin
-	FrameW                   = frameW
-	TransomPct               = transomPct
-	DoorThresholdClearancePx = doorThresholdClearancePx
-	ClockW                   = clockW
-	ClockH                   = clockH
-	ClockY                   = clockY
-	NoticeBoardSill          = noticeBoardSill
-	NoticeBoardGap           = noticeBoardGap
-	SeatedZOff               = seatedZOff
+	WallDepthPct = 30
+	TrimH        = 1
+
+	WindowTop        = 1
+	WindowW          = 22
+	PostW            = 3
+	FirstWindowX     = 3
+	WindowEdgeMargin = 2
+	FrameW           = 1
+	TransomPct       = transomPct
+
+	NeonPanelX      = 1
+	NeonPanelY      = 1
+	NeonPanelW      = 30
+	NeonPanelH      = 8
+	NeonPanelBorder = 1
+	NeonPanelInnerW = NeonPanelW - 2*NeonPanelBorder
+	NeonPanelInnerH = NeonPanelH - 2*NeonPanelBorder
+	NeonDoorWallW   = NeonPanelX + NeonPanelW + WindowW + WindowEdgeMargin
+
+	ElevatorW                = 16
+	ElevatorH                = 14
+	DoorThresholdClearancePx = 4
+
+	ClockW = 7
+	ClockH = 7
+	ClockY = 1
+
+	NoticeBoardSill = 2
+	NoticeBoardGap  = 1
+
+	DeskWalkYOff        = 4
+	DeskWalkYOffBack    = WalkingYOff
+	WalkingYOff         = 12
+	SeatRenderYOff      = 7
+	SeatedZOff          = 2
+	ScreenGlassColStart = 4
+	ScreenGlassColEnd   = 9
+	CharacterSpriteW    = 8
+	CharacterSpriteH    = 12
+	DeskW               = 10
 )
+
+// officeRoom is the office theme's room, which the bundled pack holds and the
+// tests' offices are laid out in.
+func officeRoom() *art.Room { return art.Bundled().Room() }

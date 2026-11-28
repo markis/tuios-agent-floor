@@ -321,7 +321,7 @@ func TestAWalkerRaisesDustAndCarriesNoMark(t *testing.T) {
 				t.Fatalf("%v carries %v, want %v", c.slot.State.Kind, got, c.want)
 			}
 			dust := p.Effects[0]
-			if dust.At != p.TopLeft || dust.Ink != th.Effects.WalkingDust ||
+			if dust.At != DustAt(s.Room(), p.TopLeft) || dust.Ink != th.Effects.WalkingDust ||
 				dust.Phase != uint64(PlantedFoot(p.Frame, len(pack.Piece(art.Walking).Frames()), p.Flip)) {
 				t.Errorf("dust %+v", dust)
 			}

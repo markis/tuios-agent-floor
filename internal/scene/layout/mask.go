@@ -82,7 +82,7 @@ type maskObstacles struct {
 
 func buildWalkableMask(obs *maskObstacles) *Mask {
 	pack := obs.pack
-	mask := newFloorMask(obs.bufW, obs.bufH, obs.inner, obs.topMargin, obs.wallPieces)
+	mask := newFloorMask(obs.pack.Room(), obs.bufW, obs.bufH, obs.inner, obs.topMargin, obs.wallPieces)
 	stampDesks(pack, mask, obs.homeDesks)
 
 	for _, room := range obs.meetingRooms {
@@ -132,9 +132,9 @@ func buildWalkableMask(obs *maskObstacles) *Mask {
 }
 
 // newFloorMask is a canvas bufW by bufH whose routing grid tiles the floor of
-// inner below topMargin, stamped with what blocks every floor: the insets, the
-// north wall's band, the baseboard and each room wall.
-func newFloorMask(bufW, bufH int, inner Bounds, topMargin int, walls []WallPiece) *MaskBuilder {
+// inner below topMargin, stamped with what blocks every floor: the insets,
+// room's north wall band, the baseboard and each room wall.
+func newFloorMask(room *art.Room, bufW, bufH int, inner Bounds, topMargin int, walls []WallPiece) *MaskBuilder {
 	mask := NewMaskBuilder(bufW, bufH, RoutedArea(inner, topMargin))
 
 	// Nothing walks under an inset; the wall band below covers the north one.
@@ -146,7 +146,7 @@ func newFloorMask(bufW, bufH int, inner Bounds, topMargin int, walls []WallPiece
 	// To the WALL VISUAL bottom, not the full top margin: the rows between are
 	// carpet apron, and blocking them pushed the walkable boundary south of the
 	// visible wall base.
-	mask.MarkBlocked(0, 0, bufW, WallBandH(topMargin), 0)
+	mask.MarkBlocked(0, 0, bufW, WallBandH(room, topMargin), 0)
 	mask.MarkBlocked(0, max(south-baseboardH, 0), bufW, baseboardH, 0)
 
 	// Both axes block their FULL footprint; only the router clearance is

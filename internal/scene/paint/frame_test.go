@@ -423,3 +423,7 @@ func BenchmarkFrame(b *testing.B) {
 		})
 	}
 }
+
+// officeRoom is the office theme's room, which the bundled pack holds and the
+// tests' offices are laid out in.
+func officeRoom() *art.Room { return art.Bundled().Room() }

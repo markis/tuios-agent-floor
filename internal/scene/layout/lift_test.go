@@ -157,7 +157,7 @@ func drawsAs(p Placed, topMargin int, f *Fixture) bool {
 		return false
 	}
 	hung := p
-	hung.At = p.standsAt(topMargin)
+	hung.At = p.standsAt(officeRoom(), topMargin)
 	return hung.visualBox() == f.Visual
 }
 

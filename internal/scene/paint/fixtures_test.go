@@ -23,7 +23,8 @@ import (
 func alone(tb testing.TB, th *theme.Theme, ms int64, lights *light.Lights) *Context {
 	tb.Helper()
 	timing := clock.Full.Timing(atMS(ms))
-	return &Context{Pack: testPack(tb), Theme: th, Lights: *lights, Timing: timing}
+	pack := testPack(tb)
+	return &Context{Scene: (&layout.Scene{}).WithPack(pack), Pack: pack, Theme: th, Lights: *lights, Timing: timing}
 }
 
 // The classic queues every fixture the roster yields, at the roster's depth and
@@ -365,7 +366,7 @@ func TestTheGlowLandsOnTheDeskArtsMonitor(t *testing.T) {
 	}
 	buf := pix.NewBuffer(14, 11, blank)
 	art.Blit(desk, 0, 0, buf)
-	paintScreenIdle(buf, layout.Point{}, normal().Effects.MonitorIdle, 0.5)
+	paintScreenIdle(buf, officeRoom(), layout.Point{}, normal().Effects.MonitorIdle, 0.5)
 	lit := 0
 	for y := range desk.H() {
 		for x := range desk.W() {

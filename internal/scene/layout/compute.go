@@ -43,8 +43,8 @@ func bandW(innerW, midXPct int) int {
 // viewportH tall: everything from the top margin to the area's south edge, less
 // the appliance aisle. Both its subtractions clamp at 0: the size gate reads it
 // on areas too short for a band, where the 0 refuses the office.
-func bandH(inner Bounds, viewportH int) int {
-	usable := max(inner.Bottom()-topMarginOf(viewportH, inner.Y), 0)
+func bandH(room *art.Room, inner Bounds, viewportH int) int {
+	usable := max(inner.Bottom()-topMarginOf(room, viewportH, inner.Y), 0)
 	return max(usable-aisleH(usable), 0)
 }
 
@@ -52,53 +52,52 @@ func bandH(inner Bounds, viewportH int) int {
 // desk: its band holds the first pod row past the couch's gap, the y-clamp's
 // three terms.
 func seatsADesk(pack *art.Pack, inner Bounds, viewportH int) bool {
-	return bandH(inner, viewportH) >= deskBandMinH(pack)+couchToDeskExtra(inner.Bottom())
+	return bandH(pack.Room(), inner, viewportH) >= deskBandMinH(pack)+couchToDeskExtra(inner.Bottom())
 }
 
-// wallDepthPct is a look choice approved on the terminal, not derived from the
-// wall's pieces.
-const wallDepthPct = 30
-
 // wallPiecesH is the rows the north wall's tallest piece needs above its trim
-// row, from the north edge inside the insets: the neon sign and the clock hang
-// from the top, and the window the door stands in runs down from WindowTop as
-// tall as the door.
-const wallPiecesH = max(NeonPanelY+NeonPanelH, clockY+clockH, WindowTop+ElevatorH)
+// row, from the north edge inside the insets: room's neon sign and clock hang
+// from the top, and the window the door stands in runs down from the window
+// top as tall as the door.
+func wallPiecesH(room *art.Room) int {
+	return max(room.NeonPanelY+room.NeonPanelH, room.ClockY+room.ClockH, room.WindowTop+room.ElevatorH)
+}
 
 // minWallDepth is the top margin's minimum depth below the insets, the apron
 // under the wall band included, where the canvas's share would leave too shallow
-// a wall to hang its pieces.
-const minWallDepth = wallPiecesH + TrimH + WallBandToTopMargin
-
-// topMarginOf is the top margin, the floor's north edge, in rows from the canvas
-// top: wallDepthPct of a viewport viewportH tall, a top inset counting toward it,
-// since the office paints its wall on under the inset; never less than
-// minWallDepth below an inset ending at row innerTop.
-func topMarginOf(viewportH, innerTop int) int {
-	return max(Pct(viewportH, wallDepthPct), min(innerTop+minWallDepth, maxCoord))
+// a wall to hang room's pieces.
+func minWallDepth(room *art.Room) int {
+	return wallPiecesH(room) + room.TrimH + room.WallBandToTopMargin
 }
 
-// doorThresholdClearancePx is how far SOUTH of the floor line the elevator spawn
-// sits, so a character entering stands on open floor, not on the wall apron the
-// straddling wall decor stamps into.
-const doorThresholdClearancePx = 4
+// topMarginOf is the top margin, the floor's north edge, in rows from the canvas
+// top: room's wall depth, a share of a viewport viewportH tall (a look choice
+// approved on the terminal, not derived from the wall's pieces), a top inset
+// counting toward it, since the office paints its wall on under the inset;
+// never less than minWallDepth below an inset ending at row innerTop.
+func topMarginOf(room *art.Room, viewportH, innerTop int) int {
+	return max(Pct(viewportH, room.WallDepthPct), min(innerTop+minWallDepth(room), maxCoord))
+}
 
 // doorway is the elevator door's top-left and the threshold a character enters at.
 type doorway struct{ door, threshold Point }
 
-// doorOf is the elevator door, in the window wall's last slot, and its
-// threshold, where a character enters. The door's bottom row is the band's trim
-// row, so it stands on the floor line instead of floating mid-wall. It is false
-// for a wall too narrow for the door's slot, which no layout that fits has.
-func doorOf(topMargin int, inner Bounds) (doorway, bool) {
-	if _, ok := doorSlotX(WallSpan(inner)); !ok {
+// doorOf is room's elevator door, in the window wall's last slot, and its
+// threshold, where a character enters: room's clearance south of the floor
+// line, so a character entering stands on open floor, not on the wall apron
+// the straddling wall decor stamps into. The door's bottom row is the band's
+// trim row, so it stands on the floor line instead of floating mid-wall. It is
+// false for a wall too narrow for the door's slot, which no layout that fits
+// has.
+func doorOf(room *art.Room, topMargin int, inner Bounds) (doorway, bool) {
+	if _, ok := doorSlotX(room, WallSpan(inner)); !ok {
 		return doorway{}, false
 	}
 	door := Point{
-		DoorX(WallSpan(inner)),
-		WallTrimRow(WallBandH(topMargin)) + 1 - ElevatorH,
+		DoorX(room, WallSpan(inner)),
+		WallTrimRow(room, WallBandH(room, topMargin)) + 1 - room.ElevatorH,
 	}
-	return doorway{door, Point{door.X + ElevatorW/2, topMargin + doorThresholdClearancePx}}, true
+	return doorway{door, Point{door.X + room.ElevatorW/2, topMargin + room.DoorThresholdClearancePx}}, true
 }
 
 // minCubicleAisleH is what the appliance aisle south of the pods never shrinks
@@ -141,7 +140,7 @@ func widestMidXPct() int {
 // the package starts, so the program, which never lays out today's office, links
 // none of it (TestTheProgramLinksNoneOfTodaysOffice).
 func minLayoutW(pack *art.Pack) int {
-	w := max(deskBandMinW(pack), NeonDoorWallW)
+	w := max(deskBandMinW(pack), pack.Room().NeonDoorWallW())
 	for bandW(w, widestMidXPct()) < deskBandMinW(pack) {
 		w++
 	}
@@ -276,7 +275,7 @@ type floorPlan struct {
 // newFloorPlan is the zones the area inner inside the insets of a viewport
 // viewportH tall divides into, on a floor of floorSeed's variant.
 func newFloorPlan(pack *art.Pack, inner Bounds, viewportH int, floorSeed uint64) *floorPlan {
-	topMargin := topMarginOf(viewportH, inner.Y)
+	topMargin := topMarginOf(pack.Room(), viewportH, inner.Y)
 	usableH := inner.Bottom() - topMargin
 
 	variant := floorVariantOf(floorSeed)
@@ -339,9 +338,9 @@ func newFloorPlan(pack *art.Pack, inner Bounds, viewportH int, floorSeed uint64)
 		loungeWestClear = midX + WallThickV
 	}
 	// NOT usableH less the aisle: see bandH for what its clamp buys below the gate.
-	cubicleH := bandH(inner, viewportH)
+	cubicleH := bandH(pack.Room(), inner, viewportH)
 
-	podW := PodSide*DeskW + (PodSide-1)*IntraPodGapX
+	podW := PodSide*pack.Room().DeskW + (PodSide-1)*IntraPodGapX
 	podH := PodSide*DeskH + (PodSide-1)*IntraPodGapY
 	strideX, strideY := podW+InterPodAisleX, podH+InterPodAisleY
 	extra := couchToDeskExtra(inner.Bottom())
@@ -424,7 +423,7 @@ func Compute(pack *art.Pack, v Viewport, maxDesks *int, floorSeed uint64) (*Scen
 	roomWalls, doorways := deriveRoomWalls(plan.meetingRooms, plan.pantry)
 	reachCanvasEdge(roomWalls, inner, bufH)
 
-	dw, doorFits := doorOf(plan.topMargin, inner)
+	dw, doorFits := doorOf(pack.Room(), plan.topMargin, inner)
 	if !doorFits {
 		panic("layout: every wall that lays out holds the door's slot")
 	}
@@ -457,7 +456,7 @@ func Compute(pack *art.Pack, v Viewport, maxDesks *int, floorSeed uint64) (*Scen
 	singletons := plantObstacleRects(pack, fishTank, floorLamp, sideTable, kitchenIsland, plan.meetingRooms)
 	plants := settlePlants(candidates, deskArt, plantClearedStops(waypoints), singletons, plan, floorSeed)
 
-	pieces := wallPieces(roomWalls, doorways, plan.topMargin)
+	pieces := wallPieces(pack.Room(), roomWalls, doorways, plan.topMargin)
 	buildMask := func(plants []PlantItem, wallDecor []WallDecorItem) *Mask {
 		return buildWalkableMask(&maskObstacles{
 			pack:            pack,
@@ -682,7 +681,8 @@ func clearsTheWorkstations(pack *art.Pack, kind FurnitureKind, pos Point, desks 
 	for _, desk := range desks {
 		for _, facing := range [2]art.Facing{art.North, art.South} {
 			foot := DeskWalkAnchorFacing(pack, desk, facing, inner)
-			sitter := Bounds{max(foot.X-CharacterSpriteW/2, 0), max(foot.Y-WalkingYOff, 0), CharacterSpriteW, CharacterSpriteH}
+			room := pack.Room()
+			sitter := Bounds{max(foot.X-room.CharacterSpriteW/2, 0), max(foot.Y-room.WalkingYOff, 0), room.CharacterSpriteW, room.CharacterSpriteH}
 			if piece.Overlaps(sitter) {
 				return false
 			}

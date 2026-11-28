@@ -227,7 +227,7 @@ func TestADeskAndItsCabinetPaintButNoPerDeskBin(t *testing.T) {
 	desk := s.HomeDesks[0].At
 	for dy := range 4 {
 		for dx := range 3 {
-			if buf.At(desk.X+layout.DeskW+dx, desk.Y+4+dy) == binGray {
+			if buf.At(desk.X+officeRoom().DeskW+dx, desk.Y+4+dy) == binGray {
 				t.Errorf("a bin's pixel at the old east-edge cell (%d,%d)", dx, dy)
 			}
 		}

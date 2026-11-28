@@ -4,6 +4,7 @@
 package outside
 
 import (
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
@@ -11,8 +12,10 @@ import (
 )
 
 // Wall is the north wall as its windows cut it: the columns they tile, the band
-// bandH tall, and the windows it shows (outside.rs Wall).
+// bandH tall, and the windows it shows (outside.rs Wall), in the room whose
+// windows they are.
 type Wall struct {
+	Room  *art.Room
 	Span  layout.Span
 	BandH int
 	Bays  []layout.WindowBay
@@ -24,7 +27,7 @@ type Wall struct {
 
 // WallOf is the wall of s.
 func WallOf(s *layout.Scene) Wall {
-	w := Wall{Span: s.WallSpan(), BandH: s.WallBandH(), Bays: s.WindowBays()}
+	w := Wall{Room: s.Room(), Span: s.WallSpan(), BandH: s.WallBandH(), Bays: s.WindowBays()}
 	w.SignEast = w.eastOf(s.BoardPanel())
 	return w
 }
@@ -42,7 +45,7 @@ func (w Wall) eastOf(sign layout.Bounds) int {
 
 // Run is the columns the city's strip spans: the window run, the door's slot
 // included.
-func (w Wall) Run() layout.Span { return layout.WindowRun(w.Span) }
+func (w Wall) Run() layout.Span { return layout.WindowRun(w.Room, w.Span) }
 
 // Axis is the columns the clouds' time axis spans: from the first glass column
 // east of the sign (SignEast) to the eastmost glass's east end, so the whole of
@@ -64,24 +67,25 @@ func (w Wall) Axis() layout.Span {
 }
 
 // Rows is the rows a window spans, frame included.
-func (w Wall) Rows() layout.Span { return layout.WindowRows(w.BandH) }
+func (w Wall) Rows() layout.Span { return layout.WindowRows(w.Room, w.BandH) }
 
-// GlassTop is the glass's first row.
-func (w Wall) GlassTop() int { return w.Rows().Start + 1 }
+// GlassTop is the glass's first row, under the window's top frame.
+func (w Wall) GlassTop() int { return w.Rows().Start + w.Room.FrameW }
 
 // GlassH is the glass's rows.
-func (w Wall) GlassH() int { return layout.GlassRows(w.Rows().Len()) }
+func (w Wall) GlassH() int { return layout.GlassRows(w.Room, w.Rows().Len()) }
 
 // View is what one window shows: a color for every cell of its box, the joinery's
 // cells holding none.
 type View struct {
+	room   *art.Room
 	bay    layout.WindowBay
 	rows   layout.Span
 	colors []pix.RGB
 }
 
-func newView(bay layout.WindowBay, rows layout.Span) View {
-	return View{bay: bay, rows: rows, colors: make([]pix.RGB, bay.W*rows.Len())}
+func newView(room *art.Room, bay layout.WindowBay, rows layout.Span) View {
+	return View{room: room, bay: bay, rows: rows, colors: make([]pix.RGB, bay.W*rows.Len())}
 }
 
 func (v *View) size() layout.Size { return layout.Size{W: v.bay.W, H: v.rows.Len()} }
@@ -96,7 +100,7 @@ func (v *View) Glass() layout.Bounds { return v.bay.GlassBox(v.rows) }
 // the joinery and off the box.
 func (v *View) At(dx, dy int) (pix.RGB, bool) {
 	size := v.size()
-	if dx < 0 || dy < 0 || dx >= size.W || dy >= size.H || layout.WindowFrame(dx, dy, size) {
+	if dx < 0 || dy < 0 || dx >= size.W || dy >= size.H || layout.WindowFrame(v.room, dx, dy, size) {
 		return pix.RGB{}, false
 	}
 	return v.colors[dy*size.W+dx], true
@@ -109,7 +113,7 @@ func (v *View) Each(f func(x, y, gy int, c pix.RGB) pix.RGB) {
 	size := v.size()
 	for dy := range size.H {
 		for dx := range size.W {
-			if layout.WindowFrame(dx, dy, size) {
+			if layout.WindowFrame(v.room, dx, dy, size) {
 				continue
 			}
 			i := dy*size.W + dx
@@ -123,7 +127,7 @@ func Plain(w Wall, c pix.RGB) []View {
 	views := make([]View, len(w.Bays))
 	rows := w.Rows()
 	for i, bay := range w.Bays {
-		views[i] = newView(bay, rows)
+		views[i] = newView(w.Room, bay, rows)
 		views[i].Each(func(_, _, _ int, _ pix.RGB) pix.RGB { return c })
 	}
 	return views
@@ -168,7 +172,7 @@ func Views(in *Input) []View {
 	views := make([]View, len(in.Wall.Bays))
 	for i, bay := range in.Wall.Bays {
 		v := &views[i]
-		*v = newView(bay, rows)
+		*v = newView(in.Wall.Room, bay, rows)
 		v.Each(func(x, y, gy int, _ pix.RGB) pix.RGB {
 			if in.City != nil {
 				if c, ok := in.City.At(x-run.Start, gy); ok {

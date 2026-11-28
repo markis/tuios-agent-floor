@@ -68,7 +68,7 @@ func TestWindowPanesAreTheBaysGlassLeftToRight(t *testing.T) {
 		door := s.DoorRect()
 		for i, p := range panes {
 			met++
-			if want := bays[i].GlassBox(WindowRows(s.WallBandH())); p != want {
+			if want := bays[i].GlassBox(WindowRows(officeRoom(), s.WallBandH())); p != want {
 				t.Errorf("%dx%d pane %d: %v, want %v", s.BufW, s.BufH, i, p, want)
 			}
 			if i > 0 && p.X < panes[i-1].Right() {

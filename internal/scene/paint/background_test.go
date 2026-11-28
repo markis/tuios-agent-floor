@@ -16,7 +16,7 @@ import (
 // bareWall is a wall w wide with its band bandH tall, and no door.
 func bareWall(w, bandH int) wall {
 	span := layout.Span{Start: 0, End: w}
-	return wall{span: span, bandH: bandH, bays: layout.WindowBays(span, layout.Span{})}
+	return wall{room: officeRoom(), span: span, bandH: bandH, bays: layout.WindowBays(officeRoom(), span, layout.Span{})}
 }
 
 // paintBand paints the ground, the wall band bandH tall and every window a wall
@@ -31,7 +31,7 @@ func paintBand(buf *pix.Buffer, bandH int, m *sky.Moment, th *theme.Theme) {
 func spill(x int, slant float32) light.Emitter {
 	return light.Emitter{
 		Kind:     light.WindowSpill,
-		Light:    light.Spill{X: x, W: layout.WindowW, Slant: slant},
+		Light:    light.Spill{X: x, W: officeRoom().WindowW, Slant: slant},
 		Strength: 0.32,
 	}
 }
@@ -48,7 +48,7 @@ func TestShortBufferClampsSpillAndWindowWithoutPanic(t *testing.T) {
 	m := sky.Resolve(sky.At(timing, sky.Clear), th, 0, timing)
 	paintBand(buf, bandH, &m, th)
 	e := spill(0, 0)
-	e.Light = light.Spill{W: layout.WindowW, Top: bandH}
+	e.Light = light.Spill{W: officeRoom().WindowW, Top: bandH}
 	paintLight(buf, e, th.Lighting.SunSpill)
 	if buf.At(0, 0) == fill {
 		t.Error("the wall band should still paint in the in-bounds rows")
@@ -64,8 +64,8 @@ func TestTheWallBetweenTwoWindowsIsOneFramePost(t *testing.T) {
 	buf := pix.NewBuffer(bufW, bufH, pix.RGB{R: 9, G: 9, B: 9})
 	m := momentAt(th, atHour(12), sky.Clear)
 	paintGroundAndWalls(buf, bareWall(bufW, bandH), &m.Tones, th)
-	rows, posts := layout.WindowRows(bandH), 0
-	for _, post := range layout.WindowPosts(layout.Span{Start: 0, End: bufW}) {
+	rows, posts := layout.WindowRows(officeRoom(), bandH), 0
+	for _, post := range layout.WindowPosts(officeRoom(), layout.Span{Start: 0, End: bufW}) {
 		posts++
 		for x := post.Start; x < post.End; x++ {
 			for y := rows.Start; y < rows.End; y++ {
@@ -78,7 +78,7 @@ func TestTheWallBetweenTwoWindowsIsOneFramePost(t *testing.T) {
 	if posts == 0 {
 		t.Error("this wall has no posts")
 	}
-	if got := buf.At(0, layout.WallTrimRow(bandH)); got != th.Surface.WallTrim {
+	if got := buf.At(0, layout.WallTrimRow(officeRoom(), bandH)); got != th.Surface.WallTrim {
 		t.Errorf("the band's foot is %v, want its trim", got)
 	}
 }
@@ -124,14 +124,14 @@ func TestWindowPanesHoldTheSkysZenithColour(t *testing.T) {
 	w := wallOf(s)
 	paintGroundAndWalls(buf, w, &m.Tones, th)
 	paintWindows(buf, w, nil, &m.Tones, th)
-	rows := layout.WindowRows(w.bandH)
+	rows := layout.WindowRows(officeRoom(), w.bandH)
 	glass, frame := 0, 0
 	for _, bay := range w.bays {
 		size := layout.Size{W: bay.W, H: rows.Len()}
 		for dy := range size.H {
 			for dx := range size.W {
 				want, n := m.Tones.GlassZenith, &glass
-				if layout.WindowFrame(dx, dy, size) {
+				if layout.WindowFrame(officeRoom(), dx, dy, size) {
 					want, n = th.Surface.WindowFrame, &frame
 				}
 				if got := buf.At(bay.X+dx, rows.Start+dy); got != want {
@@ -156,14 +156,14 @@ func TestTheWindowsShowTheOutsideTheyAreGiven(t *testing.T) {
 	views := outside.Plain(outside.WallOf(s), red)
 	paintGroundAndWalls(buf, w, &m.Tones, th)
 	paintWindows(buf, w, views, &m.Tones, th)
-	rows := layout.WindowRows(w.bandH)
+	rows := layout.WindowRows(officeRoom(), w.bandH)
 	glass, frame := 0, 0
 	for _, bay := range w.bays {
 		size := layout.Size{W: bay.W, H: rows.Len()}
 		for dy := range size.H {
 			for dx := range size.W {
 				want, n := red, &glass
-				if layout.WindowFrame(dx, dy, size) {
+				if layout.WindowFrame(officeRoom(), dx, dy, size) {
 					want, n = th.Surface.WindowFrame, &frame
 				}
 				if got := buf.At(bay.X+dx, rows.Start+dy); got != want {
@@ -181,13 +181,13 @@ func TestTheWindowsShowTheOutsideTheyAreGiven(t *testing.T) {
 func TestASpillLeaningOffTheLeftEdgeIsClipped(t *testing.T) {
 	fill := pix.RGB{R: 20, G: 20, B: 24}
 	const windowX = 1
-	const bufW = windowX + layout.WindowW + light.SpillDepth
+	bufW := windowX + officeRoom().WindowW + light.SpillDepth
 	buf := pix.NewBuffer(bufW, light.SpillDepth, fill)
 	// One column left per row: every row past the first leans off the edge.
 	paintLight(buf, spill(windowX, -1), normal().Lighting.SunSpill)
 	for dy := range light.SpillDepth {
 		widen := min(dy/2, 3)
-		span := layout.Span{Start: windowX - dy - widen, End: windowX - dy + layout.WindowW + widen}
+		span := layout.Span{Start: windowX - dy - widen, End: windowX - dy + officeRoom().WindowW + widen}
 		for x := range bufW {
 			lit := buf.At(x, dy) != fill
 			// The sill row is at the spill's peak, so every cell of it lights; the
@@ -288,11 +288,11 @@ func glow(panel layout.Bounds, strength float32) light.Emitter {
 }
 
 func litWall(levels light.NeonLevels) (*pix.Buffer, neonLook) {
-	const side = panelAt*2 + layout.NeonPanelW
+	side := panelAt*2 + officeRoom().NeonPanelW
 	buf := pix.NewBuffer(side, side, plainWall)
 	look := neonLookOf(levels, normal())
-	panel := layout.Bounds{X: panelAt, Y: panelAt, W: layout.NeonPanelW, H: layout.NeonPanelH}
-	paintNeonPanel(buf, panel, look)
+	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
+	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
 	paintLight(buf, glow(panel, litStrength), look.halo)
 	return buf, look
 }
@@ -367,11 +367,11 @@ func TestAStarvedTubeIsDarkerThanALitOne(t *testing.T) {
 // interior must be one flat color and the halo must stay out of it.
 func TestTheInteriorIsOneFlatColorTheHaloNeverEnters(t *testing.T) {
 	buf, look := litWall(light.NeonAlert)
-	const b = layout.NeonPanelBorder
-	for dy := range layout.NeonPanelH {
-		for dx := range layout.NeonPanelW {
+	b := officeRoom().NeonPanelBorder
+	for dy := range officeRoom().NeonPanelH {
+		for dx := range officeRoom().NeonPanelW {
 			want := look.interior
-			if dx < b || dx >= layout.NeonPanelW-b || dy < b || dy >= layout.NeonPanelH-b {
+			if dx < b || dx >= officeRoom().NeonPanelW-b || dy < b || dy >= officeRoom().NeonPanelH-b {
 				want = look.tube
 			}
 			if got := buf.At(panelAt+dx, panelAt+dy); got != want {
@@ -383,7 +383,7 @@ func TestTheInteriorIsOneFlatColorTheHaloNeverEnters(t *testing.T) {
 
 func TestTheHaloLightsTheWallBesideTheTubeAndStopsAtItsRadius(t *testing.T) {
 	buf, _ := litWall(light.NeonAlert)
-	const midY = panelAt + layout.NeonPanelH/2
+	midY := panelAt + officeRoom().NeonPanelH/2
 	if buf.At(panelAt-1, midY) == plainWall {
 		t.Error("the wall next to the tube is unlit")
 	}
@@ -427,7 +427,7 @@ func TestAHaloPaintsNoMoreTonesThanItsRampHas(t *testing.T) {
 
 func TestAnUnpoweredHaloLeavesTheWallAlone(t *testing.T) {
 	buf := pix.NewBuffer(60, 40, plainWall)
-	panel := layout.Bounds{X: panelAt, Y: panelAt, W: layout.NeonPanelW, H: layout.NeonPanelH}
+	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
 	paintLight(buf, glow(panel, 0), neonLookOf(light.NeonVacant, normal()).halo)
 	if _, ok := paintedBox(buf, plainWall); ok {
 		t.Error("a halo of no strength paints")
@@ -439,7 +439,7 @@ func TestNeonPanelOffEdgeDoesNotPanic(t *testing.T) {
 	buf := pix.NewBuffer(10, 10, black)
 	look := neonLookOf(light.NeonAlert, normal())
 	panel := layout.Bounds{X: 8, Y: 8, W: 6, H: 5}
-	paintNeonPanel(buf, panel, look)
+	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
 	paintLight(buf, glow(panel, litStrength), look.halo)
 	if buf.At(8, 8) == black {
 		t.Error("the in-bounds frame paints nothing")

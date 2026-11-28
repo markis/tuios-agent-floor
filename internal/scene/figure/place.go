@@ -146,7 +146,7 @@ func atHome(in *Input, s *agent.Slot, index int) Placement {
 	at := layout.DeskWalkAnchorFacing(in.Scene.Pack(), desk.At, desk.Facing, in.Scene.Inner)
 	p.SortRow = at.Y
 	f := sprite.FrameAt(p.Frame)
-	fitted := keepInside(seatTopLeft(at), f.W(), f.H(), in.Scene.Inner)
+	fitted := keepInside(seatTopLeft(in.Scene.Room(), at), f.W(), f.H(), in.Scene.Inner)
 	// Whatever the desk's art raises behind the sitter's head, the badge clears.
 	p.LabelAnchor = layout.Point{X: fitted.X + f.W()/2, Y: min(fitted.Y, in.Pack.DeskArtTop(desk.Facing, desk.At.Y))}
 	p.TopLeft = layout.Point{X: fitted.X, Y: max(fitted.Y-breath(s.ID, in.Beat), 0)}
@@ -178,10 +178,10 @@ func typingFrame(began time.Time, beat clock.Beat, anim *art.Sprite) int {
 	return rng.Spread(step, len(anim.Frames()))
 }
 
-// seatTopLeft is where the sprite of who sits on the cell at starts, centered on
-// it and its feet on its row.
-func seatTopLeft(at layout.Point) layout.Point {
-	return layout.Point{X: max(at.X-layout.CharacterSpriteW/2, 0), Y: max(at.Y-layout.WalkingYOff, 0)}
+// seatTopLeft is where the sprite of who sits on the cell at in room starts,
+// centered on it and its feet on its row.
+func seatTopLeft(room *art.Room, at layout.Point) layout.Point {
+	return layout.Point{X: max(at.X-room.CharacterSpriteW/2, 0), Y: max(at.Y-room.WalkingYOff, 0)}
 }
 
 // keepInside is at moved so that a w by h frame drawn there lies inside area; on
