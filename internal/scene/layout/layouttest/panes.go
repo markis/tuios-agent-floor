@@ -12,8 +12,8 @@ const (
 	shortStride         = 5
 )
 
-// goldenPanes is the nine panes the golden record covers.
-func goldenPanes() []layout.Viewport {
+// GoldenPanes is the nine panes the golden records cover, in their order.
+func GoldenPanes() []layout.Viewport {
 	least := layout.MinSize()
 	return []layout.Viewport{
 		layout.Full(100, 80),
@@ -28,9 +28,10 @@ func goldenPanes() []layout.Viewport {
 	}
 }
 
-// sweepPanes is the sweep's grid, then the two sizes off it the sweep holds too
-// (75x80 and 96x45), each if the grid lacks it.
-func sweepPanes() []layout.Viewport {
+// SweepPanes is the sweep's grid, then the two sizes off it the sweep holds too
+// (75x80 and 96x45), each if the grid lacks it: the panes of the sweep's golden
+// records, in their order.
+func SweepPanes() []layout.Viewport {
 	least := layout.MinSize()
 	var vs []layout.Viewport
 	onGrid := map[layout.Size]bool{}
@@ -51,14 +52,14 @@ func sweepPanes() []layout.Viewport {
 // FullPanes is the bare panes of the 4A lift sweep's full form: the golden
 // panes, then every pane of the sweep's grid and its two extras.
 func FullPanes() []layout.Viewport {
-	return append(goldenPanes(), sweepPanes()...)
+	return append(GoldenPanes(), SweepPanes()...)
 }
 
 // ShortPanes is the bare panes of the lift sweep's short form: the golden
 // panes, then every fifth pane of the sweep's.
 func ShortPanes() []layout.Viewport {
-	vs := goldenPanes()
-	for i, v := range sweepPanes() {
+	vs := GoldenPanes()
+	for i, v := range SweepPanes() {
 		if i%shortStride == 0 {
 			vs = append(vs, v)
 		}

@@ -12,6 +12,9 @@ import (
 // sweep's panes; this holds the restatement to the sweep.
 func TestTheSweepPanesLayouttestExportsAreTheSweeps(t *testing.T) {
 	golden, sweep := layout.GoldenPanes(), layout.SweepPanes()
+	if !slices.Equal(layouttest.GoldenPanes(), golden) || !slices.Equal(layouttest.SweepPanes(), sweep) {
+		t.Errorf("layouttest's golden or sweep panes differ from the golden records' own")
+	}
 	full := slices.Concat(golden, sweep)
 	if got := layouttest.FullPanes(); !slices.Equal(got, full) {
 		t.Errorf("layouttest.FullPanes has %d panes, the sweep's golden and sweep viewports %d, or they differ", len(got), len(full))
