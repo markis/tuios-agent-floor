@@ -1,0 +1,514 @@
+# Drawing an office: the layout file guide
+
+A layout file describes one office floor as text. You draw the floor as grids of characters, say in a legend what each character means, and add marks that say how the drawing stretches to fill a terminal pane of any size. The files are built into the binary, so the guide ends with how to add one to the project.
+
+This guide is for someone who wants to draw a new office. It assumes nothing about the code.
+
+## What a layout is, and how to choose one
+
+A layout is one office floor: where the desks, the furniture, the rooms and the walking lane are. Each coding agent is a figure at a desk, and the layout decides where the desks are and where else the figures go.
+
+A layout is a file named `<name>.layout`. To choose one, either set it in `~/.config/tuios-office/config.toml`:
+
+```toml
+layout = "name"
+```
+
+or pass it on the command line:
+
+```
+tuios-office --layout NAME
+```
+
+The flag wins over the config file. With neither, you get the built-in office.
+
+## A first file
+
+This is a complete layout. It is a room of desks above a walking lane, 40 characters wide and 20 rows tall.
+
+```
+# small: one room of desks above a lane.
+
+@layout small
+
+@legend
+  .  floor
+  D  desk south
+  P  plant optional 1
+  p  printer
+  w  region work wander 1
+  l  region lane
+
+@lane lane
+
+@panel main
+@cols  =================1======================
+@layer regions
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+1  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  llllllllllllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllllllllllll
+@layer furniture
+=  ........................................
+=  ........................................
+=  ........................................
+=  ........................................
+=  ........................................
+=  ........................................
+=  ...D...............D....................
+=  ........................................
+=  ........................................
+=  ....................................P...
+=  ........................................
+=  ........................................
+=  ........................................
+1  ........................................
+=  ........................................
+=  ........................................
+=  ..............................p.........
+=  ........................................
+=  ........................................
+=  ........................................
+```
+
+What each part does:
+
+- Lines that start with `#` are comments, and so is anything after a `#` on a line.
+- `@layout small` names the layout. The name must equal the file's name without `.layout`, so this file is `small.layout`.
+- `@legend` opens the legend: one line for each character the grids use, giving the character and what it means. `.` is plain floor, `D` is a desk, `P` is a plant that may be dropped if it is in the way, `p` is a printer, and `w` and `l` are two regions, named `work` and `lane`. A region is a named box of floor.
+- `@lane lane` says which region is the walking lane. Every layout has exactly one.
+- `@panel main` starts a panel, a box of the floor drawn as layers. This file has one panel.
+- `@cols` gives one mark for each column. `=` is a column that never grows. `1` is a column that stretches. Here the column at index 17, between the two desks, stretches and the rest are fixed.
+- `@layer regions` is a grid of region characters: the first 14 rows are the `work` region and the last 6 are the `lane`. Each row starts with its row mark (`=` fixed, `1` stretching), then spaces, then the cells. Row 13, the last row of `work`, stretches, so the lane stays at the bottom as the pane grows taller.
+- `@layer furniture` is a grid of pieces: two desks in row 6, a plant in row 9, a printer in row 16. Every other cell is `.`, floor with nothing on it.
+
+Both grids have 20 rows of 40 cells, and carry the same row marks. In a wider pane the first desk stays where it is, and the second desk, the plant and the printer move east, because the stretching column lies between the two desks.
+
+## Scale, and where the grid starts
+
+One character is one scene pixel. A terminal cell is one pixel wide and two pixels tall, so a file reads twice as tall as the pane looks: a grid of 40 characters by 20 rows covers 40 terminal columns by 10 terminal rows. A pane of 100 columns by 40 rows is 100 by 80 pixels.
+
+Column 0 of the first panel is the floor's first column, and row 0 is the floor's first row, the row just below the north wall. Later panels follow it according to the frame.
+
+The north wall is drawn by the office itself: its windows, the neon sign, the clock and the elevator. A file covers only the floor below it. The elevator door is in the north-east corner, and no piece, desk or blocked cell may cover the cell in front of it, so keep that corner clear.
+
+## The pieces of a file
+
+A file is a list of directives, each starting with `@`. Blank lines are skipped outside grids. Text is UTF-8, and a file is at most 256 KiB. Windows line endings are accepted.
+
+### `@layout <name>`
+
+The layout's name: lowercase letters, digits and `-`. It equals the file's name without `.layout`. A file has one.
+
+### `@legend`
+
+The legend follows `@legend`, one line for each character. A line is the character, spaces, then the meaning. The character is any printable character except a space, `#` and `@`, so letters, digits, punctuation and characters such as `λ` all work. Each character is given once. Indent the lines for readability: the indent is not required.
+
+The meanings:
+
+- `floor`: walkable floor. In a furniture layer, or a second regions layer, it also means "nothing here".
+- `blocked`: floor that nobody walks on.
+- `<entry> [north|south|east|west] [optional <rank>] [wall]`: a piece of furniture from the catalog (see "Furniture"). The facing defaults to `south`. `optional` takes a rank from 1 to 9. `wall` hangs the piece on the north wall. Each word may be given once.
+- `<desk entry> north|south`: the catalog's `desk` is a desk. It takes only `north` or `south`, and is neither `optional` nor `wall`.
+- `region <name> [gather] [wander <share>]`: a named box of floor. `gather` makes it a gathering area, and `wander` gives it a share of the aimless strolling, from 1 to 1000. See "Regions".
+- `finish <entry>`: a flat area painted under everything, such as a rug. The entry must be one of the catalog's area entries. See "Furniture".
+
+A comment line inside the legend is a comment, with one exception: a line that begins `#`, then a space, then `floor`, `blocked`, `region`, `finish` or the name of a catalog entry reads as a legend line for `#`, and is an error. Word such comments differently.
+
+### `@lane <region>`
+
+Names the region that is the walking lane. It is required, and a file has one. The name must be a region in the legend.
+
+### `@wall <region> <north|south|east|west> [door <percent>]`
+
+Puts a wall along one edge of a region, with at most one door. See "Walls and doors". A file may have any number of walls.
+
+### `@fallback <layout>`
+
+Names another built-in layout to use at a pane size this one does not fit. It is optional, and a file has one. With no fallback, a pane this layout does not fit shows the "too small" notice.
+
+### `@panel`, `@cols`, `@layer`
+
+`@panel <name>` starts a panel. Directly under it, `@cols <marks>` gives one mark for each column, once. Then come the layers, each opened by `@layer regions` or `@layer furniture`. A panel needs at least one of each.
+
+Every row of a grid is the row's mark, one or more spaces, then the cells, one character for each column. Rows have no tabs. All the layers of a panel have the same number of rows, and the same row marks, row for row. The row marks of the panel's first layer are the panel's row marks.
+
+A grid's rows run unbroken. A blank line, or a line holding only a comment, ends a grid. A blank line before the first row is fine.
+
+A regions layer holds floor, blocked floor, regions and finishes. A furniture layer holds floor and pieces. A panel may have several layers of either kind. The usual reason for a second regions layer is to lay a finish or blocked floor over regions drawn in the first, without breaking the regions' rectangles.
+
+### `@frame`
+
+`@frame <columns|rows> <panel>:<weight> ...` says how several panels share the floor. See "Panels and the frame". A file with one panel needs none.
+
+## Stretch marks
+
+The marks of `@cols`, and of the first character of each row, say how a drawing grows to fill a pane. There are three kinds:
+
+- `=` is fixed. It is drawn once.
+- A digit from `1` to `9` is a stretch mark. The digit is its weight. The more weight, the larger a share of the extra space it takes.
+- `t` is a tile mark. A run of `t`s in a row is one tile, and a tile grows by whole copies.
+
+Each axis of each panel needs at least one stretch mark: the columns, and the rows of the first layer. Tiles do not count.
+
+A panel's drawn size is its smallest size, with every column and row once. A pane larger than that has extra pixels on each axis. Say a panel has `E` extra columns:
+
+1. The tiles take whole copies. Going round the tiles in order, each takes one more copy while a copy still fits in what is left of `E`.
+2. What is left goes to the stretch marks by weight. Each gets `floor(left * weight / total)` extra copies of its column, where `total` is the sum of the weights. The pixels still left after that go one each to the stretch marks, in order.
+3. A fixed column appears once, a stretch column appears `1 +` its extra copies, and a tile's columns appear once for each copy, the copies side by side.
+
+Rows grow the same way.
+
+Here is one row of a panel growing by 5 columns. The row has seven columns. Column 1 is a stretch column, columns 4 and 5 are one tile of two columns, and the rest are fixed.
+
+```
+marks:   =1==tt=
+regions: aaaaaaa
+pieces:  .P..p..
+
+grown by 5 columns (the tile takes two copies, 4 columns;
+the 1 left goes to the stretch column):
+
+regions: aaaaaaaaaaaa
+pieces:  .P...p.p.p..
+```
+
+The tile has one copy to start with and takes two more, which uses 4 of the 5 extra columns, because a copy of two columns still fits twice. The one column left goes to the stretch column.
+
+What repeats and what stays:
+
+- A region or a finish repeats with the column or row it is drawn in, so a region grows.
+- A piece or desk in a stretch column or row stays in its first copy. The `P` above is still drawn once, and the stretch column's new copy is plain floor.
+- A piece in a tile is copied with every copy of the tile. The `p` above is drawn three times.
+- A piece in a fixed column appears once. It moves when stretching columns west of it grow.
+
+Use tiles for something that should repeat as the pane grows, such as a row of desks. Use stretch marks for floor that should only get larger, such as a lane.
+
+## Panels and the frame
+
+A panel is a box of the floor with its own columns, rows and layers. A file with one panel gives that panel the whole floor.
+
+Use two panels when two parts of the floor need different stretching along the same axis. Say a lounge is walled off at half the floor's height, and the desks beside it repeat as a tile every 36 rows. One set of row marks cannot describe both: the lounge wall's row would be copied with every repeat of the desks, or would jump as desks are added. Two panels give each part its own row marks.
+
+A `@frame` line says how the panels share the floor:
+
+```
+@frame columns rooms:1 desks:2
+```
+
+`columns` puts the panels side by side, in the order written, west to east. `rows` stacks them, north to south. Each panel is named with a weight from 1 to 9. Along the frame's axis, each panel gets its drawn size plus a share of the extra space, divided by weight as stretch marks divide it. Across the axis, each panel gets the whole floor. Every panel must be in the frame, and each only once. A file of two or more panels needs a `@frame`. Panels do not nest.
+
+This file has two panels, with the lounge on the west and the desks on the east. The desks panel takes twice the lounge panel's share of the extra width.
+
+```
+# split: a lounge panel beside a desk panel.
+
+@layout split
+
+@legend
+  .  floor
+  D  desk south
+  P  plant optional 1
+  p  printer
+  a  region lounge gather wander 1
+  w  region work wander 2
+  l  region lane
+
+@lane lane
+@wall lounge east door 50
+
+@panel rooms
+@cols  =====1==================
+@layer regions
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+1  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+=  aaaaaaaaaaaaaaaaaaaaaaaa
+@layer furniture
+=  ........................
+=  ........................
+=  ........................
+=  ........................
+=  ........................
+=  ........................
+1  ........................
+=  ............p...........
+=  ........................
+=  .....P..................
+=  ........................
+=  ........................
+=  ........................
+=  ........................
+
+@panel desks
+@cols  ================1===============
+@layer regions
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+1  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+=  llllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllll
+=  llllllllllllllllllllllllllllllll
+@layer furniture
+=  ................................
+=  ................................
+=  ................................
+=  ................................
+=  ..D...............D.............
+=  ................................
+=  ................................
+=  ................................
+=  ................................
+1  ................................
+=  ................................
+=  ................................
+=  ................................
+=  ................................
+
+@frame columns rooms:1 desks:2
+```
+
+The legend is shared by all panels: `.`, `D`, `P` and `p` mean the same everywhere. The two panels have different row marks. The lounge panel stretches in its row 6, the desks panel in its row 9, so each decides alone where its extra height goes.
+
+A region may be drawn in more than one panel. In each panel its cells must make one filled rectangle, and its parts in the panels must join into one box.
+
+## Regions
+
+A region is a named box of floor. Draw it by giving every cell of the box its character in a regions layer. In each panel, a region's cells, across all regions layers, must be one filled rectangle. A hole, or a second separate piece, is an error. Use a second regions layer to draw something over a region, so that the region's own layer stays unbroken.
+
+A region has a role, given in the legend, and a region may have several:
+
+- **The lane.** The region `@lane` names. It is where agents walk, and the router prefers it. Draw a `runner` finish over it to mark it on the floor.
+- **A wander zone.** `wander <share>` makes the region a place where agents amble. The share, from 1 to 1000, is its weight against the other wander zones. A file with no wander region gets one wander zone, the whole floor.
+- **A gathering area.** `gather` makes every chatting stop inside the region one chat group, so agents who rest there talk to each other. A piece that never chats, such as the phone booth or the standing desk, stays out of the group even inside the region. The lounge in the example above is a gathering area with a couch.
+
+A finish is not a region and has no name. Walls are declared on regions.
+
+## Walls and doors
+
+A wall runs along one edge of a region. Declare it with `@wall`:
+
+```
+@wall lounge east door 50
+```
+
+This puts a wall on the east edge of the region `lounge`, with a door 50 percent of the way along the edge. The percent is from 0 to 100. Leave `door <percent>` out for a solid wall.
+
+Rules:
+
+- A wall has at most one door.
+- A region has at most one wall on each side.
+- Two regions that share an edge share one door: written on both, it is one door at one place. Giving them two different doors is refused.
+- Two walls on the same line that overlap without being the same run are refused, because one's solid run would cover the other's door.
+- Walls that touch end to end are two walls, a door each.
+- A wall that reaches the floor's south or west edge runs on to the edge of the canvas.
+
+## Furniture
+
+Furniture is the catalog's pieces: desks, plants, a printer and the rest. A legend line names an entry from the catalog and says how it stands. The catalog is in the next section.
+
+**Placing a piece.** A piece is placed by one character in a furniture layer. The character's cell is the piece's anchor, and the anchor is the piece's pivot. A piece with a `center` pivot stands with the middle of its art on the cell. A piece with a `top-left` pivot stands with the top-left corner of its art on the cell. The table below gives each piece's pivot. A desk is `top-left`, so the cell of its character is the corner of the desk. Every piece must lie on the floor, so leave room around the edges.
+
+**Facing.** The facing is the word after the entry in the legend: `north`, `south`, `east` or `west`. It defaults to `south`. Which facings a piece may take depends on its kind:
+
+- A desk faces `north` or `south`. A north desk whose seat cannot be reached turns to face south.
+- A stop or a body (see below) faces any of the four ways.
+- Any other piece, decor with nothing to rest at, faces `south`. In the catalog today, no decor may face another way.
+
+**Stops and bodies.** An agent can rest at two kinds of piece. A stop is a place to stand or sit, such as the printer or the vending machine, where an agent walks over and stays a while. A body is a piece with seats, such as a couch: the agents rest at its seats, and the seats are placed by placing the body. The seats are written for a body facing south and turn with it. A couch placed facing north seats people facing north, which draws them from behind.
+
+A seat cannot be placed on its own. The entries that are only a seat, `couch_seat`, `meeting_sofa_seat` and `island_stand`, are refused in the legend: place their body, `lounge_couch`, `meeting_sofa` or `kitchen_island`.
+
+**Desks.** Place the `desk` entry with `north` or `south`. Each desk character in a furniture layer is one desk, and a desk's 14 by 8 art must lie on the floor. Desks are numbered by their position once the file is stretched to the pane: top to bottom, then left to right. The office draws a desk's own chair and filing cabinet.
+
+**Optional pieces.** `optional <rank>` marks a piece that may be dropped. If the floor is sealed, so that a pocket of it is cut off from the elevator or an agent cannot reach a desk's seat, the office drops every piece of the lowest rank at once, and tries again with the next rank if it is still sealed. A dropped piece is gone entirely: its art, its footprint and its place to rest. If the floor is still sealed once every optional piece is gone, the file is refused at that pane size. A piece with no `optional` is never dropped. Plants are the usual candidates. A desk cannot be optional.
+
+**Wall pieces.** `wall` hangs a piece on the north wall. Write its character in the first row of the furniture layer. Only its column counts, and the piece hangs with the bottom of its art on the wall's lowest row. A wall piece in any other row is an error. A piece that would cross the neon sign is dropped. A stop or a body cannot hang on the wall, because its rests would be above the floor. A desk cannot hang either. The office hangs its own exit sign over the elevator door, so a file has no need to place one.
+
+**Finishes.** A finish is a flat area painted under everything: a rug under a couch, a mat at a door, a runner along the lane. A finish is written `finish <entry>` in the legend, with an area entry: `area_rug`, `doormat` or `runner`. Draw it in a regions layer, as a rectangle of its character, usually in a second regions layer over the regions it covers. Area entries cannot be placed in a furniture layer.
+
+**What the floor refuses.** Once the file is stretched to a pane, the floor is checked, and these are refused at that size:
+
+- A piece or a desk whose art is not on the floor.
+- A piece or a desk that covers the cell in front of the elevator, or a blocked cell that does.
+- Two seats or stops that are on one cell.
+- A floor with a pocket sealed off from the elevator, or a desk whose seat cannot be reached, that dropping every optional piece does not open.
+- A wall with two different doors on one run, or two overlapping walls of different runs.
+
+At a pane smaller than the file's drawn size, or where the floor is sealed, the office uses the `@fallback` layout. With none, it shows the "too small" notice, as it does for a pane under the minimum size. It never draws half a floor.
+
+## The catalog
+
+A legend can name any entry in the table below. The size is the art's width by height in pixels. "Agents use it" says whether an agent can rest there: a stop (a place to stand or sit), a body (seats), or the desk an agent works at. The pivot is `center` or `top-left`, as above.
+
+| Entry | What it is | Size | Pivot | Agents use it |
+|---|---|---|---|---|
+| `desk` | A work desk | 14x8 | top-left | Yes, the home desk |
+| `desk_chair` | A desk chair | 8x5 | top-left | No |
+| `filing_cabinet` | A filing cabinet | 4x6 | top-left | No |
+| `lounge_couch` | The lounge's couch, three seats | 20x7 | center | Yes, a body |
+| `meeting_sofa` | A sofa, three seats | 20x7 | center | Yes, a body |
+| `meeting_chair` | A chair, seen from the side | 7x7 | center | Yes, a stop |
+| `meeting_table` | A meeting table | 11x5 | center | No |
+| `meeting_screen` | A screen for the meeting room | 14x12 | top-left | No |
+| `kitchen_island` | A kitchen island, four places to stand | 20x7 | center | Yes, a body |
+| `pantry_counter` | The large pantry counter, with coffee | 32x10 | top-left | Yes, a stop |
+| `pantry_counter_small` | The compact pantry counter, with coffee | 20x8 | top-left | Yes, a stop |
+| `snack_shelf` | A snack shelf | 7x10 | center | Yes, a stop |
+| `vending_machine` | A vending machine | 7x13 | center | Yes, a stop |
+| `printer` | A printer | 7x8 | center | Yes, a stop |
+| `phone_booth` | A phone booth | 7x15 | center | Yes, a stop that never chats |
+| `standing_desk` | A standing desk | 8x8 | center | Yes, a stop that never chats |
+| `water_cooler` | A water cooler | 4x9 | top-left | No |
+| `trash_bin` | A trash bin | 4x5 | top-left | No |
+| `coat_rack` | A coat rack | 5x12 | top-left | No |
+| `plant` | A plant | 6x7 | center | No |
+| `plant_tall` | A tall plant | 6x10 | center | No |
+| `plant_flower` | A flowering plant | 6x6 | center | No |
+| `plant_succulent` | A succulent | 5x4 | center | No |
+| `floor_lamp` | A floor lamp, which lights the room | 4x12 | center | No |
+| `side_table` | A side table | 7x4 | center | No |
+| `fish_tank` | A fish tank | 14x11 | center | No |
+| `tv_stand` | A television on a stand | 10x10 | center | No |
+| `whiteboard` | A whiteboard on a stand | 14x11 | center | No |
+| `whiteboard_wall` | A whiteboard pinned to the wall, still | 14x11 | top-left | No |
+| `bookshelf` | A bookshelf | 8x12 | top-left | No |
+| `bulletin_board` | A bulletin board | 10x6 | top-left | No |
+| `notice_board` | A notice board | 8x5 | top-left | No |
+| `exit_sign` | An exit sign (the office hangs its own) | 5x3 | top-left | No |
+
+Three more entries are in the catalog, and a legend may not name them by themselves:
+
+- **`area_rug`, `doormat` and `runner`** are areas. They are drawn over a box, so the legend gives them as `finish area_rug`, `finish doormat` or `finish runner`, and a regions layer holds them.
+- **`couch_seat`, `meeting_sofa_seat` and `island_stand`** are seats. They have no art of their own and are placed through their body, so the legend refuses them.
+
+Only the pieces with no seats and no resting place, the entries marked "No" above, can be hung with `wall`.
+
+## What makes a file invalid
+
+A file that does not parse is refused with the line of the mistake. An error reads like this:
+
+```
+@layout "other" is not the file's name, "plain" (line 5)
+```
+
+The mistakes fall into groups. The messages below are the real wording. A message also names the value from your file that is wrong, so yours will differ in the quoted parts. Columns and rows named in a message are counted from 0.
+
+**The file as a whole.**
+
+- `the file has no @layout`: add `@layout <name>`.
+- `@layout "other" is not the file's name, "plain"`: make the name equal the file's name without `.layout`.
+- `is not lowercase letters, digits and '-'`: use only `a` to `z`, `0` to `9` and `-` in a name.
+- `the file has no @lane`, `the file has no @panel`: add one.
+- `the file is over 256 KiB`, `the file is not UTF-8`: shorten the file, or save it as UTF-8.
+
+**A directive used wrongly.**
+
+- `unknown directive "@door"`: check the spelling against the directives above.
+- `@lane comes once`, and the same for `@layout`, `@fallback`, `@frame` and `@legend`: keep one.
+- `@layout takes one name`, `@lane takes one region`, `@wall takes a region, a side and maybe door <percent>`: the directive has the wrong number of words.
+- `@cols belongs to a @panel`, `@layer belongs to a @panel`: move it below a `@panel` line.
+- `this line is not a directive, and no @legend or grid is open to hold it (a grid's rows run unbroken)`: a line stands where nothing can hold it. The usual cause is a blank or comment line in the middle of a grid, which ended it, so the next row has no grid.
+
+**The legend.**
+
+- `a legend line is <char> <meaning>`: each line is one character, spaces, then the meaning. Two characters, or a character alone, give this error.
+- `a legend character is a printable character but a space, '#' or '@'`: choose another character.
+- `'#' starts a comment and can't be a legend character`: `#` cannot stand for anything. See the comment rule under `@legend`.
+- `'D' is given twice`: each character has one meaning.
+- `the catalog has no entry "sofa_bed"`: check the name against the catalog table.
+- `"up" is not a facing (north, south, east or west), optional <rank> or wall`: a word after the entry is none of these.
+- `a piece is <entry> [north|south|east|west] [optional <rank>] [wall], each once`: a word is repeated.
+- `optional takes a rank from 1 to 9`, `wander takes a share from 1 to 1000`: the number is missing or out of range.
+- `a region is region <name> [gather] [wander <share>]`, `a finish is finish <entry>`: the words after `region` or `finish` are wrong.
+- `two regions are called "lounge"`: region names are unique.
+- `printer has no area trait`: `finish` takes only `area_rug`, `doormat` or `runner`.
+- `a desk faces north or south`, `a desk is neither wall nor optional`: a desk takes only `north` or `south`.
+- `couch_seat is a seat, placed through its body`: place the body, here `lounge_couch`, instead.
+- `runner is an area, drawn over a box, so the legend gives it as finish <entry>`: write `finish runner`.
+- `plant faces south, or north too where its entry has flip_back: it has no seats and no dwell`: decor takes no other facing. Remove the facing word.
+- `printer is a stop or has seats, so it can't hang on the wall: its rests would be above the floor`: remove `wall`.
+
+**Names that point nowhere.**
+
+- `@lane "hall" names no region`, `@wall "hall" names no region`: the name must be a region in the legend.
+- `@wall side "up" is not north, south, east or west`: use one of the four sides.
+- `door takes a percent from 0 to 100`: give a whole number from 0 to 100 after `door`.
+
+**Panels, marks and layers.**
+
+- `panel main has no @cols before its layers`: put `@cols` right under `@panel`.
+- `panel main has no regions layer`, `panel main has no furniture layer`: each panel needs one of each.
+- `two panels are called "main"`: panel names are unique.
+- `@cols comes once a panel`: keep one `@cols` line.
+- `@layer takes regions or furniture`: those are the only two layers.
+- `@layer regions has no rows`: the layer is empty, or a blank line came before its rows ended.
+- `mark 'x' is not '=', '1'-'9' or 't'`: a mark in `@cols`, or at the start of a row, is none of the three.
+- `the columns have no stretch mark`, `the rows have no stretch mark`: give each axis a digit from 1 to 9.
+
+**Grid rows.**
+
+- `99 cells, not the 100 @cols gives`: a row has one cell for each mark in `@cols`. Count the row against the marks.
+- `a grid row is <mark> <cells>: its mark, spaces, then a character a cell`: put a space after the mark.
+- `49 rows, not the 50 of the panel's first grid`: every layer has as many rows as the panel's first. The error names the layer's first row.
+- `row mark '3' is not '1'`: every layer carries the same row marks, row for row.
+- `a grid holds no tab`: use spaces.
+- `'Z' at column 50 is not in the legend`: add the character to the legend. A space among the cells gives this error too.
+
+**The wrong layer, and region shapes.**
+
+- `'D' at column 50 is a piece, which a regions layer can't hold`: move pieces to a furniture layer.
+- `'a' at column 50 is a region, which only a regions layer holds`: the same for regions, finishes and `blocked`, which also belong in a regions layer.
+- `'B' at column 5 hangs on the wall, so it stands in the furniture layer's first row`: put it in row 0.
+- `region "lounge" in panel main is not one filled rectangle: column 10, row 20 is not it`: the region has a hole, or two parts. Fill the cell named, or draw the other part with another character.
+
+**Frames.**
+
+- `2 panels need a @frame to share the floor`: add a `@frame`.
+- `@frame names "nope", which is no panel`, `@frame leaves out panel "side"`, `@frame names "main" twice`: the frame lists each panel once.
+- `@frame panel "main:0" needs a weight from 1 to 9: <panel>:<weight>`: write each as `name:weight`.
+- `@frame takes columns or rows, then <panel>:<weight> for each panel`: the first word is `columns` or `rows`.
+
+A file that parses can still be refused when it is stretched to a pane, for the reasons under "What the floor refuses". The test described in the next section stretches each built-in layout to many sizes, so run it after every change.
+
+## Adding a layout
+
+1. Write the file as `assets/layouts/<name>.layout`. The name is lowercase letters, digits and `-`, and the file's `@layout` line repeats it.
+2. Run `go test ./internal/scene/blueprint/`. It loads every built-in layout and builds each at many pane sizes, so it finds both mistakes in the file and sizes where the floor refuses it. A mistake in the file is reported with its line.
+3. Choose it with `--layout <name>`, or with `layout = "<name>"` in the config, once the binary is rebuilt: layouts are built into the binary.
+
+If a layout cannot fit small panes, give it a `@fallback` that does.
