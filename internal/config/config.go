@@ -234,27 +234,20 @@ func (r *reading) theme() error {
 	return nil
 }
 
-// layout is a key whose wrong value is a warning, not a malformed file.
+// layout is the key that names a built-in layout. A name that is none of them is a warning, as
+// an unknown theme is; a value that is no string is a malformed file, as it is for the others.
 func (r *reading) layout(layouts []string) error {
-	v, ok := r.table["layout"]
-	if !ok {
-		return nil
+	name, err := text(r.table, "layout")
+	switch {
+	case err != nil || name == nil:
+		return err
+	case slices.Contains(layouts, *name):
+		r.cfg.Layout = *name
+	default:
+		r.warnf("unknown layout %q in config — ignoring (falling back to the default office); layouts: %s",
+			*name, strings.Join(layouts, ", "))
 	}
-	if name, isString := v.(string); isString && slices.Contains(layouts, name) {
-		r.cfg.Layout = name
-		return nil
-	}
-	r.warnf("unknown layout %s in config — ignoring (falling back to the default office); layouts: %s",
-		quoted(v), strings.Join(layouts, ", "))
 	return nil
-}
-
-// quoted is v as the file wrote it: a string in quotes, anything else as it prints.
-func quoted(v any) string {
-	if s, ok := v.(string); ok {
-		return fmt.Sprintf("%q", s)
-	}
-	return fmt.Sprint(v)
 }
 
 func (r *reading) maxDesks() error {

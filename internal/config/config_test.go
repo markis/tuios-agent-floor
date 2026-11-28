@@ -719,16 +719,27 @@ func TestTheConfigChoosesALayout(t *testing.T) {
 	if c.Layout != "open-floor" || len(w) != 0 {
 		t.Errorf("layout %q, warnings %q", c.Layout, w)
 	}
-	for _, text := range []string{"layout = \"nope\"\n", "layout = 3\n"} {
+	for _, text := range []string{"layout = \"nope\"\n", "layout = \"\"\n"} {
 		c, w = load(t, text)
 		if c.Layout != "" {
 			t.Errorf("%q: layout %q, want none", text, c.Layout)
 		}
 		wantOneWarning(t, w, "open-floor", "default")
 	}
+	_, w = load(t, "layout = \"\"\n")
+	wantOneWarning(t, w, `layout ""`)
 	_, w = load(t, "layout = \"nope\"\n")
 	wantOneWarning(t, w, `"nope"`)
 	if c, w = load(t, ""); c.Layout != "" || len(w) != 0 {
 		t.Errorf("no key: layout %q, warnings %q", c.Layout, w)
 	}
+}
+
+// A layout that is no string is a malformed file, as a theme that is none is: every setting resets.
+func TestALayoutThatIsNoStringResetsTheConfig(t *testing.T) {
+	c, w := load(t, "theme = \"tokyo-night\"\nmax-desks = 5\nlayout = 3\n")
+	if c.Layout != "" || c.MaxDesks != 0 || c.Theme == "tokyo-night" {
+		t.Errorf("config %+v, want the defaults", c)
+	}
+	wantOneWarning(t, w, "ALL settings reset", "layout must be a string")
 }

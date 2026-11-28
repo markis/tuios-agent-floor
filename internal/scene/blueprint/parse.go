@@ -167,6 +167,7 @@ func Parse(name, src string) (*File, error) {
 	if !utf8.ValidString(src) {
 		return nil, atLine(invalidLine(src), errNotUTF8)
 	}
+	src = strings.TrimPrefix(src, "\ufeff") // a byte-order mark, as some editors write one
 	p := &parser{name: name, file: File{Legend: map[rune]Meaning{}}, regions: map[string]bool{}, seen: map[string]int{}}
 	for n, raw := range strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n") {
 		if err := p.line(n, raw); err != nil {
