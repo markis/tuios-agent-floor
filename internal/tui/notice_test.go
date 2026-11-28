@@ -16,6 +16,7 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/text"
+	"tuios-office/internal/scene/world/worldtest"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
@@ -351,6 +352,30 @@ func TestTheTooSmallNoticeNamesTheChosenLayoutsSize(t *testing.T) {
 	boot, want := liveOffice(t, Live{Layout: "open-floor"}).Boot(168, 59), Capacities(art.Bundled(), 168, 59, 0, "open-floor")
 	if boot != want || boot == Capacities(art.Bundled(), 168, 59, 0, "") {
 		t.Errorf("open-floor at 168x59 seats %v; want %v, not the office with no layout chosen's", boot, want)
+	}
+}
+
+// An office whose live chooses no layout is laid out by its theme's
+// (World.Layout): it needs, draws and seats what that layout does. One that
+// chooses a layout is laid out by it.
+func TestTheThemesLayoutIsTheOfficesWhereNoneIsChosen(t *testing.T) {
+	open := *worldtest.Office()
+	open.Layout = "open-floor"
+	theirs := NewOffice(&open, normal, clock.Still, Live{})
+	chosen := liveOffice(t, Live{Layout: "open-floor"})
+	if theirs.need != chosen.need || theirs.need == liveOffice(t, Live{}).need {
+		t.Errorf("a theme of open-floor needs %v; want %v, open-floor's, not the office's", theirs.need, chosen.need)
+	}
+	a, b := theirs.Paint(168, 58, t0), chosen.Paint(168, 58, t0)
+	if !a.OK || !b.OK || !slices.Equal(a.Pixels.Pix(), b.Pixels.Pix()) {
+		t.Errorf("a theme of open-floor at 168x59: drawn %v, open-floor chosen %v; want the same office", a.OK, b.OK)
+	}
+	if got, want := theirs.Boot(168, 59), chosen.Boot(168, 59); got != want {
+		t.Errorf("a theme of open-floor seats %v; want open-floor's %v", got, want)
+	}
+	over := NewOffice(&open, normal, clock.Still, Live{Layout: "office"})
+	if over.need != liveOffice(t, Live{}).need {
+		t.Errorf("layout office over a theme of open-floor needs %v; want the office's", over.need)
 	}
 }
 

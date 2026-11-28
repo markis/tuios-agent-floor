@@ -24,6 +24,7 @@ var (
 // array field is a TOML array of exactly its length. A missing key, an unknown
 // key and a malformed value are each an error naming the file and the line.
 func Parse(name string, src []byte) (*Theme, error) {
+	parses.Add(1)
 	p := &parser{file: name + ".toml", src: string(src)}
 	t, err := p.parse(name)
 	if err != nil {

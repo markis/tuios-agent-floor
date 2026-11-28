@@ -178,7 +178,7 @@ func TestCwdBackfillInvalidatesCachedOutfitFrames(t *testing.T) {
 // facing and the glow of its agent's work, and unlit where it has none.
 func TestAPoseIsItsPlacementsFrameFacingAndGlow(t *testing.T) {
 	pack := bundled(t)
-	glow := &theme.All[0].ToolGlow
+	glow := &theme.All()[0].ToolGlow
 	typing := makeSlot(idOf("/pose.jsonl"), agent.RunningActivity(&agent.ToolUse{
 		Detail: new("Edit src/main.rs"), Kind: agent.ToolEdit,
 	}))
@@ -340,7 +340,7 @@ func TestRetainDropsTheGoneAndTheChanged(t *testing.T) {
 
 func TestTenThousandAgentsLeaveACacheNoLargerThanTheLivingOnes(t *testing.T) {
 	const atOnce = 16
-	glow := theme.All[0].ToolGlow.Edit
+	glow := theme.All()[0].ToolGlow.Edit
 	poses := []Pose{{Piece: art.Seated}, {Piece: art.Typing, Glow: &glow}}
 	c := NewCache(bundled(t))
 	living := map[agent.ID]*agent.Slot{}

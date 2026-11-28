@@ -16,7 +16,6 @@ import (
 	"unicode/utf8"
 
 	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/theme"
 
 	"github.com/BurntSushi/toml"
 )
@@ -37,8 +36,8 @@ type petKind struct{ kind, name string }
 // Config is what the file says, checked: a value that is not usable is left at its default, and
 // said so by a warning of Load.
 type Config struct {
-	// Theme is the name of a theme there is, or "" where the file names none.
-	Theme string
+	// Theme is a theme there is, and one of its variants, or none where the file names none.
+	Theme Theme
 	// Layout is the name of a built-in layout, or "" where the file names none.
 	Layout string
 	// MaxDesks is the cap on the desks of a floor, or 0 where the file sets none.
@@ -221,14 +220,16 @@ func text(table map[string]any, key string) (*string, error) {
 	return &s, nil
 }
 
+// theme is the key that names a theme and its variant (ParseTheme), which it checks by their
+// names alone: no theme is parsed to read a config.
 func (r *reading) theme() error {
 	name, err := text(r.table, "theme")
-	switch {
-	case err != nil || name == nil:
+	if err != nil || name == nil {
 		return err
-	case theme.ByName(*name) != nil:
-		r.cfg.Theme = *name
-	default:
+	}
+	if th, ok := ParseTheme(*name); ok {
+		r.cfg.Theme = th
+	} else {
 		r.warnf("unknown theme %q in config — ignoring (falling back to the default)", *name)
 	}
 	return nil

@@ -180,7 +180,7 @@ func drawThemeFrames(t *testing.T) themeNet {
 	t.Helper()
 	got := map[string]string{}
 	frames := map[string]*pix.Buffer{}
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		e := testEngine(t)
 		for _, p := range themePanes {
 			for _, m := range themeMoments {
@@ -194,7 +194,7 @@ func drawThemeFrames(t *testing.T) themeNet {
 			}
 		}
 	}
-	if want := len(theme.All) * len(themePanes) * len(themeMoments); len(got) != want {
+	if want := len(theme.All()) * len(themePanes) * len(themeMoments); len(got) != want {
 		t.Fatalf("%d frames, want %d", len(got), want)
 	}
 	return themeNet{got, frames}

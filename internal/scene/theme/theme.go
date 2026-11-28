@@ -2,6 +2,9 @@ package theme
 
 import (
 	"fmt"
+	"io/fs"
+	"sync"
+	"sync/atomic"
 
 	"tuios-office/assets"
 	"tuios-office/internal/agent"
@@ -9,23 +12,29 @@ import (
 )
 
 // order is the picker order of All; the variant files are named after it.
-var order = []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}
+var order = [...]string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}
 
-// All lists every theme in picker order. The variants are the embedded files
-// under themes/office/variants, parsed once when the package loads; a bundled
-// file that does not parse is a build defect, so it panics.
-var All = func() []*Theme {
-	all, err := load()
+// all is the office theme's variants, parsed the first time they are asked for.
+var all = sync.OnceValue(func() []*Theme {
+	themes, err := load()
 	if err != nil {
 		panic("theme: bundled variants: " + err.Error())
 	}
-	return all
-}()
+	return themes
+})
+
+// All lists the office theme's variants in picker order: the embedded files
+// under themes/office/variants, parsed the first time they are asked for, and
+// the same ones at every call after. A bundled file that does not parse is a
+// build defect, so it panics. The program does not ask for them: it draws the
+// variants of the theme it loads (world.Load), and parses none before then.
+// Every caller shares them, so none may change them.
+func All() []*Theme { return all() }
 
 func load() ([]*Theme, error) {
-	all := make([]*Theme, 0, len(order))
+	themes := make([]*Theme, 0, len(order))
 	for _, name := range order {
-		src, err := assets.FS.ReadFile(variantDir + name + ".toml")
+		src, err := fs.ReadFile(assets.FS, variantDir+name+".toml")
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", name, err)
 		}
@@ -33,22 +42,27 @@ func load() ([]*Theme, error) {
 		if err != nil {
 			return nil, err
 		}
-		all = append(all, t)
+		themes = append(themes, t)
 	}
-	return all, nil
+	return themes, nil
 }
 
 const variantDir = "themes/office/variants/"
 
-// ByName returns the theme whose Name is name, or nil when there is none.
+// ByName returns the variant of All whose Name is name, or nil when there is
+// none. Like All, it parses the variants the first time it is asked.
 func ByName(name string) *Theme {
-	for _, t := range All {
+	for _, t := range All() {
 		if t.Name == name {
 			return t
 		}
 	}
 	return nil
 }
+
+// parses counts the runs of Parse, for the tests that hold that no process
+// parses a palette before it draws an office.
+var parses atomic.Int64
 
 // ForKind is the hue a screen glows in while a tool of kind runs; Default for a
 // kind with no hue of its own.

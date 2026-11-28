@@ -137,7 +137,7 @@ func TestPaintingTwiceGivesEqualPixels(t *testing.T) {
 	i := 0
 	for _, hour := range []int{3, 7, 12, 19} {
 		for w := sky.Clear; w <= sky.Smog; w++ {
-			ctx := emptyOffice(t, s, theme.All[i%len(theme.All)], atHour(hour).Add(1375*time.Millisecond), w)
+			ctx := emptyOffice(t, s, theme.All()[i%len(theme.All())], atHour(hour).Add(1375*time.Millisecond), w)
 			i++
 			once, twice := painted(ctx), painted(ctx)
 			expectEqual(t, w.Name(), twice, once)
@@ -315,7 +315,7 @@ func TestTheNeonHaloIsLaidLastInItsOwnColour(t *testing.T) {
 // under whatever stands and out of its wash, on a dark theme alone.
 func TestAMonitorHaloLiesUnderWhatStands(t *testing.T) {
 	s := office(t, 168, 116)
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		plain := emptyOffice(t, s, th, atHour(23), sky.Clear)
 		if plain.Moment.Tones.ObjectWash[0].Strength <= 0 {
 			t.Fatal("no wash at night: a halo under it would pass")

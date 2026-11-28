@@ -82,7 +82,9 @@ func TestUnknownChoicesListTheChoices(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{[]string{"--theme", "neon"}, []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"}},
+		{[]string{"--theme", "neon"}, []string{
+			"office/normal", "office/cyberpunk", "office/dracula", "office/tokyo-night", "office/catppuccin", "office/gruvbox",
+		}},
 		{[]string{"--motion", "fast"}, []string{"auto", "full", "calm", "still"}},
 	} {
 		_, err := parseOptions(tc.args, ownEnv(t), io.Discard)
@@ -99,8 +101,8 @@ func TestUnknownChoicesListTheChoices(t *testing.T) {
 
 func TestEveryThemeParses(t *testing.T) {
 	for th := range strings.SplitSeq(themeNames(), ", ") {
-		if o := options0(t, ownEnv(t), "--theme", th); o.theme.Name != th {
-			t.Errorf("%s: %s", th, o.theme.Name)
+		if o := options0(t, ownEnv(t), "--theme", th); o.theme.String() != th {
+			t.Errorf("%s: %s", th, o.theme)
 		}
 	}
 }
@@ -176,7 +178,7 @@ func TestASignalWhileOpeningEndsTheRunCleanly(t *testing.T) {
 	getenv := ownEnv(t, "TERM", "xterm-256color")
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM, syscall.SIGHUP} {
 		term := &signalledTerminal{sig: sig}
-		if err := run(o, getenv, io.Discard, &office{term: term, world: loadOffice, start: quietly}); err != nil || !term.opened {
+		if err := run(&o, getenv, io.Discard, &office{term: term, world: loadOffice, start: quietly}); err != nil || !term.opened {
 			t.Errorf("%v: run = %v, opened %v, want no error", sig, err, term.opened)
 		}
 	}
@@ -226,14 +228,14 @@ func TestALayoutOfAPieceThePackLacksIsRefusedAsTheOfficeStarts(t *testing.T) {
 	o := options0(t, ownEnv(t), "--layout", "study-room")
 	term := &unopened{}
 	of := &office{term: term, world: func(string) (*world.World, error) { return &lacking, nil }, start: quietly}
-	err = run(o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
+	err = run(&o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
 	const want = "layout study-room uses piece study_chest, which theme office has no entry for"
 	if err == nil || err.Error() != want || term.opened {
 		t.Errorf("run = %v, the terminal opened %v; want %q, before it opens", err, term.opened, want)
 	}
 	// The same pack lays out a layout that names no study_chest.
 	o = options0(t, ownEnv(t), "--layout", "open-floor")
-	if err := run(o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of); !errors.Is(err, errNotEnded) || !term.opened {
+	if err := run(&o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of); !errors.Is(err, errNotEnded) || !term.opened {
 		t.Errorf("open-floor: run = %v, the terminal opened %v; want it opened", err, term.opened)
 	}
 }
@@ -253,7 +255,7 @@ func TestAThemeThatDoesNotLoadIsRefusedAsTheOfficeStarts(t *testing.T) {
 		return nil, errNoTheme
 	}, start: quietly}
 	o := options0(t, ownEnv(t), "--theme", "dracula")
-	err := run(o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
+	err := run(&o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
 	if !errors.Is(err, errNoTheme) || term.opened || strings.Join(asked, ",") != "office" {
 		t.Errorf("run = %v, the terminal opened %v, the themes loaded %q; want %v before it opens, of office alone",
 			err, term.opened, asked, errNoTheme)
@@ -268,7 +270,7 @@ func TestACrashWhileOpeningIsNoCleanEnd(t *testing.T) {
 	dir := t.TempDir()
 	getenv := ownEnv(t, "TERM", "xterm-256color", "XDG_STATE_HOME", dir)
 	crash := panics.Catch(func() error { panic(marker) })
-	err := run(o, getenv, io.Discard, &office{term: &crashingTerminal{err: crash}, world: loadOffice, start: quietly})
+	err := run(&o, getenv, io.Discard, &office{term: &crashingTerminal{err: crash}, world: loadOffice, start: quietly})
 	if !errors.Is(err, tui.ErrCrashed) || !strings.Contains(err.Error(), "panic with a string") || strings.Contains(err.Error(), marker) {
 		t.Errorf("run = %v", err)
 	}
@@ -276,7 +278,7 @@ func TestACrashWhileOpeningIsNoCleanEnd(t *testing.T) {
 		t.Errorf("reported %q", text)
 	}
 	stopped := &office{term: &crashingTerminal{err: errNotEnded}, world: loadOffice, start: quietly}
-	if err := run(o, getenv, io.Discard, stopped); err != nil {
+	if err := run(&o, getenv, io.Discard, stopped); err != nil {
 		t.Errorf("run = %v", err)
 	}
 }
@@ -312,7 +314,7 @@ func TestWhatACrashSaysIsSafeToShow(t *testing.T) {
 	o := options0(t, ownEnv(t))
 	getenv := ownEnv(t, "TERM", "xterm-256color", "XDG_STATE_HOME", t.TempDir()+"/no\x1b[31mpe\a\r\n")
 	var shown strings.Builder
-	if err := run(o, getenv, &shown, program("the theme's load")); !errors.Is(err, tui.ErrCrashed) {
+	if err := run(&o, getenv, &shown, program("the theme's load")); !errors.Is(err, tui.ErrCrashed) {
 		t.Errorf("run = %v", err)
 	}
 	line, rest, _ := strings.Cut(shown.String(), "\n")
@@ -331,7 +333,7 @@ func TestWithNoStateDirectoryNothingIsWritten(t *testing.T) {
 		ownEnv(t, "TERM", "xterm-256color", "HOME", "home", "XDG_STATE_HOME", "state"),
 	} {
 		var shown strings.Builder
-		if err := run(o, getenv, &shown, program("the theme's load")); !errors.Is(err, tui.ErrCrashed) {
+		if err := run(&o, getenv, &shown, program("the theme's load")); !errors.Is(err, tui.ErrCrashed) {
 			t.Errorf("run = %v", err)
 		}
 		if line := shown.String(); !strings.HasPrefix(line, "tuios-office: crashed: panic with a string at ") ||
