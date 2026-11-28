@@ -126,7 +126,7 @@ func TestEveryBuiltInLayoutBuildsAtEverySize(t *testing.T) {
 		least := f.MinSize()
 		fits := 0
 		for _, v := range builtInViewports() {
-			box, ok := layout.FloorBox(v)
+			box, ok := layout.FloorBoxIn(art.Bundled().Room(), v)
 			if !ok {
 				continue
 			}
@@ -253,7 +253,7 @@ func TestTheOpenFloorIsAnOffice(t *testing.T) {
 
 func TestTheOpenFloorFitsTheSmallestReferencePane(t *testing.T) {
 	f, _ := Named(art.Bundled(), "open-floor")
-	box, ok := layout.FloorBox(layout.Full(100, 78))
+	box, ok := layout.FloorBoxIn(art.Bundled().Room(), layout.Full(100, 78))
 	if least := f.MinSize(); !ok || least.W > box.W || least.H > box.H {
 		t.Errorf("MinSize %v does not fit the floor box %v of a 100x78 pane", least, box)
 	}
@@ -439,15 +439,15 @@ func TestTheMinSizeOfAChainIsTheLeastOnEachAxis(t *testing.T) {
 	drawn := func(name, fallback string, w, h int) *File {
 		return &File{Name: name, Fallback: fallback, Panels: []Panel{{Cols: make([]Mark, w), Rows: make([]Mark, h)}}}
 	}
-	s := set{names: []string{"tall", "wide"}, files: map[string]*File{
+	s := set{pack: art.Bundled(), names: []string{"tall", "wide"}, files: map[string]*File{
 		"wide": drawn("wide", "tall", 150, 30),
 		"tall": drawn("tall", "", 60, 80),
 	}}
 	wide, tall := s.minSize("wide"), s.minSize("tall")
-	if tall != paneOf(layout.Size{W: 60, H: 80}) {
-		t.Errorf("minSize(tall) = %v; want the pane of its own floor, %v", tall, paneOf(layout.Size{W: 60, H: 80}))
+	if tall != paneOf(art.Bundled().Room(), layout.Size{W: 60, H: 80}) {
+		t.Errorf("minSize(tall) = %v; want the pane of its own floor, %v", tall, paneOf(art.Bundled().Room(), layout.Size{W: 60, H: 80}))
 	}
-	if want := (layout.Size{W: tall.W, H: paneOf(layout.Size{W: 150, H: 30}).H}); wide != want {
+	if want := (layout.Size{W: tall.W, H: paneOf(art.Bundled().Room(), layout.Size{W: 150, H: 30}).H}); wide != want {
 		t.Errorf("minSize(wide) = %v; want %v", wide, want)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"tuios-office/internal/agent"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/world"
 )
 
 // Pose is which image of an agent to draw.
@@ -35,15 +36,28 @@ type wardrobe struct {
 }
 
 // Cache holds one pack's frames in the colors of the agents drawn, made as they
-// are asked for. It is for one goroutine.
+// are asked for, in the theme's figures it wears. It is for one goroutine.
 type Cache struct {
-	pack   *art.Pack
-	agents map[agent.ID]*wardrobe
+	pack *art.Pack
+	// figures are the theme's figures the frames are made in (Wear); nil until
+	// it is dressed, and not read yet (the themes plan's Task 8d reads them).
+	figures *world.Figures
+	agents  map[agent.ID]*wardrobe
 }
 
 // NewCache is a cache of pack's frames, empty.
 func NewCache(pack *art.Pack) *Cache {
 	return &Cache{pack: pack, agents: map[agent.ID]*wardrobe{}}
+}
+
+// Wear has the cache make its frames in figures, the frame's theme's, from now
+// on: the frames it made in others are dropped, and those it made in figures
+// kept.
+func (c *Cache) Wear(figures *world.Figures) {
+	if figures != c.figures {
+		clear(c.agents)
+		c.figures = figures
+	}
 }
 
 // Frame is the frame of s in the pose p, for reading only. An agent whose outfit

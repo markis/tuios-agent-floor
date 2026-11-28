@@ -44,7 +44,7 @@ func paneFor(t *testing.T, size layout.Size) layout.Viewport {
 	t.Helper()
 	for h := size.H; h <= 4*size.H+64; h++ {
 		v := layout.Full(size.W, h)
-		if box, ok := layout.FloorBox(v); ok && box.W == size.W && box.H == size.H {
+		if box, ok := layout.FloorBoxIn(art.Bundled().Room(), v); ok && box.W == size.W && box.H == size.H {
 			return v
 		}
 	}
@@ -59,7 +59,7 @@ func resolve(t *testing.T, f *File, v layout.Viewport) (*layout.Floor, layout.Bo
 	if err != nil {
 		t.Fatalf("%dx%d: %v", v.Size.W, v.Size.H, err)
 	}
-	box, _ := layout.FloorBox(v)
+	box, _ := layout.FloorBoxIn(art.Bundled().Room(), v)
 	return fl, box
 }
 

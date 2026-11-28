@@ -549,18 +549,6 @@ func TestTheFloorBoxIsTheFloorCheckFinds(t *testing.T) {
 	}
 }
 
-// FloorBox, for the callers that have no pack yet, is FloorBoxIn the office
-// theme's room.
-func TestTheStopgapFloorBoxIsTheOfficeRooms(t *testing.T) {
-	for _, v := range []Viewport{Full(120, 90), Full(20, 90), Full(55, 45), {Size: Size{226, 150}, Insets: Insets{Top: 2, Left: 3}}} {
-		box, ok := FloorBox(v)
-		want, wantOK := FloorBoxIn(officeRoom(), v)
-		if box != want || ok != wantOK {
-			t.Errorf("%+v: FloorBox %+v %v, FloorBoxIn %+v %v", v, box, ok, want, wantOK)
-		}
-	}
-}
-
 func TestACouchNextDoorSharesNoSeat(t *testing.T) {
 	f := plainFloor(t)
 	next := f.Pieces[0]

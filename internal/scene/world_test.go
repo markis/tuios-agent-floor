@@ -1,0 +1,73 @@
+package scene
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
+)
+
+// officeWorld is the office theme, loaded once for every test, as the program
+// loads it once: its pack is the one testEngine draws with.
+func officeWorld() *world.World { return worldtest.Office() }
+
+// mistake is what drawing in panics with, "" where it draws.
+func mistake(t *testing.T, e *Engine, in *Input) string {
+	t.Helper()
+	said := ""
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				said = fmt.Sprint(r)
+			}
+		}()
+		e.Render(in)
+	}()
+	return said
+}
+
+// A frame is drawn from a loaded theme. One with none is the caller's mistake,
+// and the engine says so rather than draw something.
+func TestAFrameWithNoThemeIsTheCallersMistake(t *testing.T) {
+	in := inputAt(168, 116)
+	in.World = nil
+	if said := mistake(t, testEngine(t), in); !strings.Contains(said, "Input.World is nil") {
+		t.Errorf("a frame with no theme says %q; want it to name Input.World as nil", said)
+	}
+}
+
+// The engine draws with its theme's pack, the one its layouts are resolved
+// against: a frame of a theme whose pack is another is the caller's mistake.
+func TestAFrameOfAThemeOfAnotherPackIsTheCallersMistake(t *testing.T) {
+	other, err := art.LoadBundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := *officeWorld()
+	w.Pack = other
+	in := inputAt(168, 116)
+	in.World = &w
+	if said := mistake(t, testEngine(t), in); !strings.Contains(said, "not the engine's") {
+		t.Errorf("a frame of a theme of another pack says %q; want it to say the pack is not the engine's", said)
+	}
+	if said := mistake(t, testEngine(t), inputAt(168, 116)); said != "" {
+		t.Errorf("a frame of the engine's theme says %q", said)
+	}
+}
+
+// The painter is handed the theme's parts and signals, the ones in the frame's
+// input, which it draws the room from.
+func TestThePainterIsHandedTheThemesParts(t *testing.T) {
+	in := inputAt(168, 116)
+	ctx, _, ok := testEngine(t).contextOf(in)
+	if !ok {
+		t.Fatal("too small")
+	}
+	if ctx.Parts != &in.World.Parts || ctx.Signals != &in.World.Signals {
+		t.Errorf("the painter has parts %p and signals %p; want the theme's, %p and %p",
+			ctx.Parts, ctx.Signals, &in.World.Parts, &in.World.Signals)
+	}
+}

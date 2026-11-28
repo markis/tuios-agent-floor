@@ -79,6 +79,7 @@ type placing struct {
 // writer is a floor being written.
 type writer struct {
 	f      *layout.Floor
+	apron  int           // the rows of apron in the room of f's pack
 	grid   layout.Bounds // the floor's box with the apron above it, a cell a pixel
 	lines  []*meaningLine
 	pieces map[string]*meaningLine // each desk's and piece's line, by its meaning
@@ -157,10 +158,13 @@ func readsBack(name, text string, f *layout.Floor) error {
 // newWriter is f, a floor Check takes, ready to write: its legend, its boxes
 // packed into regions layers, its desks and pieces placed.
 func newWriter(f *layout.Floor) (*writer, error) {
-	box, _ := layout.FloorBox(f.Viewport)
+	room := f.Pack.Room()
+	box, _ := layout.FloorBoxIn(room, f.Viewport)
+	apron := room.WallBandToTopMargin
 	w := &writer{
 		f:      f,
-		grid:   layout.Bounds{X: box.X, Y: box.Y - apronRows, W: box.W, H: box.H + apronRows},
+		apron:  apron,
+		grid:   layout.Bounds{X: box.X, Y: box.Y - apron, W: box.W, H: box.H + apron},
 		pieces: map[string]*meaningLine{},
 	}
 	w.lines = append(w.lines, &meaningLine{rank: rankFloor, meaning: wordFloor, char: floorChar})
@@ -340,8 +344,8 @@ func (w *writer) text(name string, comments []string) string {
 	in := f.Viewport.Insets
 	fmt.Fprintf(&b, "# %s: a floor written by blueprint.Write at one pane size.\n", name)
 	fmt.Fprintf(&b, "# Pane %dx%d, insets %d %d %d %d (top, right, bottom, left): the floor is %dx%d from (%d,%d),\n",
-		f.Viewport.Size.W, f.Viewport.Size.H, in.Top, in.Right, in.Bottom, in.Left, g.W, g.H-apronRows, g.X, g.Y+apronRows)
-	fmt.Fprintf(&b, "# and the %d rows of apron above it are drawn too.\n", apronRows)
+		f.Viewport.Size.W, f.Viewport.Size.H, in.Top, in.Right, in.Bottom, in.Left, g.W, g.H-w.apron, g.X, g.Y+w.apron)
+	fmt.Fprintf(&b, "# and the %d rows of apron above it are drawn too.\n", w.apron)
 	fmt.Fprintf(&b, "# %d desks, %d pieces, %d regions, %d finishes, %d blocked boxes and %d walls.\n",
 		len(f.Desks), len(f.Pieces), len(f.Regions), len(f.Finishes), len(f.Blocked), len(f.Walls))
 	b.WriteString("# Every column and row is fixed but the last of each, which stretches: the file fits this pane,\n" +

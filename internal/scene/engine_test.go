@@ -7,7 +7,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -25,14 +24,11 @@ import (
 	"tuios-office/internal/scene/theme"
 )
 
-var bundled = sync.OnceValues(art.LoadBundled)
-
+// testEngine is an engine that draws with the office theme's pack, its
+// layouts parsed.
 func testEngine(tb testing.TB) *Engine {
 	tb.Helper()
-	p, err := bundled()
-	if err != nil {
-		tb.Fatal(err)
-	}
+	p := officeWorld().Pack
 	if err := blueprint.Load(p); err != nil {
 		tb.Fatal(err)
 	}
@@ -77,6 +73,7 @@ func TestTheOfficeIsUnderAClearSky(t *testing.T) {
 	pixels := func(set func(*Input)) []pix.RGB {
 		in := &Input{
 			Viewport: layout.Full(168, 116),
+			World:    officeWorld(),
 			Theme:    theme.ByName("normal"),
 			Timing:   clock.Full.Timing(now),
 			Settled:  true,
@@ -101,6 +98,7 @@ func TestTheOfficeIsUnderAClearSky(t *testing.T) {
 func TestTheEngineFillsTheWindows(t *testing.T) {
 	in := &Input{
 		Viewport: layout.Full(140, 84),
+		World:    officeWorld(),
 		Theme:    theme.ByName("normal"),
 		Timing:   clock.Full.Timing(time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)),
 		Settled:  true,
@@ -139,6 +137,7 @@ func (r reference) input(w, h int) *Input {
 	now := time.Date(2026, 1, 2, r.hour, 0, r.sec, 0, time.UTC)
 	in := &Input{
 		Viewport: layout.Full(w, h),
+		World:    officeWorld(),
 		Theme:    theme.ByName(r.theme),
 		Timing:   clock.Full.Timing(now),
 		weather:  r.weather,
@@ -643,10 +642,7 @@ func TestRenderingLeavesTheCachedLayoutAlone(t *testing.T) {
 
 // A figure's bounds are its frame's size from its top-left pixel.
 func TestFigureBounds(t *testing.T) {
-	p, err := bundled()
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := officeWorld().Pack
 	fr := p.Piece(art.Typing).FrameAt(0)
 	got := NewEngine(p).FigureBounds(figure.Placement{Piece: art.Typing, Frame: 0, TopLeft: layout.Point{X: 10, Y: 20}})
 	if want := image.Rect(10, 20, 10+fr.W(), 20+fr.H()); got != want || got.Empty() {

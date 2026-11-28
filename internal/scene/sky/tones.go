@@ -4,6 +4,7 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // Wash is a tint blended over a picture at Strength.
@@ -53,8 +54,11 @@ type Moment struct {
 }
 
 // Resolve is s, looked at under th from altitude on t. The sky is given, not
-// derived from t, so a weather given to At carries.
-func Resolve(s Sky, th *theme.Theme, altitude float32, t clock.Timing) Moment {
+// derived from t, so a weather given to At carries. Its two parts are the
+// theme's view through the windows and its light, whose spill leans with the
+// sun: the frame's theme's, for reading only, and not read yet (the themes
+// plan's Task 8b reads them).
+func Resolve(s Sky, th *theme.Theme, _ *world.View, _ *world.Light, altitude float32, t clock.Timing) Moment {
 	return Moment{Sky: s, Tones: ResolveTones(s, th), Altitude: altitude, Timing: t}
 }
 

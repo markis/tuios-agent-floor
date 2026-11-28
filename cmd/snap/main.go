@@ -26,6 +26,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 const block = 8
@@ -81,7 +82,7 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("reading -at: %w", err)
 	}
-	pack, err := loadArt(*layoutName)
+	w, err := loadWorld(*layoutName)
 	if err != nil {
 		return err
 	}
@@ -89,6 +90,7 @@ func run(args []string) error {
 	in := &scene.Input{
 		Viewport: layout.Full(*cols, 2*(*rows-1)),
 		Layout:   *layoutName,
+		World:    w,
 		Theme:    th,
 		Timing:   clock.Full.Timing(now),
 		Settled:  true,
@@ -100,18 +102,18 @@ func run(args []string) error {
 	if *load >= 0 {
 		in.CPU = cpuAt(now, float32(*load))
 	}
-	f, ok := scene.NewEngine(pack).Render(in)
+	f, ok := scene.NewEngine(w.Pack).Render(in)
 	if !ok {
-		return fmt.Errorf("%dx%d %w", *cols, *rows, noOffice(in.Viewport))
+		return fmt.Errorf("%dx%d %w", *cols, *rows, noOffice(w.Pack.Room(), in.Viewport))
 	}
 	return writePNG(f.Pixels, fs.Arg(0))
 }
 
-// noOffice is why no office is drawn on v: too large where its floor would be
-// wider or taller than any layout lays one out (blueprint.MaxSide), else too
-// small.
-func noOffice(v layout.Viewport) error {
-	if box, ok := layout.FloorBox(v); ok && max(box.W, box.H) > blueprint.MaxSide {
+// noOffice is why no office is drawn on v in room: too large where its floor
+// would be wider or taller than any layout lays one out (blueprint.MaxSide),
+// else too small.
+func noOffice(room *art.Room, v layout.Viewport) error {
+	if box, ok := layout.FloorBoxIn(room, v); ok && max(box.W, box.H) > blueprint.MaxSide {
 		return errTooLarge
 	}
 	return errTooSmall
@@ -141,7 +143,7 @@ func writePNG(px *pix.Buffer, path string) error {
 }
 
 // checkLayout refuses a name no built-in layout has, which a --layout that is given but empty is.
-// It parses no layout (blueprint.Names); loadArt checks the layout against the pack.
+// It parses no layout (blueprint.Names); loadWorld checks the layout against the theme's pack.
 func checkLayout(fs *flag.FlagSet, name string) error {
 	given := false
 	fs.Visit(func(f *flag.Flag) { given = given || f.Name == "layout" })
@@ -154,14 +156,18 @@ func checkLayout(fs *flag.FlagSet, name string) error {
 	return nil
 }
 
-// loadArt is the bundled art, the pack the layouts are resolved against, once
-// the layout called name has been checked against it (blueprint.Check).
-func loadArt(name string) (*art.Pack, error) {
-	pack := art.Bundled()
-	if err := blueprint.Check(pack, name); err != nil {
+// loadWorld is the theme office, which the frame is drawn from, its pack the
+// one the layouts are resolved against, once the layout called name has been
+// checked against that pack (blueprint.Check). The colors are --theme's.
+func loadWorld(name string) (*world.World, error) {
+	w, err := world.Load("office")
+	if err == nil {
+		err = blueprint.Check(w.Pack, name)
+	}
+	if err != nil {
 		return nil, err
 	}
-	return pack, nil
+	return w, nil
 }
 
 // cpuAt is forty closed slices at share, the last ending at end truncated to the

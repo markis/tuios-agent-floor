@@ -29,10 +29,11 @@ func SweepPanes() []Viewport { return sweepViewports() }
 
 // Today's room, as the constants it was before the office theme's [room] held
 // it: TestTheOfficeRoomIsTodaysGeometry holds the room to them. Nothing but the
-// tests reads them; the office reads its pack's room. WallBandToTopMargin is
-// the package's own until blueprint reads the room, and TransomPct is
+// tests reads them; the office reads its pack's room. TransomPct is
 // WindowFrame's until the window part carries it.
 const (
+	WallBandToTopMargin = 4
+
 	WallDepthPct = 30
 	TrimH        = 1
 

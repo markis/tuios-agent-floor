@@ -16,6 +16,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // tierTokens are the tokens one step past each paper tier.
@@ -41,7 +42,8 @@ func withAgents(ctx *Context, slots ...*agent.Slot) *Context {
 		c.Agents.Agents[s.ID] = s
 	}
 	in := &figure.Input{
-		Scene: c.Scene, Pack: c.Pack, Theme: c.Theme, Agents: c.Agents, Now: c.Timing.Now, Beat: c.Timing.Beat, Motion: clock.Full,
+		Scene: c.Scene, Pack: c.Pack, Theme: c.Theme, Figures: &worldtest.Office().Figures, Signals: &worldtest.Office().Signals,
+		Agents: c.Agents, Now: c.Timing.Now, Beat: c.Timing.Beat, Motion: clock.Full,
 	}
 	c.Figures, c.Desks, c.Looks = figure.Place(in), figure.Desks(in), figure.NewCache(c.Pack)
 	return &c

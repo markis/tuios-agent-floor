@@ -249,7 +249,7 @@ func TestATwoPanelWrittenFloorReadsBack(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		box, _ := layout.FloorBox(v)
+		box, _ := layout.FloorBoxIn(art.Bundled().Room(), v)
 		for _, numbered := range []bool{true, false} {
 			split := splitInTwo(t, text, box.W, 28, numbered)
 			built, err := layout.Build(readBack(t, "gen", split, v, nil))

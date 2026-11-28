@@ -27,11 +27,10 @@ import (
 	"tuios-office/internal/cpu"
 	"tuios-office/internal/logfile"
 	"tuios-office/internal/panics"
-	"tuios-office/internal/scene"
-	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 	"tuios-office/internal/tui"
 	"tuios-office/internal/tuios"
 )
@@ -55,10 +54,10 @@ var (
 )
 
 func main() {
-	// The engine draws with the pack the layouts are resolved against, so the
-	// program parses one pack, once it draws an office.
-	bundled := func() (*art.Pack, error) { return art.Bundled(), nil }
-	of := &office{term: &tui.Terminal{}, pack: bundled, start: startSource, sample: startCPU}
+	// The engine draws with the pack of the theme the office is drawn from, which
+	// the layouts are resolved against, so the program parses one theme and its
+	// pack, once it draws an office.
+	of := &office{term: &tui.Terminal{}, world: world.Load, start: startSource, sample: startCPU}
 	os.Exit(command(os.Args[1:], os.Getenv, os.Stderr, of))
 }
 
@@ -243,8 +242,8 @@ func startCPU(ctx context.Context) (func() []busy.Slice, <-chan struct{}) {
 // office is what a run shows the office with: a test stands in for any of it.
 type office struct {
 	term terminal
-	// pack loads the art.
-	pack func() (*art.Pack, error)
+	// world loads the theme called name: its parts, its figures and its pack.
+	world func(name string) (*world.World, error)
 	// start starts the source of the agents shown, until ctx ends.
 	start func(ctx context.Context, cfg *tuios.Config) live
 	// now is the clock the office is painted by; nil for time.Now. The source's is time.Now.
@@ -329,18 +328,20 @@ func traces(save func() error) error {
 }
 
 // show opens the terminal, and shows the office there with the agents of a source, which starts
-// with the desks of the terminal's size, at the socket and session that getenv names. A layout
-// that does not lay out with the pack, one that names a piece the theme has none of among them,
-// is refused before the terminal opens (blueprint.Check). However the run ends, by a key, a
+// with the desks of the terminal's size, at the socket and session that getenv names, drawn from
+// the theme office in o's colors. A theme that does not load, and a layout that does not lay out
+// with its pack, one that names a piece the theme has none of among them, are refused before the
+// terminal opens (blueprint.Check).
+// However the run ends, by a key, a
 // signal or a failure of the source's, the terminal is restored first; then the source and the
 // CPU's sampler are ended, and waited for one after the other, each doneWait at most: two
 // seconds in all. A failure of the source's as it ends is the run's.
 func show(o options, getenv func(string) string, crash tui.Crash, of *office) error {
 	ctx, stop := of.term.NotifyEnd(os.Exit)
 	defer stop()
-	pack, err := of.pack()
+	w, err := of.world("office")
 	if err == nil {
-		err = blueprint.Check(pack, o.layout)
+		err = blueprint.Check(w.Pack, o.layout)
 	}
 	if err != nil {
 		return err
@@ -362,7 +363,7 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 	var sampled <-chan struct{}
 	err = tui.Guard(s, crash, func() error {
 		// The source is started below, before the first frame.
-		office := tui.NewOffice(scene.NewEngine(pack), o.theme, o.motion, tui.Live{
+		office := tui.NewOffice(w, o.theme, o.motion, tui.Live{
 			Scene:   func() *agent.Scene { return f.Scene() },
 			Warning: func() string { return f.Warning() },
 			Seats:   func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },

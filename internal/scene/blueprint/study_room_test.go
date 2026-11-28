@@ -50,7 +50,7 @@ func TestTheStudyRoomBuildsAtEveryShortPane(t *testing.T) {
 	floor := least.MinSize()
 	laidOut := 0
 	for _, v := range layouttest.ShortPanes() {
-		box, ok := layout.FloorBox(v)
+		box, ok := layout.FloorBoxIn(art.Bundled().Room(), v)
 		fits := ok && box.W >= floor.W && box.H >= floor.H
 		for f := range 5 {
 			sc, ok := Scene(art.Bundled(), "study-room", v, f, nil)
@@ -80,7 +80,7 @@ func TestTheStudyRoomsSeatsFaceAsDrawn(t *testing.T) {
 		f, _ := Named(art.Bundled(), name)
 		least := f.MinSize()
 		for _, v := range layouttest.ShortPanes() {
-			if box, ok := layout.FloorBox(v); !ok || box.W < least.W || box.H < least.H {
+			if box, ok := layout.FloorBoxIn(art.Bundled().Room(), v); !ok || box.W < least.W || box.H < least.H {
 				continue
 			}
 			fl, err := f.Resolve(v, nil)

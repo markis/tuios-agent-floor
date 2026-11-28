@@ -17,6 +17,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/text"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // Live is the agents an Office shows, and who is told how many desks it has for them.
@@ -47,7 +48,9 @@ type Live struct {
 // Its Paint and Step are for the goroutine that runs the App, which uses its
 // engine.
 type Office struct {
-	e    *scene.Engine
+	e *scene.Engine
+	// w is the theme the office is drawn from, whose pack e draws with.
+	w    *world.World
 	th   *theme.Theme
 	m    clock.Motion
 	live Live
@@ -75,10 +78,12 @@ type Office struct {
 	cpuRead bool
 }
 
-// NewOffice is the office of live drawn by e, in th, moving as m says. Its layouts
-// are resolved against e's pack.
-func NewOffice(e *scene.Engine, th *theme.Theme, m clock.Motion, live Live) *Office {
-	return &Office{e: e, th: th, m: m, live: live, need: Need(e.Pack(), live.Layout), floors: 1}
+// NewOffice is the office of live drawn from the theme w, in th, moving as m
+// says, by an engine of its own that draws with w's pack. Its layouts are
+// resolved against that pack.
+func NewOffice(w *world.World, th *theme.Theme, m clock.Motion, live Live) *Office {
+	e := scene.NewEngine(w.Pack)
+	return &Office{e: e, w: w, th: th, m: m, live: live, need: Need(e.Pack(), live.Layout), floors: 1}
 }
 
 // Need is the smallest terminal that holds an office under the layout called name,
@@ -115,6 +120,7 @@ func (o *Office) Paint(cols, rows int, now time.Time) Frame {
 	in := &scene.Input{
 		Viewport: layout.Full(cols, rows*2),
 		Layout:   o.live.Layout,
+		World:    o.w,
 		Theme:    o.th,
 		Timing:   o.m.Timing(now),
 		Floor:    o.nav.Current(),

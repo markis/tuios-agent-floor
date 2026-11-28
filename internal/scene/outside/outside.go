@@ -9,6 +9,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // Wall is the north wall as its windows cut it: the columns they tile, the band
@@ -150,6 +151,11 @@ type Input struct {
 	Moment *sky.Moment
 	Wall   Wall
 	Theme  *theme.Theme
+	// View is the theme's view through the windows, and Light its light, whose
+	// dither the sky's bands step by (light.Nearest): the frame's theme's, for
+	// reading only.
+	View  *world.View
+	Light *world.Light
 	// City and Clouds may be nil.
 	City   Front
 	Clouds Layer

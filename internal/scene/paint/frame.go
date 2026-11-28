@@ -14,6 +14,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world"
 )
 
 // Context is what one frame shows.
@@ -21,6 +22,11 @@ type Context struct {
 	Scene *layout.Scene
 	Pack  *art.Pack
 	Theme *theme.Theme
+	// Parts are the theme's parts the room is drawn from, and Signals which of
+	// the theme's live signals it shows: the frame's theme's
+	// (scene.Input.World), for reading only.
+	Parts   *world.Parts
+	Signals *world.Signals
 	// Moment is the sky outside, and the tones it casts on the room.
 	Moment sky.Moment
 	// Lights are the room's lights under Moment.

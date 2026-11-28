@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // wallAt is the north wall of a w×h scene on the ground floor.
@@ -42,7 +43,8 @@ func history(end time.Time, share float32) []busy.Slice {
 
 // momentOf is s seen at t from altitude, under the normal theme.
 func momentOf(s sky.Sky, t clock.Timing, altitude float32) *sky.Moment {
-	m := sky.Resolve(s, theme.ByName("normal"), altitude, t)
+	parts := &worldtest.Office().Parts
+	m := sky.Resolve(s, theme.ByName("normal"), &parts.View, &parts.Light, altitude, t)
 	return &m
 }
 

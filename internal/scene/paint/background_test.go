@@ -11,6 +11,7 @@ import (
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // bareWall is a wall w wide with its band bandH tall, and no door.
@@ -45,7 +46,8 @@ func TestShortBufferClampsSpillAndWindowWithoutPanic(t *testing.T) {
 	fill := pix.RGB{R: 5, G: 5, B: 5}
 	buf := pix.NewBuffer(bufW, bufH, fill)
 	timing := clock.Full.Timing(atMS(12 * clock.HourMS))
-	m := sky.Resolve(sky.At(timing, sky.Clear), th, 0, timing)
+	parts := &worldtest.Office().Parts
+	m := sky.Resolve(sky.At(timing, sky.Clear), th, &parts.View, &parts.Light, 0, timing)
 	paintBand(buf, bandH, &m, th)
 	e := spill(0, 0)
 	e.Light = light.Spill{W: officeRoom().WindowW, Top: bandH}
@@ -468,7 +470,10 @@ func TestEveryLightPaintsOnlyInsideItsBounds(t *testing.T) {
 	s, pack := office(t, 192, 80), testPack(t)
 	// 07:00 lights the lamps AND leans the sun through the windows.
 	m := momentAt(normal(), atHour(7), sky.Clear)
-	l := light.Of(s, &m, pack, light.Inputs{IndoorScale: 1, Neon: light.NeonFlash})
+	parts := &worldtest.Office().Parts
+	l := light.Of(s, &m, pack, &light.Inputs{
+		IndoorScale: 1, Neon: light.NeonFlash, Light: &parts.Light, Sign: &parts.Sign, Signals: &worldtest.Office().Signals,
+	})
 	if len(l.Spills) == 0 || len(l.FloorLamps) != 1 {
 		t.Fatal("no spill or no floor lamp to check")
 	}

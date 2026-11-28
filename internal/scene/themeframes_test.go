@@ -94,6 +94,7 @@ func themeFrameInput(th *theme.Theme, p struct{ cols, rows int }, m themeMoment)
 	now := time.Date(2026, 1, 2, m.hour, m.minute, 0, 0, time.UTC)
 	in := &Input{
 		Viewport: layout.Full(p.cols, 2*(p.rows-1)),
+		World:    officeWorld(),
 		Theme:    th,
 		Timing:   clock.Full.Timing(now),
 		weather:  m.weather,

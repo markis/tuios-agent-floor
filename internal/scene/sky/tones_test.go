@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 func tonesAt(now time.Time, w Weather) Tones { return ResolveTones(atWith(now, w), normal()) }
@@ -165,7 +166,8 @@ func TestSkyShareReachesTheHorizonColourSevenTenthsDown(t *testing.T) {
 func TestResolveCarriesTheSkyItsTonesAndTheFrame(t *testing.T) {
 	timing := clockFull(atHour(12))
 	s := atWith(timing.Now, Rain)
-	m := Resolve(s, normal(), 3, timing)
+	parts := &worldtest.Office().Parts
+	m := Resolve(s, normal(), &parts.View, &parts.Light, 3, timing)
 	if m.Sky != s || m.Tones != ResolveTones(s, normal()) || m.Altitude != 3 || m.Timing != timing {
 		t.Errorf("%+v", m)
 	}

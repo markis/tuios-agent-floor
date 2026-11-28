@@ -12,6 +12,7 @@ import (
 	"tuios-office/internal/scene/sky"
 	"tuios-office/internal/scene/skyline"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
 
 // skyline.rs:626 a_window_shows_the_strip_from_the_runs_west_end, at 1x on the
@@ -30,11 +31,12 @@ func TestBothPanesOfAWindowShowOneStrip(t *testing.T) {
 	th := theme.ByName("normal")
 	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.FixedZone("test", 5*3600+45*60))
 	timing := clock.Full.Timing(now)
-	m := sky.Resolve(sky.At(timing, sky.Clear), th, 0, timing)
+	parts := &worldtest.Office().Parts
+	m := sky.Resolve(sky.At(timing, sky.Clear), th, &parts.View, &parts.Light, 0, timing)
 	run, rows := wall.Run(), wall.Rows()
 	strip := skyline.Draw(pack, run.Len(), wall.GlassH(), 0, &m.Tones, th)
-	bare := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th})
-	views := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th, City: strip})
+	bare := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th, View: &parts.View, Light: &parts.Light})
+	views := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th, View: &parts.View, Light: &parts.Light, City: strip})
 	if len(views) != len(wall.Bays) || len(views) == 0 {
 		t.Fatalf("%d views for %d bays", len(views), len(wall.Bays))
 	}

@@ -342,7 +342,7 @@ func latticeText(t *testing.T, v layout.Viewport, order string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	box, _ := layout.FloorBox(v)
+	box, _ := layout.FloorBoxIn(art.Bundled().Room(), v)
 	band, first := s.CubicleBand, s.HomeDesks[0].At
 	x0, y0 := first.X-box.X-1, first.Y-box.Y-1
 	foot := box.Y + box.H - band.Y - band.H

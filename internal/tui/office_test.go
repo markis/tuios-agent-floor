@@ -4,28 +4,21 @@ import (
 	"image"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 )
-
-var bundled = sync.OnceValues(art.LoadBundled)
 
 func testPainter(t *testing.T, th *theme.Theme, m clock.Motion) Painter {
 	t.Helper()
-	p, err := bundled()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return NewOffice(scene.NewEngine(p), th, m, Live{}).Paint
+	return NewOffice(worldtest.Office(), th, m, Live{}).Paint
 }
 
 func TestPainterAsksForTwoPixelRowsPerCell(t *testing.T) {

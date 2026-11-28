@@ -292,7 +292,7 @@ func liftedAt(t *testing.T) *layout.Floor {
 
 func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 	big := layout.Full(1000, 798)
-	box, _ := layout.FloorBox(big)
+	box, _ := layout.FloorBoxIn(art.Bundled().Room(), big)
 	tank := art.Bundled().Catalog()["fish_tank"]
 	for _, c := range []struct {
 		name, layout string
@@ -322,7 +322,7 @@ func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 		{"more meanings than characters", "gen", func(t *testing.T) *layout.Floor {
 			t.Helper()
 			f := liftedAt(t)
-			fb, _ := layout.FloorBox(f.Viewport)
+			fb, _ := layout.FloorBoxIn(art.Bundled().Room(), f.Viewport)
 			for i := range 400 {
 				at := layout.Bounds{X: fb.X + i%200, Y: fb.Bottom() - 1 - i/200, W: 1, H: 1}
 				f.Regions = append(f.Regions, layout.Region{Name: fmt.Sprintf("r%d", i), Bounds: at})
@@ -332,7 +332,7 @@ func TestWriteRefusesWhatItCannotWrite(t *testing.T) {
 		{"a piece standing above the apron", "gen", func(t *testing.T) *layout.Floor {
 			t.Helper()
 			f := liftedAt(t)
-			fb, _ := layout.FloorBox(f.Viewport)
+			fb, _ := layout.FloorBoxIn(art.Bundled().Room(), f.Viewport)
 			// Its art's foot on the floor's first row, its middle five rows above it.
 			f.Pieces = append(f.Pieces, layout.Placed{Piece: tank, At: layout.Point{X: fb.X + 40, Y: fb.Y - 5}, Facing: art.South})
 			return f

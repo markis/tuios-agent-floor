@@ -23,6 +23,7 @@ import (
 	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/theme"
+	"tuios-office/internal/scene/world/worldtest"
 	"tuios-office/internal/tui"
 )
 
@@ -33,18 +34,18 @@ import (
 // rows, for a session of 300,000 tokens.
 func towerCells(t *testing.T, cols, rows int) image.Rectangle {
 	t.Helper()
-	pack, err := bundled()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s, ok := blueprint.Scene(art.Bundled(), "", layout.Full(cols, (rows-1)*2), 0, nil)
+	pack := worldtest.Office().Pack
+	s, ok := blueprint.Scene(pack, "", layout.Full(cols, (rows-1)*2), 0, nil)
 	if !ok || len(s.HomeDesks) == 0 {
 		t.Fatalf("%dx%d seats nobody", cols, rows)
 	}
 	office := agent.UniformScene(len(s.HomeDesks))
 	id := agent.FromParts("claude-code", "t")
 	office.Agents[id] = &agent.Slot{ID: id, Source: "claude-code", State: agent.IdleActivity(), TokensUsed: 300_000, Desk: &agent.FloorDesk{}}
-	desks := figure.Desks(&figure.Input{Scene: s, Pack: pack, Theme: theme.ByName("normal"), Agents: office, Motion: clock.Still})
+	w := worldtest.Office()
+	desks := figure.Desks(&figure.Input{
+		Scene: s, Pack: pack, Theme: theme.ByName("normal"), Figures: &w.Figures, Signals: &w.Signals, Agents: office, Motion: clock.Still,
+	})
 	if len(desks[0].Papers) == 0 {
 		t.Fatal("no tower")
 	}

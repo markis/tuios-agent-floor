@@ -233,11 +233,6 @@ func FloorBoxIn(room *art.Room, v Viewport) (Bounds, bool) {
 	return floorArea(o.inner, o.topMargin), true
 }
 
-// FloorBox is FloorBoxIn the office theme's room, for the callers that have no
-// pack to read a room from yet. It goes when they do (Task 7b): nothing in
-// layout calls it.
-func FloorBox(v Viewport) (Bounds, bool) { return FloorBoxIn(art.Bundled().Room(), v) }
-
 func (f *Floor) checkDesks(floor Bounds) error {
 	if len(f.Desks) == 0 {
 		return errFloorNoDesks

@@ -15,7 +15,8 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/vt"
 
-	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/world"
+	"tuios-office/internal/scene/world/worldtest"
 	"tuios-office/internal/tui"
 	"tuios-office/internal/tuios"
 )
@@ -23,7 +24,9 @@ import (
 // The office in this process, with a fake live of its own: on a screen of the test's, with a home
 // and a state directory of its own, and no socket of anybody's.
 
-var bundled = sync.OnceValues(art.LoadBundled)
+// loadOffice is the office theme, loaded once for every test, whatever theme is
+// asked for: the tests' office.world.
+func loadOffice(string) (*world.World, error) { return worldtest.Office(), nil }
 
 // house is a home of a test's own.
 type house struct {
@@ -164,7 +167,7 @@ func (h *house) opensSo(cols, rows int, so *how, args ...string) *running {
 	r := &running{t: h.t, notes: &notes{}, ended: make(chan error, 1), cols: cols, rows: rows}
 	term := &mockTerminal{cols: cols, rows: rows, notes: r.notes, opened: make(chan *mockScreen, 1)}
 	started := make(chan *fakeLive, 1)
-	of := &office{term: term, pack: bundled, now: noonish(), start: func(ctx context.Context, cfg *tuios.Config) live {
+	of := &office{term: term, world: loadOffice, now: noonish(), start: func(ctx context.Context, cfg *tuios.Config) live {
 		context.AfterFunc(ctx, func() { r.notes.note("canceled") })
 		r.cfg = *cfg
 		f := startFake(ctx, cfg)

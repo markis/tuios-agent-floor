@@ -59,7 +59,7 @@ type Closeness struct {
 	StopsSame int
 	DeskDelta DeskDelta // over the built floor-panes
 	// WalkableAgree is, over the built floor-panes, the share of cells of the
-	// floor's box (layout.FloorBox: not the wall band, not the insets) that are
+	// floor's box (layout.FloorBoxIn: not the wall band, not the insets) that are
 	// walkable in both offices or in neither. A floor-pane whose two masks differ
 	// in size, or where either has none, agrees on none of its cells. Zero where
 	// no floor-pane was built.
@@ -202,10 +202,10 @@ func abs(n int) int {
 // tally is a count of cells in agreement out of a count of cells.
 type tally struct{ agree, cells int }
 
-// walkableAgreement is how many of the cells of v's floor box are walkable in
-// both a and b or in neither, and how many cells the box has.
+// walkableAgreement is how many of the cells of v's floor box, in a's room, are
+// walkable in both a and b or in neither, and how many cells the box has.
 func walkableAgreement(v layout.Viewport, a, b *layout.Scene) tally {
-	box, ok := layout.FloorBox(v)
+	box, ok := layout.FloorBoxIn(a.Room(), v)
 	if !ok {
 		return tally{}
 	}
