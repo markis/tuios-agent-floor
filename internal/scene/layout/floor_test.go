@@ -69,7 +69,12 @@ func TestWhatIsWrongWithAFloorNamesIt(t *testing.T) {
 		}, []string{"lane"}},
 		{"a region with no name", func(f *Floor) { f.Regions[0].Name = "" }, []string{"region"}},
 		{"an empty region", func(f *Floor) { f.Regions[1].Bounds.W = 0 }, []string{"lane", "empty"}},
-		{"a region off the floor", func(f *Floor) { f.Regions[0].Bounds.Y = 0 }, []string{"floor", "outside"}},
+		{"a region off the floor", func(f *Floor) { f.Regions[0].Bounds.Y = 0 }, []string{"region", "outside"}},
+		{"a plant with no facing set", func(f *Floor) { f.Pieces[2].Facing = art.North }, []string{"piece 2", "plant", "north", "south"}},
+		{"a wall piece off the wall's columns", func(f *Floor) {
+			f.Pieces = append(f.Pieces, Placed{Piece: cat["notice_board"], At: Point{500, 0}, Facing: art.South, OnWall: true})
+		}, []string{"piece 3", "notice_board", "500"}},
+		{"a finish with no piece", func(f *Floor) { f.Finishes = []Finish{{Bounds: Bounds{10, 40, 10, 10}}} }, []string{"finish 0", "(10,40)"}},
 		{"a lane that is no region", func(f *Floor) { f.Lane = "nope" }, []string{"nope"}},
 		{"a wall on no region", func(f *Floor) { f.Walls = []WallEdge{{Region: "nope", Side: art.East}} }, []string{"nope"}},
 		{"a door at 140", func(f *Floor) { f.Walls = []WallEdge{{Region: "lane", Side: art.North, Doors: []int{140}}} }, []string{"140"}},
@@ -155,5 +160,16 @@ func TestSeatsTurnWithTheirBody(t *testing.T) {
 		if want := (art.Seat{DX: tc.dx, DY: tc.dy, Facing: tc.wantSeatFacing}); got != want {
 			t.Errorf("facing %d: got %+v, want %+v", tc.facing, got, want)
 		}
+	}
+}
+
+func TestTwoSeatsOfOnePieceOnOneCell(t *testing.T) {
+	f := plainFloor(t)
+	bench := *art.BundledFurniture()["lounge_couch"]
+	bench.Seats = []art.Seat{{DX: 1, Facing: art.North}, {DX: 1, Facing: art.North}}
+	f.Pieces[0].Piece = &bench
+	err := f.Check()
+	if err == nil || !strings.Contains(err.Error(), "piece 0 has two seats on one cell") {
+		t.Fatalf("got %v", err)
 	}
 }
