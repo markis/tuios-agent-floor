@@ -45,12 +45,12 @@ var goldenViewports = []Viewport{
 const goldenFloors = 10
 
 // The sweep's grid: every sweepStepW-th width from MinSize's to sweepMaxW,
-// crossed with every sweepStepH-th height from MinSize's to sweepMaxH. The width
-// step is prime to the pod grid's 52 px column stride, so the widths meet the
-// pod columns at every phase.
+// crossed with every sweepStepH-th height from MinSize's to sweepMaxH. Each step
+// is prime to the pod grid's stride on its axis (52 px a column, 36 a row) and
+// to the other, so the sizes meet the pods at every phase.
 const (
 	sweepStepW, sweepMaxW = 7, 320
-	sweepStepH, sweepMaxH = 9, 220
+	sweepStepH, sweepMaxH = 11, 220
 )
 
 // sweepExtras are sizes off the grid the sweep holds too: floors whose corridor
