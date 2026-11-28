@@ -57,8 +57,8 @@ type Context struct {
 func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	s, th, tones := ctx.Scene, ctx.Theme, &ctx.Moment.Tones
 	lit := &ctx.Parts.Light
-	w := wallOf(s, &ctx.Parts.Window)
-	paintGroundAndWalls(buf, w, tones, th, ctx.Parts)
+	w := wallOf(s, &ctx.Parts.Window, ctx.Pack)
+	paintGroundAndWalls(buf, w, tones, th, ctx.Parts, ctx.Pack)
 	paintWindows(buf, w, ctx.Outside, tones, th)
 	for _, spill := range ctx.Lights.Spills {
 		paintLight(buf, lit, spill, th.Lighting.SunSpill)
@@ -74,7 +74,7 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	fixtures := s.Fixtures()
 	backdrop, queue := queueFixtures(fixtures)
 	for i := range backdrop {
-		if f := &backdrop[i]; sparedTheWash(f.Kind) {
+		if f := &backdrop[i]; sparedTheWash(f.Kind, ctx.Parts) {
 			paintFixture(ctx, buf, f)
 		}
 	}
@@ -83,7 +83,7 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	// Hence their own, which also keeps the lamp's halo out of it.
 	before := buf.Clone()
 	for i := range backdrop {
-		if f := &backdrop[i]; !sparedTheWash(f.Kind) {
+		if f := &backdrop[i]; !sparedTheWash(f.Kind, ctx.Parts) {
 			paintFixture(ctx, buf, f)
 		}
 	}
@@ -123,8 +123,10 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 
 	// Late, so the light lands on the shelf and the clock instead of behind them;
 	// after the wash, since the sign's light isn't dimmed with the room it falls
-	// on.
-	paintLight(buf, lit, ctx.Lights.Neon, neonLookOf(ctx.Lights.NeonLevels, th, ctx.Parts.Sign.Neon).halo)
+	// on. Only a neon throws one.
+	if n := ctx.Parts.Sign.Neon; n != nil {
+		paintLight(buf, lit, ctx.Lights.Neon, neonLookOf(ctx.Lights.NeonLevels, th, n).halo)
+	}
 	return drawn
 }
 

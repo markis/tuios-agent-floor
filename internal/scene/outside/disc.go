@@ -33,7 +33,7 @@ type disc struct {
 // horizon sits down the wall band and how much of the band the arc climbs, the
 // altitude over which it fades in, the visibility below which it is not drawn,
 // and its halo.
-func discOf(s *sky.Sky, v *world.CitySky, w Wall) (disc, bool) {
+func discOf(s *sky.Sky, v *world.Sky, w Wall) (disc, bool) {
 	e := s.Body()
 	if e.Altitude <= 0 {
 		return disc{}, false

@@ -201,6 +201,7 @@ func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement, bubbles []c
 	}
 	place := placeOf(in)
 	board := text.WallBoard(ctx.Agents, place, in.Timing, ctx.Scene.Room().NeonPanelInnerW())
+	board.WriteOn(&in.World.Parts.Sign, &in.World.Signals, in.Theme)
 	l.Signs = text.Signs(&board, ctx.Scene, place, in.Theme)
 	return l
 }
@@ -465,13 +466,17 @@ func (e *Engine) layoutFor(name string, v layout.Viewport, index int) (*layout.S
 func (e *Engine) Pack() *art.Pack { return e.pack }
 
 // outsideOf is what the windows of s show at moment, the view of in's theme: the
-// sky, the clouds of in's CPU over it and the city before them. A nil pointer is
-// left out, as it would be no nil interface.
+// sky, the clouds of in's CPU over it and the city before them; a view with no
+// city, a sky, shows neither. A nil pointer is left out, as it would be no nil
+// interface.
 func (e *Engine) outsideOf(in *Input, s *layout.Scene, moment *sky.Moment) *outside.Input {
 	wall := outside.WallOf(s)
 	view := &in.World.Parts.View
 	out := &outside.Input{
 		Moment: moment, Wall: wall, Theme: in.Theme, View: view, Light: &in.World.Parts.Light, Window: &in.World.Parts.Window,
+	}
+	if view.CitySky == nil {
+		return out
 	}
 	if strip := e.city.Strip(&skyline.Input{
 		Pack: e.pack, RunW: wall.Run().Len(), GlassH: wall.GlassH(),

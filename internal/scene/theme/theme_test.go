@@ -170,3 +170,33 @@ func TestByPrefixHasNoHueForAnUnknownOne(t *testing.T) {
 		}
 	}
 }
+
+// A theme's part names a variant's color as the variant's file spells it: its
+// table and its key. A list of colors, a table, the header and a misspelling
+// name none.
+func TestAColorIsNamedByItsTableAndKey(t *testing.T) {
+	th := ByName("dracula")
+	for field, want := range map[string]pix.RGB{
+		"ui.neon_brand":      th.UI.NeonBrand,
+		"ui.neon_alert":      th.UI.NeonAlert,
+		"office.clock_hand":  th.Office.ClockHand,
+		"surface.wall":       th.Surface.Wall,
+		"lighting.day_sky_a": th.Lighting.DaySkyA,
+	} {
+		got, ok := th.Color(field)
+		if !ok || got != want {
+			t.Errorf("Color(%q) = %v, %v; want %v", field, got, ok, want)
+		}
+		if !IsColor(field) {
+			t.Errorf("IsColor(%q) is false", field)
+		}
+	}
+	for _, field := range []string{
+		"", "ui", "neon_brand", "ui.neon_brand.x", "ui.Neon_Brand", "office.city_lit_windows",
+		"office.city_lit_windows[0]", "display_name", "kind", "name", ".neon_brand", "ui.",
+	} {
+		if _, ok := th.Color(field); ok || IsColor(field) {
+			t.Errorf("%q names a color", field)
+		}
+	}
+}

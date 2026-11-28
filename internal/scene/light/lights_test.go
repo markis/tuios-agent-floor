@@ -417,3 +417,19 @@ func TestEachLampIsLit(t *testing.T) {
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
 func officeRoom() *art.Room { return art.Bundled().Room() }
+
+// A sign of art has no tube, so it throws no halo, whatever its levels and the
+// hour.
+func TestASignOfArtThrowsNoHalo(t *testing.T) {
+	s, pack := officeAt(t), testPack(t)
+	in := inOffice(&Inputs{IndoorScale: 1})
+	in.Sign = &world.Sign{Kind: "sprite", Sprite: &world.SpriteSign{Sprite: "board", Ink: "ui.neon_brand", AlertInk: "ui.neon_alert"}}
+	for _, hour := range []int{0, 12} {
+		for _, levels := range []NeonLevels{NeonRunning, NeonAlert, {}} {
+			in.Neon = levels
+			if l := Of(s, momentAt(hour), pack, in); l.Neon.Strength != 0 {
+				t.Errorf("at %d:00 a sign of art at %+v throws a halo of %v", hour, levels, l.Neon.Strength)
+			}
+		}
+	}
+}
