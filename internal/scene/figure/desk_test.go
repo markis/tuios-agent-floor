@@ -369,7 +369,7 @@ func TestEveryBackTurnedDeskHasRoomForItsTeeter(t *testing.T) {
 	desks := 0
 	for _, size := range [][2]int{{60, 40}, {100, 60}, {160, 96}, {240, 144}, {400, 240}} {
 		for floor := range 4 {
-			s, ok := layout.Compute(layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(art.Bundled(), layout.Full(size[0], size[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				continue
 			}

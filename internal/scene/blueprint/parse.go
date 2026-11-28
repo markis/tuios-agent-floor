@@ -1082,7 +1082,7 @@ func pieceFault(m *Meaning) error {
 		return fmt.Errorf("%s %w", e.Name, errBareSeat)
 	case !rests && m.Facing != art.South && (m.Facing != art.North || !e.Has(art.TraitFlipBack)):
 		return fmt.Errorf("%s %w", e.Name, errDecorFacing)
-	case m.SortSouth && !layout.SitsOn(e):
+	case m.SortSouth && !layout.SitsOn(art.Bundled(), e):
 		return fmt.Errorf("%s %w", e.Name, errSortSouth)
 	}
 	if err := hangingFault(m, rests); err != nil {

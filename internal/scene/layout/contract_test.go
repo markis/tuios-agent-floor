@@ -35,9 +35,9 @@ func TestEveryWaypointCarriesItsPiece(t *testing.T) {
 			// The counter's piece is the room's counter, the one as wide as it.
 			if isA(w, Pantry) {
 				counter := s.Pantry.CounterSize
-				if got := (Size{w.Piece.Visual.X, w.Piece.Visual.Y}); got != counter || w.Piece.Piece != PantryCounterPiece(counter.W) {
+				if got := (Size{w.Piece.Visual.X, w.Piece.Visual.Y}); got != counter || w.Piece.Piece != PantryCounterPiece(art.Bundled(), counter.W) {
 					t.Errorf("waypoint %d: counter piece %q is %v %v, the room's counter %v %v",
-						i, w.Piece.Name, got, w.Piece.Piece, counter, PantryCounterPiece(counter.W))
+						i, w.Piece.Name, got, w.Piece.Piece, counter, PantryCounterPiece(art.Bundled(), counter.W))
 				}
 			}
 			meeting := w.Piece.Name == "meeting_sofa_seat" || w.Piece.Name == "meeting_chair"
@@ -159,7 +159,7 @@ func TestTheLampsAreTheFloorLamps(t *testing.T) {
 		}
 		// The old FloorLampBase: the lamp's x, on its sprite's south row.
 		lamp := s.Lounge.FloorLamp
-		h := Def(FloorLamp).Visual.H
+		h := Def(art.Bundled(), FloorLamp).Visual.H
 		want := Point{lamp.X, lamp.Y - h/2 + h - 1}
 		if len(s.Lamps) != 1 || s.Lamps[0] != want {
 			t.Errorf("lamps %v, want [%v]", s.Lamps, want)

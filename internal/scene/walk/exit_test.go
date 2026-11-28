@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
@@ -107,7 +108,7 @@ func TestAnExitFromTheDeskRisesOffTheChairViaTheApproachCell(t *testing.T) {
 		t.Fatal("no desk with an approach cell")
 	}
 	desk := l.HomeDesks[idx]
-	chair := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, l.Inner)
+	chair := layout.DeskWalkAnchorFacing(art.Bundled(), desk.At, desk.Facing, l.Inner)
 	approach, _ := deskApproachCell(desk, l)
 	sl := exitingSlot(t0, t0.Add(-5*time.Minute))
 	sl.Desk = &agent.FloorDesk{Index: idx}

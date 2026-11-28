@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 )
@@ -68,7 +69,7 @@ func run(args []string, stdout io.Writer) error {
 	if *name == "" {
 		*name = fmt.Sprintf("floor-%d-%s", *floor, p.name)
 	}
-	s, ok := layout.Compute(p.v, nil, layout.FloorSeed(*floor))
+	s, ok := layout.Compute(art.Bundled(), p.v, nil, layout.FloorSeed(*floor))
 	if !ok {
 		return fmt.Errorf("%s %w", p.size, errTooSmall)
 	}

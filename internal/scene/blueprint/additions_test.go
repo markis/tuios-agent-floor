@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 )
@@ -337,7 +338,7 @@ func TestAPiecesRoomIsTheFloorsWithoutTheApron(t *testing.T) {
 // for a copy of the tile, as today forces a pod there.
 func latticeText(t *testing.T, v layout.Viewport, order string) (string, bool) {
 	t.Helper()
-	s, ok := layout.Compute(v, nil, layout.FloorSeed(0))
+	s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 	if !ok {
 		return "", false
 	}
@@ -372,7 +373,7 @@ func latticeDesks(t *testing.T, v layout.Viewport, order string) latticeOrders {
 		t.Fatalf("premise: no lattice file at %+v", v.Size)
 	}
 	fl, _ := resolve(t, layoutOf(t, text), v)
-	s, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+	s, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 	return latticeOrders{fl.Desks, s.HomeDesks}
 }
 
@@ -476,7 +477,7 @@ func TestDesksPodByPodDifferOnlyWhereAccepted(t *testing.T) {
 		}
 		drawn++
 		fl, _ := resolve(t, layoutOf(t, text), v)
-		s, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+		s, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 		if !slices.Equal(slices.SortedFunc(slices.Values(fl.Desks), byPlace), slices.SortedFunc(slices.Values(s.HomeDesks), byPlace)) {
 			t.Errorf("%+v: the lattice file seats %d desks, today %d, not at the same places", v.Size, len(fl.Desks), len(s.HomeDesks))
 			continue

@@ -125,15 +125,23 @@ func (k *Pack) FurnitureNames() []string {
 	return names
 }
 
-// BundledFurniture is the embedded pack's catalog, parsed once. It panics on a
-// bad embedded manifest, which the package's tests rule out.
-var BundledFurniture = sync.OnceValue(func() map[string]*Furniture {
+// Bundled is the office theme's pack, embedded in the binary: parsed the first
+// time it is asked for, never as the program starts, and the same pack on every
+// call, so a process that draws the office parses it once. It panics on a bad
+// embedded manifest, which the package's tests rule out. It stands in for the
+// active theme's pack until a theme is chosen.
+func Bundled() *Pack { return bundledPack() }
+
+var bundledPack = sync.OnceValue(func() *Pack {
 	k, err := LoadBundled()
 	if err != nil {
 		panic(fmt.Sprintf("art: the embedded pack is bad: %v", err))
 	}
-	return k.Catalog()
+	return k
 })
+
+// BundledFurniture is Bundled's catalog, for the readers not yet given a pack.
+func BundledFurniture() map[string]*Furniture { return Bundled().Catalog() }
 
 // What can be wrong with a [furniture.<name>] entry.
 var (

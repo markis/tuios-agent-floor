@@ -1,6 +1,10 @@
 package layout
 
-import "testing"
+import (
+	"testing"
+
+	"tuios-office/internal/scene/art"
+)
 
 const u16Max = 65535
 
@@ -129,11 +133,11 @@ func TestFloorIndicatorRowsAndExitSignPos(t *testing.T) {
 	if got := FloorIndicatorRows(23, 3); got != (Span{21, 23}) {
 		t.Errorf("odd offset from inner top: %v", got)
 	}
-	p, ok := ExitSignPos(Point{X: 100, Y: 30}, 0)
+	p, ok := ExitSignPos(art.Bundled(), Point{X: 100, Y: 30}, 0)
 	if !ok || p != (Point{X: 100 + (ElevatorW-5)/2, Y: 25}) {
 		t.Errorf("exit sign: %v %v", p, ok)
 	}
-	if _, ok := ExitSignPos(Point{X: 100, Y: 4}, 0); ok {
+	if _, ok := ExitSignPos(art.Bundled(), Point{X: 100, Y: 4}, 0); ok {
 		t.Error("a sign that would climb above the window top has no place")
 	}
 }
@@ -143,7 +147,7 @@ func TestFloorIndicatorRowsAndExitSignPos(t *testing.T) {
 // rows tall.
 func TestTheCatalogsDeskIsThePodGridsDesk(t *testing.T) {
 	want := Size{DeskW + 4, DeskSurfaceRows + DeskFrontRows + DeskLegRows}
-	if got := Def(Desk).Visual; got != want {
+	if got := Def(art.Bundled(), Desk).Visual; got != want {
 		t.Errorf("the desk entry's visual is %v, the pod grid's constants make %v", got, want)
 	}
 }

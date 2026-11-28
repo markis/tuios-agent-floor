@@ -11,11 +11,11 @@ import (
 // deskBandMinW is the band width that seats ONE desk: the two terms
 // computePodDesks' x-clamp compares, the first pod's aisle half and the desk's
 // blocked GROUND width (side cabinets included, so NOT DeskW).
-func deskBandMinW() int { return InterPodAisleX/2 + DeskGroundW() }
+func deskBandMinW(pack *art.Pack) int { return InterPodAisleX/2 + DeskGroundW(pack) }
 
 // deskBandMinH is the Y twin, less the y-clamp's third term, the couch's gap,
 // which seatsADesk adds.
-func deskBandMinH() int { return InterPodAisleY/2 + DeskGroundH() }
+func deskBandMinH(pack *art.Pack) int { return InterPodAisleY/2 + DeskGroundH(pack) }
 
 // podGrid is the PodSide-square pod lattice over the cubicle band.
 type podGrid struct {
@@ -38,10 +38,10 @@ func (g podGrid) podOrigin(c, r int) Point {
 // north-to-south: the only floor a free-standing piece may stand on. NOT "every
 // pod-free strip": the north margin and south remainder hold the lounge and the
 // door's approach.
-func (g podGrid) interPodYBands() []Span {
+func (g podGrid) interPodYBands(pack *art.Pack) []Span {
 	// NOT strideY-InterPodAisleY: that prices the SLOT, and a desk's blocked ground
 	// runs to DeskGroundH below its corner, so the overhang rows look free.
-	podH := (PodSide-1)*(DeskH+IntraPodGapY) + DeskGroundH()
+	podH := (PodSide-1)*(DeskH+IntraPodGapY) + DeskGroundH(pack)
 	var bands []Span
 	for r := range g.rows - 1 {
 		top := g.podOrigin(0, r).Y
@@ -56,9 +56,9 @@ func (g podGrid) interPodYBands() []Span {
 // the inter-pod aisle nearest desired; false when no aisle can hold it. Centered,
 // not flush: flush against a pod the strip piles all its clearance on one side
 // and can seal the lane.
-func (g podGrid) snapInterPodGroundY(desired, h int) (int, bool) {
+func (g podGrid) snapInterPodGroundY(pack *art.Pack, desired, h int) (int, bool) {
 	best, bestDist, found := Span{}, 0, false
-	for _, b := range g.interPodYBands() {
+	for _, b := range g.interPodYBands(pack) {
 		if b.Len() < h {
 			continue
 		}
@@ -85,17 +85,17 @@ func podRowFacing(r int) art.Facing {
 // computePodDesks places the pod grid's desks: full pods, partial columns at the
 // right edge, a partial row at the bottom edge. maxDesks caps them; nil fills the
 // band.
-func computePodDesks(maxDesks *int, grid podGrid) []HomeDesk { //nolint:gocyclo // follows the reference's compute_pod_desks
+func computePodDesks(pack *art.Pack, maxDesks *int, grid podGrid) []HomeDesk { //nolint:gocyclo // follows the reference's compute_pod_desks
 	n := math.MaxInt
 	if maxDesks != nil {
 		n = *maxDesks
 	}
 	// Ground, not slot, on BOTH axes: a walk-behind desk's blocked ground runs
 	// DeskGroundH/W past its Point, and the slot dims let it spill past the band.
-	deskYMax := max(grid.band.Bottom()-DeskGroundH(), 0)
+	deskYMax := max(grid.band.Bottom()-DeskGroundH(pack), 0)
 	// cols floors at 1, so a narrow band's forced pod puts its 2nd desk column past
 	// the edge: an invisible desk whose walk anchor sits outside the mask.
-	deskXMax := max(grid.band.Right()-DeskGroundW(), 0)
+	deskXMax := max(grid.band.Right()-DeskGroundW(pack), 0)
 	var desks []HomeDesk
 	// push reports whether the cap is reached.
 	push := func(x, y int, facing art.Facing) bool {
@@ -206,7 +206,7 @@ const podDecorBaseDY = 4
 
 // computePodDecor places decor items in the aisles between desk pods, clear of
 // every rect in deskArt.
-func computePodDecor(grid podGrid, floorSeed uint64, deskArt []Rect) []PodDecorItem {
+func computePodDecor(pack *art.Pack, grid podGrid, floorSeed uint64, deskArt []Rect) []PodDecorItem {
 	podW := grid.strideX - InterPodAisleX
 	podH := grid.strideY - InterPodAisleY
 	// A slot center past the band's edge would promote a phone booth or standing
@@ -223,7 +223,7 @@ func computePodDecor(grid podGrid, floorSeed uint64, deskArt []Rect) []PodDecorI
 	pushSlot := func(x, slotY int, across Point) {
 		kind := decorForSlot(floorSeed, slotIdx)
 		slotIdx++
-		vis := Def(kind.Kind()).Visual
+		vis := Def(pack, kind.Kind()).Visual
 		center := Point{x, CentreYStandingOn(slotY+podDecorBaseDY, vis.H)}
 		reach := across.X*InterPodAisleX/2 + across.Y*InterPodAisleY/2
 		at, ok := nearestClear(center, across, reach, vis, deskArt)
@@ -284,8 +284,8 @@ func deskHasCabinet(i int) bool { return i%2 == 0 }
 // filingCabinetBox is the box of desk i's filing cabinet, one clear column west
 // of the desk at desk; false for a desk without one, or whose cabinet would run
 // past floorEnd, the row past the floor's last.
-func filingCabinetBox(desk Point, i, floorEnd int) (Bounds, bool) {
-	cab := Def(FilingCabinet).Visual
+func filingCabinetBox(pack *art.Pack, desk Point, i, floorEnd int) (Bounds, bool) {
+	cab := Def(pack, FilingCabinet).Visual
 	if !deskHasCabinet(i) || desk.Y+cab.H > floorEnd {
 		return Bounds{}, false
 	}
@@ -294,13 +294,13 @@ func filingCabinetBox(desk Point, i, floorEnd int) (Bounds, bool) {
 
 // deskBoxes is each home desk's filing cabinet, then the desk, on a floor ending
 // at row floorEnd.
-func deskBoxes(desks []Point, floorEnd int) []Bounds {
+func deskBoxes(pack *art.Pack, desks []Point, floorEnd int) []Bounds {
 	var boxes []Bounds
 	for i, at := range desks {
-		if cab, ok := filingCabinetBox(at, i, floorEnd); ok {
+		if cab, ok := filingCabinetBox(pack, at, i, floorEnd); ok {
 			boxes = append(boxes, cab)
 		}
-		boxes = append(boxes, boxed(at, DeskFurnitureDef().Visual))
+		boxes = append(boxes, boxed(at, DeskFurnitureDef(pack).Visual))
 	}
 	return boxes
 }
@@ -308,21 +308,21 @@ func deskBoxes(desks []Point, floorEnd int) []Bounds {
 // deskChairBox is the box of the task chair at desk; false for a desk that does
 // not face north: a viewer-facing occupant sits behind their desk, in front of
 // their chair.
-func deskChairBox(desk HomeDesk, inner Bounds) (Bounds, bool) {
+func deskChairBox(pack *art.Pack, desk HomeDesk, inner Bounds) (Bounds, bool) {
 	// The backrest crosses the occupant's lower torso deliberately: clearing the
 	// sprite would leave a detached slab at their feet.
 	const chairBackTopDY = 6
 	if desk.Facing != art.North {
 		return Bounds{}, false
 	}
-	chair := Def(DeskChair).Visual
-	seat := DeskWalkAnchorFacing(desk.At, desk.Facing, inner)
+	chair := Def(pack, DeskChair).Visual
+	seat := DeskWalkAnchorFacing(pack, desk.At, desk.Facing, inner)
 	return boxed(Point{max(seat.X-chair.W/2, 0), desk.At.Y + chairBackTopDY}, chair), true
 }
 
 // podDecorBox is the box a pod decor item's art covers.
-func podDecorBox(item PodDecorItem) Bounds {
-	return centered(item.Pos, Def(item.Kind.Kind()).Visual)
+func podDecorBox(pack *art.Pack, item PodDecorItem) Bounds {
+	return centered(item.Pos, Def(pack, item.Kind.Kind()).Visual)
 }
 
 // asRect is a box as the top-left-and-size rect rectsOverlap takes.

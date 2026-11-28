@@ -3,6 +3,7 @@ package route
 import (
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
 )
@@ -15,7 +16,7 @@ func openMask(w, h int) *layout.Mask {
 
 func l160(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(layout.Full(160, 200), new(4), 0)
+	s, ok := layout.Compute(art.Bundled(), layout.Full(160, 200), new(4), 0)
 	if !ok {
 		t.Fatal("160x200 must lay out")
 	}
@@ -123,7 +124,7 @@ var sweepSizes = []wanderCase{{96, 70}, {128, 80}, {160, 120}, {192, 160}, {240,
 func TestEveryWanderWaypointIsRoutableOnTheCoarseGrid(t *testing.T) {
 	for _, c := range sweepSizes {
 		for seed := range uint64(5) {
-			l, ok := layout.Compute(layout.Full(c.w, c.h), new(layout.ClassicOfficeDesks), seed)
+			l, ok := layout.Compute(art.Bundled(), layout.Full(c.w, c.h), new(layout.ClassicOfficeDesks), seed)
 			if !ok {
 				continue
 			}
@@ -140,7 +141,7 @@ func TestEveryWanderWaypointIsRoutableOnTheCoarseGrid(t *testing.T) {
 func TestEveryApproachPointIsRoutableFromItsHomeDesk(t *testing.T) {
 	for _, c := range sweepSizes {
 		for seed := range uint64(5) {
-			l, ok := layout.Compute(layout.Full(c.w, c.h), new(layout.ClassicOfficeDesks), seed)
+			l, ok := layout.Compute(art.Bundled(), layout.Full(c.w, c.h), new(layout.ClassicOfficeDesks), seed)
 			if !ok {
 				continue
 			}
@@ -163,7 +164,7 @@ func TestEveryApproachPointIsRoutableFromItsHomeDesk(t *testing.T) {
 func TestTheReachSetNeverClaimsAnUnroutableCell(t *testing.T) {
 	for _, c := range []wanderCase{{160, 120}, {200, 80}, {96, 70}} {
 		for seed := range uint64(3) {
-			l, ok := layout.Compute(layout.Full(c.w, c.h), new(layout.ClassicOfficeDesks), seed)
+			l, ok := layout.Compute(art.Bundled(), layout.Full(c.w, c.h), new(layout.ClassicOfficeDesks), seed)
 			if !ok {
 				continue
 			}
@@ -251,7 +252,7 @@ func TestFindPathFailsAcrossAFullWall(t *testing.T) {
 
 // pathfind/tests.rs:737 a_route_through_a_one_pixel_gap_stays_on_open_floor.
 func TestARouteThroughAOnePixelGapStaysOnOpenFloor(t *testing.T) {
-	l, ok := layout.Compute(layout.Full(127, 45), nil, 0)
+	l, ok := layout.Compute(art.Bundled(), layout.Full(127, 45), nil, 0)
 	if !ok {
 		t.Fatal("127x45 must lay out")
 	}

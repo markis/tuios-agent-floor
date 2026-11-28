@@ -307,7 +307,7 @@ func (c *comparison) fixtures(a, b *Scene) {
 			continue
 		}
 		matched[j] = true
-		d := fixtureDiff(&fa[i], &fb[j])
+		d := fixtureDiff(a.pack, b.pack, &fa[i], &fb[j])
 		c.add(fmt.Sprintf("fixture %d", i), d.want, d.got)
 	}
 	for j := range fb {
@@ -315,7 +315,7 @@ func (c *comparison) fixtures(a, b *Scene) {
 			c.force(fmt.Sprintf("extra fixture %d", j), unmatched, fixtureSummary(&fb[j]))
 		}
 	}
-	c.paintOrder(fa, fb, pairs)
+	c.paintOrder(a.pack, fa, fb, pairs)
 }
 
 // unmatched is what a fixture that matches none is matched to.
@@ -367,9 +367,9 @@ func pairFixtures(a, b []Fixture) []int {
 
 // paintOrder notes each two matched fixtures the painter could draw over one
 // another that come in the other order in b: two backdrops, or two others
-// whose PaintBoxes overlap. A pair whose Backdrop differs is a difference of
+// whose PaintBoxes, by a's pack, overlap. A pair whose Backdrop differs is a difference of
 // its own, and a backdrop and another paint in one order in both.
-func (c *comparison) paintOrder(fa, fb []Fixture, pairs []int) {
+func (c *comparison) paintOrder(pack *art.Pack, fa, fb []Fixture, pairs []int) {
 	for i, j := range pairs {
 		if j < 0 || fa[i].Backdrop != fb[j].Backdrop {
 			continue
@@ -377,7 +377,7 @@ func (c *comparison) paintOrder(fa, fb []Fixture, pairs []int) {
 		for k := i + 1; k < len(fa); k++ {
 			l := pairs[k]
 			x, y := &fa[i], &fa[k]
-			if l < 0 || y.Backdrop != fb[l].Backdrop || x.Backdrop != y.Backdrop || !x.Backdrop && !PaintBox(x).Overlaps(PaintBox(y)) {
+			if l < 0 || y.Backdrop != fb[l].Backdrop || x.Backdrop != y.Backdrop || !x.Backdrop && !PaintBox(pack, x).Overlaps(PaintBox(pack, y)) {
 				continue
 			}
 			if paintsBefore(x, i, y, k) != paintsBefore(&fb[j], j, &fb[l], l) {
@@ -392,7 +392,7 @@ func (c *comparison) paintOrder(fa, fb []Fixture, pairs []int) {
 // steams by the column its steam rises in. Differences judges which fixtures
 // the painter can draw over one another by it; a test in package paint holds
 // the painter to it.
-func PaintBox(f *Fixture) Bounds {
+func PaintBox(pack *art.Pack, f *Fixture) Bounds {
 	v := f.Visual
 	switch {
 	case f.Kind == FixtureDesk:
@@ -401,7 +401,7 @@ func PaintBox(f *Fixture) Bounds {
 			r = deskReachNorth
 		}
 		return Bounds{v.X - r.left, v.Y - r.up, v.W + r.left + r.right, v.H + r.up}
-	case steams(f):
+	case steams(pack, f):
 		return v.Union(steamBox(f))
 	}
 	return v
@@ -423,12 +423,21 @@ var (
 
 // steams reports whether the painter draws steam over f: a catalog entry with
 // the steam trait drawn from its art, not by a painter of its own.
-func steams(f *Fixture) bool {
+func steams(pack *art.Pack, f *Fixture) bool {
 	if kindsThePainterReads[f.Kind] {
 		return false
 	}
-	e := art.BundledFurniture()[f.Furniture]
+	e := entryNamed(pack, f.Furniture)
 	return e != nil && e.Painter == "" && e.Has(art.TraitSteam)
+}
+
+// entryNamed is the entry called name in pack's catalog: nil where the catalog
+// has none, or where there is no pack, as in a half-built scene.
+func entryNamed(pack *art.Pack, name string) *art.Furniture {
+	if pack == nil {
+		return nil
+	}
+	return pack.Catalog()[name]
 }
 
 // Steam as the painter draws it (internal/scene/paint: steamSpout, paintSteam):
@@ -552,16 +561,16 @@ var kindsThePainterReads = map[FixtureKind]bool{FixtureDesk: true, FixtureDoor: 
 // its middle or flipped and of the side table's, island's and fish tank's
 // painters. Every other field it may read. A test in package paint holds each
 // field this calls unread to the painter's pixels.
-func PainterReads(f *Fixture, field string) bool {
+func PainterReads(pack *art.Pack, f *Fixture, field string) bool {
 	switch field {
 	case "Station", "Room", "Item", "Seat", "FacesAway", "HasPiece":
 		return false
 	case "Kind":
 		return kindsThePainterReads[f.Kind]
 	case "Waypoint":
-		return isBusy(f.Furniture)
+		return isBusy(pack, f.Furniture)
 	case fieldFacing, fieldPiece, fieldAt:
-		return drawnFrom(f, field)
+		return drawnFrom(pack, f, field)
 	}
 	return true
 }
@@ -578,7 +587,7 @@ const (
 // f: by its kind where it draws the kind its own way, else by its entry's art.
 // It reads all three of a fixture whose entry the catalog lacks, which it
 // cannot draw.
-func drawnFrom(f *Fixture, field string) bool {
+func drawnFrom(pack *art.Pack, f *Fixture, field string) bool {
 	switch f.Kind { //nolint:exhaustive // every other kind is drawn by its entry, below
 	case FixtureDesk:
 		return field == fieldFacing
@@ -587,7 +596,7 @@ func drawnFrom(f *Fixture, field string) bool {
 	case FixtureNeonSign, FixtureClock:
 		return false
 	}
-	e := art.BundledFurniture()[f.Furniture]
+	e := entryNamed(pack, f.Furniture)
 	switch {
 	case e == nil:
 		return true
@@ -603,14 +612,14 @@ func drawnFrom(f *Fixture, field string) bool {
 }
 
 // fixtureDiff is the fields of the two fixtures that differ, each as name=value,
-// among those the painter reads of either (PainterReads). Two equal fixtures
-// give an empty verdict.
-func fixtureDiff(x, y *Fixture) verdict {
+// among those the painter reads of either (PainterReads), x by packX's catalog
+// and y by packY's. Two equal fixtures give an empty verdict.
+func fixtureDiff(packX, packY *art.Pack, x, y *Fixture) verdict {
 	fx, fy := fixtureFields(x), fixtureFields(y)
 	var wants, gots []string
 	for i := range fx {
 		name := fx[i].name
-		if !PainterReads(x, name) && !PainterReads(y, name) {
+		if !PainterReads(packX, x, name) && !PainterReads(packY, y, name) {
 			continue
 		}
 		if fx[i].text != fy[i].text {
@@ -621,10 +630,10 @@ func fixtureDiff(x, y *Fixture) verdict {
 	return verdict{strings.Join(wants, " "), strings.Join(gots, " ")}
 }
 
-// isBusy is whether the catalog entry named furniture has the busy trait; the
-// engine's own fixtures (no name) have no entry.
-func isBusy(furniture string) bool {
-	f := art.BundledFurniture()[furniture]
+// isBusy is whether the entry named furniture in pack's catalog has the busy
+// trait; the engine's own fixtures (no name) have no entry.
+func isBusy(pack *art.Pack, furniture string) bool {
+	f := entryNamed(pack, furniture)
 	return f != nil && f.Has(art.TraitBusy)
 }
 

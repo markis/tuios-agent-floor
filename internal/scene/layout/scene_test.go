@@ -20,7 +20,7 @@ const deskGapY = 14
 
 func mustCompute(t *testing.T, v Viewport, maxDesks *int, seed uint64) *Scene {
 	t.Helper()
-	s, ok := Compute(v, maxDesks, seed)
+	s, ok := Compute(art.Bundled(), v, maxDesks, seed)
 	if !ok {
 		t.Fatalf("%+v seed %d: must lay out", v, seed)
 	}
@@ -190,14 +190,14 @@ func TestMeetingRoomsVecIndexesAreTheWaypointRoomIds(t *testing.T) {
 
 func TestDeskIsWalkBehindTheMonitor(t *testing.T) {
 	l := mustCompute(t, Full(200, 90), new(64), 0)
-	vis := DeskFurnitureDef().Visual
+	vis := DeskFurnitureDef(art.Bundled()).Visual
 	for _, d := range l.HomeDesks {
 		cx := d.At.X + vis.W/2
 		if !l.Walkable.Walkable(cx, d.At.Y) {
 			t.Errorf("desk %v: north row (monitor overhang) must be walkable (walk-behind)", d)
 		}
 		south := d.At.Y + vis.H - 1
-		if l.Walkable.Walkable(cx, south-Def(Desk).Footprint.H/2) {
+		if l.Walkable.Walkable(cx, south-Def(art.Bundled(), Desk).Footprint.H/2) {
 			t.Errorf("desk %v: front-contact ground must be blocked", d)
 		}
 	}
@@ -241,12 +241,12 @@ func TestPartialBottomRowCapsMidFillWhenAgentsRunOut(t *testing.T) {
 
 func TestEveryRoleEnumVariantMapsToAFurnitureRow(t *testing.T) {
 	for _, wd := range []WallDecor{WallBookshelf, WallWhiteboard, WallBulletinBoard, WallExitSign, WallMeetingScreen} {
-		if v := Def(wd.Kind()).Visual; v.W <= 0 || v.H <= 0 {
+		if v := Def(art.Bundled(), wd.Kind()).Visual; v.W <= 0 || v.H <= 0 {
 			t.Errorf("wall decor %d must resolve a sized furniture row", wd)
 		}
 	}
 	for _, pk := range []PlantKind{PlantKindFicus, PlantKindTall, PlantKindFlower, PlantKindSucculent} {
-		def := Def(pk.Kind())
+		def := Def(art.Bundled(), pk.Kind())
 		if !def.HasFootprint {
 			t.Errorf("plant %d must have a ground footprint", pk)
 		}
@@ -266,7 +266,7 @@ func TestComputeDoesNotOverflowOnHugeTerminal(t *testing.T) {
 			for floorVariantOf(seed) != variant {
 				seed++
 			}
-			if _, ok := Compute(Full(4000, 4000), new(testDefaultDesks), seed); !ok {
+			if _, ok := Compute(art.Bundled(), Full(4000, 4000), new(testDefaultDesks), seed); !ok {
 				t.Errorf("huge terminal (variant %d) must lay out, not overflow", variant)
 			}
 		})
@@ -281,13 +281,13 @@ func TestNoneFillsDesksPastTheOldCapOnALargeBuffer(t *testing.T) {
 }
 
 func TestComputeReturnsNoneAtExactBoundary(t *testing.T) {
-	if _, ok := Compute(Full(minLayoutW()-1, minLayoutH()), new(1), 0); ok {
+	if _, ok := Compute(art.Bundled(), Full(minLayoutW(art.Bundled())-1, minLayoutH(art.Bundled())), new(1), 0); ok {
 		t.Error("one pixel below the least width must not lay out")
 	}
-	if _, ok := Compute(Full(minLayoutW(), minLayoutH()-1), new(1), 0); ok {
+	if _, ok := Compute(art.Bundled(), Full(minLayoutW(art.Bundled()), minLayoutH(art.Bundled())-1), new(1), 0); ok {
 		t.Error("one pixel below the least height must not lay out")
 	}
-	if _, ok := Compute(Full(minLayoutW(), minLayoutH()), new(1), 0); !ok {
+	if _, ok := Compute(art.Bundled(), Full(minLayoutW(art.Bundled()), minLayoutH(art.Bundled())), new(1), 0); !ok {
 		t.Error("exactly at the boundary must lay out")
 	}
 }
@@ -297,12 +297,12 @@ func TestComputeReturnsNoneAtExactBoundary(t *testing.T) {
 // top or a bottom one shortens the band, the top margin being a share of the
 // whole canvas.
 func TestAnInsetOnAnyEdgeRefusesTheBareMinimum(t *testing.T) {
-	size := Size{minLayoutW(), minLayoutH()}
-	if _, ok := Compute(Viewport{Size: size}, new(1), 0); !ok {
+	size := Size{minLayoutW(art.Bundled()), minLayoutH(art.Bundled())}
+	if _, ok := Compute(art.Bundled(), Viewport{Size: size}, new(1), 0); !ok {
 		t.Error("the bare minimum lays out")
 	}
 	for _, insets := range []Insets{{Top: 1}, {Right: 1}, {Bottom: 1}, {Left: 1}} {
-		if _, ok := Compute(Viewport{Size: size, Insets: insets}, new(1), 0); ok {
+		if _, ok := Compute(art.Bundled(), Viewport{Size: size, Insets: insets}, new(1), 0); ok {
 			t.Errorf("%+v must refuse the office", insets)
 		}
 	}
@@ -328,18 +328,18 @@ func TestInsetsThatMeetLeaveNoInnerArea(t *testing.T) {
 func TestEveryFloorVariantSeatsADeskAtTheMinimumLayoutSize(t *testing.T) {
 	narrowest, shortest := u16Max, u16Max
 	for seed := range uint64(64) {
-		l := mustCompute(t, Full(minLayoutW(), minLayoutH()), nil, seed)
+		l := mustCompute(t, Full(minLayoutW(art.Bundled()), minLayoutH(art.Bundled())), nil, seed)
 		if len(l.HomeDesks) == 0 {
 			t.Errorf("seed %d: the minimum lays out an office with no desk to seat anyone", seed)
 		}
 		narrowest = min(narrowest, l.CubicleBand.W)
 		shortest = min(shortest, l.CubicleBand.H)
 	}
-	if narrowest < deskBandMinW() {
-		t.Errorf("the width floor leaves a band narrower (%d) than one desk needs (%d)", narrowest, deskBandMinW())
+	if narrowest < deskBandMinW(art.Bundled()) {
+		t.Errorf("the width floor leaves a band narrower (%d) than one desk needs (%d)", narrowest, deskBandMinW(art.Bundled()))
 	}
-	if shortest != deskBandMinH() {
-		t.Errorf("the height floor overshoots: the band is taller (%d) than one desk needs (%d)", shortest, deskBandMinH())
+	if shortest != deskBandMinH(art.Bundled()) {
+		t.Errorf("the height floor overshoots: the band is taller (%d) than one desk needs (%d)", shortest, deskBandMinH(art.Bundled()))
 	}
 }
 
@@ -362,7 +362,7 @@ func TestComputeZonesAreOrderedTopToBottomAndNonoverlapping(t *testing.T) {
 func TestNarrowWidthDesksStayInsideTheBandWithAnchorsOnBuffer(t *testing.T) {
 	for _, w := range []int{40, 50, 60} {
 		for seed := range uint64(6) {
-			l, ok := Compute(Full(w, 70), new(8), seed)
+			l, ok := Compute(art.Bundled(), Full(w, 70), new(8), seed)
 			if !ok {
 				continue
 			}
@@ -373,7 +373,7 @@ func TestNarrowWidthDesksStayInsideTheBandWithAnchorsOnBuffer(t *testing.T) {
 				if d.At.X+DeskW > l.CubicleBand.Right() {
 					t.Errorf("%dx70 seed %d: desk x=%d overflows the band's right edge %d", w, seed, d.At.X, l.CubicleBand.Right())
 				}
-				a := DeskWalkAnchorFacing(d.At, art.South, l.Inner)
+				a := DeskWalkAnchorFacing(art.Bundled(), d.At, art.South, l.Inner)
 				if a.X >= l.BufW || a.Y >= l.BufH {
 					t.Errorf("%dx70 seed %d: walk anchor %v is off-buffer (%dx%d)", w, seed, a, l.BufW, l.BufH)
 				}
@@ -435,13 +435,13 @@ func TestEveryHomeDeskHasAReachableApproachOnItsOwnFarSide(t *testing.T) {
 			t.Errorf("%v: no desk faces north, the pod back row never turned around", size)
 		}
 		for _, d := range l.HomeDesks {
-			chair := DeskWalkAnchorFacing(d.At, d.Facing, l.Inner)
+			chair := DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, l.Inner)
 			const probeDist = 40
 			origin := Point{chair.X, max(chair.Y-probeDist, 0)}
 			if d.Facing == art.North {
 				origin.Y = chair.Y + probeDist
 			}
-			a := approachPoint(DeskFurnitureDef(), chair, d.Facing, l.Walkable, origin, l.Reachable)
+			a := approachPoint(DeskFurnitureDef(art.Bundled()), chair, d.Facing, l.Walkable, origin, l.Reachable)
 			if a == chair {
 				t.Errorf("%v desk %v: no reachable approach", size, d)
 			}
@@ -542,7 +542,7 @@ func TestMeetingSlotsTrackMeetingTrios(t *testing.T) {
 func TestMeetingTableIsCenteredBetweenItsTwoSofas(t *testing.T) {
 	for _, size := range []Size{{128, 80}, {160, 120}, {192, 160}, {240, 160}} {
 		for seed := range uint64(8) {
-			l, ok := Compute(Full(size.W, size.H), new(8), seed)
+			l, ok := Compute(art.Bundled(), Full(size.W, size.H), new(8), seed)
 			if !ok {
 				continue
 			}
@@ -652,8 +652,8 @@ func TestFishTankSitsEastOfTheLoungeLampClearOfTheElevator(t *testing.T) {
 		t.Fatal("lounge and tank fit at this size")
 	}
 	tank := *l.Lounge.FishTank
-	halfW := Def(FishTank).Visual.W / 2
-	lampEast := l.Lounge.FloorLamp.X + (Def(FloorLamp).Visual.W-1)/2
+	halfW := Def(art.Bundled(), FishTank).Visual.W / 2
+	lampEast := l.Lounge.FloorLamp.X + (Def(art.Bundled(), FloorLamp).Visual.W-1)/2
 	if tank.X-halfW != lampEast+2 {
 		t.Errorf("tank west edge %d sits exactly the pinned gap past the lamp's east edge %d", tank.X-halfW, lampEast)
 	}
@@ -697,7 +697,7 @@ func TestMeetingTableEndsAreChairSeatsNotStands(t *testing.T) {
 func TestPodGridFillsEveryDeskRowThatFits(t *testing.T) {
 	for _, w := range []int{140, 160, 192, 215, 240} {
 		for h := 100; h <= 240; h += 10 {
-			l, ok := Compute(Full(w, h), new(64), 0)
+			l, ok := Compute(art.Bundled(), Full(w, h), new(64), 0)
 			if !ok || len(l.HomeDesks) == 0 {
 				continue
 			}
@@ -706,7 +706,7 @@ func TestPodGridFillsEveryDeskRowThatFits(t *testing.T) {
 				lowest = max(lowest, d.At.Y)
 			}
 			nextRowY := lowest + DeskH + InterPodAisleY
-			deskYMax := l.CubicleBand.Bottom() - DeskGroundH()
+			deskYMax := l.CubicleBand.Bottom() - DeskGroundH(art.Bundled())
 			if nextRowY <= deskYMax {
 				t.Errorf("%dx%d: a whole desk row fits below the grid (%d <= %d)", w, h, nextRowY, deskYMax)
 			}
@@ -720,7 +720,7 @@ func TestDeskColumnsStayOnOneLatticeAndNeverShiftWithWidth(t *testing.T) {
 	strideX := PodSide*DeskW + (PodSide-1)*IntraPodGapX + InterPodAisleX
 	var prev []int
 	for w := 140; w <= 260; w += 4 {
-		l, ok := Compute(Full(w, 160), new(64), 0)
+		l, ok := Compute(art.Bundled(), Full(w, 160), new(64), 0)
 		if !ok {
 			continue
 		}
@@ -750,7 +750,7 @@ func TestDeskRowsStayOnOneLattice(t *testing.T) {
 	strideY := PodSide*DeskH + (PodSide-1)*IntraPodGapY + InterPodAisleY
 	for _, w := range []int{140, 160, 192, 240} {
 		for h := 100; h <= 240; h += 20 {
-			l, ok := Compute(Full(w, h), new(64), 0)
+			l, ok := Compute(art.Bundled(), Full(w, h), new(64), 0)
 			if !ok || len(l.HomeDesks) == 0 {
 				continue
 			}
@@ -795,17 +795,17 @@ func TestStandingFixturesAreInProportionToAFigure(t *testing.T) {
 		minPct, maxPct int
 	}{
 		// Person-height: a figure reaches the brand panel.
-		{"vending machine", Def(VendingMachine).Visual.H, 100, 115},
+		{"vending machine", Def(art.Bundled(), VendingMachine).Visual.H, 100, 115},
 		// A floor-standing copier: its lid at a figure's waist.
-		{"printer", Def(Printer).Visual.H, 60, 75},
+		{"printer", Def(art.Bundled(), Printer).Visual.H, 60, 75},
 		// Its taps at a standing figure's hand.
-		{"water cooler", waterCooler.H, 70, 80},
+		{"water cooler", waterCooler(art.Bundled()).H, 70, 80},
 		// Coats hang at a figure's shoulders.
-		{"coat rack", CoatRackRectAt(Point{10, 10}).H, 95, 105},
+		{"coat rack", CoatRackRectAt(art.Bundled(), Point{10, 10}).H, 95, 105},
 		// The shade at a figure's head.
-		{"floor lamp", Def(FloorLamp).Visual.H, 95, 110},
+		{"floor lamp", Def(art.Bundled(), FloorLamp).Visual.H, 95, 110},
 		// A room its occupant steps into.
-		{"phone booth", Def(PhoneBooth).Visual.H, 120, 135},
+		{"phone booth", Def(art.Bundled(), PhoneBooth).Visual.H, 120, 135},
 	} {
 		if pct := c.h * 100 / CharacterSpriteH; pct < c.minPct || pct > c.maxPct {
 			t.Errorf("%s: %dpx is %d%% of a figure, outside %d..%d%%", c.name, c.h, pct, c.minPct, c.maxPct)
@@ -816,7 +816,7 @@ func TestStandingFixturesAreInProportionToAFigure(t *testing.T) {
 func TestWaypointDepthBaselineIsItsGroundsSouthRow(t *testing.T) {
 	pos := Point{40, 40}
 	for _, kind := range []FurnitureKind{VendingMachine, Printer} {
-		def := Def(kind)
+		def := Def(art.Bundled(), kind)
 		ground, ok := def.groundRect(PivotCenter, pos)
 		if !ok {
 			t.Fatalf("kind %d has a footprint", kind)

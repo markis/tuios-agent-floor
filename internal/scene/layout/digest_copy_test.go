@@ -3,6 +3,7 @@ package layout_test
 import (
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 )
@@ -14,11 +15,11 @@ func TestLayouttestsDigestIsLayoutsOwn(t *testing.T) {
 	var scenes []*layout.Scene
 	for _, v := range []layout.Viewport{
 		layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148), layout.Full(300, 200),
-		layout.Full(layout.MinSize().W, layout.MinSize().H),
+		layout.Full(layout.MinSize(art.Bundled()).W, layout.MinSize(art.Bundled()).H),
 		{Size: layout.Size{W: 226, H: 150}, Insets: layout.Insets{Top: 2, Right: 3, Bottom: 2, Left: 3}},
 	} {
 		for floor := range 10 {
-			if s, ok := layout.Compute(v, nil, layout.FloorSeed(floor)); ok {
+			if s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor)); ok {
 				scenes = append(scenes, s)
 			}
 		}

@@ -173,6 +173,20 @@ type Scene struct {
 	// built is the fixtures of an office Build made, which Fixtures returns;
 	// nil for one Compute made, whose fixtures come from its rooms and decor.
 	built []Fixture
+	// pack is the pack whose catalog this office was laid out from (Pack).
+	pack *art.Pack
+}
+
+// Pack is the pack whose catalog this office was laid out from: its pieces'
+// entries, sizes, seats and dwells are that catalog's.
+func (s *Scene) Pack() *art.Pack { return s.pack }
+
+// WithPack is a copy of s laid out from pack's catalog, for an office put
+// together by hand rather than by Build or Compute.
+func (s *Scene) WithPack(pack *art.Pack) *Scene {
+	c := *s
+	c.pack = pack
+	return &c
 }
 
 // WallBandH is the visible top window-wall band height in px.

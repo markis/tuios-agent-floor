@@ -293,7 +293,7 @@ func TestAnEightyCharEmojiLabelKeepsWholeEmoji(t *testing.T) {
 func TestABadgeAtEachEdgeKeepsToTheTextArea(t *testing.T) {
 	inset := layout.Viewport{Size: layout.Size{W: 160, H: 96}, Insets: layout.Insets{Top: 7, Right: 3, Bottom: 5, Left: 9}}
 	for _, v := range []layout.Viewport{layout.Full(160, 96), inset} {
-		s, ok := layout.Compute(v, nil, layout.FloorSeed(0))
+		s, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 		if !ok {
 			t.Fatalf("%+v does not lay out", v)
 		}

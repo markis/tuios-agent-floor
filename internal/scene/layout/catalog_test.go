@@ -499,21 +499,21 @@ var legacyRepels = [FurnitureKindCount]bool{
 
 func TestDefIsTheCatalogs(t *testing.T) {
 	for kind := range FurnitureKindCount {
-		if got, want := Def(kind), legacyDefs[kind]; got != want {
+		if got, want := Def(art.Bundled(), kind), legacyDefs[kind]; got != want {
 			t.Errorf("kind %d: Def is %+v, want %+v", kind, got, want)
 		}
-		if got, want := RepelsPlants(kind), legacyRepels[kind]; got != want {
+		if got, want := RepelsPlants(art.Bundled(), kind), legacyRepels[kind]; got != want {
 			t.Errorf("kind %d: RepelsPlants is %v, want %v", kind, got, want)
 		}
 	}
 }
 
 func TestTheSeatsAreTheCatalogs(t *testing.T) {
-	if seatDX() != [3]int{-6, 0, 6} {
-		t.Errorf("seatDX() = %v, want [-6 0 6]", seatDX())
+	if seatDX(art.Bundled()) != [3]int{-6, 0, 6} {
+		t.Errorf("seatDX() = %v, want [-6 0 6]", seatDX(art.Bundled()))
 	}
 
-	island, stands := placeKitchenIsland(Bounds{0, 40, 60, 60}, largeCounter)
+	island, stands := placeKitchenIsland(art.Bundled(), Bounds{0, 40, 60, 60}, largeCounter(art.Bundled()))
 	if island == nil {
 		t.Fatal("the island was refused")
 	}
@@ -528,7 +528,7 @@ func TestTheSeatsAreTheCatalogs(t *testing.T) {
 		t.Errorf("stands = %v, want %v", stands, want)
 	}
 
-	if got, cat := seatsOf(KitchenIsland), art.BundledFurniture()["kitchen_island"].Seats; !slices.Equal(got, cat) {
+	if got, cat := seatsOf(art.Bundled(), KitchenIsland), art.BundledFurniture()["kitchen_island"].Seats; !slices.Equal(got, cat) {
 		t.Errorf("seatsOf(KitchenIsland) = %v, the catalog has %v", got, cat)
 	}
 }
@@ -548,7 +548,7 @@ func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
 	if lounge.Seat != "couch_seat" || sofa.Seat != "meeting_sofa_seat" || c["kitchen_island"].Seat != "island_stand" {
 		t.Errorf("seat entries: lounge %q, sofa %q, island %q", lounge.Seat, sofa.Seat, c["kitchen_island"].Seat)
 	}
-	if got := seatEntryOf(loungeCouchEntry); got != c["couch_seat"] {
+	if got := seatEntryOf(art.Bundled(), loungeCouchEntry); got != c["couch_seat"] {
 		t.Errorf("seatEntryOf(lounge couch) = %v", got)
 	}
 	// As the sofa's: a seat's facing is its sitter's on a body facing South. The
@@ -558,8 +558,8 @@ func TestTheLoungeCouchIsTheSofaWithItsOwnSeats(t *testing.T) {
 		t.Errorf("lounge seats %v, want %v", lounge.Seats, want)
 	}
 	for i, seat := range lounge.Seats {
-		if seat.DX != seatDX()[i] {
-			t.Errorf("lounge seat %d at dx %d, the sofas' seatDX() %d", i, seat.DX, seatDX()[i])
+		if seat.DX != seatDX(art.Bundled())[i] {
+			t.Errorf("lounge seat %d at dx %d, the sofas' seatDX() %d", i, seat.DX, seatDX(art.Bundled())[i])
 		}
 	}
 }

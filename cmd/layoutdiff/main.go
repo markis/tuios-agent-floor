@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"tuios-office/assets"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
@@ -109,7 +110,7 @@ func keptFrom(path string) string {
 
 // method says how the numbers were taken.
 func method(form string, panes int) string {
-	least := layout.MinSize()
+	least := layout.MinSize(art.Bundled())
 	every := ""
 	if form == "short" {
 		every = ", every fifth of them"
@@ -184,9 +185,9 @@ func (c largeCell) String() string {
 }
 
 // todaysOffice is today's office of floor on v (layout.Compute, seeded by the
-// floor), the yardstick every layout is measured against.
+// floor, from the office pack), the yardstick every layout is measured against.
 func todaysOffice(v layout.Viewport, floor int) (*layout.Scene, bool) {
-	return layout.Compute(v, nil, layout.FloorSeed(floor))
+	return layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
 }
 
 // measureLarge is a cell for each of largePanes, a row a pane and a column a
@@ -341,7 +342,7 @@ func summary(cs []blueprint.Closeness, large [][]largeCell) (string, error) {
 		builds = fmt.Sprintf(" except on %d floor-panes", unbuilt)
 	}
 	lt := totalsOf(large, -1)
-	least := layout.MinSize()
+	least := layout.MinSize(art.Bundled())
 	return strings.Join([]string{
 		fmt.Sprintf("Over the %d panes of the sweep (%dx%d to 320x220 pixels), each floor against its own variant's office "+
 			"file, the files build an office wherever today's office does%s, seat today's desk count on %s of panes, and "+

@@ -545,7 +545,7 @@ func TestABuiltPieceIsDrawnAsTodaysRosterDrawsIt(t *testing.T) {
 						t.Errorf("%v floor %d: no %s stop at %v", v, floor, want.Furniture, want.At)
 					}
 				}
-				got, ok := p.fixture(s.TopMargin, index)
+				got, ok := p.fixture(art.Bundled(), s.TopMargin, index)
 				if !ok || drawingOf(&got, p.Piece, stop) != drawingOf(&want, p.Piece, stop) {
 					t.Errorf("%v floor %d: built %s (%t)\n%+v\ntoday's\n%+v", v, floor, want.Furniture, ok, got, want)
 				}
@@ -666,6 +666,7 @@ func floorOn(t *testing.T, vp Viewport) *Floor {
 	top := topMarginOf(vp.Size.H, inner.Y)
 	floor := floorArea(inner, top)
 	f := &Floor{
+		Pack:     art.Bundled(),
 		Viewport: vp,
 		Regions: []Region{
 			{Name: "floor", Bounds: floor, Wander: 1},
@@ -723,9 +724,9 @@ func TestABuiltFloorHangsTheExitSignAsTodaysDoes(t *testing.T) {
 // A door so far west that the exit sign over it would cross the neon sign has
 // none, as today's wall decor drops there.
 func TestNoExitSignHangsOverTheNeonSign(t *testing.T) {
-	s := &Scene{Inner: Bounds{0, 0, 120, 90}, Door: Point{5, 9}}
-	pos, ok := ExitSignPos(s.Door, s.Inner.Y)
-	if !ok || !s.BoardPanel().Overlaps(boxed(pos, Def(ExitSign).Visual)) {
+	s := &Scene{pack: art.Bundled(), Inner: Bounds{0, 0, 120, 90}, Door: Point{5, 9}}
+	pos, ok := ExitSignPos(art.Bundled(), s.Door, s.Inner.Y)
+	if !ok || !s.BoardPanel().Overlaps(boxed(pos, Def(art.Bundled(), ExitSign).Visual)) {
 		t.Fatalf("premise: the sign at %v (%t) does not cross the neon sign %v", pos, ok, s.BoardPanel())
 	}
 	if f, ok := s.exitSign(); ok {
@@ -779,20 +780,20 @@ func TestAPieceOnTheWallOverTheDoorDrops(t *testing.T) {
 	shelf := catalogPiece(t, "bookshelf")
 	plain := mustBuild(t, floorOn(t, v))
 	door := plain.Door
-	sign, ok := ExitSignPos(door, plain.Inner.Y)
+	sign, ok := ExitSignPos(art.Bundled(), door, plain.Inner.Y)
 	if !ok {
 		t.Fatal("premise: no exit sign over the door")
 	}
 	for name, x := range map[string]int{
 		"across the door's columns": door.X + 1,
 		"across the exit sign":      sign.X,
-		"across the door's edge":    door.X - Def(Bookshelf).Visual.W + 1,
+		"across the door's edge":    door.X - Def(art.Bundled(), Bookshelf).Visual.W + 1,
 	} {
 		f := floorOn(t, v)
 		f.Pieces = []Placed{{Piece: shelf, At: Point{x, 0}, Facing: art.South, OnWall: true}}
 		hung := f.Pieces[0]
 		hung.At = hung.standsAt(plain.TopMargin)
-		if !DoorRect(door).Overlaps(hung.visualBox()) && !boxed(sign, Def(ExitSign).Visual).Overlaps(hung.visualBox()) {
+		if !DoorRect(door).Overlaps(hung.visualBox()) && !boxed(sign, Def(art.Bundled(), ExitSign).Visual).Overlaps(hung.visualBox()) {
 			t.Fatalf("%s: premise: the shelf %v misses the door %v and the sign", name, hung.visualBox(), DoorRect(door))
 		}
 		s := mustBuild(t, f)

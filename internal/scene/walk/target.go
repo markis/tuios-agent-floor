@@ -52,16 +52,17 @@ func dwellMS(piece *art.Furniture, id agent.ID) uint64 {
 	return jitteredDwell(layout.DwellWindow{BaseMS: piece.DwellMS[0], RangeMS: piece.DwellMS[1]}, id, phi3Gamma)
 }
 
-// seatedDwellMS is how long an agent sits at its desk between trips
-// (pose/pure.rs:90-92 seated_dwell_ms).
-func seatedDwellMS(id agent.ID) uint64 {
-	return jitteredDwell(layout.DeskFurnitureDef().Dwell, id, rng.GoldenGamma)
+// seatedDwellMS is how long an agent sits at its desk between trips, by the
+// desk's dwell in pack's catalog, the scene's (pose/pure.rs:90-92
+// seated_dwell_ms).
+func seatedDwellMS(pack *art.Pack, id agent.ID) uint64 {
+	return jitteredDwell(layout.DeskFurnitureDef(pack).Dwell, id, rng.GoldenGamma)
 }
 
-// estWanderCycleMS is the estimated wall time of a whole wander cycle
-// (pose/pure.rs:96-98 est_wander_cycle_ms).
-func estWanderCycleMS(id agent.ID) uint64 {
-	return seatedDwellMS(id) + 2*wanderWalkEstMS + wanderDwellEstMS
+// estWanderCycleMS is the estimated wall time of a whole wander cycle, by the
+// desk's dwell in pack's catalog (pose/pure.rs:96-98 est_wander_cycle_ms).
+func estWanderCycleMS(pack *art.Pack, id agent.ID) uint64 {
+	return seatedDwellMS(pack, id) + 2*wanderWalkEstMS + wanderDwellEstMS
 }
 
 // personality is an agent's wander habits, hashed from its id
@@ -141,7 +142,7 @@ func pickAimlessDest(s *layout.Scene, seed uint64, desk layout.HomeDesk) layout.
 			return layout.Point{X: west, Y: midY}
 		}
 	}
-	return layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+	return layout.DeskWalkAnchorFacing(s.Pack(), desk.At, desk.Facing, s.Inner)
 }
 
 // target is where a wander goes: a named waypoint (an index into s.Waypoints,

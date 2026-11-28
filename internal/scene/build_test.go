@@ -26,6 +26,7 @@ func builtFloor(t *testing.T) *layout.Scene {
 	cat := art.BundledFurniture()
 	pt := func(x, y int) layout.Point { return layout.Point{X: x, Y: y} }
 	f := &layout.Floor{
+		Pack:     art.Bundled(),
 		Viewport: layout.Full(120, 90),
 		Regions: []layout.Region{
 			{Name: "floor", Bounds: layout.Bounds{X: 0, Y: builtTop, W: 120, H: 90 - builtTop}, Wander: 1},
@@ -86,7 +87,7 @@ func TestABuiltFloorPaintsAndWalks(t *testing.T) {
 	for _, a := range working {
 		d := s.HomeDesks[a.Desk.Index]
 		p := figureOf(t, ctx.Figures, a.ID)
-		wantFigureAt(t, &p, layout.DeskWalkAnchorFacing(d.At, d.Facing, s.Inner))
+		wantFigureAt(t, &p, layout.DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner))
 	}
 	// The visitor stands beside the printer, where the built scene says.
 	visitors := 0

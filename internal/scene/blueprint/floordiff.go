@@ -12,7 +12,7 @@ import (
 
 // floorDifference names the first field in which floor b is not floor a, as
 // Build reads them, with the two values; "" where they are the same. It looks
-// at the viewport, the desks, the pieces, the regions, the walls, the
+// at the pack, the viewport, the desks, the pieces, the regions, the walls, the
 // finishes, the blocked floor, the lane and the cap, in that order, a list's
 // length before its items. Build ignores the row of a piece on the wall or the
 // band, so that row is no difference; and it reads blocked boxes only for the
@@ -24,6 +24,8 @@ func floorDifference(a, b *layout.Floor) string {
 		return ""
 	case a == nil || b == nil:
 		return fmt.Sprintf("Floor: %v against %v", a, b)
+	case a.Pack != b.Pack:
+		return "Pack: the entries of one pack against those of another"
 	case a.Viewport != b.Viewport:
 		return fmt.Sprintf("Viewport: %+v against %+v", a.Viewport, b.Viewport)
 	}

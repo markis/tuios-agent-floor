@@ -8,7 +8,7 @@ package layout
 // piece does.
 func (b *floorBuild) mask(pieces []Placed) *Mask {
 	mask := newFloorMask(b.bufW, b.bufH, b.inner, b.topMargin, b.walls)
-	stampDesks(mask, b.desks)
+	stampDesks(b.pack, mask, b.desks)
 	for _, p := range pieces {
 		stampGround(mask, defOf(p.Piece), pivotOf(p.Piece), p.standsAt(b.topMargin))
 	}

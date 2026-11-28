@@ -3,6 +3,7 @@ package blueprint
 import (
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 )
@@ -79,10 +80,10 @@ const (
 func TestTheDenseOfficeBuildsWhereverTodaysDoes(t *testing.T) {
 	// The short sweep, and the smallest pane today's office lays out on, which
 	// the chain's last drawing must fit whatever the sweep holds.
-	least := layout.MinSize()
+	least := layout.MinSize(art.Bundled())
 	panes := append(layouttest.ShortPanes(), layout.Full(least.W, least.H))
 	for _, v := range panes {
-		if _, ok := layout.Compute(v, nil, layout.FloorSeed(denseFloor)); !ok {
+		if _, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor)); !ok {
 			continue
 		}
 		if _, ok := Scene(denseOffice, v, denseFloor, nil); !ok {
@@ -110,13 +111,13 @@ func meetingDoors(s *layout.Scene) int {
 // drawings come first, so a two-room drawing must never serve a pane under 113
 // tall, nor a one-room drawing a taller pane.
 func TestTheDenseOfficeHasTodaysRooms(t *testing.T) {
-	least := layout.MinSize()
+	least := layout.MinSize(art.Bundled())
 	panes := append(layouttest.ShortPanes(), layout.Full(least.W, least.H))
 	for _, d := range denseDrawings {
 		panes = append(panes, layout.Full(d.w, d.h))
 	}
 	for _, v := range panes {
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(denseFloor))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor))
 		if !ok {
 			continue
 		}
@@ -138,7 +139,7 @@ func TestTheDenseOfficeHasTodaysRooms(t *testing.T) {
 func TestTheDenseOfficeIsExactWhereItWasDrawn(t *testing.T) {
 	for _, d := range denseDrawings {
 		v := layout.Full(d.w, d.h)
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(denseFloor))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor))
 		if !ok {
 			t.Fatalf("premise: today's floor %d does not lay out at %dx%d", denseFloor, d.w, d.h)
 		}
@@ -164,7 +165,7 @@ func TestTheDenseOfficeIsThisClose(t *testing.T) {
 	}
 	same, lane := 0, 0
 	for _, v := range panes {
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(denseFloor))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(denseFloor))
 		if !ok {
 			continue
 		}

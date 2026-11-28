@@ -1,11 +1,16 @@
 package layout
 
-import "testing"
+import (
+	"testing"
+
+	"tuios-office/internal/scene/art"
+)
 
 // bareObstacles is an empty w by h floor: a test sets only the pieces it
 // stamps.
 func bareObstacles(w, h int) maskObstacles {
 	return maskObstacles{
+		pack:      art.Bundled(),
 		bufW:      w,
 		bufH:      h,
 		inner:     Bounds{0, 0, w, h},
@@ -75,7 +80,7 @@ func TestWallDecorWhiteboardFootprintCentersUnderTheWiderSprite(t *testing.T) {
 	obs.topMargin = 20
 	obs.wallDecor = []WallDecorItem{{WallWhiteboard, pos}}
 	mask := buildWalkableMask(&obs)
-	base := pos.Y + Def(Whiteboard).Visual.H - 1
+	base := pos.Y + Def(art.Bundled(), Whiteboard).Visual.H - 1
 	for _, c := range []struct {
 		name string
 		dx   int

@@ -24,7 +24,7 @@ func TestAFieldThePainterDoesNotReadPaintsNothing(t *testing.T) {
 	tried := map[string]int{}
 	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
 		for floor := range 5 {
-			s, ok := layout.Compute(layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
+			s, ok := layout.Compute(art.Bundled(), layout.Full(wh[0], wh[1]), nil, layout.FloorSeed(floor))
 			if !ok {
 				t.Fatalf("%dx%d floor %d must lay out", wh[0], wh[1], floor)
 			}
@@ -67,13 +67,13 @@ func unreadPaintsNothing(t *testing.T, name string, s *layout.Scene, tried map[s
 		copy(want.Pix(), blankBuf.Pix())
 		paintFixture(ctx, want, f)
 		for _, field := range fields {
-			if !field.IsExported() || layout.PainterReads(f, field.Name) {
+			if !field.IsExported() || layout.PainterReads(art.Bundled(), f, field.Name) {
 				continue
 			}
 			for _, other := range othersOf(t, f, &field) {
 				g := *f
 				reflect.ValueOf(&g).Elem().FieldByIndex(field.Index).Set(other)
-				if layout.PainterReads(&g, field.Name) {
+				if layout.PainterReads(art.Bundled(), &g, field.Name) {
 					continue // compared: another value the painter reads
 				}
 				copy(got.Pix(), blankBuf.Pix())

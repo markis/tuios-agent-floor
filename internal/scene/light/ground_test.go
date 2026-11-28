@@ -3,6 +3,7 @@ package light
 import (
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 )
 
@@ -79,7 +80,7 @@ func TestNightSoftensAShadow(t *testing.T) {
 }
 
 func TestEveryFixtureContactCastsAShadowUnderItsSouthEdge(t *testing.T) {
-	s, ok := layout.Compute(layout.Full(192, 80), nil, 0)
+	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 80), nil, 0)
 	if !ok {
 		t.Fatal("must lay out")
 	}

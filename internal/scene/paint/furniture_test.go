@@ -3,6 +3,7 @@ package paint
 import (
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
@@ -14,8 +15,8 @@ func TestFurniturePaintersFillExactlyTheirRectAuthority(t *testing.T) {
 	th := normal()
 	big := layout.Bounds{X: 4, Y: 4, W: 44, H: 44}
 	pantry := layout.PantryRoom{Bounds: big, CounterSize: layout.Size{W: 20, H: 8}}
-	bin, ok1 := pantry.TrashBinRect()
-	cooler, ok2 := pantry.WaterCoolerRect()
+	bin, ok1 := pantry.TrashBinRect(art.Bundled())
+	cooler, ok2 := pantry.WaterCoolerRect(art.Bundled())
 	mat, ok3 := layout.MeetingRoom{Bounds: big}.DoormatRect()
 	if !ok1 || !ok2 || !ok3 {
 		t.Fatal("bin, cooler and mat must fit")
@@ -51,10 +52,10 @@ func TestFurnitureCornerClipDoesNotPanic(t *testing.T) {
 	th := normal()
 	buf := pix.NewBuffer(40, 40, black)
 	paintAreaRug(buf, layout.Bounds{X: 35, Y: 36, W: 10, H: 8}, th)
-	paintSideTable(buf, layout.Point{X: 1, Y: 1}, layout.Def(layout.LoungeSideTable).Visual, th)
-	paintKitchenIsland(buf, layout.Point{X: 1, Y: 1}, layout.Def(layout.KitchenIsland).Visual, th)
+	paintSideTable(buf, layout.Point{X: 1, Y: 1}, layout.Def(art.Bundled(), layout.LoungeSideTable).Visual, th)
+	paintKitchenIsland(buf, layout.Point{X: 1, Y: 1}, layout.Def(art.Bundled(), layout.KitchenIsland).Visual, th)
 	paintCoatRack(buf, layout.Point{X: 0, Y: 35}, th)
-	paintFishTank(buf, layout.Point{X: 39, Y: 39}, layout.Def(layout.FishTank).Visual, clock.BeatAtMS(0), th)
+	paintFishTank(buf, layout.Point{X: 39, Y: 39}, layout.Def(art.Bundled(), layout.FishTank).Visual, clock.BeatAtMS(0), th)
 	paintMeetingChair(buf, chairBoxAt(layout.Point{X: 39, Y: 39}), true, th)
 	if buf.At(39, 39) == black || buf.At(0, 0) == black {
 		t.Error("the in-bounds part of a clipped piece paints nothing")
@@ -76,7 +77,7 @@ func TestARugIsBordered(t *testing.T) {
 
 func TestASideTableHoldsItsMagazine(t *testing.T) {
 	f, buf := normal().Furniture, pix.NewBuffer(30, 20, blank)
-	paintSideTable(buf, layout.Point{X: 10, Y: 10}, layout.Def(layout.LoungeSideTable).Visual, normal())
+	paintSideTable(buf, layout.Point{X: 10, Y: 10}, layout.Def(art.Bundled(), layout.LoungeSideTable).Visual, normal())
 	for y, row := range []string{"TTTTTTT", "TTMMMTT", "TTmmmTT", "ttttttt"} {
 		for x, ch := range row {
 			want := map[rune]pix.RGB{'T': f.WoodTop, 't': f.WoodTrim, 'M': f.Magazine, 'm': f.MagazineTrim}[ch]
@@ -90,7 +91,7 @@ func TestASideTableHoldsItsMagazine(t *testing.T) {
 func TestAKitchenIslandOverhangsItsCabinet(t *testing.T) {
 	th := normal()
 	f, buf := th.Furniture, pix.NewBuffer(40, 20, blank)
-	paintKitchenIsland(buf, layout.Point{X: 15, Y: 10}, layout.Def(layout.KitchenIsland).Visual, th)
+	paintKitchenIsland(buf, layout.Point{X: 15, Y: 10}, layout.Def(art.Bundled(), layout.KitchenIsland).Visual, th)
 	d := th.Appliance.VendingDrinks
 	for y, row := range []string{
 		".TT01TTTTTTTTTT2TTT.",
@@ -114,7 +115,7 @@ func TestFishTankPaintsWaterFishAndCabinetFromTheFurnitureRow(t *testing.T) {
 	th := normal()
 	buf := pix.NewBuffer(60, 40, carpetTan)
 	pos := layout.Point{X: 30, Y: 20}
-	vis := layout.Def(layout.FishTank).Visual
+	vis := layout.Def(art.Bundled(), layout.FishTank).Visual
 	paintFishTank(buf, pos, vis, clock.Full.Beat(atMS(1_234_567)), th)
 	x0, y0 := pos.X-vis.W/2, pos.Y-vis.H/2
 	f := th.Furniture
@@ -162,7 +163,7 @@ func TestFishTankPaintsWaterFishAndCabinetFromTheFurnitureRow(t *testing.T) {
 // bubble climbs from the gravel to the surface.
 func TestTheFishPatrolTheirLanes(t *testing.T) {
 	th := normal()
-	f, vis := th.Furniture, layout.Def(layout.FishTank).Visual
+	f, vis := th.Furniture, layout.Def(art.Bundled(), layout.FishTank).Visual
 	starts, rises := map[int]bool{}, map[int]bool{}
 	for step := range uint64(400) {
 		buf := pix.NewBuffer(vis.W, vis.H, blank)
@@ -202,7 +203,7 @@ func TestTheFishPatrolTheirLanes(t *testing.T) {
 // along, and turns at the end.
 func expectAltFishPatrol(t *testing.T, th *theme.Theme) {
 	t.Helper()
-	f, vis := th.Furniture, layout.Def(layout.FishTank).Visual
+	f, vis := th.Furniture, layout.Def(art.Bundled(), layout.FishTank).Visual
 	for step, want := range map[uint64]int{0: 8, 2: 10, 3: 9} {
 		buf := pix.NewBuffer(vis.W, vis.H, blank)
 		paintFishTank(buf, layout.Point{X: vis.W / 2, Y: vis.H / 2}, vis, clock.BeatAtMS(step*4*clock.FullTickMS), th)
@@ -242,7 +243,7 @@ func TestMeetingChairFabricMatchesTheSofaSpritePalette(t *testing.T) {
 // today's roster pins it or by its box's corner as a built floor does.
 func TestACoatRackIsDrawnOverItsBoxHoweverItIsPinned(t *testing.T) {
 	pole := layout.Point{X: 10, Y: 2}
-	box := layout.CoatRackRectAt(pole)
+	box := layout.CoatRackRectAt(art.Bundled(), pole)
 	ctx := &Context{Theme: normal()}
 	for _, at := range []layout.Point{pole, {X: box.X, Y: box.Y}} {
 		buf := pix.NewBuffer(32, 16, blank)
@@ -257,8 +258,8 @@ func TestACoatRackFillsExactlyItsBounds(t *testing.T) {
 	buf := pix.NewBuffer(32, 16, blank)
 	pos := layout.Point{X: 10, Y: 2}
 	paintCoatRack(buf, pos, normal())
-	if got, ok := paintedBox(buf, blank); !ok || got != layout.CoatRackRectAt(pos) {
-		t.Errorf("painted %+v, want %+v", got, layout.CoatRackRectAt(pos))
+	if got, ok := paintedBox(buf, blank); !ok || got != layout.CoatRackRectAt(art.Bundled(), pos) {
+		t.Errorf("painted %+v, want %+v", got, layout.CoatRackRectAt(art.Bundled(), pos))
 	}
 	f, c := normal().Furniture, normal().Appliance.Coats
 	for y, row := range []string{"..P..", "00P..", "00P..", "..P11", "..P11", "22P..", "22P..", "..P..", "..P..", "..P..", "..P..", ".TTT."} {
@@ -273,7 +274,7 @@ func TestACoatRackFillsExactlyItsBounds(t *testing.T) {
 
 func TestWaterCoolerGlugsARisingBubble(t *testing.T) {
 	pantry := layout.PantryRoom{Bounds: layout.Bounds{X: 4, Y: 4, W: 30, H: 40}, CounterSize: layout.Size{W: 20, H: 8}}
-	box, ok := pantry.WaterCoolerRect()
+	box, ok := pantry.WaterCoolerRect(art.Bundled())
 	if !ok {
 		t.Fatal("the cooler must fit")
 	}
@@ -300,7 +301,7 @@ func TestWaterCoolerGlugsARisingBubble(t *testing.T) {
 
 // chairBoxAt is the box of a meeting chair centered on at, as the catalog sizes it.
 func chairBoxAt(at layout.Point) layout.Bounds {
-	size := layout.Def(layout.MeetingChair).Visual
+	size := layout.Def(art.Bundled(), layout.MeetingChair).Visual
 	tl := layout.AnchoredTopLeft(layout.PivotCenter, at, size.W, size.H)
 	return layout.Bounds{X: tl.X, Y: tl.Y, W: size.W, H: size.H}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 )
@@ -451,7 +452,7 @@ func TestNoLayoutChosenSeatsTodaysDeskCountsAtTheReferencePanes(t *testing.T) {
 	for _, v := range []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148)} {
 		for _, most := range []int{0, 3} {
 			for floor, n := range Capacities(v, most, "") {
-				today, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+				today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(floor))
 				if !ok {
 					t.Fatalf("%dx%d floor %d: premise: today's office lays out", v.Size.W, v.Size.H, floor)
 				}

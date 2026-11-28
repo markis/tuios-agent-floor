@@ -70,6 +70,9 @@ type Finish struct {
 
 // Floor is one floor at one pane size, as a layout resolves to it.
 type Floor struct {
+	// Pack is the pack whose catalog the pieces and finishes name: each Piece is
+	// one of its entries.
+	Pack     *art.Pack
 	Viewport Viewport
 	Desks    []HomeDesk
 	Pieces   []Placed
@@ -95,13 +98,15 @@ func facingName(f art.Facing) string {
 // What can be wrong with a floor.
 var (
 	errFloorNil        = errors.New("no floor: it is nil")
+	errFloorNoPack     = errors.New("floor has no pack: its pieces are a pack's catalog entries")
+	errFloorPackEntry  = errors.New("is an entry every office lays out, and the floor's pack's catalog lacks it")
 	errFloorViewport   = errors.New("viewport seats no office")
 	errFloorNoDesks    = errors.New("floor has no desk")
 	errFloorDeskCap    = errors.New("a desk cap of 0 or fewer seats no one, and a layout must seat someone")
 	errFloorOutside    = errors.New("lies outside the floor")
 	errFloorAboveFloor = errors.New("a piece stands on the floor, the row its art stands on the top margin or below")
 	errFloorNilPiece   = errors.New("has no catalog entry")
-	errFloorNotCatalog = errors.New("is not the catalog's own entry: name one of art.BundledFurniture()'s")
+	errFloorNotCatalog = errors.New("is not the catalog's own entry: name one of the floor's pack's")
 	errFloorFacing     = errors.New("a stop or a piece with seats faces north, south, east or west; " +
 		"any other piece south, or north too where its entry has flip_back")
 	errFloorDesk       = errors.New("a desk is seated through Desks, not placed as a piece")
@@ -134,7 +139,8 @@ var (
 // problem found, nil where there is none. It never panics, a nil f included.
 //
 // It looks in this order, and reports the first problem of the first subject
-// that has one: the viewport; the desks, there being one and the cap seating
+// that has one: the pack, there being one and its catalog holding the entry of
+// every FurnitureKind, which an office lays out by itself; the viewport; the desks, there being one and the cap seating
 // someone, then desk by desk, each on the floor and facing North or South; the
 // pieces, piece by piece, every rule for one piece before the next (an entry, the
 // catalog's own, no desk, no seat placed alone, where it stands, its facing, a
@@ -147,6 +153,12 @@ var (
 func (f *Floor) Check() error {
 	if f == nil {
 		return errFloorNil
+	}
+	if f.Pack == nil {
+		return errFloorNoPack
+	}
+	if name, ok := lackedEntry(f.Pack); ok {
+		return fmt.Errorf("pack: %s %w", name, errFloorPackEntry)
 	}
 	o, err := officeOn(f.Viewport)
 	if err != nil {
@@ -170,6 +182,19 @@ func (f *Floor) Check() error {
 		return err
 	}
 	return f.checkSeats(o.topMargin)
+}
+
+// lackedEntry is the first FurnitureKind's entry, in kind order, that pack's
+// catalog lacks; false where it lacks none. Build reads every kind's entry
+// (Def), and a desk's in Check.
+func lackedEntry(pack *art.Pack) (string, bool) {
+	cat := pack.Catalog()
+	for kind := range FurnitureKindCount {
+		if cat[CatalogName(kind)] == nil {
+			return CatalogName(kind), true
+		}
+	}
+	return "", false
 }
 
 // office is where an office stands on a viewport: its inner area, the top
@@ -214,7 +239,7 @@ func (f *Floor) checkDesks(floor Bounds) error {
 	if f.MaxDesks != nil && *f.MaxDesks <= 0 {
 		return fmt.Errorf("MaxDesks %d: %w", *f.MaxDesks, errFloorDeskCap)
 	}
-	visual := defOf(catalogEntry("desk")).Visual
+	visual := defOf(catalogEntry(f.Pack, "desk")).Visual
 	for i, d := range f.Desks {
 		if box := boxed(d.At, visual); !floor.hasInside(box) {
 			return fmt.Errorf("desk %d at (%d,%d): %w", i, d.At.X, d.At.Y, errFloorOutside)
@@ -229,7 +254,7 @@ func (f *Floor) checkDesks(floor Bounds) error {
 func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 	floor := floorArea(inner, topMargin)
 	for i, p := range f.Pieces {
-		if err := p.checkEntry(i); err != nil {
+		if err := p.checkEntry(f.Pack, i); err != nil {
 			return err
 		}
 		if err := p.checkStanding(i, inner, topMargin); err != nil {
@@ -238,13 +263,13 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 		if err := p.checkFacing(i); err != nil {
 			return err
 		}
-		if p.SortSouth && !sitsOn(p.Piece) {
+		if p.SortSouth && !sitsOn(f.Pack, p.Piece) {
 			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorSortSouth)
 		}
-		if err := checkRests(i, p.Piece); err != nil {
+		if err := checkRests(f.Pack, i, p.Piece); err != nil {
 			return err
 		}
-		for k, r := range p.rests(topMargin) {
+		for k, r := range p.rests(f.Pack, topMargin) {
 			if !floor.Contains(r.Pos) {
 				return fmt.Errorf("piece %d %s: rest %d at (%d,%d) %w", i, p.Piece.Name, k, r.Pos.X, r.Pos.Y, errFloorRestOff)
 			}
@@ -255,12 +280,12 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 
 // checkEntry finds what is wrong with p's entry, piece i: none, one not the
 // catalog's own, a desk, or a seat with no art of its own.
-func (p Placed) checkEntry(i int) error {
+func (p Placed) checkEntry(pack *art.Pack, i int) error {
 	e := p.Piece
 	switch {
 	case e == nil:
 		return fmt.Errorf("piece %d: %w", i, errFloorNilPiece)
-	case !isCatalogs(e):
+	case !isCatalogs(pack, e):
 		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorNotCatalog)
 	case e.Has(art.TraitDesk):
 		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorDesk)
@@ -348,24 +373,24 @@ func bandTop(topMargin, h int) (int, bool) {
 	return y, y >= 0
 }
 
-// isCatalogs reports whether e is the bundled catalog's own entry, the one paint
+// isCatalogs reports whether e is pack's catalog's own entry, the one paint
 // draws by its name, and not one like it.
-func isCatalogs(e *art.Furniture) bool { return art.BundledFurniture()[e.Name] == e }
+func isCatalogs(pack *art.Pack, e *art.Furniture) bool { return pack.Catalog()[e.Name] == e }
 
 // restPoses is every pose the figure shows an agent resting in.
 var restPoses = []art.Pose{art.PoseSit, art.PoseSide, art.PoseStand, art.PoseStandSide, art.PoseHoldCoffee}
 
 // checkRests finds what keeps an agent from resting at e, piece i: a body's
-// seat entry the catalog lacks, or a rest whose pose the figure cannot show,
+// seat entry pack's catalog lacks, or a rest whose pose the figure cannot show,
 // the body's seat entry's or a stop's own.
-func checkRests(i int, e *art.Furniture) error {
+func checkRests(pack *art.Pack, i int, e *art.Furniture) error {
 	if len(e.Seats) == 0 {
 		if e.DwellMS != ([2]int{}) && !slices.Contains(restPoses, e.Pose) {
 			return fmt.Errorf("piece %d %s: pose %q %w", i, e.Name, e.Pose, errFloorPose)
 		}
 		return nil
 	}
-	seat := art.BundledFurniture()[e.Seat]
+	seat := pack.Catalog()[e.Seat]
 	if seat == nil {
 		return fmt.Errorf("piece %d %s: seat %q %w", i, e.Name, e.Seat, errFloorSeatEntry)
 	}
@@ -491,7 +516,7 @@ func (f *Floor) checkFinishes(floor Bounds) error {
 		switch {
 		case fin.Piece == nil:
 			return fmt.Errorf("finish %d at (%d,%d): %w", i, fin.Bounds.X, fin.Bounds.Y, errFloorNilPiece)
-		case !isCatalogs(fin.Piece):
+		case !isCatalogs(f.Pack, fin.Piece):
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorNotCatalog)
 		case !fin.Piece.Has(art.TraitArea):
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorNotArea)
@@ -524,7 +549,7 @@ func (f *Floor) checkThreshold(threshold Point) error {
 			return fmt.Errorf("blocked box %d: %w (%d,%d)", i, errFloorThreshold, threshold.X, threshold.Y)
 		}
 	}
-	desk := defOf(catalogEntry("desk"))
+	desk := defOf(catalogEntry(f.Pack, "desk"))
 	for i, d := range f.Desks {
 		if g, ok := desk.groundRect(PivotTopLeft, d.At); ok && padded(Bounds{g.TL.X, g.TL.Y, g.Size.W, g.Size.H}, desk.Pad).Overlaps(cell) {
 			return fmt.Errorf("desk %d: %w (%d,%d)", i, errFloorThreshold, threshold.X, threshold.Y)
@@ -541,7 +566,7 @@ func (f *Floor) checkSeats(topMargin int) error {
 		if p.Piece == nil {
 			continue
 		}
-		for _, r := range p.rests(topMargin) {
+		for _, r := range p.rests(f.Pack, topMargin) {
 			if !r.Piece.Exclusive {
 				continue
 			}
@@ -621,7 +646,8 @@ func (p Placed) standsAt(topMargin int) Point {
 }
 
 // rests is the waypoints an agent rests at on the piece, on a floor whose first
-// row is topMargin: one a seat, at the entry its seat key names, the seats
+// row is topMargin: one a seat, at the entry its seat key names in pack's
+// catalog, the seats
 // turned to the piece's facing and in turnedSeats's order (the catalog's facing
 // South, west to east turned any other way); or,
 // where it has no seats but is a stop, one at the middle of its art, facing as
@@ -631,7 +657,7 @@ func (p Placed) standsAt(topMargin int) Point {
 // A stop's waypoint is its art's middle whatever its pivot, as the approach
 // scans out from a waypoint to past its art's half-size: a counter pinned by
 // its corner is visited from beside it, not from on it.
-func (p Placed) rests(topMargin int) []Waypoint {
+func (p Placed) rests(pack *art.Pack, topMargin int) []Waypoint {
 	at := p.standsAt(topMargin)
 	if len(p.Piece.Seats) == 0 {
 		if p.Piece.DwellMS == [2]int{} {
@@ -642,7 +668,7 @@ func (p Placed) rests(topMargin int) []Waypoint {
 		box := standing.visualBox()
 		return []Waypoint{{Pos: Point{box.X + box.W/2, box.Y + box.H/2}, Facing: p.Facing, Piece: p.Piece}}
 	}
-	entry := art.BundledFurniture()[p.Piece.Seat]
+	entry := pack.Catalog()[p.Piece.Seat]
 	seats := turnedSeats(p.Piece.Seats, p.Facing)
 	rests := make([]Waypoint, len(seats))
 	for i, t := range seats {

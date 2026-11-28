@@ -3,6 +3,7 @@ package layout
 import (
 	"slices"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/rng"
 )
 
@@ -13,9 +14,9 @@ import (
 // middle-seat anchor, shared by the lounge couch and the meeting sofas. Built
 // from the catalog's meeting_sofa seats on each call, not as the package starts,
 // so the program, which never lays out today's office, links none of it.
-func seatDX() [3]int {
+func seatDX(pack *art.Pack) [3]int {
 	var dx [3]int
-	seats := seatsOf(MeetingSofaBody)
+	seats := seatsOf(pack, MeetingSofaBody)
 	if len(seats) != len(dx) {
 		panic("layout: the meeting sofa needs 3 seats")
 	}
@@ -30,12 +31,12 @@ func seatDX() [3]int {
 // furniture.
 const fishTankElevatorClearance = 2
 
-func couchPos(band Bounds, topMargin, westClearX int) Point {
+func couchPos(pack *art.Pack, band Bounds, topMargin, westClearX int) Point {
 	const couchXPct, couchBelowTopMargin = 35, 3
 	// westClearX is the divider wall's east edge, which the westmost seat's ground
 	// must stay east of, and the side table beyond it.
-	seatReach := -seatDX()[0] + Def(Couch).Footprint.W/2
-	westReach := max(seatReach, loungeWestReach())
+	seatReach := -seatDX(pack)[0] + Def(pack, Couch).Footprint.W/2
+	westReach := max(seatReach, loungeWestReach(pack))
 	return Point{
 		max(band.X+Pct(band.W, couchXPct), westClearX+westReach),
 		topMargin + couchBelowTopMargin,
@@ -44,9 +45,9 @@ func couchPos(band Bounds, topMargin, westClearX int) Point {
 
 // loungeEastGround is the column past the farthest-east lounge piece's padded
 // ground, for a couch at couch; false where no piece blocks any.
-func loungeEastGround(couch Point) (int, bool) {
-	seat, hasSeat := couchEastGround(couch)
-	lamp, hasLamp := loungeFlanksOf(couch.X).eastGround()
+func loungeEastGround(pack *art.Pack, couch Point) (int, bool) {
+	seat, hasSeat := couchEastGround(pack, couch)
+	lamp, hasLamp := loungeFlanksOf(pack, couch.X).eastGround(pack)
 	switch {
 	case !hasSeat:
 		return lamp, hasLamp
@@ -57,8 +58,8 @@ func loungeEastGround(couch Point) (int, bool) {
 }
 
 // couchEastGround is the column past the couch's east seat's padded ground.
-func couchEastGround(couch Point) (int, bool) {
-	return Def(Couch).eastOfPaddedGround(PivotCenter, Point{couch.X + seatDX()[len(seatDX())-1], couch.Y})
+func couchEastGround(pack *art.Pack, couch Point) (int, bool) {
+	return Def(pack, Couch).eastOfPaddedGround(PivotCenter, Point{couch.X + seatDX(pack)[len(seatDX(pack))-1], couch.Y})
 }
 
 // loungeFlankGap is the clear columns between the lounge couch's drawn box and
@@ -72,11 +73,11 @@ type loungeFlanks struct {
 	sideTableX, lampX int
 }
 
-func loungeFlanksOf(couchX int) loungeFlanks {
-	couchW := Def(MeetingSofaBody).Visual.W
+func loungeFlanksOf(pack *art.Pack, couchX int) loungeFlanks {
+	couchW := Def(pack, MeetingSofaBody).Visual.W
 	couchWest := max(couchX-couchW/2, 0)
-	sideW := Def(LoungeSideTable).Visual.W
-	lampW := Def(FloorLamp).Visual.W
+	sideW := Def(pack, LoungeSideTable).Visual.W
+	lampW := Def(pack, FloorLamp).Visual.W
 	return loungeFlanks{
 		sideTableX: max(couchWest-(loungeFlankGap+sideW-sideW/2), 0),
 		lampX:      couchWest + couchW + loungeFlankGap + lampW/2,
@@ -85,26 +86,26 @@ func loungeFlanksOf(couchX int) loungeFlanks {
 
 // loungeWestReach is the columns from the couch's center west to the side
 // table's west edge.
-func loungeWestReach() int {
-	return Def(MeetingSofaBody).Visual.W/2 + loungeFlankGap + Def(LoungeSideTable).Visual.W
+func loungeWestReach(pack *art.Pack) int {
+	return Def(pack, MeetingSofaBody).Visual.W/2 + loungeFlankGap + Def(pack, LoungeSideTable).Visual.W
 }
 
 // west is the side table's west column.
-func (f loungeFlanks) west() int {
-	return max(f.sideTableX-Def(LoungeSideTable).Visual.W/2, 0)
+func (f loungeFlanks) west(pack *art.Pack) int {
+	return max(f.sideTableX-Def(pack, LoungeSideTable).Visual.W/2, 0)
 }
 
 // eastGround is the column past the floor lamp's padded ground, which doesn't
 // depend on the lamp's row.
-func (f loungeFlanks) eastGround() (int, bool) {
-	return Def(FloorLamp).eastOfPaddedGround(PivotCenter, Point{f.lampX, 0})
+func (f loungeFlanks) eastGround(pack *art.Pack) (int, bool) {
+	return Def(pack, FloorLamp).eastOfPaddedGround(PivotCenter, Point{f.lampX, 0})
 }
 
 // placeLounge is the lounge vignette around the viewing couch. The lamp sits
 // just east so its halo bathes the seating area at night; the side table takes
 // the OPPOSITE flank. The aquarium must also stay clear of the elevator door's
 // column so the spawn threshold never routes around it.
-func placeLounge(couch, door Point) Lounge {
+func placeLounge(pack *art.Pack, couch, door Point) Lounge {
 	const (
 		// Rows from the couch's center down to the lamp's base: the art grows north
 		// from it.
@@ -114,17 +115,17 @@ func placeLounge(couch, door Point) Lounge {
 		lampTankGap    = 2
 		tankAboveCouch = 4
 	)
-	flanks := loungeFlanksOf(couch.X)
-	lampVis := Def(FloorLamp).Visual
+	flanks := loungeFlanksOf(pack, couch.X)
+	lampVis := Def(pack, FloorLamp).Visual
 	l := Lounge{
 		CouchCenter: couch,
 		FloorLamp:   Point{flanks.lampX, CentreYStandingOn(couch.Y+lampBaseDY, lampVis.H)},
 		SideTable: Point{flanks.sideTableX, CentreYStandingOn(
-			SortRowAt(PivotCenter, couch, Def(MeetingSofaBody).Visual.H),
-			Def(LoungeSideTable).Visual.H,
+			SortRowAt(PivotCenter, couch, Def(pack, MeetingSofaBody).Visual.H),
+			Def(pack, LoungeSideTable).Visual.H,
 		)},
 	}
-	halfW := Def(FishTank).Visual.W / 2
+	halfW := Def(pack, FishTank).Visual.W / 2
 	cx := l.FloorLamp.X + (lampVis.W-1)/2 + lampTankGap + halfW
 	if cx+halfW+fishTankElevatorClearance <= door.X {
 		l.FishTank = &Point{cx, max(couch.Y-tankAboveCouch, 0)}
@@ -140,9 +141,10 @@ func placeLounge(couch, door Point) Lounge {
 // whose clamped slot would pierce the divider or elevator drops, reopening the
 // lane.
 func placeWallDecor(plan *floorPlan, door Point, deskArt []Rect, podDecor []PodDecorItem) []WallDecorItem {
+	pack := plan.pack
 	room := plan.firstMeetingRoom()
-	bookshelf := Def(Bookshelf).Visual
-	screen := Def(MeetingScreen).Visual
+	bookshelf := Def(pack, Bookshelf).Visual
+	screen := Def(pack, MeetingScreen).Visual
 	var decor []WallDecorItem
 
 	// A room narrower than the screen would hang it ACROSS the east wall.
@@ -153,7 +155,7 @@ func placeWallDecor(plan *floorPlan, door Point, deskArt []Rect, podDecor []PodD
 	}
 	// WEST of the vertical divider too: on narrow trio rooms the drain clamp can
 	// push it onto the wall's top segment, where it pierces the glass.
-	shelfX := bookshelfX(plan.inner, screen.W, bookshelf.W, screenX, hasScreen, room)
+	shelfX := bookshelfX(pack, plan.inner, screen.W, bookshelf.W, screenX, hasScreen, room)
 	shelfEastLimit := door.X
 	if room != nil {
 		shelfEastLimit = min(room.Bounds.Right(), door.X)
@@ -161,7 +163,7 @@ func placeWallDecor(plan *floorPlan, door Point, deskArt []Rect, podDecor []PodD
 	if shelfX+bookshelf.W < shelfEastLimit {
 		decor = append(decor, WallDecorItem{WallBookshelf, Point{shelfX, max(plan.topMargin-bookshelf.H, 0)}})
 	}
-	if pos, ok := ExitSignPos(door, plan.inner.Y); ok {
+	if pos, ok := ExitSignPos(pack, door, plan.inner.Y); ok {
 		decor = append(decor, WallDecorItem{WallExitSign, pos})
 	}
 	if pos, ok := whiteboardPos(plan, deskArt, podDecor); ok {
@@ -173,7 +175,7 @@ func placeWallDecor(plan *floorPlan, door Point, deskArt []Rect, podDecor []PodD
 	// A band too short to hang a piece under the neon sign drops it.
 	panel := neonPanel(plan.inner)
 	return slices.DeleteFunc(decor, func(d WallDecorItem) bool {
-		return panel.Overlaps(boxed(d.Pos, Def(d.Kind.Kind()).Visual))
+		return panel.Overlaps(boxed(d.Pos, Def(pack, d.Kind.Kind()).Visual))
 	})
 }
 
@@ -181,16 +183,17 @@ func placeWallDecor(plan *floorPlan, door Point, deskArt []Rect, podDecor []PodD
 // no desk, chair, cabinet or pod decor behind the board; false where there is
 // none.
 func whiteboardPos(plan *floorPlan, deskArt []Rect, podDecor []PodDecorItem) (Point, bool) {
+	pack := plan.pack
 	const hintDivisor = 3
 	// The hint is not a slot: unsnapped it drops the board on a desk row or in the
 	// intra-pod gap, where the wheel strip plugs the pod's own west lane.
-	board := Def(Whiteboard)
+	board := Def(pack, Whiteboard)
 	hint := Point{plan.loungeWestClear, plan.topMargin + plan.usableH/hintDivisor}
 	ground, ok := board.groundRect(PivotTopLeft, hint)
 	if !ok {
 		return Point{}, false
 	}
-	groundY, ok := plan.podGrid.snapInterPodGroundY(ground.TL.Y, ground.Size.H)
+	groundY, ok := plan.podGrid.snapInterPodGroundY(pack, ground.TL.Y, ground.Size.H)
 	if !ok {
 		return Point{}, false
 	}
@@ -200,7 +203,7 @@ func whiteboardPos(plan *floorPlan, deskArt []Rect, podDecor []PodDecorItem) (Po
 	// A pod's own whiteboard in the same columns would read as the board's twin.
 	var twins []Span
 	for _, d := range podDecor {
-		box := podDecorBox(d)
+		box := podDecorBox(pack, d)
 		taken = append(taken, asRect(box))
 		if d.Kind == PodWhiteboard {
 			twins = append(twins, Span{box.X, box.Right()})
@@ -223,7 +226,7 @@ func whiteboardPos(plan *floorPlan, deskArt []Rect, podDecor []PodDecorItem) (Po
 // bookshelfX is the bookshelf's wall slot: flush east of the meeting screen,
 // spread further past the sofa's drain edge, or back to flush when that spread
 // would pierce the divider.
-func bookshelfX(inner Bounds, screenW, shelfW, screenX int, hasScreen bool, room *MeetingRoom) int {
+func bookshelfX(pack *art.Pack, inner Bounds, screenW, shelfW, screenX int, hasScreen bool, room *MeetingRoom) int {
 	const bookshelfXPct = 18
 	x := inner.X + Pct(inner.W, bookshelfXPct)
 	if !hasScreen {
@@ -231,16 +234,16 @@ func bookshelfX(inner Bounds, screenW, shelfW, screenX int, hasScreen bool, room
 	}
 	// The ONE flush slot: screen east edge and both grounds' wall-decor pads, so the
 	// two pads merge with no strandable apron cell.
-	flushEast := screenX + screenW + Def(MeetingScreen).Pad + Def(Bookshelf).Pad
+	flushEast := screenX + screenW + Def(pack, MeetingScreen).Pad + Def(pack, Bookshelf).Pad
 	// The drain term applies only where room 0 HOSTS its trio: with no sofa, pushing
 	// the shelf east hangs it over a desk pod's pad, sealing the gap.
-	drainEdge, hasSofa := room.sofaEastDrainEdge()
+	drainEdge, hasSofa := room.sofaEastDrainEdge(pack)
 	if !hasSofa {
 		return max(x, flushEast)
 	}
 	// Past the sofa's drain edge by the shelf's own ground pad, then a 2-px walkable
 	// channel plus slack.
-	drainGap := Def(Bookshelf).Pad + 4
+	drainGap := Def(pack, Bookshelf).Pad + 4
 	if spread := max(x, flushEast, drainEdge+drainGap); spread+shelfW < room.Bounds.Right() {
 		return spread
 	}
@@ -263,9 +266,10 @@ const plantObstacleClearancePx = 3
 // cubicle top strip (the narrow wall-to-couch gap), NOT a meeting interior's
 // middle (seals the door).
 func plantCandidates(plan *floorPlan, door Point, lounge *Lounge) []PlantItem {
+	pack := plan.pack
 	const bandInset = 4
 	band := plan.podGrid.band
-	flower, succulent := Def(PlantFlower), Def(PlantSucculent)
+	flower, succulent := Def(pack, PlantFlower), Def(pack, PlantSucculent)
 	plants := []PlantItem{
 		// Its pot clear of the divider, which a doorway may cut down to here, and in
 		// the corridor beside its appliances: the band's bottom row is a desk row on a
@@ -308,8 +312,8 @@ func plantCandidates(plan *floorPlan, door Point, lounge *Lounge) []PlantItem {
 	if lounge != nil {
 		// A plant's clearance west of the side table, and its ground east of the
 		// divider, or no ficus.
-		ficus := Def(PlantFicus)
-		x := max(loungeFlanksOf(lounge.CouchCenter.X).west()-(plantObstacleClearancePx+ficus.Visual.W-ficus.Visual.W/2), 0)
+		ficus := Def(pack, PlantFicus)
+		x := max(loungeFlanksOf(pack, lounge.CouchCenter.X).west(pack)-(plantObstacleClearancePx+ficus.Visual.W-ficus.Visual.W/2), 0)
 		if x >= plan.loungeWestClear+ficus.Footprint.W/2 {
 			plants = append(plants, PlantItem{PlantKindFicus, Point{x, lounge.CouchCenter.Y}})
 		}
@@ -321,11 +325,11 @@ func plantCandidates(plan *floorPlan, door Point, lounge *Lounge) []PlantItem {
 // clear. EVERY singleton is passed EXPLICITLY (omitting one shipped
 // interpenetration bugs) and included only if its kind RepelsPlants; waypoint
 // obstacles are firstBlockingWaypoint's job.
-func plantObstacleRects(fishTank, floorLamp, sideTable, kitchenIsland *Point, rooms []MeetingRoom) []Rect {
+func plantObstacleRects(pack *art.Pack, fishTank, floorLamp, sideTable, kitchenIsland *Point, rooms []MeetingRoom) []Rect {
 	var rects []Rect
 	add := func(kind FurnitureKind, pos *Point) {
-		if pos != nil && RepelsPlants(kind) {
-			rects = append(rects, asRect(centered(*pos, Def(kind).Visual)))
+		if pos != nil && RepelsPlants(pack, kind) {
+			rects = append(rects, asRect(centered(*pos, Def(pack, kind).Visual)))
 		}
 	}
 	add(FishTank, fishTank)
@@ -348,13 +352,14 @@ func plantObstacleRects(fishTank, floorLamp, sideTable, kitchenIsland *Point, ro
 func settlePlants(
 	candidates []PlantItem, deskArt []Rect, waypoints []Waypoint, singletons []Rect, plan *floorPlan, floorSeed uint64,
 ) []PlantItem {
+	pack := plan.pack
 	var plants []PlantItem
 	for _, p := range candidates {
 		obstacles := slices.Clone(singletons)
 		for _, q := range plants {
-			obstacles = append(obstacles, asRect(centered(q.Pos, Def(q.Kind.Kind()).Visual)))
+			obstacles = append(obstacles, asRect(centered(q.Pos, Def(pack, q.Kind.Kind()).Visual)))
 		}
-		if pos, ok := settlePlant(p, deskArt, waypoints, obstacles, plan.podGrid.band, plan.inner, floorSeed); ok {
+		if pos, ok := settlePlant(pack, p, deskArt, waypoints, obstacles, plan.podGrid.band, plan.inner, floorSeed); ok {
 			plants = append(plants, PlantItem{p.Kind, pos})
 		}
 	}
@@ -376,12 +381,14 @@ const _ = uint(maxPlantNudgePx - plantScatterPx)
 // the seeded one beside it) when clear, else slides 1px at a time toward the
 // band's horizontal center (bounded) until the desk-art and clearance rules pass.
 // SLIDING, not deleting: yield-by-deletion stripped the greenery.
-func settlePlant(p PlantItem, deskArt []Rect, waypoints []Waypoint, singletons []Rect, band, inner Bounds, floorSeed uint64) (Point, bool) {
+func settlePlant(
+	pack *art.Pack, p PlantItem, deskArt []Rect, waypoints []Waypoint, singletons []Rect, band, inner Bounds, floorSeed uint64,
+) (Point, bool) {
 	dir := -1
 	if p.Pos.X < band.X+band.W/2 {
 		dir = 1
 	}
-	clearAt := func(at Point) bool { return plantSpotClear(p.Kind, at, deskArt, waypoints, singletons) }
+	clearAt := func(at Point) bool { return plantSpotClear(pack, p.Kind, at, deskArt, waypoints, singletons) }
 	slide := func(step int) Point { return Point{max(p.Pos.X+dir*step, 0), p.Pos.Y} }
 
 	seeded := rng.SplitMix64(floorSeed^pointSeed(p.Pos, inner.X)) % (plantScatterPx + 1)
@@ -389,8 +396,8 @@ func settlePlant(p PlantItem, deskArt []Rect, waypoints []Waypoint, singletons [
 		return first, true
 	}
 	// Beside the blocking obstacle, past its clearance.
-	if w, ok := firstBlockingWaypoint(p.Kind, p.Pos, waypoints); ok {
-		pv, wv := Def(p.Kind.Kind()).Visual, defOf(w.Piece).Visual
+	if w, ok := firstBlockingWaypoint(pack, p.Kind, p.Pos, waypoints); ok {
+		pv, wv := Def(pack, p.Kind.Kind()).Visual, defOf(w.Piece).Visual
 		// From the grown box's EDGES: width-sum arithmetic truncates on odd widths and
 		// landed 1px inside the box.
 		left := max(w.Pos.X-(wv.W/2+plantObstacleClearancePx), 0)
@@ -413,8 +420,8 @@ func settlePlant(p PlantItem, deskArt []Rect, waypoints []Waypoint, singletons [
 
 // firstBlockingWaypoint is the first obstacle waypoint whose clearance box the
 // plant's spot violates, the thing settlePlant steps around.
-func firstBlockingWaypoint(kind PlantKind, pos Point, waypoints []Waypoint) (Waypoint, bool) {
-	plant := asRect(centered(pos, Def(kind.Kind()).Visual))
+func firstBlockingWaypoint(pack *art.Pack, kind PlantKind, pos Point, waypoints []Waypoint) (Waypoint, bool) {
+	plant := asRect(centered(pos, Def(pack, kind.Kind()).Visual))
 	for _, w := range waypoints {
 		def := defOf(w.Piece)
 		if def.HasFootprint && OverlapsWithinClearance(plant, asRect(centered(w.Pos, def.Visual)), plantObstacleClearancePx) {
@@ -427,15 +434,15 @@ func firstBlockingWaypoint(kind PlantKind, pos Point, waypoints []Waypoint) (Way
 // plantSpotClear is both placement rules for one plant spot: the sprite box never
 // overlaps a rect in deskArt, and keeps plantObstacleClearancePx of air from
 // every singleton and every obstacle waypoint's box.
-func plantSpotClear(kind PlantKind, pos Point, deskArt []Rect, waypoints []Waypoint, singletons []Rect) bool {
-	plant := asRect(centered(pos, Def(kind.Kind()).Visual))
+func plantSpotClear(pack *art.Pack, kind PlantKind, pos Point, deskArt []Rect, waypoints []Waypoint, singletons []Rect) bool {
+	plant := asRect(centered(pos, Def(pack, kind.Kind()).Visual))
 	if slices.ContainsFunc(deskArt, func(r Rect) bool { return rectsOverlap(plant, r) }) {
 		return false
 	}
 	if slices.ContainsFunc(singletons, func(r Rect) bool { return OverlapsWithinClearance(plant, r, plantObstacleClearancePx) }) {
 		return false
 	}
-	_, blocked := firstBlockingWaypoint(kind, pos, waypoints)
+	_, blocked := firstBlockingWaypoint(pack, kind, pos, waypoints)
 	return !blocked
 }
 
@@ -443,7 +450,7 @@ func plantSpotClear(kind PlantKind, pos Point, deskArt []Rect, waypoints []Waypo
 // b (the cubicle aisle): a plant settlePlant relocated onto an obstacle's aisle
 // row lands here and can plug the drain, THE seal-causer selector for the #566
 // connectivity guard.
-func plantGroundInBounds(p PlantItem, b Bounds) bool {
-	ground, ok := Def(p.Kind.Kind()).groundRect(PivotCenter, p.Pos)
+func plantGroundInBounds(pack *art.Pack, p PlantItem, b Bounds) bool {
+	ground, ok := Def(pack, p.Kind.Kind()).groundRect(PivotCenter, p.Pos)
 	return ok && rectsOverlap(ground, asRect(b))
 }

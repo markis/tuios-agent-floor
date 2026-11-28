@@ -183,7 +183,8 @@ const (
 	loungeRugZLead = 2
 )
 
-var noticeBoard = visualOf(noticeBoardEntry)
+// noticeBoard is the notice board's size in pack's catalog.
+func noticeBoard(pack *art.Pack) Size { return visualOf(pack, noticeBoardEntry) }
 
 // backdropFixture is a flat fixture over box, its catalog piece the one called
 // entry.
@@ -198,8 +199,8 @@ func uprightFixture(kind FixtureKind, entry string, at Point, box Bounds) *Fixtu
 }
 
 // centredRow is a center-pinned furniture row at pos, sorting at its south row.
-func centredRow(kind FixtureKind, pos Point, row FurnitureKind) *Fixture {
-	size := Def(row).Visual
+func centredRow(pack *art.Pack, kind FixtureKind, pos Point, row FurnitureKind) *Fixture {
+	size := Def(pack, row).Visual
 	return &Fixture{
 		Kind: kind, At: pos, Pivot: PivotCenter, Visual: centered(pos, size), SortRow: SortRowAt(PivotCenter, pos, size.H),
 		Furniture: CatalogName(row),
@@ -220,18 +221,18 @@ func (f *Fixture) inRoom(i int) *Fixture {
 
 // deskFixtures is each home desk's filing cabinet, then the desk, on a floor
 // ending at row floorEnd. The boxes are deskBoxes'.
-func deskFixtures(desks []Point, floorEnd int) []Fixture {
+func deskFixtures(pack *art.Pack, desks []Point, floorEnd int) []Fixture {
 	var out []Fixture
 	for i, at := range desks {
-		row := at.Y + DeskFurnitureDef().Visual.H
-		if cab, ok := filingCabinetBox(at, i, floorEnd); ok {
+		row := at.Y + DeskFurnitureDef(pack).Visual.H
+		if cab, ok := filingCabinetBox(pack, at, i, floorEnd); ok {
 			out = append(out, Fixture{
 				Kind: FixtureFilingCabinet, At: Point{cab.X, cab.Y}, Pivot: PivotTopLeft, Visual: cab, SortRow: row,
 				Piece: art.FilingCabinet, HasPiece: true, Furniture: CatalogName(FilingCabinet), Desk: i,
 			})
 		}
 		out = append(out, Fixture{
-			Kind: FixtureDesk, At: at, Pivot: PivotTopLeft, Visual: boxed(at, DeskFurnitureDef().Visual), SortRow: row,
+			Kind: FixtureDesk, At: at, Pivot: PivotTopLeft, Visual: boxed(at, DeskFurnitureDef(pack).Visual), SortRow: row,
 			Piece: art.Desk, HasPiece: true, Furniture: CatalogName(Desk), Desk: i,
 		})
 	}
@@ -240,12 +241,12 @@ func deskFixtures(desks []Point, floorEnd int) []Fixture {
 
 // homeDeskFixtures is deskFixtures for desks, each fixture with its desk's
 // facing.
-func homeDeskFixtures(desks []HomeDesk, floorEnd int) []Fixture {
+func homeDeskFixtures(pack *art.Pack, desks []HomeDesk, floorEnd int) []Fixture {
 	at := make([]Point, len(desks))
 	for i, d := range desks {
 		at[i] = d.At
 	}
-	out := deskFixtures(at, floorEnd)
+	out := deskFixtures(pack, at, floorEnd)
 	for i := range out {
 		out[i].Facing = desks[out[i].Desk].Facing
 	}
@@ -256,10 +257,10 @@ func homeDeskFixtures(desks []HomeDesk, floorEnd int) []Fixture {
 // north. The chair sorts at its seat's own row, with FixtureOver, so it draws
 // over its occupant throughout, with no flip where the walk ends and the sit
 // begins.
-func deskChairFixtures(desks []HomeDesk, inner Bounds) []Fixture {
+func deskChairFixtures(pack *art.Pack, desks []HomeDesk, inner Bounds) []Fixture {
 	var out []Fixture
 	for i, d := range desks {
-		box, ok := deskChairBox(d, inner)
+		box, ok := deskChairBox(pack, d, inner)
 		if !ok {
 			continue
 		}
@@ -328,7 +329,7 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 		add(backdropFixture(FixtureIslandMat, areaRugEntry, mat))
 	}
 
-	out = append(out, homeDeskFixtures(s.HomeDesks, floorEnd)...)
+	out = append(out, homeDeskFixtures(s.pack, s.HomeDesks, floorEnd)...)
 
 	for i, r := range s.MeetingRooms {
 		if r.Trio == nil {
@@ -349,9 +350,9 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 			away := sofa.Y >= r.Trio.Table.Y
 			f := &Fixture{
 				Kind: FixtureMeetingSofa, At: sofa, Pivot: PivotCenter,
-				Visual:  centered(sofa, Def(MeetingSofaBody).Visual),
+				Visual:  centered(sofa, Def(s.pack, MeetingSofaBody).Visual),
 				SortRow: SeatedSortRow(sofa), Room: i, Seat: seat, FacesAway: away,
-				Furniture: CatalogName(MeetingSofaBody), Flipped: away && flipsBack(MeetingSofaBody),
+				Furniture: CatalogName(MeetingSofaBody), Flipped: away && flipsBack(s.pack, MeetingSofaBody),
 			}
 			piece := art.MeetingSofa
 			if away {
@@ -362,17 +363,17 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 	}
 	for i, r := range s.MeetingRooms {
 		if r.Trio != nil {
-			add(centredRow(FixtureMeetingTable, r.Trio.Table, MeetingTable).inRoom(i).drawing(art.MeetingTable))
+			add(centredRow(s.pack, FixtureMeetingTable, r.Trio.Table, MeetingTable).inRoom(i).drawing(art.MeetingTable))
 		}
 	}
 	if p := s.Pantry; p != nil {
 		if p.KitchenIsland != nil {
-			add(centredRow(FixtureKitchenIsland, *p.KitchenIsland, KitchenIsland).drawing(art.KitchenIsland))
+			add(centredRow(s.pack, FixtureKitchenIsland, *p.KitchenIsland, KitchenIsland).drawing(art.KitchenIsland))
 		}
-		if b, ok := p.WaterCoolerRect(); ok {
+		if b, ok := p.WaterCoolerRect(s.pack); ok {
 			add(uprightFixture(FixtureWaterCooler, waterCoolerEntry, Point{b.X, b.Y}, b).drawing(art.WaterCooler))
 		}
-		if b, ok := p.TrashBinRect(); ok {
+		if b, ok := p.TrashBinRect(s.pack); ok {
 			add(uprightFixture(FixtureTrashBin, trashBinEntry, Point{b.X, b.Y}, b).drawing(art.PantryBin))
 		}
 	}
@@ -387,12 +388,12 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 			SortRow: max(l.CouchCenter.Y-loungeRugZLead, 0), Furniture: areaRugEntry,
 		})
 		// Def(MeetingSofaBody) sizes it: the lounge couch's numbers are the sofa's.
-		couch := centredRow(FixtureLoungeCouch, l.CouchCenter, MeetingSofaBody).drawing(art.MeetingSofa)
+		couch := centredRow(s.pack, FixtureLoungeCouch, l.CouchCenter, MeetingSofaBody).drawing(art.MeetingSofa)
 		couch.Furniture = loungeCouchEntry
 		// Facing the windows, its back to us.
-		couch.Flipped = flipsBack(MeetingSofaBody)
+		couch.Flipped = flipsBack(s.pack, MeetingSofaBody)
 		add(couch)
-		add(centredRow(FixtureSideTable, l.SideTable, LoungeSideTable).drawing(art.SideTable))
+		add(centredRow(s.pack, FixtureSideTable, l.SideTable, LoungeSideTable).drawing(art.SideTable))
 	}
 	// A seat (on the lounge couch, a meeting sofa, a meeting chair rostered after
 	// the lamp, or the island) and a promoted pod-decor slot, whose decor is the
@@ -409,33 +410,33 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 			if s.Pantry == nil {
 				continue
 			}
-			counter, ok := s.Pantry.CounterRect()
+			counter, ok := s.Pantry.CounterRect(s.pack)
 			if !ok {
 				continue
 			}
-			f = uprightFixture(FixtureStation, wp.Piece.Name, wp.Pos, counter).drawing(PantryCounterPiece(counter.W))
+			f = uprightFixture(FixtureStation, wp.Piece.Name, wp.Pos, counter).drawing(PantryCounterPiece(s.pack, counter.W))
 		case StationSnackShelf:
-			f = centredRow(FixtureStation, wp.Pos, SnackShelf).drawing(art.SnackShelf)
+			f = centredRow(s.pack, FixtureStation, wp.Pos, SnackShelf).drawing(art.SnackShelf)
 		case StationVendingMachine:
-			f = centredRow(FixtureStation, wp.Pos, VendingMachine).drawing(art.VendingMachine)
+			f = centredRow(s.pack, FixtureStation, wp.Pos, VendingMachine).drawing(art.VendingMachine)
 		case StationPrinter:
-			f = centredRow(FixtureStation, wp.Pos, Printer).drawing(art.Printer)
+			f = centredRow(s.pack, FixtureStation, wp.Pos, Printer).drawing(art.Printer)
 		}
 		f.Waypoint, f.Station = i, station
 		add(f)
 	}
 	for i, d := range s.PodDecor {
-		f := centredRow(FixturePod, d.Pos, d.Kind.Kind()).drawing(d.Kind.Piece())
-		f.Item, f.Visual = i, podDecorBox(d)
+		f := centredRow(s.pack, FixturePod, d.Pos, d.Kind.Kind()).drawing(d.Kind.Piece())
+		f.Item, f.Visual = i, podDecorBox(s.pack, d)
 		add(f)
 	}
 	for i, p := range s.Plants {
-		f := centredRow(FixturePlant, p.Pos, p.Kind.Kind()).drawing(p.Kind.Piece())
+		f := centredRow(s.pack, FixturePlant, p.Pos, p.Kind.Kind()).drawing(p.Kind.Piece())
 		f.Item = i
 		add(f)
 	}
 	if l := s.Lounge; l != nil {
-		add(centredRow(FixtureFloorLamp, l.FloorLamp, FloorLamp).drawing(art.FloorLamp))
+		add(centredRow(s.pack, FixtureFloorLamp, l.FloorLamp, FloorLamp).drawing(art.FloorLamp))
 	}
 	for i, wp := range s.Waypoints {
 		if wp.Piece.Name != CatalogName(MeetingChair) {
@@ -443,25 +444,25 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 		}
 		add(&Fixture{
 			Kind: FixtureMeetingChair, At: wp.Pos, Pivot: PivotCenter,
-			Visual: centered(wp.Pos, Def(MeetingChair).Visual),
+			Visual: centered(wp.Pos, Def(s.pack, MeetingChair).Visual),
 			// Its sitter's own row: they sit on it.
 			SortRow: SeatedSortRow(wp.Pos),
 			Piece:   art.MeetingChair, HasPiece: true, Furniture: CatalogName(MeetingChair), Waypoint: i, Facing: wp.Facing,
 		})
 	}
 	if l := s.Lounge; l != nil && l.FishTank != nil {
-		add(centredRow(FixtureFishTank, *l.FishTank, FishTank).drawing(art.FishTank))
+		add(centredRow(s.pack, FixtureFishTank, *l.FishTank, FishTank).drawing(art.FishTank))
 	}
 	for i, r := range s.MeetingRooms {
-		if pole, ok := r.CoatRackPos(); ok {
-			f := uprightFixture(FixtureCoatRack, coatRackEntry, pole, CoatRackRectAt(pole)).drawing(art.CoatRack)
+		if pole, ok := r.CoatRackPos(s.pack); ok {
+			f := uprightFixture(FixtureCoatRack, coatRackEntry, pole, CoatRackRectAt(s.pack, pole)).drawing(art.CoatRack)
 			f.Room = i
 			add(f)
 		}
 	}
 	out = append(out, s.doorFixture())
 	for i, d := range s.WallDecor {
-		size := Def(d.Kind.Kind()).Visual
+		size := Def(s.pack, d.Kind.Kind()).Visual
 		add(&Fixture{
 			Kind: FixtureWall, At: d.Pos, Pivot: PivotTopLeft, Visual: boxed(d.Pos, size),
 			SortRow: SortRowAt(PivotTopLeft, d.Pos, size.H),
@@ -475,7 +476,7 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 			add(f)
 		}
 	}
-	out = append(out, deskChairFixtures(s.HomeDesks, s.Inner)...)
+	out = append(out, deskChairFixtures(s.pack, s.HomeDesks, s.Inner)...)
 
 	for i := range out {
 		f := &out[i]
@@ -483,7 +484,7 @@ func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order
 			continue
 		}
 		if f.Kind == FixtureWall {
-			if !s.WallDecor[f.Item].Kind.StandsOnFloor() {
+			if !s.WallDecor[f.Item].Kind.StandsOnFloor(s.pack) {
 				continue
 			}
 		} else if !standsOnFloor(f.Kind) {
@@ -519,10 +520,10 @@ func standsOnFloor(kind FixtureKind) bool {
 func (s *Scene) takenFromBoards() []Bounds {
 	var taken []Bounds
 	for _, d := range s.WallDecor {
-		taken = append(taken, boxed(d.Pos, Def(d.Kind.Kind()).Visual))
+		taken = append(taken, boxed(d.Pos, Def(s.pack, d.Kind.Kind()).Visual))
 	}
 	for _, p := range s.Plants {
-		taken = append(taken, centered(p.Pos, Def(p.Kind.Kind()).Visual))
+		taken = append(taken, centered(p.Pos, Def(s.pack, p.Kind.Kind()).Visual))
 	}
 	taken = append(taken, s.DoorRect(), s.BoardPanel())
 	if at, ok := s.clockPos(); ok {
@@ -543,7 +544,7 @@ func (s *Scene) noticeBoardRect(room int) (Bounds, bool) {
 	if b.Y > s.TopMargin {
 		return Bounds{}, false
 	}
-	y := s.WallBandH() - (noticeBoardSill + noticeBoard.H)
+	y := s.WallBandH() - (noticeBoardSill + noticeBoard(s.pack).H)
 	if y < 0 {
 		return Bounds{}, false
 	}
@@ -560,15 +561,15 @@ func (s *Scene) noticeBoardRect(room int) (Bounds, bool) {
 		for _, pane := range bay.Panes() {
 			// The free spot nearest the pane's center the room's wall allows.
 			west := max(pane.Start, lo)
-			east := min(pane.End, hi) - noticeBoard.W
+			east := min(pane.End, hi) - noticeBoard(s.pack).W
 			if east < 0 {
 				continue
 			}
-			center := (pane.Start + pane.End - noticeBoard.W) / 2
+			center := (pane.Start + pane.End - noticeBoard(s.pack).W) / 2
 			var spot Bounds
 			spotDist, ok := 0, false
 			for x := west; x <= east; x++ {
-				board := boxed(Point{x, y}, noticeBoard)
+				board := boxed(Point{x, y}, noticeBoard(s.pack))
 				if d := abs(x - center); free(board) && (!ok || d < spotDist) {
 					spot, spotDist, ok = board, d, true
 				}
@@ -621,11 +622,11 @@ func (s *Scene) doormat(r MeetingRoom) (Bounds, bool) {
 	if !ok {
 		return Bounds{}, false
 	}
-	if l := s.Lounge; l != nil && centered(l.SideTable, Def(LoungeSideTable).Visual).Overlaps(mat) {
+	if l := s.Lounge; l != nil && centered(l.SideTable, Def(s.pack, LoungeSideTable).Visual).Overlaps(mat) {
 		return Bounds{}, false
 	}
 	for _, p := range s.Plants {
-		if centered(p.Pos, Def(p.Kind.Kind()).Visual).Overlaps(mat) {
+		if centered(p.Pos, Def(s.pack, p.Kind.Kind()).Visual).Overlaps(mat) {
 			return Bounds{}, false
 		}
 	}
@@ -653,7 +654,7 @@ func (s *Scene) pantryEntryMat() (Bounds, bool) {
 	}
 	mat.X = clamp(mat.X, b.X, lastX)
 	// Shifted west off the cooler standing at the room's east edge.
-	if cooler, ok := p.WaterCoolerRect(); ok && cooler.Overlaps(mat) {
+	if cooler, ok := p.WaterCoolerRect(s.pack); ok && cooler.Overlaps(mat) {
 		x := cooler.X - mat.W
 		if x < b.X {
 			return Bounds{}, false
@@ -662,11 +663,11 @@ func (s *Scene) pantryEntryMat() (Bounds, bool) {
 	}
 	// Gives way to whatever stands or lies over it: half hidden, it reads as a
 	// stain.
-	if p.KitchenIsland != nil && centered(*p.KitchenIsland, Def(KitchenIsland).Visual).Overlaps(mat) {
+	if p.KitchenIsland != nil && centered(*p.KitchenIsland, Def(s.pack, KitchenIsland).Visual).Overlaps(mat) {
 		return Bounds{}, false
 	}
-	for _, rect := range []func() (Bounds, bool){p.CounterRect, p.SnackShelfRect, p.TrashBinRect} {
-		if o, ok := rect(); ok && o.Overlaps(mat) {
+	for _, rect := range []func(*art.Pack) (Bounds, bool){p.CounterRect, p.SnackShelfRect, p.TrashBinRect} {
+		if o, ok := rect(s.pack); ok && o.Overlaps(mat) {
 			return Bounds{}, false
 		}
 	}
@@ -704,11 +705,11 @@ func (s *Scene) CoffeeMachine() (Bounds, bool) {
 	if s.Pantry == nil {
 		return Bounds{}, false
 	}
-	counter, ok := s.Pantry.CounterRect()
+	counter, ok := s.Pantry.CounterRect(s.pack)
 	if !ok {
 		return Bounds{}, false
 	}
-	cols := coffeeMachineCols(counter.W)
+	cols := coffeeMachineCols(s.pack, counter.W)
 	return Bounds{counter.X + cols.Start, counter.Y, cols.End - cols.Start, counter.H}, true
 }
 
@@ -722,8 +723,8 @@ var (
 
 // coffeeMachineCols is the coffee machine's columns [start, end) within a
 // counterW-wide counter's sprite.
-func coffeeMachineCols(counterW int) Span {
-	if counterW >= PantryCounterLargeW {
+func coffeeMachineCols(pack *art.Pack, counterW int) Span {
+	if counterW >= PantryCounterLargeW(pack) {
 		return pantryCoffeeColsLarge
 	}
 	return pantryCoffeeColsSmall

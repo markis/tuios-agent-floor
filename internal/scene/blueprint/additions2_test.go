@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"tuios-office/assets"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 )
@@ -126,7 +127,7 @@ func TestTheStandardOfficesLaneIsTodaysWithAShare(t *testing.T) {
 			continue
 		}
 		fits++
-		today, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+		today, _ := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 		if sc.Lane != today.Lane {
 			t.Errorf("%+v: the lane is %+v, today's %+v", v.Size, sc.Lane, today.Lane)
 		}
@@ -240,7 +241,7 @@ func TestATwoPanelWrittenFloorReadsBack(t *testing.T) {
 	// tall today's stops alternate between the left column and the band.
 	// Without it the pieces come panel by panel, and the office differs.
 	for _, v := range []layout.Viewport{layout.Full(168, 130), layout.Full(226, 148)} {
-		today, ok := layout.Compute(v, nil, layout.FloorSeed(0))
+		today, ok := layout.Compute(art.Bundled(), v, nil, layout.FloorSeed(0))
 		if !ok {
 			t.Fatalf("premise: today's floor 0 lays out at %+v", v.Size)
 		}

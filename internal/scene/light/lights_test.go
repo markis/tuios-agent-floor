@@ -34,7 +34,7 @@ func momentAt(hour int) *sky.Moment {
 // officeAt is a 192x80 office with nobody in it.
 func officeAt(t *testing.T) *layout.Scene {
 	t.Helper()
-	s, ok := layout.Compute(layout.Full(192, 80), nil, 0)
+	s, ok := layout.Compute(art.Bundled(), layout.Full(192, 80), nil, 0)
 	if !ok {
 		t.Fatal("192x80 must lay out")
 	}

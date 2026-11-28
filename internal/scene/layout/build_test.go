@@ -90,11 +90,11 @@ func wantAllInReach(t *testing.T, s *Scene) {
 		}
 	}
 	for i, d := range s.HomeDesks {
-		if seat := DeskWalkAnchorFacing(d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
+		if seat := DeskWalkAnchorFacing(art.Bundled(), d.At, d.Facing, s.Inner); s.DeskApproach(d) == seat {
 			t.Errorf("desk %d at %v: no approach to its seat %v", i, d.At, seat)
 		}
 		// The guard's own question: the South seat, where a North desk retreats.
-		if !deskRoutable(d.At, art.South, s.Inner, s.Walkable, s.Reachable) {
+		if !deskRoutable(art.Bundled(), d.At, art.South, s.Inner, s.Walkable, s.Reachable) {
 			t.Errorf("desk %d at %v: its South seat is not routable", i, d.At)
 		}
 	}

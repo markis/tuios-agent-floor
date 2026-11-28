@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"tuios-office/internal/agent"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
@@ -129,7 +130,7 @@ func TestALaterFloorForgetsWhoLeftIt(t *testing.T) {
 // floor/mod.rs:236-268: a new layout starts the walks again.
 func TestANewLayoutStartsTheWalksAgain(t *testing.T) {
 	l := l120(t)
-	other, _ := layout.Compute(layout.Full(168, 116), nil, 0)
+	other, _ := layout.Compute(art.Bundled(), layout.Full(168, 116), nil, 0)
 	r := stub()
 	f := NewFloor(r)
 	as := sceneOf(entrySlot(t0))
@@ -176,7 +177,7 @@ func TestAWalkResumedLateIsOver(t *testing.T) {
 
 // Review Focus 2: every desk arriving at once.
 func TestEveryDeskArrivingAtOnce(t *testing.T) {
-	l, _ := layout.Compute(layout.Full(168, 116), nil, 0)
+	l, _ := layout.Compute(art.Bundled(), layout.Full(168, 116), nil, 0)
 	slots := make([]*agent.Slot, 0, len(l.HomeDesks))
 	for i := range l.HomeDesks {
 		s := entrySlot(t0)

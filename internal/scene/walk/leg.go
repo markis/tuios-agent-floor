@@ -114,7 +114,7 @@ func routeJittered(r route.Router, m *layout.Mask, id agent.ID, from, to layout.
 // (pose/mod.rs:147-157 desk_approach_cell).
 func deskApproachCell(desk layout.HomeDesk, s *layout.Scene) (layout.Point, bool) {
 	cell := s.DeskApproach(desk)
-	return cell, cell != layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+	return cell, cell != layout.DeskWalkAnchorFacing(s.Pack(), desk.At, desk.Facing, s.Inner)
 }
 
 // deskLegEndpoint is the routing endpoint of a desk-bound leg and the chair to
@@ -123,7 +123,7 @@ func deskApproachCell(desk layout.HomeDesk, s *layout.Scene) (layout.Point, bool
 //
 //nolint:gocritic // nonamedreturns forbids naming the pair
 func deskLegEndpoint(desk layout.HomeDesk, s *layout.Scene) (layout.Point, *layout.Point) {
-	chair := layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner)
+	chair := layout.DeskWalkAnchorFacing(s.Pack(), desk.At, desk.Facing, s.Inner)
 	if cell, ok := deskApproachCell(desk, s); ok {
 		return cell, &chair
 	}

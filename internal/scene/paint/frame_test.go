@@ -45,7 +45,7 @@ func atMS(ms int64) time.Time { return time.UnixMilli(ms).UTC() }
 
 func office(tb testing.TB, w, h int) *layout.Scene {
 	tb.Helper()
-	s, ok := layout.Compute(layout.Full(w, h), nil, 0)
+	s, ok := layout.Compute(art.Bundled(), layout.Full(w, h), nil, 0)
 	if !ok {
 		tb.Fatalf("%dx%d must lay out", w, h)
 	}
@@ -59,7 +59,7 @@ func offices(tb testing.TB) []*layout.Scene {
 	var out []*layout.Scene
 	for _, wh := range [][2]int{{96, 60}, {160, 120}, {192, 158}, {240, 160}, {320, 180}} {
 		for seed := range uint64(12) {
-			if s, ok := layout.Compute(layout.Full(wh[0], wh[1]), nil, seed); ok {
+			if s, ok := layout.Compute(art.Bundled(), layout.Full(wh[0], wh[1]), nil, seed); ok {
 				out = append(out, s)
 			}
 		}
@@ -143,7 +143,7 @@ func TestPaintingTwiceGivesEqualPixels(t *testing.T) {
 // A frame paints every pixel: what the buffer held before shows nowhere.
 func TestAFrameCoversTheBuffer(t *testing.T) {
 	for _, in := range []layout.Insets{{}, {Top: 6, Right: 5, Bottom: 12, Left: 7}} {
-		s, ok := layout.Compute(layout.Viewport{Size: layout.Size{W: 200, H: 140}, Insets: in}, nil, 0)
+		s, ok := layout.Compute(art.Bundled(), layout.Viewport{Size: layout.Size{W: 200, H: 140}, Insets: in}, nil, 0)
 		if !ok {
 			t.Fatalf("%+v must lay out", in)
 		}
@@ -170,7 +170,7 @@ func TestPaintingEverySizeThatLaysOutDoesNotPanic(t *testing.T) {
 	for range runtime.GOMAXPROCS(0) {
 		wg.Go(func() {
 			for j := range jobs {
-				s, ok := layout.Compute(layout.Full(j.w, j.h), nil, j.seed)
+				s, ok := layout.Compute(art.Bundled(), layout.Full(j.w, j.h), nil, j.seed)
 				if !ok {
 					continue
 				}
