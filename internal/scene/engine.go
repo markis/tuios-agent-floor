@@ -66,8 +66,9 @@ type Input struct {
 	// floors tall as Agents say (placeOf), which the wall board and the floor
 	// indicator count from; the sky's altitude counts the floor alone (altitude).
 	Floor int
-	// Agents are the whole office's, for reading only; nil for nobody. The frame
-	// shows those with a desk on Floor.
+	// Agents are the whole office's, for reading only; nil for nobody, which,
+	// unlike an empty Scene, tells the cast nothing (recast). The frame shows
+	// those with a desk on Floor.
 	Agents *agent.Scene
 	// Settled is for a still image, which has no time to fade in: the frame is of a
 	// floor that has long been as it is, and leaves the live ones as they were. Its
@@ -387,8 +388,14 @@ func (e *Engine) floorOf(in *Input) *agent.Scene {
 	return floor.Project(in.Agents, in.Floor)
 }
 
-// recast brings the cast in line with agents, the whole office's (nil for
-// nobody). It frees the index of each agent whose slot is gone, or was made
+// recast brings the cast in line with agents, the whole office's. A frame with
+// no agent list (nil) tells it nothing of who has left, and leaves it as it
+// was, so that those in the office before it wear the same characters after
+// it; an empty list is an office everyone has left. Such a frame still drops
+// the looks, which are made again from the cast as they were, and, if it is
+// live, the cups (figure.Coffee.Evict).
+//
+// It frees the index of each agent whose slot is gone, or was made
 // anew under its id. Then each main agent new to it takes the lowest index
 // free, in the order the office first saw them (agent.Slot.Seq, then id), so
 // that several arriving in one read take theirs in the order they were
@@ -401,10 +408,10 @@ func (e *Engine) floorOf(in *Input) *agent.Scene {
 // takes the index its parent freed. The cast is kept whatever the theme, as it
 // costs a walk of the agents; only a cast reads it.
 func (e *Engine) recast(agents *agent.Scene) {
-	var living map[agent.ID]*agent.Slot
-	if agents != nil {
-		living = agents.Agents
+	if agents == nil {
+		return
 	}
+	living := agents.Agents
 	for id := range e.cast {
 		if s := living[id]; s == nil || s.Seq != e.castSeq[id] {
 			delete(e.cast, id)

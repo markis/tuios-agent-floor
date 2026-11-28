@@ -2,6 +2,7 @@ package scene
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -352,6 +353,53 @@ func TestANewEngineHandsTheCharactersOutAgain(t *testing.T) {
 		if restarted.cast[s.ID] != i {
 			t.Errorf("after a restart, agent %d is given %d, want %d", s.ID, restarted.cast[s.ID], i)
 		}
+	}
+}
+
+// A frame with no agent list tells the cast nothing: the agents running before
+// it keep their characters after it, gaps and all, whether it is live or a
+// still. An office everyone has left, an empty list, frees every character.
+func TestCharactersSurviveAFrameWithNoAgentList(t *testing.T) {
+	e := castEngine(t)
+	office := agent.UniformScene(16)
+	slots := make([]*agent.Slot, 0, 23)
+	for id := range agent.ID(23) {
+		slots = append(slots, arrive(office, 1000-id))
+	}
+	now := nightfall
+	step := func(agents *agent.Scene, settled bool) {
+		now = now.Add(time.Second)
+		in := castIn(t, agents, now)
+		in.Settled = settled
+		castRender(t, e, in)
+	}
+	step(office, false)
+	delete(office.Agents, slots[3].ID)
+	step(office, false)
+	running := slices.Delete(slices.Clone(slots), 3, 4)
+	given := maps.Clone(e.cast)
+	for _, settled := range []bool{false, true} {
+		step(nil, settled)
+		step(office, false)
+		changed := 0
+		for _, s := range running {
+			if e.cast[s.ID] != given[s.ID] {
+				changed++
+			}
+			i := given[s.ID]
+			set := -1
+			if i >= 7 {
+				set = (i/7 - 1) % 2
+			}
+			drawnAs(t, e, s, i%7, set)
+		}
+		if changed > 0 {
+			t.Errorf("after a frame with no agent list (settled %v), %d of %d running agents changed character", settled, changed, len(running))
+		}
+	}
+	step(agent.UniformScene(16), false)
+	if len(e.cast) != 0 || len(e.castSeq) != 0 {
+		t.Errorf("an office everyone has left still casts %v", e.cast)
 	}
 }
 

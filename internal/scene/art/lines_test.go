@@ -72,7 +72,7 @@ func TestEveryMistakeInAPackNamesItsFileAndLine(t *testing.T) {
 	var crowded strings.Builder
 	crowded.WriteString("[palette]\n")
 	for i := range PaletteCapacity {
-		fmt.Fprintf(&crowded, "%q = \"#010203\"\n", rune(0x100+i))
+		fmt.Fprintf(&crowded, "%q = \"#010203\"\n", rune(0x4e00+i))
 	}
 	for _, c := range []struct {
 		name string

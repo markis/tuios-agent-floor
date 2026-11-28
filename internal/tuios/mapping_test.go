@@ -585,6 +585,49 @@ func TestAPaneBackWithinTheGraceKeepsItsSlot(t *testing.T) {
 	}
 }
 
+// A pane whose agent exits and whose next session, of another harness, starts
+// within the grace keeps its slot: its Seq, desk, arrival and the time it came,
+// so its figure turns round with its character. Everything else is the new
+// session's, as a slot made from its row would have it: its source, which the
+// badge and the card color by, where it works, its state and when that began,
+// and its meta. So is its subagents' source.
+func TestAPaneBackWithinTheGraceAsAnotherSessionTakesItsRow(t *testing.T) {
+	s := scene()
+	old := row("b", "idle", 1)
+	old.Meta = map[string]string{"prompt": "fix it", "model": "opus", "cost": "$1"}
+	old.SubagentList = []SubagentRow{{ID: "s", State: "running"}}
+	Merge(s, &Lists{Agents: []AgentRow{old}}, nil, t0)
+	sb, sub := s.Agents[PaneID("b")], s.Agents[SubagentID("b", "s")]
+	desk := agent.FloorDesk{Floor: 0, Index: 1}
+	sb.Desk, sb.ArrivedAt = &desk, new(t0)
+	Merge(s, &Lists{Agents: []AgentRow{row("b", "none", 0)}}, nil, t0.Add(time.Second))
+	if sb.ExitingAt == nil || sub.ExitingAt == nil {
+		t.Fatal("b and its subagent should be leaving")
+	}
+	next := AgentRow{
+		Session: "S", WindowID: "b", State: "idle", HarnessID: "codex", Cwd: "/home/u/two", AgentStateAt: 9e9,
+		SubagentList: []SubagentRow{{ID: "s", State: "running"}},
+	}
+	back := t0.Add(3 * time.Second)
+	Merge(s, &Lists{Agents: []AgentRow{next}}, nil, back)
+	if s.Agents[PaneID("b")] != sb || s.Agents[SubagentID("b", "s")] != sub {
+		t.Fatal("b or its subagent got a new slot")
+	}
+	fresh := scene()
+	Merge(fresh, &Lists{Agents: []AgentRow{next}}, nil, back)
+	want := fresh.Agents[PaneID("b")].Clone()
+	want.Seq, want.CreatedAt, want.LastEventAt, want.Desk, want.ArrivedAt = 0, t0, t0, &desk, new(t0)
+	if want.Source != "codex" || !want.StateStartedAt.Equal(time.Unix(0, 9e9)) {
+		t.Fatalf("a slot made from the new row: %+v", want)
+	}
+	if !sb.Equal(want) {
+		t.Errorf("b after coming back as another session:\n got %+v\nwant %+v", sb, want)
+	}
+	if sub.ExitingAt != nil || sub.Source != "codex" {
+		t.Errorf("b's subagent back with the new session: leaving %v, source %q, want codex", sub.ExitingAt, sub.Source)
+	}
+}
+
 func TestAPaneBackAfterTheGraceIsANewArrival(t *testing.T) {
 	s := scene()
 	a, b := row("a", "idle", 1), row("b", "idle", 2)
