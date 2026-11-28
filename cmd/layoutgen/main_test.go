@@ -102,3 +102,26 @@ func TestLayoutgenRefusesWhatItCannotWrite(t *testing.T) {
 		t.Errorf("a refused run left a file: %v", err)
 	}
 }
+
+// The line layoutgen heads its file with is held to the cap and read back with
+// the rest. On floor 2 at 304 by 118 cells, Write's own text is under 256 KiB
+// by less than that line, which takes the file over: layoutgen refuses it and
+// writes nothing, where it once wrote a file Parse refuses.
+func TestLayoutgenRefusesAFileItsHeadingTakesOverTheCap(t *testing.T) {
+	const name, capBytes = "floor-2-304x118", 256 << 10
+	s, ok := layout.Compute(layout.Full(304, 234), nil, layout.FloorSeed(2))
+	if !ok {
+		t.Fatal("premise: floor 2 lays out at 304x234")
+	}
+	text, err := blueprint.Write(name, layout.Lift(s))
+	if err != nil || len(text) > capBytes || capBytes-len(text) >= 80 {
+		t.Fatalf("premise: Write's own text is under the cap by less than the heading's 80-odd bytes: %d bytes, %v", len(text), err)
+	}
+	out := filepath.Join(t.TempDir(), name+".layout")
+	if _, err := generate(t, out, "--floor", "2", "--cols", "304", "--rows", "118"); err == nil || !strings.Contains(err.Error(), "256 KiB") {
+		t.Errorf("error %v, want one saying the file is over 256 KiB", err)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Errorf("a refused run left a file: %v", err)
+	}
+}

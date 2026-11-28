@@ -39,6 +39,7 @@ var (
 	errWriteSize    = fmt.Errorf("is over the %d KiB a layout file holds", maxFileSize>>10)
 	errWriteBack    = errors.New("reads back other than written")
 	errWriteName    = errors.New("is no name a file can write: one word, with no '#'")
+	errWriteComment = errors.New("holds a control character, which would end its line")
 )
 
 // The ranks of a written legend's lines, in the order it writes them.
@@ -87,7 +88,8 @@ type writer struct {
 }
 
 // Write is f as a layout file's text, drawn at f's own size: one panel, every
-// column and row fixed but the last of each, which stretches.
+// column and row fixed but the last of each, which stretches. The file opens
+// with comments, each a line of its own after "# ", then Write's own.
 //
 // The file draws the apron (@apron) and numbers its desks as written
 // (@desks written), placing every desk and piece by a @place line in f's order.
@@ -97,19 +99,24 @@ type writer struct {
 // packed greedily into regions layers, in that order, two that overlap on
 // separate ones. MaxDesks is the caller's cap, no part of a file.
 //
-// It returns an error, and no text, for a floor it can't write: a floor Check
-// refuses, a region whose name is not one word, more meanings than it has
-// characters, a piece or box outside the floor and its apron, a file over the
-// size a layout holds. Before
-// it returns a file, it reads it back, Resolving it at f's viewport under f's
-// cap, and returns an error naming the first field that differs from f, where
-// one does. It never panics.
-func Write(name string, f *layout.Floor) (string, error) {
+// It returns an error, and no text, for what it can't write: a comment holding
+// a control character, a floor Check refuses, a region whose name is not one
+// word, more meanings than it has characters, a piece or box outside the floor
+// and its apron, a file over the size a layout holds, the comments counted.
+// Before it returns a file, it reads it back, Resolving it at f's viewport
+// under f's cap, and returns an error naming the first field that differs from
+// f, where one does. It never panics.
+func Write(name string, f *layout.Floor, comments ...string) (string, error) {
 	if f == nil {
 		return "", errWriteNil
 	}
 	if !isName(name) {
 		return "", fmt.Errorf("layout name %q %w", name, errLayoutName)
+	}
+	for i, c := range comments {
+		if hasControl(c) {
+			return "", fmt.Errorf("comment %d, %q, %w", i, c, errWriteComment)
+		}
 	}
 	if err := f.Check(); err != nil {
 		return "", fmt.Errorf("layout %s: %w", name, err)
@@ -118,7 +125,7 @@ func Write(name string, f *layout.Floor) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("layout %s: %w", name, err)
 	}
-	text := w.text(name)
+	text := w.text(name, comments)
 	pane := fmt.Sprintf("%dx%d", f.Viewport.Size.W, f.Viewport.Size.H)
 	if len(text) > maxFileSize {
 		return "", fmt.Errorf("layout %s at %s: the file, %d KiB, %w", name, pane, (len(text)+1023)>>10, errWriteSize)
@@ -323,10 +330,13 @@ func (w *writer) fits(layer []rune, b drawnBox) bool {
 	return true
 }
 
-// text is the file, called name.
-func (w *writer) text(name string) string {
+// text is the file, called name, opening with comments.
+func (w *writer) text(name string, comments []string) string {
 	f, g := w.f, w.grid
 	var b strings.Builder
+	for _, c := range comments {
+		fmt.Fprintf(&b, "# %s\n", c)
+	}
 	in := f.Viewport.Insets
 	fmt.Fprintf(&b, "# %s: a floor written by blueprint.Write at one pane size.\n", name)
 	fmt.Fprintf(&b, "# Pane %dx%d, insets %d %d %d %d (top, right, bottom, left): the floor is %dx%d from (%d,%d),\n",
@@ -368,6 +378,11 @@ func (w *writer) text(name string) string {
 		fmt.Fprintf(&b, "%s %c %d %d\n", dirPlace, p.line.char, p.col, p.row)
 	}
 	return b.String()
+}
+
+// hasControl reports whether s holds a control character, one below a space.
+func hasControl(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return r < ' ' })
 }
 
 // facingWord is the word a legend or a @wall writes f as.

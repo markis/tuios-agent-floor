@@ -26,7 +26,7 @@ The 256 KiB file cap is unchanged. Each new error has a row in the guide's "What
 
 ### Write, the comparison, the command
 
-- `blueprint.Write(name, f) (string, error)` (write.go) builds the file in five steps:
+- `blueprint.Write(name, f, comments...) (string, error)` (write.go) builds the file in five steps, after the caller's comment lines, each written after `# ` (`layoutgen`'s heading is one, so the size cap and the self-check cover it):
   - **Legend:** floor `.`, then blocked, desks, pieces, regions, finishes. There is one character for each distinct desk or piece meaning, and one for each region and each finish, since one character is one rectangle.
   - **Characters:** taken from a fixed list: ASCII letters and digits, then Greek, Cyrillic and Latin-1 letters. The regions, finishes and blocked floor take theirs first, because they fill the grids and cheap one-byte characters keep the files small.
   - **Regions layers:** regions, then finishes, then blocked boxes, each in the floor's order, greedily packed into the first layer where all their cells are free. Blocked cells may overlap each other.
@@ -34,6 +34,7 @@ The 256 KiB file cap is unchanged. Each new error has a row in the guide's "What
   - **Self-check:** before returning, `Write` parses its own text, resolves it at `f.Viewport` under `f.MaxDesks`, and compares the result with `f`. Any difference is an error.
 - It refuses, with an error and no text:
   - a nil floor, or a name no layout can have;
+  - a comment holding a control character;
   - a floor `Check` refuses;
   - a region name that is not one word without `#`;
   - more meanings than characters (200 are available);
