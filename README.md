@@ -11,7 +11,7 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
     tuios-office [--theme NAME] [--layout NAME] [--motion MODE] [--max-desks N]
 
 - `--theme`: the color theme (default: the config's, else `normal`).
-- `--layout`: the office's layout, a built-in one such as `open-floor` (default: the config's, else the original office). See Layouts below.
+- `--layout`: the office's layout, a built-in one such as `open-floor` or `office` (default: the config's, else `office`). See Layouts below.
 - `--motion`: how much moves: `auto`, `full`, `calm` or `still` (default: the config's, else `auto`, which is calm over SSH or in tmux).
 - `--max-desks`: the most desks on a floor, at least 1 (default: the config's, else what fits).
 
@@ -27,11 +27,11 @@ The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/
 
 ## Layouts
 
-With no layout chosen the office is the one it has always drawn. Two other layouts are built in. `office` is today's office drawn as layout files: each floor takes the file of the variant today's office gives it, it is exact at the three reference panes, and elsewhere it seats today's number of desks on nearly every pane up to 320x220 pixels but often puts the desks, and the stops agents walk to, elsewhere; `docs/office-files-differences.md` says how often and what stays different. `open-floor` is the other: a lounge and a pantry on the west, rows of desks that grow with the pane, and a lane along the south. Choose either with `layout = "open-floor"` in the config file or `--layout open-floor` (or `office`) on the command line, and look at it without running the office with `go run ./cmd/snap --layout open-floor out.png`. `open-floor` needs a pane at least 94 columns wide and 35 rows tall; a smaller one reads "too small".
+With no layout chosen the office is the layout `office`: the office the program used to draw by its own code, now drawn as layout files. Each floor takes the file of the variant that office gave it, and `office` is still a name you can choose (`layout = "office"` or `--layout office`). It is exact at the three reference panes. Elsewhere it seats the original's number of desks on nearly every pane up to 320x220 pixels, but it often puts the desks, and the stops agents walk to, in other places, so agents often sit at other desks than before; `docs/office-files-differences.md` measures how often and lists what stays different, and the numbers in this paragraph come from it. On panes larger than 320x220 pixels the files are accepted as they are: there they mostly seat more desks than the original office did, up to 62 more at the largest pane measured (1000x798), and a few fewer on some wide ones (the last table of that document). The original office is not in the program any more. Its code, `layout.Compute`, stays in the source as the yardstick: the tests and the two developer commands (`cmd/layoutgen`, `cmd/layoutdiff`) compare the files against it, and a test checks that the built `tuios-office` and `snap` programs link none of it. `open-floor` is the other built-in layout: a lounge and a pantry on the west, rows of desks that grow with the pane, and a lane along the south. Choose either by name with `layout = "open-floor"` in the config file or `--layout open-floor` (or `office`) on the command line, and look at it without running the office with `go run ./cmd/snap --layout open-floor out.png`. `open-floor` needs a pane at least 94 columns wide and 35 rows tall; a smaller one reads "too small".
 
 A layout is a text file you draw as a grid of characters. `docs/LAYOUTS.md` is the guide to writing one.
 
-`go run ./cmd/layoutgen` writes today's office at one pane size as a layout file to start from; the guide's "Starting from today's office" section says how. The file is exact at that pane and only grows beyond it. With no layout chosen, the office is the built-in one, which changes its arrangement with the pane's size in ways a layout file doesn't.
+`go run ./cmd/layoutgen` writes today's office at one pane size as a layout file to start from; the guide's "Starting from today's office" section says how. The file is exact at that pane and only grows beyond it; `office` is the one that follows the pane's size the way the original did, as a chain of such files.
 
 ## In tuios
 

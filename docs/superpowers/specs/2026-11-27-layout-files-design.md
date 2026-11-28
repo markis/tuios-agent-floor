@@ -1,7 +1,7 @@
 # Layout files: offices as data
 
 Status: draft for the owner's review, 2026-11-27.
-Outcome: see "Outcome, 2026-11-28" at the end. Stages 1 to 3 are built as designed; stage 4 as written cannot be met, and its chosen form (option 2) is built as an approximation, `--layout office`, awaiting the owner's review before the default switches.
+Outcome: see "Outcome, 2026-11-28" at the end. Stages 1 to 3 are built as designed; stage 4 as written cannot be met, and its chosen form (option 2) is built as an approximation, `--layout office`, switched to be the default on 2026-11-28 (see "Switched, 2026-11-28" in the Outcome).
 Branch: `layout-files`, from `main` at 7051b2c.
 
 ## Intent
@@ -649,7 +649,7 @@ This is the choice as it stood after 4A. The owner did not answer it. Stage 4B t
 
 ### Stage 4B: option 2, built as an approximation
 
-Plan: `docs/superpowers/plans/2026-11-28-layout-files-4b-office-files.md`. Today's office, as `layout.Compute` makes it, now also exists as layout files and is chosen with `--layout office` or `layout = "office"`. The default has not switched and 4B does not switch it.
+Plan: `docs/superpowers/plans/2026-11-28-layout-files-4b-office-files.md`. Today's office, as `layout.Compute` makes it, now also exists as layout files and is chosen with `--layout office` or `layout = "office"`. 4B did not switch the default; the switch came after it ("Switched, 2026-11-28", below).
 
 **What 4B built.**
 - Seven fixed format additions in two rounds, each one fixed thing with no formula, absent meaning "as before": a panel's share as a percent (`@frame … <panel>:<n>%`); the tile cut `T`, after which one last partial copy may end; `from <w>x<h>` (and, in the second round, `until <w>x<h>`) on a piece or finish; `@desks pods`; `@exact <w>x<h> <layout>`; a lane share (`@lane … N%`); `@pieces numbered`. All are documented in `docs/LAYOUTS.md` and fuzzed. `@desks pods` works and is tested, but none of the office drawings uses it: they tile the last pod, and with the tile there `pods` numbers the tiled desks before the fixed ones, so a drawing would not be exact at its own pane. They use `@desks written`, and the seat order differs from today's as measured below. The word stays for new offices drawn with tiles.
@@ -673,11 +673,11 @@ The first three columns are exclusive; every other pane is counted under its fir
 
 **What it costs.** 128 layout files (the five chains, three exact drawings and `open-floor`), 3,992,037 bytes of layout text embedded in the program, which grows by 44% (9,272,037 to 13,325,439 bytes, built at c9f751a and at the fix wave's commit). Every user pays the start-up: all 128 files are parsed and checked together as the program starts, about 60 to 90 ms where `open-floor` alone took 0.2 ms (59 to 87 ms in three runs in the fix wave, 60 to 64 ms in the final review's). The tests: 23.8 s for the built-in sweep test and 32.3 s for the whole blueprint package under `go test -short -count=1` (one run each in the fix wave, 2026-11-28), where the package took 1.9 s before 4B (the final review's). The drawings are kept by hand, as above: a change to `Compute` or to a catalog piece's size fails the five "exact where drawn" tests across 124 files, with no committed tool to redraw them. The facts this section cites from reports outside the repository are copied, with their dates, into `docs/superpowers/plans/2026-11-28-layout-files-4b-notes.md`.
 
-**What 4B did not do.** `layout.Compute` still makes today's office by default and is not edited; both golden files, the reference images and `open-floor`'s pin are untouched. The files do not replace it.
+**What 4B did not do.** At the end of 4B, `layout.Compute` still made today's office by default and was not edited (the switch changed that); both golden files, the reference images and `open-floor`'s pin are untouched. The files do not replace it.
 
 ### Where the repository stands
 
-Option 2 is built as an approximation, and the owner has not yet reviewed it. Until the owner has read `docs/office-files-differences.md` and said to switch, the default is today's office from `layout.Compute`, exactly as before, and `office` is an option beside it. The switch is written as a plan that is not started: `docs/superpowers/plans/2026-11-28-layout-files-4b-switch.md`. Switching also ends the other way, in which `Compute` stays the default and the files stay optional (the state today).
+Option 2 is built as an approximation. The owner then read the differences and said to switch ("Switched, 2026-11-28", below), so the default is `office`. The switch is written as a plan that is not started: `docs/superpowers/plans/2026-11-28-layout-files-4b-switch.md`. Switching also ends the other way, in which `Compute` stays the default and the files stay optional (the state today).
 
 ### Decided along the way, departing from the design above
 
@@ -688,3 +688,7 @@ Option 2 is built as an approximation, and the owner has not yet reviewed it. Un
 - **Panels share the floor by weight and do not nest.** A frame gives each panel a weight from 1 to 9, and a frame's panels are not themselves frames.
 - **The placement features of the design's table are not built.** Of the table under "Placement features", the format has `optional` and `@fallback` and none of the others (position within a region, `beside`, `if`, `alt`, `slide`, `gives_way_to`, `pick`, `scatter`, `@span`). Option 2 or 3 would build some of them.
 - **A layout file is the same on every floor.** A file has no per-floor variation, and there is no seeded pick. The floor-to-layout table exists only as the built-in name `office`, which gives floor `n` the file of the variant `layout.Compute` gives it (stage 4B).
+
+### Switched, 2026-11-28
+
+The owner said to switch. With no layout chosen the office is now the layout `office`, and `office` is still a name that can be chosen. The original office, `layout.Compute`, is no longer in the program: it stays in the source, in package `layout`, as the yardstick that tests and `cmd/layoutgen` and `cmd/layoutdiff` use, and a test checks that the built `tuios-office` and `snap` link none of it. It was not moved to a package of its own, because that needed 54 internal names exported and 20 test files rewritten. Panes larger than 320x220 pixels are accepted as they are; there the files mostly seat more desks than the original did (`docs/office-files-differences.md`, the large-pane table). The golden files that record the original office are unchanged and still checked against it. Statements above that the default has not switched, or that the switch awaits the owner, describe the state before this paragraph.
