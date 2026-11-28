@@ -6,6 +6,7 @@ import (
 	"maps"
 	"runtime/debug"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -31,10 +32,9 @@ type liveChat struct {
 
 // liveRun is what one pane's half hour showed.
 type liveRun struct {
-	seated  map[agent.ID]bool // drew the agent at its desk's seat
-	rested  map[string]bool   // stops somebody was drawn resting at
-	chats   []liveChat
-	arrived int
+	seated map[agent.ID]bool // drew the agent at its desk's seat
+	rested map[string]bool   // stops somebody was drawn resting at
+	chats  []liveChat
 }
 
 // seatPlace is where the frame of the sitter at desk d of s starts, as figure's
@@ -83,13 +83,22 @@ func TestAnOpenFloorOfficeIsLivedIn(t *testing.T) {
 	totalChats := 0
 	for _, v := range panes {
 		run := liveOpenFloor(t, v)
-		t.Logf("%v: %d arrived, %d seated, %d stops rested at, %d bubbles", v, run.arrived, len(run.seated), len(run.rested), len(run.chats))
+		t.Logf("%v: %d seated, %d stops rested at, %d bubbles", v, len(run.seated), len(run.rested), len(run.chats))
 		venues := map[string]int{}
 		for _, c := range run.chats {
 			venues[c.venue]++
 		}
 		t.Logf("  rested at %v; bubbles by venue %v", slices.Sorted(maps.Keys(run.rested)), venues)
 		totalChats += len(run.chats)
+		lounge := 0
+		for _, c := range run.chats {
+			if strings.HasPrefix(c.venue, "couch_seat#") {
+				lounge++
+			}
+		}
+		if lounge == 0 {
+			t.Errorf("%v: nobody chatted at the lounge's couch seats; bubbles by venue %v", v, venues)
+		}
 	}
 	if totalChats == 0 {
 		t.Error("nobody chatted in any pane")
@@ -127,9 +136,7 @@ func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
 	for at = 0; at < liveMinutes*time.Minute; at += time.Second {
 		now := nightfall.Add(at)
 		for i, sl := range slots {
-			if liveStep(office, sl, i, at, leaves[i]) && at == time.Duration(i)*10*time.Second {
-				run.arrived++
-			}
+			liveStep(office, sl, i, at, leaves[i])
 		}
 		in := live(0, now, office)
 		in.Viewport, in.Layout = v, "open-floor"
@@ -141,9 +148,6 @@ func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
 			t.Fatalf("%v at %v: the scene is not open-floor's one", v, at)
 		}
 		liveCheckFrame(t, &run, e, &f, v, at, canvas)
-	}
-	if run.arrived != n {
-		t.Errorf("%v: %d of %d agents arrived", v, run.arrived, n)
 	}
 	for _, sl := range slots {
 		if !run.seated[sl.ID] {
@@ -158,13 +162,11 @@ func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
 
 // liveStep moves slot i of the office to at: it arrives at 10 s apiece, then
 // by turns works a minute and idles four (phased by i), and, where it has a
-// leave time, starts its exit then and is gone once the exit grace is over. It
-// reports whether the slot is in the office after.
-func liveStep(office *agent.Scene, sl *agent.Slot, i int, at, leave time.Duration) bool {
+// leave time, starts its exit then and is gone once the exit grace is over.
+func liveStep(office *agent.Scene, sl *agent.Slot, i int, at, leave time.Duration) {
 	now := nightfall.Add(at)
 	switch {
 	case at < time.Duration(i)*10*time.Second:
-		return false
 	case at == time.Duration(i)*10*time.Second:
 		sl.CreatedAt, sl.LastEventAt, sl.StateStartedAt, sl.ArrivedAt = now, now, now, &now
 		sl.State = editing()
@@ -183,7 +185,6 @@ func liveStep(office *agent.Scene, sl *agent.Slot, i int, at, leave time.Duratio
 			sl.State, sl.StateStartedAt, sl.LastEventAt = want, nightfall.Add(since), now
 		}
 	}
-	return true
 }
 
 // liveCheckFrame reads f: whose seat is drawn, which stop is rested at, who
