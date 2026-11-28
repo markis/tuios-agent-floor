@@ -61,7 +61,7 @@ func wantOneWarning(t *testing.T, w []string, fragments ...string) {
 
 func wantDefaults(t *testing.T, c *config.Config) {
 	t.Helper()
-	if c.Theme != "" || c.MaxDesks != 0 || c.Motion != config.Auto {
+	if c.Theme != (config.Theme{}) || c.MaxDesks != 0 || c.Motion != config.Auto {
 		t.Errorf("not the defaults: %+v", c)
 	}
 	names := petNames(c)
@@ -131,14 +131,14 @@ func TestLoadMalformedReturnsDefaults(t *testing.T) {
 
 func TestLoadPartialToml(t *testing.T) {
 	c, w := load(t, "theme = \"cyberpunk\"\n")
-	if len(w) != 0 || c.Theme != "cyberpunk" || c.MaxDesks != 0 || c.Motion != config.Auto {
+	if len(w) != 0 || c.Theme.String() != "office/cyberpunk" || c.MaxDesks != 0 || c.Motion != config.Auto {
 		t.Errorf("%+v, %q", c, w)
 	}
 }
 
 func TestLoadIgnoresUnknownKeys(t *testing.T) {
 	c, w := load(t, "theme = \"normal\"\nfuture-key = 42\n[floating]\nx = 1\n")
-	if len(w) != 0 || c.Theme != "normal" {
+	if len(w) != 0 || c.Theme.String() != "office/normal" {
 		t.Errorf("%+v, %q", c, w)
 	}
 }
@@ -151,7 +151,7 @@ func TestAKeyInOtherCaseIsAnUnknownKey(t *testing.T) {
 	if len(w) != 0 || len(p) != 2 || !strings.Contains(p[0], "<missing>") || !strings.Contains(p[1], "no pets will appear") {
 		t.Errorf("only the stanza that has no kind warns, and is withheld: %q, %q", w, p)
 	}
-	if c.Theme != "" || c.MaxDesks != 0 || c.Motion != config.Auto || len(c.Pets) != 0 {
+	if c.Theme != (config.Theme{}) || c.MaxDesks != 0 || c.Motion != config.Auto || len(c.Pets) != 0 {
 		t.Errorf("a key in other case was taken: %+v", c)
 	}
 }
@@ -171,7 +171,7 @@ func TestMaxDesksZeroIsIgnoredWithWarning(t *testing.T) {
 	c, w := load(t, "max-desks = 0\ntheme = \"gruvbox\"\n")
 	wantOneWarning(t, w, "max-desks = 0 in config would hide every agent — ignoring it "+
 		"(the --max-desks flag or auto-computed capacity applies)")
-	if c.MaxDesks != 0 || c.Theme != "gruvbox" {
+	if c.MaxDesks != 0 || c.Theme.String() != "office/gruvbox" {
 		t.Errorf("0 is unset and the rest stays: %+v", c)
 	}
 }
@@ -208,16 +208,16 @@ func TestThemeAndMotionOfTheWrongTypeAreMalformed(t *testing.T) {
 func TestResolveThemeCollectsUnknownConfigThemeWarning(t *testing.T) {
 	c, w := load(t, "theme = \"not-a-theme\"\n")
 	wantOneWarning(t, w, "unknown theme \"not-a-theme\" in config — ignoring (falling back to the default)")
-	if c.Theme != "" {
+	if c.Theme != (config.Theme{}) {
 		t.Errorf("Theme = %q, want it unset", c.Theme)
 	}
 	for _, name := range []string{"normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"} {
-		if c, w := load(t, "theme = \""+name+"\"\n"); c.Theme != name || len(w) != 0 {
+		if c, w := load(t, "theme = \""+name+"\"\n"); c.Theme.String() != "office/"+name || len(w) != 0 {
 			t.Errorf("%s: %q, %q", name, c.Theme, w)
 		}
 	}
 	for _, name := range []string{"Dracula", " dracula", "dracula ", ""} {
-		if c, w := load(t, "theme = \""+name+"\"\n"); c.Theme != "" || len(w) != 1 {
+		if c, w := load(t, "theme = \""+name+"\"\n"); c.Theme != (config.Theme{}) || len(w) != 1 {
 			t.Errorf("%q: names no theme: %q, %q", name, c.Theme, w)
 		}
 	}
@@ -314,7 +314,7 @@ func TestPetsMissingKindIsNonFatal(t *testing.T) {
 		t.Errorf("shown: %q", w)
 	}
 	wantOneWarning(t, c.PetWarnings, "<missing>")
-	if c.Theme != "dracula" || len(c.Pets) != 1 || c.Pets[0].Kind != "cat" {
+	if c.Theme.String() != "office/dracula" || len(c.Pets) != 1 || c.Pets[0].Kind != "cat" {
 		t.Errorf("%+v", c)
 	}
 }
@@ -449,7 +449,7 @@ func TestAHugeFileIsAWarningAndIsNotRead(t *testing.T) {
 func TestAFileOf16KiBIsRead(t *testing.T) {
 	text := "theme = \"dracula\"\n" + strings.Repeat("#\n", (16<<10-len("theme = \"dracula\"\n"))/2)
 	c, w := load(t, text)
-	if len(w) != 0 || c.Theme != "dracula" {
+	if len(w) != 0 || c.Theme.String() != "office/dracula" {
 		t.Errorf("%+v, %q", c, w)
 	}
 	c, w = load(t, text+"x")
@@ -468,7 +468,7 @@ func TestASymlinkIsFollowed(t *testing.T) {
 	if err := os.Symlink(target, link); err != nil {
 		t.Fatal(err)
 	}
-	if c, w := config.Load(link, layoutNames); c.Theme != "tokyo-night" || len(w) != 0 {
+	if c, w := config.Load(link, layoutNames); c.Theme.String() != "office/tokyo-night" || len(w) != 0 {
 		t.Errorf("%+v, %q", c, w)
 	}
 	if err := os.Symlink(filepath.Join(dir, "gone"), filepath.Join(dir, "dangling.toml")); err != nil {
@@ -602,11 +602,11 @@ func TestWhatTheDecoderCannotBearIsRefusedAtOnceAndCostsLittle(t *testing.T) {
 		}
 		switch tc.want {
 		case loads:
-			if len(w) != 0 || c.Theme != "dracula" {
+			if len(w) != 0 || c.Theme.String() != "office/dracula" {
 				t.Errorf("%s: %+v, %q", tc.name, c, w)
 			}
 		case "16 warnings":
-			if len(w) != 0 || len(c.PetWarnings) != 17 || c.Theme != "dracula" {
+			if len(w) != 0 || len(c.PetWarnings) != 17 || c.Theme.String() != "office/dracula" {
 				t.Errorf("%s: %d warnings, %d withheld, theme %q", tc.name, len(w), len(c.PetWarnings), c.Theme)
 			}
 		default:
@@ -738,7 +738,7 @@ func TestTheConfigChoosesALayout(t *testing.T) {
 // A layout that is no string is a malformed file, as a theme that is none is: every setting resets.
 func TestALayoutThatIsNoStringResetsTheConfig(t *testing.T) {
 	c, w := load(t, "theme = \"tokyo-night\"\nmax-desks = 5\nlayout = 3\n")
-	if c.Layout != "" || c.MaxDesks != 0 || c.Theme == "tokyo-night" {
+	if c.Layout != "" || c.MaxDesks != 0 || c.Theme.String() == "office/tokyo-night" {
 		t.Errorf("config %+v, want the defaults", c)
 	}
 	wantOneWarning(t, w, "ALL settings reset", "layout must be a string")

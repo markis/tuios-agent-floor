@@ -221,7 +221,7 @@ func TestFooterCrossFloorAlarmPointsAtRequiresActionFloor(t *testing.T) {
 // and padding label_idle, each rung its state's, each tool its kind's glow, the
 // warning label_warn.
 func TestEachSpanTakesItsRolesInk(t *testing.T) {
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		gone := running("gone", "Read x", agent.ToolRead)
 		gone.ExitingAt = new(gone.CreatedAt)
 		s := office(running("a", "Edit x", agent.ToolEdit), requiresAction("b"), slot("c", agent.IdleActivity()), gone)

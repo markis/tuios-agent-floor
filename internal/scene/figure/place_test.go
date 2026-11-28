@@ -70,7 +70,7 @@ func inputOf(t *testing.T, s *layout.Scene, now time.Time, m clock.Motion, slots
 	for _, sl := range slots {
 		floor.Agents[sl.ID] = sl
 	}
-	return &Input{Scene: s, Pack: pack, Theme: theme.All[0], Agents: floor, Now: now, Beat: m.Beat(now), Motion: m}
+	return &Input{Scene: s, Pack: pack, Theme: theme.All()[0], Agents: floor, Now: now, Beat: m.Beat(now), Motion: m}
 }
 
 // at is in at another instant.
@@ -134,7 +134,7 @@ func facingDesk(t *testing.T, s *layout.Scene, f art.Facing) int {
 
 func TestAnAgentIsDrawnAtItsDeskInItsStatesPose(t *testing.T) {
 	s := officeOf(t)
-	glow := &theme.All[0].ToolGlow
+	glow := &theme.All()[0].ToolGlow
 	running := func(k agent.ToolKind) agent.Activity { return agent.RunningActivity(&agent.ToolUse{Kind: k}) }
 	// ids whose z is not at rest
 	even, odd := agent.ID(1000), agent.ID(1001)
@@ -305,7 +305,7 @@ func TestARequiresActionAgentStaysSeatedAndGetsItsBubbleWhicheverWayTheDeskFaces
 // unflipped, glowing with its work alone.
 func TestAPoseIsItsPlacementsFrameAndGlow(t *testing.T) {
 	s := officeOf(t)
-	glow := &theme.All[0].ToolGlow
+	glow := &theme.All()[0].ToolGlow
 	id := idOf("/pose.jsonl")
 	for _, c := range []struct {
 		state agent.Activity
@@ -331,7 +331,7 @@ func TestAPoseIsItsPlacementsFrameAndGlow(t *testing.T) {
 			t.Errorf("%s frame %d is drawn otherwise", p.Piece.Name(), p.Frame)
 		}
 	}
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		typist, waiter := atDesk(id, 0, agent.RunningActivity(nil)), atDesk(id+1, 1, agent.RequiresActionActivity(nil))
 		in := inputOf(t, s, rigNow, clock.Full, typist, waiter)
 		in.Theme = th

@@ -6,6 +6,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -55,8 +56,9 @@ var (
 
 func main() {
 	// The engine draws with the pack of the theme the office is drawn from, which
-	// the layouts are resolved against, so the program parses one theme and its
-	// pack, once it draws an office.
+	// the layouts are resolved against, so the program parses one theme, its
+	// variants and its pack, once it draws an office: the dock and the pane's
+	// opener parse none.
 	of := &office{term: &tui.Terminal{}, world: world.Load, start: startSource, sample: startCPU}
 	os.Exit(command(os.Args[1:], os.Getenv, os.Stderr, of))
 }
@@ -84,7 +86,7 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 	case opts.open:
 		err = runOpen(context.Background(), getenv, of)
 	default:
-		err = run(opts, getenv, stderr, of)
+		err = run(&opts, getenv, stderr, of)
 	}
 	switch {
 	case err == nil:
@@ -98,8 +100,10 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 
 // options are the command line's choices, checked.
 type options struct {
-	theme *theme.Theme
-	// layout is the name of a built-in layout; "" is none chosen, the layout office.
+	// theme is the theme and variant the office is drawn in, checked by their names alone: it is
+	// loaded as the office starts (show), and never for the dock or the pane's opener.
+	theme config.Theme
+	// layout is the name of a built-in layout; "" is none chosen, the theme's own.
 	layout string
 	motion clock.Motion
 	// maxDesks caps the desks of a floor; 0 sets none.
@@ -114,17 +118,20 @@ type options struct {
 func parseOptions(args []string, getenv func(string) string, out io.Writer) (options, error) {
 	fs := flag.NewFlagSet("tuios-office", flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // Parse prints its error, which main prints as well
-	// A flag left out is told from one that says its default, so neither has a default here.
-	themeName := fs.String("theme", "", "color theme: "+themeNames()+" (default: the config's, else normal)")
+	// A flag left out is told from one that says its default, so neither has a default here. Its
+	// usage lists the themes and their variants, whose names are read only when it is printed
+	// (themeUsage).
+	themeName := fs.String("theme", "", "theme and variant (default: the config's, else office)")
 	motion := fs.String("motion", "",
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
 	// Its usage lists the built-in layouts, which are read only when it is printed (layoutUsage).
-	layoutName := fs.String("layout", "", "office layout (default: the config's, else office)")
+	layoutName := fs.String("layout", "", "office layout (default: the config's, else the theme's)")
 	dock := fs.Bool("dock", false, "keep the plugin's dock cell current; run by tuios")
 	open := fs.Bool("open", false, "open the office's pane; the dock cell's action")
 	if err := fs.Parse(args); err != nil {
 		fs.SetOutput(out)
+		fs.Lookup("theme").Usage = themeUsage()
 		fs.Lookup("layout").Usage = layoutUsage()
 		fs.Usage()
 		return options{}, fmt.Errorf("reading the flags: %w", err)
@@ -146,14 +153,15 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	if given["max-desks"] {
 		o.maxDesks = *maxDesks
 	}
-	name := cfg.Theme
+	o.theme = cfg.Theme
 	if given["theme"] {
-		name = *themeName // whatever it is, even nothing: a flag that names no theme is an error
-	} else if name == "" {
-		name = "normal"
-	}
-	if o.theme = theme.ByName(name); o.theme == nil {
-		return options{}, fmt.Errorf("%w %q, choose one of: %s", errTheme, name, themeNames())
+		// whatever it is, even nothing: a flag that names no theme is an error
+		var ok bool
+		if o.theme, ok = config.ParseTheme(*themeName); !ok {
+			return options{}, fmt.Errorf("%w %q, choose one of: %s", errTheme, *themeName, themeNames())
+		}
+	} else if o.theme.Name == "" {
+		o.theme = config.Theme{Name: config.DefaultTheme}
 	}
 	o.layout = cfg.Layout
 	if given["layout"] {
@@ -176,7 +184,7 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 // layoutUsage is the --layout flag's usage, which names the built-in layouts: it reads their
 // names (blueprint.Names), and parses none.
 func layoutUsage() string {
-	return "office layout: " + strings.Join(blueprint.Names(), ", ") + " (default: the config's, else office)"
+	return "office layout: " + strings.Join(blueprint.Names(), ", ") + " (default: the config's, else the theme's)"
 }
 
 // configLayouts is the layouts a config file's `layout` key may name: none for the dock or
@@ -199,13 +207,15 @@ func checkLayout(name string) error {
 	return nil
 }
 
-func themeNames() string {
-	names := make([]string, 0, len(theme.All))
-	for _, t := range theme.All {
-		names = append(names, t.Name)
-	}
-	return strings.Join(names, ", ")
+// themeUsage is the --theme flag's usage, which names the themes and their variants: it reads
+// their names (config.ThemeNames), and parses none.
+func themeUsage() string {
+	return "theme and variant: " + themeNames() + "; a theme alone is its first variant, and today's names " +
+		"(dracula) are the office's (default: the config's, else office)"
 }
+
+// themeNames is every theme's variants, spelled "<theme>/<variant>" as --theme takes them.
+func themeNames() string { return strings.Join(config.ThemeNames(), ", ") }
 
 // terminal is what run needs of a tui.Terminal.
 type terminal interface {
@@ -262,7 +272,7 @@ type office struct {
 // run shows the office until it is told to end. A panic, in whichever goroutine of ours, ends
 // it with the terminal restored, unless it costs no more than a part of it, and is told of on
 // stderr and in the crash file.
-func run(o options, getenv func(string) string, stderr io.Writer, of *office) error {
+func run(o *options, getenv func(string) string, stderr io.Writer, of *office) error {
 	// Nothing that is logged, by the log package either, is written to the screen. With nowhere
 	// to write, nothing is.
 	path, _ := logfile.Path(getenv)
@@ -327,22 +337,45 @@ func traces(save func() error) error {
 	return nil
 }
 
+// drawing is what an office is drawn as: a theme, loaded, the variant of it whose colors it is in,
+// and the layout it is laid out by.
+type drawing struct {
+	world  *world.World
+	colors *theme.Theme
+	layout string
+}
+
+// load is what o draws: the theme o names, loaded, in the variant o names, else its first; laid
+// out by o's layout, else the theme's own (World.Layout). A theme that does not load, a variant it
+// does not have, and a layout that does not lay out with its pack, one that names a piece the theme
+// has none of among them (blueprint.Check), are each the error.
+func (of *office) load(o *options) (drawing, error) {
+	w, err := of.world(o.theme.Name)
+	if err != nil {
+		return drawing{}, err
+	}
+	colors, ok := o.theme.Of(w)
+	if !ok {
+		return drawing{}, fmt.Errorf("%w %q: theme %s has no such variant", errTheme, o.theme.String(), w.Name)
+	}
+	layout := cmp.Or(o.layout, w.Layout)
+	if err := blueprint.Check(w.Pack, layout); err != nil {
+		return drawing{}, err
+	}
+	return drawing{world: w, colors: colors, layout: layout}, nil
+}
+
 // show opens the terminal, and shows the office there with the agents of a source, which starts
-// with the desks of the terminal's size, at the socket and session that getenv names, drawn from
-// the theme office in o's colors. A theme that does not load, and a layout that does not lay out
-// with its pack, one that names a piece the theme has none of among them, are refused before the
-// terminal opens (blueprint.Check).
+// with the desks of the terminal's size, at the socket and session that getenv names, drawn as o
+// chooses (load). What it cannot draw so is refused before the terminal opens.
 // However the run ends, by a key, a
 // signal or a failure of the source's, the terminal is restored first; then the source and the
 // CPU's sampler are ended, and waited for one after the other, each doneWait at most: two
 // seconds in all. A failure of the source's as it ends is the run's.
-func show(o options, getenv func(string) string, crash tui.Crash, of *office) error {
+func show(o *options, getenv func(string) string, crash tui.Crash, of *office) error {
 	ctx, stop := of.term.NotifyEnd(os.Exit)
 	defer stop()
-	w, err := of.world("office")
-	if err == nil {
-		err = blueprint.Check(w.Pack, o.layout)
-	}
+	d, err := of.load(o)
 	if err != nil {
 		return err
 	}
@@ -363,7 +396,7 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 	var sampled <-chan struct{}
 	err = tui.Guard(s, crash, func() error {
 		// The source is started below, before the first frame.
-		office := tui.NewOffice(w, o.theme, o.motion, tui.Live{
+		office := tui.NewOffice(d.world, d.colors, o.motion, tui.Live{
 			Scene:   func() *agent.Scene { return f.Scene() },
 			Warning: func() string { return f.Warning() },
 			Seats:   func(caps *[agent.MaxFloors]int) { f.SetCapacities(caps) },
@@ -374,7 +407,7 @@ func show(o options, getenv func(string) string, crash tui.Crash, of *office) er
 				}
 				return history()
 			},
-			Layout:    o.layout,
+			Layout:    d.layout,
 			MostDesks: o.maxDesks,
 		})
 		cfg := tuios.Config{

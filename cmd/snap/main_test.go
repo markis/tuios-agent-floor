@@ -17,7 +17,6 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/outside"
 	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 )
 
@@ -57,8 +56,12 @@ func expected(t *testing.T, agents int) *pix.Buffer {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 1, 2, 22, 0, 0, 0, time.UTC)
+	dracula, ok := w.Variant("dracula")
+	if !ok {
+		t.Fatal("the office has no dracula")
+	}
 	in := &scene.Input{
-		Viewport: layout.Full(168, 116), World: w, Theme: theme.ByName("dracula"), Timing: clock.Full.Timing(now),
+		Viewport: layout.Full(168, 116), World: w, Theme: dracula, Timing: clock.Full.Timing(now),
 		Settled: true, Scale: 1,
 	}
 	if agents > 0 {
@@ -202,6 +205,34 @@ func TestSnapDrawsTheOfficeLayoutWithNoLayoutChosen(t *testing.T) {
 			if plain.At(x, y) != chosen.At(x, y) {
 				t.Fatalf("--layout office differs from the office with no layout chosen at (%d,%d)", x, y)
 			}
+		}
+	}
+}
+
+// --theme takes a theme and its variant, "office/dracula", a theme alone, in
+// its first variant, and today's names, each the office's variant of that name.
+// The default is the office, in its first variant. A theme or variant there is
+// not is refused.
+func TestSnapChoosesAThemeAndItsVariant(t *testing.T) {
+	common := []string{"--cols", "168", "--rows", "59", "--at", "2026-01-02T22:00:00Z"}
+	dracula := expected(t, 0)
+	for _, name := range []string{"office/dracula", "dracula"} {
+		if !equal(written(t, append([]string{"--theme", name}, common...)...), dracula) {
+			t.Errorf("--theme %s: not the office in dracula", name)
+		}
+	}
+	plain := written(t, common...)
+	for _, name := range []string{"office", "office/normal", "normal"} {
+		if !equal(written(t, append([]string{"--theme", name}, common...)...), plain) {
+			t.Errorf("--theme %s: not the office in its first variant, as with no theme chosen", name)
+		}
+	}
+	if equal(plain, dracula) {
+		t.Error("the variants draw alike")
+	}
+	for _, name := range []string{"office/nope", "nope", "office/", ""} {
+		if err := run([]string{"--theme", name, filepath.Join(t.TempDir(), "o.png")}); !errors.Is(err, errTheme) {
+			t.Errorf("--theme %q: %v, want %v", name, err, errTheme)
 		}
 	}
 }

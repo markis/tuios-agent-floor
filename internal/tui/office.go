@@ -38,8 +38,8 @@ type Live struct {
 	// MostDesks caps the desks of a floor; 0 caps none.
 	MostDesks int
 	// Layout is the name of the layout the office is laid out by: "" for none
-	// chosen, which is the layout office, any other a built-in layout's
-	// (blueprint.Scene).
+	// chosen, which is the theme's own (World.Layout), any other a built-in
+	// layout's (blueprint.Scene).
 	Layout string
 }
 
@@ -78,10 +78,12 @@ type Office struct {
 	cpuRead bool
 }
 
-// NewOffice is the office of live drawn from the theme w, in th, moving as m
-// says, by an engine of its own that draws with w's pack. Its layouts are
-// resolved against that pack.
+// NewOffice is the office of live drawn from the theme w, in th, one of w's
+// variants, moving as m says, by an engine of its own that draws with w's pack.
+// Its layouts are resolved against that pack, and where live chooses none it is
+// laid out by w's.
 func NewOffice(w *world.World, th *theme.Theme, m clock.Motion, live Live) *Office {
+	live.Layout = cmp.Or(live.Layout, w.Layout)
 	e := scene.NewEngine(w.Pack)
 	return &Office{e: e, w: w, th: th, m: m, live: live, need: Need(e.Pack(), live.Layout), floors: 1}
 }

@@ -234,7 +234,7 @@ func TestAMonitorHaloHangsOverEachLitScreenOnly(t *testing.T) {
 		seated("nowhere", len(f.Layout.HomeDesks), editing()),
 		seated("below", -1, editing()),
 	)
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		for _, in := range []*Input{live(0, nightfall, agents), still(live(0, nightfall, agents))} {
 			in.Theme = th
 			ctx, _, _ := e.contextOf(in)

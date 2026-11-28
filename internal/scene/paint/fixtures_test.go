@@ -486,7 +486,7 @@ func applianceAt(tb testing.TB, station layout.Station, p art.Piece, th *theme.T
 func TestAVendingMachineTakesItsThemesColours(t *testing.T) {
 	vis := layout.Def(art.Bundled(), layout.VendingMachine).Visual
 	vx, vy := 30-vis.W/2, 30-vis.H/2
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		a := th.Appliance
 		buf := applianceAt(t, layout.StationVendingMachine, art.VendingMachine, th, 0)
 		for _, c := range []struct {
@@ -511,7 +511,7 @@ func TestAVendingMachineTakesItsThemesColours(t *testing.T) {
 func TestAPrinterTakesItsThemesColours(t *testing.T) {
 	vis := layout.Def(art.Bundled(), layout.Printer).Visual
 	px, py := 30-vis.W/2, 30-vis.H/2
-	for _, th := range theme.All {
+	for _, th := range theme.All() {
 		a := th.Appliance
 		buf := applianceAt(t, layout.StationPrinter, art.Printer, th, 0)
 		for _, c := range []struct {
