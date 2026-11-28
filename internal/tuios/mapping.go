@@ -178,11 +178,12 @@ func mergePane(s *agent.Scene, id agent.ID, row *AgentRow, w WindowRow, tool *ag
 	slot := s.Agents[id]
 	if slot == nil {
 		slot = &agent.Slot{
-			ID: id, Source: row.HarnessID, Cwd: row.Cwd, CreatedAt: now, LastEventAt: now,
+			ID: id, Seq: s.NextSeq(), Source: row.HarnessID, Cwd: row.Cwd, CreatedAt: now, LastEventAt: now,
 			State: act, StateStartedAt: started,
 		}
 		s.Agents[id] = slot
 	}
+	slot.ExitingAt = nil // listed again while leaving: it stays
 	setActivity(slot, act, started)
 	slot.Label = labelOf(row, w)
 	slot.Cwd = row.Cwd
@@ -286,11 +287,12 @@ func mergeSubagent(s *agent.Scene, id, parent agent.ID, row *AgentRow, sub *Suba
 	facts := subagentOf(sub)
 	if slot == nil {
 		slot = &agent.Slot{
-			ID: id, Source: row.HarnessID, State: act, StateStartedAt: now, CreatedAt: now,
+			ID: id, Seq: s.NextSeq(), Source: row.HarnessID, State: act, StateStartedAt: now, CreatedAt: now,
 			LastEventAt: now, ParentID: &parent,
 		}
 		s.Agents[id] = slot
 	} else {
+		slot.ExitingAt = nil // running again while leaving: it stays
 		setActivity(slot, act, now)
 	}
 	slot.Cwd = row.Cwd
