@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -320,10 +321,10 @@ func summary(cs []blueprint.Closeness, large [][]largeCell) (string, error) {
 			s := float64(n(&cs[i])) / float64(max(cs[i].Panes, 1))
 			lo, hi = min(lo, s), max(hi, s)
 		}
-		if fmt.Sprintf("%.0f", 100*lo) == fmt.Sprintf("%.0f", 100*hi) {
-			return fmt.Sprintf("%.0f%%", 100*lo)
+		if wholePercent(lo) == wholePercent(hi) {
+			return wholePercent(lo) + "%"
 		}
-		return fmt.Sprintf("%.0f%% to %.0f%%", 100*lo, 100*hi)
+		return wholePercent(lo) + "% to " + wholePercent(hi) + "%"
 	}
 	counts := func(n func(*blueprint.Closeness) int) string {
 		lo, hi := panes, 0
@@ -344,7 +345,7 @@ func summary(cs []blueprint.Closeness, large [][]largeCell) (string, error) {
 	return strings.Join([]string{
 		fmt.Sprintf("Over the %d panes of the sweep (%dx%d to 320x220 pixels), each floor against its own variant's office "+
 			"file, the files build an office wherever today's office does%s, seat today's desk count on %s of panes, and "+
-			"agree with today's on %s of the cells a person can walk on.",
+			"agree with today's on whether a person can walk on a cell for %s of the floor's cells.",
 			panes, least.W, least.H, builds, shares(func(c *blueprint.Closeness) int { return c.DeskCountSame }),
 			walkable(cs)),
 		fmt.Sprintf("What differs, by variant: every desk is at today's place in today's order on only %s of panes (on %s "+
@@ -364,6 +365,20 @@ func summary(cs []blueprint.Closeness, large [][]largeCell) (string, error) {
 			"office by scripts recorded only in the appendix of %s and otherwise kept by hand, so a change to today's office "+
 			"or to a piece's size means redrawing them by hand.", built.files, float64(built.size)/1e6, methodDoc),
 	}, " "), nil
+}
+
+// wholePercent is share, 0 to 1, as a whole percent, rounded, but never "100"
+// for a share short of all nor "0" for one above none: a lead that says 100%
+// of panes means every pane.
+func wholePercent(share float64) string {
+	p := math.Round(100 * share)
+	switch {
+	case share < 1 && p >= 100:
+		p = 99
+	case share > 0 && p <= 0:
+		p = 1
+	}
+	return strconv.FormatFloat(p, 'f', 0, 64)
 }
 
 // walkable is the least and most share of walkable cells in agreement over cs,

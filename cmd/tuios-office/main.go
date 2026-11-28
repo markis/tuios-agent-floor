@@ -117,12 +117,13 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	motion := fs.String("motion", "",
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
-	layoutName := fs.String("layout", "",
-		"office layout: "+strings.Join(blueprint.Names(), ", ")+" (default: the config's, else office)")
+	// Its usage lists the built-in layouts, which are parsed only when it is printed (layoutUsage).
+	layoutName := fs.String("layout", "", "office layout (default: the config's, else office)")
 	dock := fs.Bool("dock", false, "keep the plugin's dock cell current; run by tuios")
 	open := fs.Bool("open", false, "open the office's pane; the dock cell's action")
 	if err := fs.Parse(args); err != nil {
 		fs.SetOutput(out)
+		fs.Lookup("layout").Usage = layoutUsage()
 		fs.Usage()
 		return options{}, fmt.Errorf("reading the flags: %w", err)
 	}
@@ -138,7 +139,7 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 		return options{}, fmt.Errorf("%w %d, it must be at least 1", errMaxDesks, *maxDesks)
 	}
 	// The file is read whatever the flags say, so that a value of it that is stale is told of.
-	cfg, warnings := config.Load(config.Path(getenv), blueprint.Names())
+	cfg, warnings := config.Load(config.Path(getenv), configLayouts(*dock, *open))
 	o := options{maxDesks: cfg.MaxDesks, warnings: warnings, dock: *dock, open: *open}
 	if given["max-desks"] {
 		o.maxDesks = *maxDesks
@@ -155,8 +156,8 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	o.layout = cfg.Layout
 	if given["layout"] {
 		o.layout = *layoutName // even nothing: a flag that names no layout is an error
-		if !slices.Contains(blueprint.Names(), o.layout) {
-			return options{}, fmt.Errorf("%w %q, choose one of: %s", errLayout, o.layout, strings.Join(blueprint.Names(), ", "))
+		if err := checkLayout(o.layout); err != nil {
+			return options{}, err
 		}
 	}
 	mode := cfg.Motion
@@ -168,6 +169,34 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	}
 	o.motion = mode.Resolve(getenv)
 	return o, nil
+}
+
+// layoutUsage is the --layout flag's usage, which names the built-in layouts: it parses them.
+func layoutUsage() string {
+	return "office layout: " + strings.Join(blueprint.Names(), ", ") + " (default: the config's, else office)"
+}
+
+// configLayouts is the layouts a config file's `layout` key may name: none for the dock or
+// the pane's opener, which show no office and tell of no warning. Parsing the built-in layouts
+// takes tens of milliseconds and holds tens of megabytes for as long as the process runs,
+// which the dock does for good.
+func configLayouts(dock, open bool) []string {
+	if dock || open {
+		return nil
+	}
+	return blueprint.Names()
+}
+
+// checkLayout refuses name, a --layout flag's, where no built-in layout has it, and says why
+// where the built-in layouts don't load, which leaves Names none.
+func checkLayout(name string) error {
+	if err := blueprint.Load(); err != nil {
+		return fmt.Errorf("loading the built-in layouts: %w", err)
+	}
+	if !slices.Contains(blueprint.Names(), name) {
+		return fmt.Errorf("%w %q, choose one of: %s", errLayout, name, strings.Join(blueprint.Names(), ", "))
+	}
+	return nil
 }
 
 func themeNames() string {

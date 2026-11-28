@@ -20,6 +20,10 @@ import (
 // pixels.
 const maxSide = 1024
 
+// MaxSide is maxSide for the commands that say why a pane has no office: one
+// whose floor box is wider or taller lays out none under any layout.
+const MaxSide = maxSide
+
 // maxPlaced is the most desks and pieces a file resolves to. A tile copies what
 // stands in it, and a small tile on a large pane would otherwise copy a desk
 // past what any office seats.

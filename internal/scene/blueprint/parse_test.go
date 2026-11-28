@@ -374,6 +374,11 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"wander 1001", put(lastLegend, "  z  region hall wander 1001"), on("  z"), "wander takes a share from 1 to 1000"},
 		{"a region with no name", put(lastLegend, "  z  region"), on("  z"), "region <name> [gather] [wander <share>]"},
 		{"a region name with a control byte", put(lastLegend, "  z  region a\x01b"), on("  z"), `region "a\x01b" holds a control character`},
+		{"a region name with DEL", put(lastLegend, "  z  region a\x7fb"), on("  z"), `region "a\x7fb" holds a control character`},
+		{
+			"a region name with an invisible character", put(lastLegend, "  z  region a\u200bb"), on("  z"),
+			`region "a\u200bb" holds a control character`,
+		},
 		{"gather twice", put(lastLegend, "  z  region hall gather gather"), on("  z"), //nolint:dupword // a word given twice on purpose
 			"region <name> [gather] [wander <share>]"},
 		{"a finish without the area trait", put(lastLegend, "  z  finish printer"), on("  z"), "printer has no area trait"},
@@ -509,12 +514,12 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		},
 
 		// regions
-		{"a region with a hole", cell(1, 20, 10, '.'), onRow(1, 0), `region "lounge" in panel main is not one filled rectangle`},
+		{"a region with a hole", cell(1, 20, 10, '.'), onRow(1, 20), `region "lounge" in panel main is not one filled rectangle`},
 		{"a region in two pieces", cell(2, 0, 50, 'l'), onRow(1, 0), `region "lane" in panel main is not one filled rectangle`},
 
 		// finishes
-		{"a finish with a hole", cell(2, 43, 50, '.'), onRow(2, 0), "finish 'r' (runner) in panel main is not one filled rectangle"},
-		{"a finish in two pieces", cell(2, 10, 50, 'r'), onRow(2, 0), "finish 'r' (runner) in panel main is not one filled rectangle"},
+		{"a finish with a hole", cell(2, 43, 50, '.'), onRow(2, 43), "finish 'r' (runner) in panel main is not one filled rectangle"},
+		{"a finish in two pieces", cell(2, 10, 50, 'r'), onRow(2, 10), "finish 'r' (runner) in panel main is not one filled rectangle"},
 
 		// what the legend names and no grid draws
 		{"a piece no grid draws", put(lastLegend, "  z  printer"), on("  z"), "'z' is in the legend and no grid draws it"},
