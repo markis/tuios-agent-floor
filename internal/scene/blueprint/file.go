@@ -8,19 +8,23 @@ import (
 	"fmt"
 
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/layout"
 )
 
 // Mark is how one column or row of a panel fills a pane.
 type Mark struct {
 	Kind   MarkKind // Fixed, Stretch or Tile
 	Weight int      // a stretch mark's 1..9; 0 otherwise
+	// Cut is a tile mark written 'T': a last, partial copy of its tile may end
+	// after it. A tile whose marks are all cuts has none.
+	Cut bool
 }
 
 // MarkKind is the way a column or row grows: not at all, by a share of the
 // extra, or by whole copies of its tile.
 type MarkKind int
 
-// The marks a column or row can carry: `=`, a digit from 1 to 9, `t`.
+// The marks a column or row can carry: `=`, a digit from 1 to 9, `t` or `T`.
 const (
 	Fixed MarkKind = iota
 	Stretch
@@ -42,6 +46,9 @@ type Meaning struct {
 	Wander    int
 	Sorted    bool // a Finish that sorts among the pieces, not under everything
 	Lead      int  // the rows north of its top row a sorted Finish sorts at
+	// From is the least floor box a Piece is placed on (`from <w>x<h>`): it is
+	// left out where the floor is narrower or shorter. 0 is any.
+	From layout.Size
 }
 
 // MeaningKind is the kind of thing a legend character stands for.
@@ -91,11 +98,48 @@ type Wall struct {
 }
 
 // Frame is how the panels share the floor: side by side or stacked, in order,
-// each with its weight.
+// each with its weight or its percent.
 type Frame struct {
 	Rows    bool // stacked; false is side by side
 	Panels  []string
-	Weights []int
+	Weights []int // each panel's weight, 1..9; 0 for a panel with a percent
+	// Percents is each panel's share of the frame's box along its axis as a
+	// percent, 1..99, where it is written <panel>:<n>%; 0 for a panel with a
+	// weight. Nil where no panel has one.
+	Percents []int
+}
+
+// percent is the percent of the frame's i'th panel; 0 where it has a weight.
+func (fr *Frame) percent(i int) int {
+	if i < len(fr.Percents) {
+		return fr.Percents[i]
+	}
+	return 0
+}
+
+// DeskOrder is how a file numbers its desks (`@desks`).
+type DeskOrder int
+
+// The orders `@desks drawn`, `@desks written` and `@desks pods` give.
+const (
+	// DesksDrawn numbers the desks by where they stand once the file is
+	// stretched to the pane: top to bottom, then left to right.
+	DesksDrawn DeskOrder = iota
+	// DesksWritten numbers them in the order the furniture is written, as the
+	// pieces are ordered: block by block, then top to bottom and left to right.
+	DesksWritten
+	// DesksByPod numbers them tile copy by tile copy, the copies top to bottom
+	// then left to right by where each copy starts, and within a copy as
+	// written; the desks in no tile come after, as written.
+	DesksByPod
+)
+
+// Exact is a drawing for one pane (`@exact <w>x<h> <layout>`): on a pane whose
+// floor box is Size, the layout called Layout is tried first.
+type Exact struct {
+	Size   layout.Size
+	Layout string
+	Line   int // the file line, from 1, for errors
 }
 
 // File is a parsed layout.
@@ -111,10 +155,11 @@ type File struct {
 	// Apron says the grids draw the carpet apron above the floor: their first
 	// apronRows rows are the apron's, the floor's first row after them.
 	Apron bool
-	// DesksAsWritten numbers the desks in the order the furniture is written,
-	// as the pieces are ordered (`@desks written`); unset, by where they stand,
-	// top to bottom then left to right (`@desks drawn`).
-	DesksAsWritten bool
+	// Desks is how the desks are numbered: DesksDrawn where the file gives no
+	// @desks.
+	Desks DeskOrder
+	// Exacts is the file's drawings for one pane each, in the order written.
+	Exacts []Exact
 }
 
 // LineError is a line of a layout file that is wrong.

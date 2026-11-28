@@ -334,10 +334,16 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"@cols outside a panel", put("@lane", "@cols  =1="), next("@lane", 1), "@cols belongs to a @panel"},
 		{"@layer outside a panel", put("@lane", "@layer regions"), next("@lane", 1), "@layer belongs to a @panel"},
 		{"@desks twice", put("@lane", "@desks drawn", "@desks written"), next("@lane", 2), "@desks comes once"},
-		{"@desks neither drawn nor written", put("@lane", "@desks sideways"), next("@lane", 1), `@desks "sideways" is not drawn or written`},
-		{"@desks layers, a word it does not take", put("@lane", "@desks layers"), next("@lane", 1), `@desks "layers" is not drawn or written`},
-		{"@desks with no word", put("@lane", "@desks"), next("@lane", 1), "@desks takes drawn or written"},
-		{"@desks with two words", put("@lane", "@desks drawn written"), next("@lane", 1), "@desks takes drawn or written"},
+		{
+			"@desks neither drawn nor written", put("@lane", "@desks sideways"), next("@lane", 1),
+			`@desks "sideways" is not drawn, written or pods`,
+		},
+		{
+			"@desks layers, a word it does not take", put("@lane", "@desks layers"), next("@lane", 1),
+			`@desks "layers" is not drawn, written or pods`,
+		},
+		{"@desks with no word", put("@lane", "@desks"), next("@lane", 1), "@desks takes drawn, written or pods"},
+		{"@desks with two words", put("@lane", "@desks drawn written"), next("@lane", 1), "@desks takes drawn, written or pods"},
 		{"@apron twice", put("@lane", "@apron", "@apron"), next("@lane", 2), "@apron comes once"},
 		{"@apron with a word", put("@lane", "@apron 4"), next("@lane", 1), "@apron takes nothing"},
 		{"@place outside a panel", put("@lane", "@place D 1 1"), next("@lane", 1), "@place belongs to a @panel"},
@@ -420,10 +426,13 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"@cols twice in a panel", put("@cols", "@cols  =1="), next("@cols", 1), "@cols comes once a panel"},
 		{"an unknown layer", swap("@layer furniture", "@layer walls"), on("@layer walls"), "@layer takes regions or furniture"},
 		{"a layer with no rows", put("@cols", "@layer regions"), next("@cols", 1), "has no rows"},
-		{"a @cols mark that is none", swap("@cols", strings.Replace(colsLine, "t", "x", 1)), on("@cols"), `mark 'x' is not '=', '1'-'9' or 't'`},
+		{
+			"a @cols mark that is none", swap("@cols", strings.Replace(colsLine, "t", "x", 1)), on("@cols"),
+			`mark 'x' is not '=', '1'-'9', 't' or 'T'`,
+		},
 		{
 			"a row mark that is none", rowWith(1, 0, func(s string) string { return "x" + s[1:] }), onRow(1, 0),
-			`mark 'x' is not '=', '1'-'9' or 't'`,
+			`mark 'x' is not '=', '1'-'9', 't' or 'T'`,
 		},
 		{
 			"columns with no stretch mark", swap("@cols", strings.NewReplacer("1", "=", "2", "=").Replace(colsLine)), on("@cols"),
@@ -644,7 +653,8 @@ var newSyntax = []string{"@apron", "@place", "@desks", " band", " sort-south", "
 
 // newSyntaxTexts is the never-panic tests' second corpus: today's floor 0 at
 // 168x116, lifted and written, which uses all of newSyntax (it fails t where
-// it does not), and the guide's nook.
+// it does not); the guide's nook; and a file that uses each of the format's
+// five additions (additionsText).
 func newSyntaxTexts(t *testing.T) []syntaxText {
 	t.Helper()
 	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
@@ -660,7 +670,7 @@ func newSyntaxTexts(t *testing.T) []syntaxText {
 			t.Errorf("premise: the written floor uses no %q", w)
 		}
 	}
-	return []syntaxText{{"lifted", written}, {"nook", theGuidesFile(t, "nook")}}
+	return []syntaxText{{"lifted", written}, {"nook", theGuidesFile(t, "nook")}, {"additions", additionsText(t)}}
 }
 
 // mustNotPanic parses src as the file called file, failing the test where
@@ -681,9 +691,12 @@ func mustNotPanic(t *testing.T, name, file, src string) bool {
 	return err == nil
 }
 
-// flips are what mutate writes over a character: legend characters, marks,
-// the format's punctuation, whitespace, a wide rune and a byte that is no UTF-8.
-var flips = []string{"D", "d", "a", "l", "r", "x", ".", "B", "=", "t", "1", "9", "0", "@", "#", ":", "-", " ", "\t", "\r", "λ", "\xff"}
+// flips are what mutate writes over a character: legend characters, marks (a
+// tile's cut among them), the format's punctuation (a frame's percent among
+// it), whitespace, a wide rune and a byte that is no UTF-8.
+var flips = []string{
+	"D", "d", "a", "l", "r", "x", ".", "B", "=", "t", "T", "1", "9", "0", "@", "#", ":", "%", "-", " ", "\t", "\r", "λ", "\xff",
+}
 
 // mutate is src with one to three random edits drawn from s: a line deleted,
 // duplicated or scrambled, or a character flipped.
