@@ -470,7 +470,9 @@ func (e *Engine) Pack() *art.Pack { return e.pack }
 func (e *Engine) outsideOf(in *Input, s *layout.Scene, moment *sky.Moment) *outside.Input {
 	wall := outside.WallOf(s)
 	view := &in.World.Parts.View
-	out := &outside.Input{Moment: moment, Wall: wall, Theme: in.Theme, View: view, Light: &in.World.Parts.Light}
+	out := &outside.Input{
+		Moment: moment, Wall: wall, Theme: in.Theme, View: view, Light: &in.World.Parts.Light, Window: &in.World.Parts.Window,
+	}
 	if strip := e.city.Strip(&skyline.Input{
 		Pack: e.pack, RunW: wall.Run().Len(), GlassH: wall.GlassH(),
 		Altitude: moment.Altitude, Tones: &moment.Tones, Theme: in.Theme, View: view,

@@ -29,7 +29,7 @@ dark_codes = [2, 3]
 kind = "band"
 
 # A window: framed on every side, a mullion down its middle, a transom across
-# it this far down (layout.transomPct; [room] transom_pct holds the same).
+# it this far down, in percent of its height from its top (layout.WindowFrame).
 [parts.window]
 kind = "frame"
 transom_pct = 70

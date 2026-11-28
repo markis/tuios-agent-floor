@@ -79,14 +79,17 @@ func (w Wall) GlassH() int { return layout.GlassRows(w.Room, w.Rows().Len()) }
 // View is what one window shows: a color for every cell of its box, the joinery's
 // cells holding none.
 type View struct {
-	room   *art.Room
-	bay    layout.WindowBay
-	rows   layout.Span
-	colors []pix.RGB
+	room *art.Room
+	// transomPct is where the theme's window part crosses the window with its
+	// transom (layout.WindowFrame).
+	transomPct int
+	bay        layout.WindowBay
+	rows       layout.Span
+	colors     []pix.RGB
 }
 
-func newView(room *art.Room, bay layout.WindowBay, rows layout.Span) View {
-	return View{room: room, bay: bay, rows: rows, colors: make([]pix.RGB, bay.W*rows.Len())}
+func newView(room *art.Room, transomPct int, bay layout.WindowBay, rows layout.Span) View {
+	return View{room: room, transomPct: transomPct, bay: bay, rows: rows, colors: make([]pix.RGB, bay.W*rows.Len())}
 }
 
 func (v *View) size() layout.Size { return layout.Size{W: v.bay.W, H: v.rows.Len()} }
@@ -101,7 +104,7 @@ func (v *View) Glass() layout.Bounds { return v.bay.GlassBox(v.rows) }
 // the joinery and off the box.
 func (v *View) At(dx, dy int) (pix.RGB, bool) {
 	size := v.size()
-	if dx < 0 || dy < 0 || dx >= size.W || dy >= size.H || layout.WindowFrame(v.room, dx, dy, size) {
+	if dx < 0 || dy < 0 || dx >= size.W || dy >= size.H || layout.WindowFrame(v.room, v.transomPct, dx, dy, size) {
 		return pix.RGB{}, false
 	}
 	return v.colors[dy*size.W+dx], true
@@ -114,7 +117,7 @@ func (v *View) Each(f func(x, y, gy int, c pix.RGB) pix.RGB) {
 	size := v.size()
 	for dy := range size.H {
 		for dx := range size.W {
-			if layout.WindowFrame(v.room, dx, dy, size) {
+			if layout.WindowFrame(v.room, v.transomPct, dx, dy, size) {
 				continue
 			}
 			i := dy*size.W + dx
@@ -123,12 +126,13 @@ func (v *View) Each(f func(x, y, gy int, c pix.RGB) pix.RGB) {
 	}
 }
 
-// Plain is a view of w's every window, its glass all c.
-func Plain(w Wall, c pix.RGB) []View {
+// Plain is a view of w's every window, framed as the theme's window part
+// frames it, its glass all c.
+func Plain(w Wall, window *world.Window, c pix.RGB) []View {
 	views := make([]View, len(w.Bays))
 	rows := w.Rows()
 	for i, bay := range w.Bays {
-		views[i] = newView(w.Room, bay, rows)
+		views[i] = newView(w.Room, window.Frame.TransomPct, bay, rows)
 		views[i].Each(func(_, _, _ int, _ pix.RGB) pix.RGB { return c })
 	}
 	return views
@@ -156,6 +160,9 @@ type Input struct {
 	// reading only.
 	View  *world.View
 	Light *world.Light
+	// Window is the theme's window part, which frames each window's glass
+	// (layout.WindowFrame): the frame's theme's, for reading only.
+	Window *world.Window
 	// City and Clouds may be nil.
 	City   Front
 	Clouds Layer
@@ -178,7 +185,7 @@ func Views(in *Input) []View {
 	views := make([]View, len(in.Wall.Bays))
 	for i, bay := range in.Wall.Bays {
 		v := &views[i]
-		*v = newView(in.Wall.Room, bay, rows)
+		*v = newView(in.Wall.Room, in.Window.Frame.TransomPct, bay, rows)
 		v.Each(func(x, y, gy int, _ pix.RGB) pix.RGB {
 			if in.City != nil {
 				if c, ok := in.City.At(x-run.Start, gy); ok {

@@ -1369,7 +1369,6 @@ post_w = 3              # the frame post between two window slots
 first_window_x = 3      # the first window's left edge; the neon sign hangs in front of it
 window_edge_margin = 2  # the wall east of the door's slot
 frame_w = 1             # a window's outer frame, on every side
-transom_pct = 70        # where a window's transom crosses it, in percent of its height from the top
 
 # The neon sign: its offset from the north-west corner inside the insets, its
 # outer size (a pixel column is a terminal cell column), and the frame lit on

@@ -8,6 +8,23 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/light"
 	"tuios-office/internal/scene/tally"
+	"tuios-office/internal/scene/world/worldtest"
+)
+
+// office is the office theme's sign, light and signals, as Step hands them on.
+var office = parts{
+	sign:    worldtest.Office().Parts.Sign.Neon,
+	lit:     worldtest.Office().Parts.Light.Falloff,
+	signals: &worldtest.Office().Signals,
+}
+
+// The office sign's moods.
+var (
+	neonAlert   = light.NeonLevels(office.sign.Alert)
+	neonRunning = light.NeonLevels(office.sign.Running)
+	neonCalm    = light.NeonLevels(office.sign.Calm)
+	neonVacant  = light.NeonLevels(office.sign.Vacant)
+	neonFlash   = light.NeonLevels(office.sign.Flash)
 )
 
 const (
@@ -39,7 +56,7 @@ func moodOf(running, requiresAction, idle int) tally.Mood {
 
 // full ticks n at now, at Full's pace.
 func full(n *neon, mood tally.Mood, dimmed bool, now time.Time) light.NeonLevels {
-	return n.tick(mood, dimmed, clock.Full.Beat(now), now)
+	return n.tick(office, mood, dimmed, clock.Full.Beat(now), now)
 }
 
 // Ports of S/floor/tests.rs.
@@ -50,12 +67,12 @@ func TestNeonFirstTickSnapsToItsTarget(t *testing.T) {
 		dimmed bool
 		want   light.NeonLevels
 	}{
-		{moodOf(2, 1, 0), roomLit, light.NeonAlert},
-		{moodOf(2, 0, 3), roomLit, light.NeonRunning},
-		{moodOf(0, 0, 3), roomLit, light.NeonCalm},
-		{moodOf(0, 0, 0), roomDimmed, light.NeonVacant},
-		{moodOf(0, 0, 0), roomLit, light.NeonCalm},
-		{moodOf(2, 1, 0), roomDimmed, light.NeonVacant},
+		{moodOf(2, 1, 0), roomLit, neonAlert},
+		{moodOf(2, 0, 3), roomLit, neonRunning},
+		{moodOf(0, 0, 3), roomLit, neonCalm},
+		{moodOf(0, 0, 0), roomDimmed, neonVacant},
+		{moodOf(0, 0, 0), roomLit, neonCalm},
+		{moodOf(2, 1, 0), roomDimmed, neonVacant},
 	} {
 		var n neon
 		if got := full(&n, tc.mood, tc.dimmed, t0); got != tc.want {
@@ -69,17 +86,17 @@ func TestNeonEasesIntoANewMoodAndLandsOnIt(t *testing.T) {
 	alert := moodOf(2, 1, 0)
 	full(&n, moodOf(2, 0, 0), roomLit, t0)
 	changed := t0.Add(paintFrame)
-	if got := full(&n, alert, roomLit, changed); got != light.NeonRunning {
+	if got := full(&n, alert, roomLit, changed); got != neonRunning {
 		t.Errorf("the frame of the change shows %+v", got)
 	}
 	mid := full(&n, alert, roomLit, changed.Add(signFade/2))
-	if mid.Alert <= light.NeonRunning.Alert || mid.Alert >= light.NeonAlert.Alert {
+	if mid.Alert <= neonRunning.Alert || mid.Alert >= neonAlert.Alert {
 		t.Errorf("midway it shows %+v", mid)
 	}
-	if late := full(&n, alert, roomLit, changed.Add(signFade*3/4)); late == light.NeonAlert {
+	if late := full(&n, alert, roomLit, changed.Add(signFade*3/4)); late == neonAlert {
 		t.Error("late in the fade it has landed")
 	}
-	if got := full(&n, alert, roomLit, changed.Add(signFade)); got != light.NeonAlert {
+	if got := full(&n, alert, roomLit, changed.Add(signFade)); got != neonAlert {
 		t.Errorf("it lands on %+v", got)
 	}
 }
@@ -87,11 +104,11 @@ func TestNeonEasesIntoANewMoodAndLandsOnIt(t *testing.T) {
 func TestNeonSnapsWhenItsLastLightIsOlderThanAFade(t *testing.T) {
 	calm, running := moodOf(0, 0, 1), moodOf(3, 0, 0)
 	for gap, want := range map[time.Duration]light.NeonLevels{
-		signFade:                        light.NeonCalm, // fades
-		signFade + time.Millisecond - 1: light.NeonCalm, // in whole ms
-		signFade + time.Millisecond:     light.NeonRunning,
-		10 * time.Hour:                  light.NeonRunning,
-		math.MaxInt64:                   light.NeonRunning,
+		signFade:                        neonCalm, // fades
+		signFade + time.Millisecond - 1: neonCalm, // in whole ms
+		signFade + time.Millisecond:     neonRunning,
+		10 * time.Hour:                  neonRunning,
+		math.MaxInt64:                   neonRunning,
 	} {
 		var n neon
 		full(&n, calm, roomLit, t0)
@@ -104,13 +121,13 @@ func TestNeonSnapsWhenItsLastLightIsOlderThanAFade(t *testing.T) {
 func TestNeonIgnoresACountChangeWithinAMood(t *testing.T) {
 	var n neon
 	full(&n, moodOf(0, 2, 0), roomLit, t0)
-	if got := full(&n, moodOf(0, 3, 0), roomLit, t0.Add(paintFrame)); got != light.NeonAlert {
+	if got := full(&n, moodOf(0, 3, 0), roomLit, t0.Add(paintFrame)); got != neonAlert {
 		t.Errorf("%+v", got)
 	}
 	// Nor does one start a fade over.
 	full(&n, moodOf(1, 0, 0), roomLit, t0.Add(paintFrame))
 	full(&n, moodOf(2, 0, 0), roomLit, t0.Add(paintFrame+signFade/2))
-	if got := full(&n, moodOf(3, 0, 0), roomLit, t0.Add(paintFrame+signFade)); got != light.NeonRunning {
+	if got := full(&n, moodOf(3, 0, 0), roomLit, t0.Add(paintFrame+signFade)); got != neonRunning {
 		t.Errorf("a count that changes as it fades: %+v", got)
 	}
 }
@@ -122,7 +139,7 @@ func TestNeonReversingMidFadeStartsFromTheCurrentLight(t *testing.T) {
 	full(&n, alert, roomLit, t0)
 	half := t0.Add(signFade / 2)
 	mid := full(&n, alert, roomLit, half)
-	if mid == light.NeonCalm || mid == light.NeonAlert {
+	if mid == neonCalm || mid == neonAlert {
 		t.Fatalf("midway it shows %+v", mid)
 	}
 	if got := full(&n, calm, roomLit, half); got != mid {
@@ -135,13 +152,13 @@ func TestNeonReversingMidFadeStartsFromTheCurrentLight(t *testing.T) {
 		since := paintFrame * time.Duration(i)
 		got := full(&n, calm, roomLit, half.Add(since))
 		if since >= signFade {
-			if got != light.NeonCalm {
+			if got != neonCalm {
 				t.Errorf("the reversal lands on %+v", got)
 			}
 			break
 		}
 		at := cubicAt(since)
-		want := light.NeonLevels{Alert: mid.Alert * (1 - at), Power: mid.Power + (light.NeonCalm.Power-mid.Power)*at}
+		want := light.NeonLevels{Alert: mid.Alert * (1 - at), Power: mid.Power + (neonCalm.Power-mid.Power)*at}
 		if !near(got.Alert, want.Alert, 1e-6) || !near(got.Power, want.Power, 1e-6) || got.Alert > last.Alert {
 			t.Fatalf("%v into the reversal it shows %+v after %+v, want %+v", since, got, last, want)
 		}
@@ -164,7 +181,7 @@ func TestNeonHoldsOnABackwardClock(t *testing.T) {
 	at := t0.Add(5 * time.Second)
 	full(&n, moodOf(2, 0, 0), roomLit, at)
 	full(&n, moodOf(0, 0, 3), roomLit, at)
-	if got := full(&n, moodOf(0, 0, 3), roomLit, t0.Add(time.Second)); got != light.NeonRunning {
+	if got := full(&n, moodOf(0, 0, 3), roomLit, t0.Add(time.Second)); got != neonRunning {
 		t.Errorf("%+v", got)
 	}
 }
@@ -188,9 +205,9 @@ func starvedCycle(step uint64) map[uint64]light.NeonLevels {
 
 func TestNeonAStarvedTubeFlashesInsideItsWindowsAndOnlyThere(t *testing.T) {
 	for at, got := range starvedCycle(1) {
-		want := light.NeonVacant
+		want := neonVacant
 		if inFlash(at) {
-			want = light.NeonFlash
+			want = neonFlash
 		}
 		if got != want {
 			t.Errorf("at %d ms: %+v, want %+v", at, got, want)
@@ -204,7 +221,7 @@ func TestNeonAStarvedTubeStuttersAtTheCalmPace(t *testing.T) {
 	flashed := 0
 	for i := range uint64(cycleMS/clock.FullTickMS + 1) {
 		at := inCycle(i * clock.CalmTickMS)
-		if n.tick(moodOf(0, 0, 0), roomDimmed, clock.Calm.Beat(at), at) == light.NeonFlash {
+		if n.tick(office, moodOf(0, 0, 0), roomDimmed, clock.Calm.Beat(at), at) == neonFlash {
 			flashed++
 		}
 	}
@@ -233,7 +250,7 @@ func TestNeonAStarvedTubeHoldsEachFlashAndDarkTheFloor(t *testing.T) {
 		for i := range int(span / paintFrame) {
 			at := inCycle(0).Add(paintFrame * time.Duration(i))
 			beat := m.Beat(at)
-			lit := n.tick(moodOf(0, 0, 0), roomDimmed, beat, at) == light.NeonFlash
+			lit := n.tick(office, moodOf(0, 0, 0), roomDimmed, beat, at) == neonFlash
 			// The first frame has no step to be drawn across.
 			if i > 0 && lit != inFlash(beat.MS()) {
 				t.Errorf("%v at %d ms of loop time: flash %v", m, beat.MS(), lit)
@@ -262,9 +279,9 @@ func TestNeonRecordsTheCatchItDraws(t *testing.T) {
 		at   uint64
 		want light.NeonLevels
 	}{
-		{flashes[0][0] - clock.FullTickMS, light.NeonVacant},
-		{flashes[0][0], light.NeonFlash},
-		{flashes[0][1], light.NeonVacant},
+		{flashes[0][0] - clock.FullTickMS, neonVacant},
+		{flashes[0][0], neonFlash},
+		{flashes[0][1], neonVacant},
 	} {
 		if got := full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(tc.at)); got != tc.want {
 			t.Errorf("at %d ms: %+v, want %+v", tc.at, got, tc.want)
@@ -288,7 +305,7 @@ func TestNeonAStarvedTubeFlashesAtMostThreeTimesASecond(t *testing.T) {
 			since := paintFrame * time.Duration(i)
 			at := inCycle(0).Add(since)
 			s := clock.Sample{MS: uint64(since.Milliseconds())}
-			if n.tick(moodOf(0, 0, 0), roomDimmed, m.Beat(at), at) == light.NeonFlash {
+			if n.tick(office, moodOf(0, 0, 0), roomDimmed, m.Beat(at), at) == neonFlash {
 				s.Level = 1
 			}
 			samples = append(samples, s)
@@ -305,7 +322,7 @@ func TestNeonAStarvedTubeNeverFlashesAtRest(t *testing.T) {
 	var n neon
 	for at := uint64(0); at < cycleMS; at += 10 {
 		now := inCycle(at)
-		if got := n.tick(moodOf(0, 0, 0), roomDimmed, clock.Still.Beat(now), now); got != light.NeonVacant {
+		if got := n.tick(office, moodOf(0, 0, 0), roomDimmed, clock.Still.Beat(now), now); got != neonVacant {
 			t.Errorf("at %d ms: %+v", at, got)
 		}
 	}
@@ -316,19 +333,19 @@ func TestNeonAStarvedTubeNeverFlashesAtRest(t *testing.T) {
 func TestNeonAPainterSlowerThanAFlashNeverShowsOne(t *testing.T) {
 	const shortest, slower = 125, 250
 	for at, got := range starvedCycle(slower) {
-		if got != light.NeonVacant {
+		if got != neonVacant {
 			t.Errorf("at %d ms, ticked every %d: %+v", at, slower, got)
 		}
 	}
 	flashed := false
 	for _, got := range starvedCycle(shortest) {
-		flashed = flashed || got == light.NeonFlash
+		flashed = flashed || got == neonFlash
 	}
 	if !flashed {
 		t.Error("a painter that steps a flash at a time draws none")
 	}
 	var n neon
-	if got := full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(flashes[0][0])); got != light.NeonVacant {
+	if got := full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(flashes[0][0])); got != neonVacant {
 		t.Errorf("a still's single tick: %+v", got)
 	}
 }
@@ -337,7 +354,7 @@ func TestNeonNeverFlashesWhileLitOrWhileStillCoastingDown(t *testing.T) {
 	flashAt := inCycle(flashes[0][0])
 	var lit neon
 	full(&lit, moodOf(0, 0, 3), roomLit, flashAt.Add(-paintFrame))
-	if got := full(&lit, moodOf(0, 0, 3), roomLit, flashAt); got != light.NeonCalm {
+	if got := full(&lit, moodOf(0, 0, 3), roomLit, flashAt); got != neonCalm {
 		t.Errorf("lit: %+v", got)
 	}
 	var coasting neon
@@ -348,7 +365,7 @@ func TestNeonNeverFlashesWhileLitOrWhileStillCoastingDown(t *testing.T) {
 		now = now.Add(paintFrame)
 		last = full(&coasting, moodOf(0, 0, 0), roomDimmed, now)
 	}
-	if last == light.NeonFlash || last.Power <= light.NeonVacant.Power {
+	if last == neonFlash || last.Power <= neonVacant.Power {
 		t.Errorf("coasting down: %+v", last)
 	}
 }
@@ -357,10 +374,16 @@ func TestNeonNeverFlashesWhileLitOrWhileStillCoastingDown(t *testing.T) {
 // flash nor stretches one, and every flash, and the dark up to the next (the
 // cycle's first, past its end), lasts at least the photosensitive floor.
 func TestEveryStutterBoundSitsOnAWholeTick(t *testing.T) {
-	if len(stutterFlashesMS) != len(flashes) || stutterMS != cycleMS {
-		t.Fatalf("%d flashes in %d ms", len(stutterFlashesMS), stutterMS)
+	sign := office.sign
+	stutterMS := wholeMS(sign.StutterMS)
+	if len(sign.StutterFlashesMS) != len(flashes) || stutterMS != cycleMS {
+		t.Fatalf("%d flashes in %d ms", len(sign.StutterFlashesMS), stutterMS)
 	}
-	shortest := uint64(stutterMS)
+	stutterFlashesMS := make([][2]uint64, len(sign.StutterFlashesMS))
+	for i, w := range sign.StutterFlashesMS {
+		stutterFlashesMS[i] = [2]uint64{wholeMS(w[0]), wholeMS(w[1])}
+	}
+	shortest := stutterMS
 	for i, w := range stutterFlashesMS {
 		shortest = min(shortest, w[1]-w[0])
 		if w != flashes[i] {
@@ -377,8 +400,8 @@ func TestEveryStutterBoundSitsOnAWholeTick(t *testing.T) {
 			t.Errorf("flash %d or its dark is too short", i)
 		}
 	}
-	if shortest != shortestFlashMS {
-		t.Errorf("the shortest flash is %d ms, not %d", shortest, shortestFlashMS)
+	if got := shortestFlashMS(sign); got != shortest {
+		t.Errorf("the shortest flash is %d ms, not %d", shortest, got)
 	}
 }
 
@@ -397,7 +420,7 @@ func TestTheFadeIsACubicEase(t *testing.T) {
 		if !near(got.Alert, float32(at), 1e-6) || !near(got.Power, float32(0.62+0.38*at), 1e-6) {
 			t.Errorf("at %d ms: %+v, want %v of the way", ms, got, at)
 		}
-		if ms == 1600 && got != light.NeonAlert {
+		if ms == 1600 && got != neonAlert {
 			t.Errorf("it lands on %+v", got)
 		}
 	}
@@ -412,10 +435,10 @@ func TestAFadeLandsOnItsMoodExactly(t *testing.T) {
 		want   light.NeonLevels
 	}
 	rooms := []room{
-		{moodOf(0, 1, 0), roomLit, light.NeonAlert},
-		{moodOf(1, 0, 0), roomLit, light.NeonRunning},
-		{moodOf(0, 0, 1), roomLit, light.NeonCalm},
-		{moodOf(0, 0, 0), roomDimmed, light.NeonVacant},
+		{moodOf(0, 1, 0), roomLit, neonAlert},
+		{moodOf(1, 0, 0), roomLit, neonRunning},
+		{moodOf(0, 0, 1), roomLit, neonCalm},
+		{moodOf(0, 0, 0), roomDimmed, neonVacant},
 	}
 	for _, a := range rooms {
 		for _, b := range rooms {
@@ -479,12 +502,12 @@ func TestAClockSetBackHoldsASignForNoLongerThanAFrame(t *testing.T) {
 				t.Errorf("mid-fade it shows %+v, want %+v", got, mid)
 			}
 			at = at.Add(signFade / 2)
-			if got := full(&n, alert, roomLit, at); got != light.NeonAlert {
+			if got := full(&n, alert, roomLit, at); got != neonAlert {
 				t.Errorf("the fade does not go on: %+v", got)
 			}
 			at = at.Add(-back)
 			for range 100 {
-				if got := full(&n, alert, roomLit, at); got != light.NeonAlert {
+				if got := full(&n, alert, roomLit, at); got != neonAlert {
 					t.Fatalf("landed, it shows %+v", got)
 				}
 				at = at.Add(paintFrame)
@@ -501,11 +524,11 @@ func TestNoCatchIsDrawnAcrossAStepOfTheClock(t *testing.T) {
 	for _, from := range []uint64{0, 1500, 2625, 3000, 4999, cycleMS + flashes[0][0], 3 * cycleMS} {
 		var n neon
 		full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(from))
-		if got := full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(flashes[0][0])); got != light.NeonVacant {
+		if got := full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(flashes[0][0])); got != neonVacant {
 			t.Errorf("from %d ms: %+v", from, got)
 		}
 		// The next frame, of the same beat, has no step at all.
-		if got := full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(flashes[0][0]).Add(paintFrame)); got != light.NeonFlash {
+		if got := full(&n, moodOf(0, 0, 0), roomDimmed, inCycle(flashes[0][0]).Add(paintFrame)); got != neonFlash {
 			t.Errorf("from %d ms, a frame on: %+v", from, got)
 		}
 	}

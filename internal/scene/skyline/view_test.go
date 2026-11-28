@@ -35,8 +35,10 @@ func TestBothPanesOfAWindowShowOneStrip(t *testing.T) {
 	m := sky.Resolve(sky.At(timing, sky.Clear), th, &parts.View, &parts.Light, 0, timing)
 	run, rows := wall.Run(), wall.Rows()
 	strip := skyline.Draw(pack, run.Len(), wall.GlassH(), 0, &m.Tones, th)
-	bare := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th, View: &parts.View, Light: &parts.Light})
-	views := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th, View: &parts.View, Light: &parts.Light, City: strip})
+	bare := outside.Views(&outside.Input{Moment: &m, Wall: wall, Theme: th, View: &parts.View, Light: &parts.Light, Window: &parts.Window})
+	views := outside.Views(&outside.Input{
+		Moment: &m, Wall: wall, Theme: th, View: &parts.View, Light: &parts.Light, Window: &parts.Window, City: strip,
+	})
 	if len(views) != len(wall.Bays) || len(views) == 0 {
 		t.Fatalf("%d views for %d bays", len(views), len(wall.Bays))
 	}

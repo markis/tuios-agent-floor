@@ -28,7 +28,6 @@ func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 		"FirstWindowX":             layout.FirstWindowX,
 		"WindowEdgeMargin":         layout.WindowEdgeMargin,
 		"FrameW":                   layout.FrameW,
-		"TransomPct":               layout.TransomPct,
 		"NeonPanelX":               layout.NeonPanelX,
 		"NeonPanelY":               layout.NeonPanelY,
 		"NeonPanelW":               layout.NeonPanelW,

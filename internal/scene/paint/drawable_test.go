@@ -88,7 +88,7 @@ func TestDrawablesSortAscendingByRowThenLayerKeepingTiesInQueueOrder(t *testing.
 // Every band of every room wall is queued, over a figure on its own row.
 func TestEveryRoomWallBandIsQueued(t *testing.T) {
 	s := office(t, 240, 160)
-	queue := queueRoomWalls(s, normal())
+	queue := queueRoomWalls(s, normal(), officeGlass())
 	i := 0
 	for _, p := range s.WallPieces {
 		for _, b := range p.SortBands() {
@@ -138,18 +138,18 @@ func run() layout.WallPiece {
 }
 
 func TestAPaneIsWhatIsBehindItAFewStopsLighter(t *testing.T) {
-	g := newGlass(run(), normal())
+	g := newGlass(run(), normal(), officeGlass())
 	if got, want := g.over(behind, 3, 5), behind.Ramp(3); got != want {
 		t.Errorf("a pane is %v, want %v", got, want)
 	}
-	v := newGlass(layout.WallPiece{Axis: layout.Vertical, Start: 0, End: 39, North: 0, South: 39}, normal())
+	v := newGlass(layout.WallPiece{Axis: layout.Vertical, Start: 0, End: 39, North: 0, South: 39}, normal(), officeGlass())
 	if got, want := v.over(behind, 2, 3), behind.Ramp(4); got != want {
 		t.Errorf("edge-on a pane is %v, want a stop denser, %v", got, want)
 	}
 }
 
 func TestTheFrameIsTheThemesWhateverIsBehindIt(t *testing.T) {
-	g, other := newGlass(run(), normal()), pix.RGB{R: 10, G: 200, B: 90}
+	g, other := newGlass(run(), normal(), officeGlass()), pix.RGB{R: 10, G: 200, B: 90}
 	trim := normal().Office.RoomWallTrimLight
 	rim := pix.RGB{R: lifted(trim.R, 125), G: lifted(trim.G, 135), B: lifted(trim.B, 124)}
 	post := pix.RGB{R: lifted(trim.R, 18), G: lifted(trim.G, 52), B: lifted(trim.B, 86)}
@@ -170,7 +170,7 @@ func TestTheFrameIsTheThemesWhateverIsBehindIt(t *testing.T) {
 func lifted(v, by uint8) uint8 { return uint8(min(int(v)+int(by), 255)) }
 
 func TestAFaceOnPaneCatchesAGlintInItsTopCorner(t *testing.T) {
-	g := newGlass(run(), normal())
+	g := newGlass(run(), normal(), officeGlass())
 	rim := g.over(behind, 3, 0)
 	// five cells in along plus across, and two more
 	for _, p := range [][2]int{{4, 1}, {1, 4}, {6, 1}, {14, 1}, {12, 5}} {
@@ -187,7 +187,7 @@ func TestAFaceOnPaneCatchesAGlintInItsTopCorner(t *testing.T) {
 
 func TestAnEdgeOnRunCatchesNoGlint(t *testing.T) {
 	p := layout.WallPiece{Axis: layout.Vertical, Start: 0, End: 39, North: 0, South: 39}
-	g := newGlass(p, normal())
+	g := newGlass(p, normal(), officeGlass())
 	rim := g.over(behind, 0, 3)
 	for along := range 40 {
 		for across := 1; across < p.Visual().Size.W; across++ {
@@ -204,7 +204,7 @@ func TestAMullionKeepsTwoUnitsClearOfEveryJambAndJoint(t *testing.T) {
 	for _, s := range offices(t) {
 		for _, p := range s.WallPieces {
 			run := p.ClearRun()
-			for _, post := range newGlass(p, normal()).posts {
+			for _, post := range newGlass(p, normal(), officeGlass()).posts {
 				met++
 				if run.Start+margin > post || post+margin >= run.End {
 					t.Errorf("%dx%d: %+v's post %d in %v", s.BufW, s.BufH, p, post, run)
@@ -219,7 +219,7 @@ func TestAMullionKeepsTwoUnitsClearOfEveryJambAndJoint(t *testing.T) {
 
 // paintWhole paints all of p, which its bands add up to.
 func paintWhole(buf *pix.Buffer, p layout.WallPiece) {
-	for _, d := range queueRoomWalls(&layout.Scene{WallPieces: []layout.WallPiece{p}}, normal()) {
+	for _, d := range queueRoomWalls(&layout.Scene{WallPieces: []layout.WallPiece{p}}, normal(), officeGlass()) {
 		d.paint(nil, buf)
 	}
 }
@@ -264,7 +264,7 @@ func TestAWallsBandsAddUpToItsGlass(t *testing.T) {
 	p := layout.WallPiece{Axis: layout.Vertical, Line: 5, Start: 3, End: 52, North: 3, South: 52}
 	buf, want := pix.NewBuffer(20, 60, carpetTan), pix.NewBuffer(20, 60, carpetTan)
 	paintWhole(buf, p)
-	g := newGlass(p, normal())
+	g := newGlass(p, normal(), officeGlass())
 	for dy := range 50 {
 		for dx := range layout.WallThickV {
 			want.Put(5+dx, 3+dy, g.over(carpetTan, dx, dy))
@@ -278,7 +278,7 @@ func TestAWallsBandsAddUpToItsGlass(t *testing.T) {
 func TestABandPaintsOnlyItsRows(t *testing.T) {
 	p := layout.WallPiece{Axis: layout.Vertical, Line: 5, Start: 3, End: 22, North: 3, South: 22, JambStart: true, JambEnd: true}
 	bands := p.SortBands()
-	for i, d := range queueRoomWalls(&layout.Scene{WallPieces: []layout.WallPiece{p}}, normal()) {
+	for i, d := range queueRoomWalls(&layout.Scene{WallPieces: []layout.WallPiece{p}}, normal(), officeGlass()) {
 		buf := pix.NewBuffer(20, 40, carpetTan)
 		d.paint(nil, buf)
 		rows := bands[i].Rows

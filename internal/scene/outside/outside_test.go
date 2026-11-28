@@ -74,13 +74,13 @@ func TestAViewHoldsTheGlassAndNoneOfTheJoinery(t *testing.T) {
 	wall := WallOf(sceneOf(t, 140, 84))
 	c := pix.RGB{R: 10, G: 200, B: 30}
 	rows := wall.Rows()
-	for _, v := range Plain(wall, c) {
+	for _, v := range Plain(wall, officeWindow(), c) {
 		bay := v.Bay()
 		size := layout.Size{W: bay.W, H: rows.Len()}
 		for dy := range size.H {
 			for dx := range size.W {
 				got, ok := v.At(dx, dy)
-				if want := !layout.WindowFrame(officeRoom(), dx, dy, size); ok != want || (ok && got != c) {
+				if want := !layout.WindowFrame(officeRoom(), officeTransom(), dx, dy, size); ok != want || (ok && got != c) {
 					t.Fatalf("bay %d (%d,%d): %v %v, want ok %v showing %v", bay.Idx, dx, dy, got, ok, want, c)
 				}
 			}
@@ -96,7 +96,7 @@ func TestAViewHoldsTheGlassAndNoneOfTheJoinery(t *testing.T) {
 func TestEachVisitsTheGlassRowByRow(t *testing.T) {
 	wall := WallOf(sceneOf(t, 140, 84))
 	rows := wall.Rows()
-	views := Plain(wall, pix.RGB{})
+	views := Plain(wall, officeWindow(), pix.RGB{})
 	v := &views[1]
 	bay := v.Bay()
 	size := layout.Size{W: bay.W, H: rows.Len()}
@@ -104,7 +104,7 @@ func TestEachVisitsTheGlassRowByRow(t *testing.T) {
 	var want, got []cell
 	for dy := range size.H {
 		for dx := range size.W {
-			if !layout.WindowFrame(officeRoom(), dx, dy, size) {
+			if !layout.WindowFrame(officeRoom(), officeTransom(), dx, dy, size) {
 				want = append(want, cell{bay.X + dx, rows.Start + dy, dy - 1})
 			}
 		}
@@ -162,7 +162,8 @@ func TestTheCityStandsBeforeTheSkyAndTheCloudsGoBetween(t *testing.T) {
 	city := pix.RGB{R: 1, G: 2, B: 3}
 	rec := &recorder{t: t, runX: wall.Run().Start, column: city}
 	views := Views(&Input{
-		Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light, City: column{x: 10, c: city}, Clouds: rec,
+		Moment: &m, Wall: wall, Theme: th, Light: &worldtest.Office().Parts.Light, Window: officeWindow(),
+		City: column{x: 10, c: city}, Clouds: rec,
 	})
 	if len(views) != len(wall.Bays) || rec.calls != len(views) {
 		t.Fatalf("%d views and %d paints for %d bays", len(views), rec.calls, len(wall.Bays))
@@ -183,7 +184,7 @@ func TestTheCityStandsBeforeTheSkyAndTheCloudsGoBetween(t *testing.T) {
 	bay, rows := wall.Bays[0], wall.Rows()
 	want := 0
 	for dy := range rows.Len() {
-		if !layout.WindowFrame(officeRoom(), wall.Run().Start+10-bay.X, dy, layout.Size{W: bay.W, H: rows.Len()}) {
+		if !layout.WindowFrame(officeRoom(), officeTransom(), wall.Run().Start+10-bay.X, dy, layout.Size{W: bay.W, H: rows.Len()}) {
 			want++
 		}
 	}
