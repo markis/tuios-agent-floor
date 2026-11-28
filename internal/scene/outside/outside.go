@@ -80,19 +80,39 @@ func (w Wall) GlassH() int { return layout.GlassRows(w.Room, w.Rows().Len()) }
 // cells holding none.
 type View struct {
 	room *art.Room
-	// transomPct is where the theme's window part crosses the window with its
-	// transom (layout.WindowFrame).
+	// crossed is whether the theme's window part crosses the glass with a
+	// mullion, and with a transom transomPct down it (layout.WindowFrame): a
+	// frame does, and a frame of art, which lays its own joinery over the
+	// glass, does not.
+	crossed    bool
 	transomPct int
 	bay        layout.WindowBay
 	rows       layout.Span
 	colors     []pix.RGB
 }
 
-func newView(room *art.Room, transomPct int, bay layout.WindowBay, rows layout.Span) View {
-	return View{room: room, transomPct: transomPct, bay: bay, rows: rows, colors: make([]pix.RGB, bay.W*rows.Len())}
+// newView is the view of bay, its rows rows, framed as the theme's window
+// part window frames it.
+func newView(room *art.Room, window *world.Window, bay layout.WindowBay, rows layout.Span) View {
+	v := View{room: room, bay: bay, rows: rows, colors: make([]pix.RGB, bay.W*rows.Len())}
+	if f := window.Frame; f != nil {
+		v.crossed, v.transomPct = true, f.TransomPct
+	}
+	return v
 }
 
 func (v *View) size() layout.Size { return layout.Size{W: v.bay.W, H: v.rows.Len()} }
+
+// joinery reports whether the cell (dx, dy) of the view, size big, is joinery
+// that shows nothing: the window frame's ring, the room's frame wide, and
+// where the part crosses the glass, its mullion and transom.
+func (v *View) joinery(dx, dy int, size layout.Size) bool {
+	if v.crossed {
+		return layout.WindowFrame(v.room, v.transomPct, dx, dy, size)
+	}
+	frameW := v.room.FrameW
+	return dx < frameW || dx+frameW >= size.W || dy < frameW || dy+frameW >= size.H
+}
 
 // Bay is the window the view is of.
 func (v *View) Bay() layout.WindowBay { return v.bay }
@@ -104,7 +124,7 @@ func (v *View) Glass() layout.Bounds { return v.bay.GlassBox(v.rows) }
 // the joinery and off the box.
 func (v *View) At(dx, dy int) (pix.RGB, bool) {
 	size := v.size()
-	if dx < 0 || dy < 0 || dx >= size.W || dy >= size.H || layout.WindowFrame(v.room, v.transomPct, dx, dy, size) {
+	if dx < 0 || dy < 0 || dx >= size.W || dy >= size.H || v.joinery(dx, dy, size) {
 		return pix.RGB{}, false
 	}
 	return v.colors[dy*size.W+dx], true
@@ -117,7 +137,7 @@ func (v *View) Each(f func(x, y, gy int, c pix.RGB) pix.RGB) {
 	size := v.size()
 	for dy := range size.H {
 		for dx := range size.W {
-			if layout.WindowFrame(v.room, v.transomPct, dx, dy, size) {
+			if v.joinery(dx, dy, size) {
 				continue
 			}
 			i := dy*size.W + dx
@@ -132,7 +152,7 @@ func Plain(w Wall, window *world.Window, c pix.RGB) []View {
 	views := make([]View, len(w.Bays))
 	rows := w.Rows()
 	for i, bay := range w.Bays {
-		views[i] = newView(w.Room, window.Frame.TransomPct, bay, rows)
+		views[i] = newView(w.Room, window, bay, rows)
 		views[i].Each(func(_, _, _ int, _ pix.RGB) pix.RGB { return c })
 	}
 	return views
@@ -185,7 +205,7 @@ func Views(in *Input) []View {
 	views := make([]View, len(in.Wall.Bays))
 	for i, bay := range in.Wall.Bays {
 		v := &views[i]
-		*v = newView(in.Wall.Room, in.Window.Frame.TransomPct, bay, rows)
+		*v = newView(in.Wall.Room, in.Window, bay, rows)
 		v.Each(func(x, y, gy int, _ pix.RGB) pix.RGB {
 			if in.City != nil {
 				if c, ok := in.City.At(x-run.Start, gy); ok {

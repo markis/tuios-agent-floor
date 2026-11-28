@@ -20,7 +20,7 @@ func clearSky(now time.Time) sky.Sky { return sky.At(clock.Full.Timing(now), sky
 // visAt is the disc's visibility at now, 0 with no disc.
 func visAt(now time.Time) float32 {
 	s := clearSky(now)
-	if d, ok := discOf(&s, officeView().CitySky, discWall()); ok {
+	if d, ok := discOf(&s, officeView().TheSky(), discWall()); ok {
 		return d.vis
 	}
 	return 0
@@ -85,14 +85,14 @@ func TestAMoonShowsOnlyWhenUpAndFadesInAfterDusk(t *testing.T) {
 	}
 	newMoon := findDay(func(p float32) bool { return p < 0.05 })
 	s := skyAt(newMoon, 23)
-	if _, ok := discOf(&s, officeView().CitySky, discWall()); ok {
+	if _, ok := discOf(&s, officeView().TheSky(), discWall()); ok {
 		t.Error("a new moon is down at 23:00")
 	}
 	full := findDay(func(p float32) bool { return p > 0.95 })
 	dusk := clearSky(onDay(full, 20).Add(20 * time.Minute))
 	late := skyAt(full, 23)
-	dd, ok1 := discOf(&dusk, officeView().CitySky, discWall())
-	ld, ok2 := discOf(&late, officeView().CitySky, discWall())
+	dd, ok1 := discOf(&dusk, officeView().TheSky(), discWall())
+	ld, ok2 := discOf(&late, officeView().TheSky(), discWall())
 	if !ok1 || !ok2 {
 		t.Fatalf("a full moon is up at dusk (%v) and late (%v)", ok1, ok2)
 	}

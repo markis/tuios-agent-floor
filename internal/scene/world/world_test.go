@@ -319,10 +319,10 @@ func TestAMissingBaseIsALoadError(t *testing.T) {
 func TestAnUnknownKindIsALoadError(t *testing.T) {
 	src := officeFile(t)
 	fsys := officeFS(t)
-	fsys["themes/office/theme.toml"] = &fstest.MapFile{Data: []byte(strings.Replace(src, `kind = "speckle"`, `kind = "tiles"`, 1))}
+	fsys["themes/office/theme.toml"] = &fstest.MapFile{Data: []byte(strings.Replace(src, `kind = "speckle"`, `kind = "marble"`, 1))}
 	loadErr(t, fsys, "office", errUnknownKind, "themes/office/theme.toml", lineIn(src, `kind = "speckle"`))
 	_, err := testLoader(fsys).load("office")
-	if err == nil || !strings.Contains(err.Error(), `"tiles"`) || !strings.Contains(err.Error(), "speckle") {
+	if err == nil || !strings.Contains(err.Error(), `"marble"`) || !strings.Contains(err.Error(), "speckle") {
 		t.Errorf("an unknown kind's error names neither it nor the kinds there are: %v", err)
 	}
 }

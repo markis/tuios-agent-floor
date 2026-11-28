@@ -153,7 +153,7 @@ func TestOnlyTheBayUnderTheDiscShowsIt(t *testing.T) {
 	for m := 0; m < 24*60 && !found; m += 10 {
 		now = atHour(0).Add(time.Duration(m) * time.Minute)
 		mom := momentAt(th, now)
-		d, ok := discOf(&mom.Sky, officeView().CitySky, wall)
+		d, ok := discOf(&mom.Sky, officeView().TheSky(), wall)
 		found = ok && d.hostedBy(wall.Bays[1])
 	}
 	if !found {
@@ -183,7 +183,7 @@ func TestTheSunIsDrawnWhereItsArcPutsIt(t *testing.T) {
 	for m := 0; m < 24*60; m += 10 {
 		now := atHour(0).Add(time.Duration(m) * time.Minute)
 		mom := momentAt(th, now)
-		d, ok := discOf(&mom.Sky, officeView().CitySky, wall)
+		d, ok := discOf(&mom.Sky, officeView().TheSky(), wall)
 		if b := mom.Sky.Body(); !ok || b.Kind != sky.Sun {
 			continue
 		}

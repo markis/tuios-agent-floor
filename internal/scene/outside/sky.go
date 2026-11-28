@@ -24,9 +24,10 @@ const (
 // skyTones is the sky one frame shows, its tones resolved once so a cell only
 // picks among them (celestial.rs SkyView).
 type skyTones struct {
-	// view is the theme's view through the windows: its stars, its blaze and the
-	// rows its city leaves clear.
-	view *world.View
+	// view is the theme's view through the windows: its stars and its blaze;
+	// clear is the glass rows its city leaves clear, which the stars shine in.
+	view  *world.View
+	clear int
 	// falloff is the theme's light, whose dither the bands step by.
 	falloff *world.Light
 	// n is the flat bands the sky steps through, the view's SkyBands
@@ -51,10 +52,11 @@ type skyTones struct {
 // skyOf resolves the sky of m on w under th and the theme's view, stepped in
 // its light lit (celestial.rs:306).
 func skyOf(m *sky.Moment, th *theme.Theme, view *world.View, lit *world.Light, w Wall) skyTones {
-	v := view.CitySky
+	v := view.TheSky()
 	t := &m.Tones
 	n, tones := min(v.SkyBands, maxSkyBands), min(lit.Falloff.FalloffTones, maxHaloTones)
 	s := skyTones{view: view, falloff: lit, n: n, haloN: tones, beat: m.Timing.Beat, stars: t.StarStrength > 0}
+	s.clear = clearRows(view, w.GlassH())
 	for k := range n {
 		s.bands[k] = t.GlassZenith.Mix(t.GlassHorizon, float32(k)/float32(n-1))
 	}
@@ -110,7 +112,7 @@ func (s *skyTones) color(bay layout.WindowBay, x, y, gy, glassH int) pix.RGB {
 		case partNone:
 		}
 	}
-	if s.stars && gy < skyline.ClearRows(s.view, glassH) && s.starAt(x, y) {
+	if s.stars && gy < s.clear && s.starAt(x, y) {
 		return s.star[i]
 	}
 	return s.bands[i]
@@ -119,7 +121,7 @@ func (s *skyTones) color(bay layout.WindowBay, x, y, gy, glassH int) pix.RGB {
 // starAt is whether a star shines at the absolute cell (x, y) on the frame's
 // beat.
 func (s *skyTones) starAt(x, y int) bool {
-	v := s.view.CitySky
+	v := s.view.TheSky()
 	return starExists(v, x, y) && starTwinkle(v, x, y, s.beat)
 }
 
@@ -129,10 +131,19 @@ func (s *skyTones) over(c pix.RGB) pix.RGB {
 	if s.blaze == 0 {
 		return c
 	}
-	v := s.view.CitySky
+	v := s.view.TheSky()
 	return pix.RGB{
 		R: pix.Blend(c, v.Blaze, s.blaze*v.BlazeLean[0]).R,
 		G: pix.Blend(c, v.Blaze, s.blaze*v.BlazeLean[1]).G,
 		B: pix.Blend(c, v.Blaze, s.blaze*v.BlazeLean[2]).B,
 	}
+}
+
+// clearRows is the rows of a glass glassH tall that view's city leaves clear:
+// all of them where it has none.
+func clearRows(view *world.View, glassH int) int {
+	if view.CitySky == nil {
+		return glassH
+	}
+	return skyline.ClearRows(view, glassH)
 }

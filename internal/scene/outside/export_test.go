@@ -43,7 +43,7 @@ func TodaysTwinkle(x, y int, b clock.Beat) bool {
 }
 
 // StarTwinkle is starTwinkle under the office theme's view.
-func StarTwinkle(x, y int, b clock.Beat) bool { return starTwinkle(officeView().CitySky, x, y, b) }
+func StarTwinkle(x, y int, b clock.Beat) bool { return starTwinkle(officeView().TheSky(), x, y, b) }
 
 // StarSeed is starSeed.
 func StarSeed(x, y int) uint64 { return starSeed(x, y) }
