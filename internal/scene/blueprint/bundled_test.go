@@ -1,8 +1,12 @@
 package blueprint
 
 import (
+	"crypto/sha256"
 	"errors"
+	"flag"
+	"fmt"
 	"io/fs"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -10,6 +14,7 @@ import (
 
 	"tuios-office/assets"
 	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/layout/layouttest"
 )
 
 func TestEveryBuiltInLayoutLoads(t *testing.T) {
@@ -139,6 +144,49 @@ func TestEveryBuiltInLayoutBuildsAtEverySize(t *testing.T) {
 		}
 		if fits == 0 {
 			t.Errorf("%s fits no pane in the sweep", name)
+		}
+	}
+}
+
+var updateOpenFloor = flag.Bool("update-open-floor", false, "rewrite testdata/open-floor.golden")
+
+// openFloorGolden holds one SHA-256 of layout's digest of open-floor's office a
+// line, for each of openFloorPanes.
+const openFloorGolden = "testdata/open-floor.golden"
+
+// openFloorPanes is the panes open-floor's office is pinned at: the three
+// reference panes and a large one.
+var openFloorPanes = []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148), layout.Full(300, 200)}
+
+// open-floor's office does not change while Build learns new abilities: a floor
+// that uses none of them builds exactly as before.
+func TestTheOpenFloorsOfficeIsPinned(t *testing.T) {
+	lines := make([]string, 0, len(openFloorPanes))
+	for _, v := range openFloorPanes {
+		s, ok := Scene("open-floor", v, 0, nil)
+		if !ok {
+			t.Fatalf("open-floor has no office at %dx%d", v.Size.W, v.Size.H)
+		}
+		lines = append(lines, fmt.Sprintf("%dx%d %x", v.Size.W, v.Size.H, sha256.Sum256([]byte(layouttest.Digest(s)))))
+	}
+	got := strings.Join(lines, "\n") + "\n"
+	if *updateOpenFloor {
+		if err := os.WriteFile(openFloorGolden, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	raw, err := os.ReadFile(openFloorGolden)
+	if err != nil {
+		t.Fatalf("no record %s (write it once with -update-open-floor): %v", openFloorGolden, err)
+	}
+	want := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
+	if len(want) != len(lines) {
+		t.Fatalf("%s has %d lines; open-floor's panes give %d", openFloorGolden, len(want), len(lines))
+	}
+	for i, l := range lines {
+		if l != want[i] {
+			t.Errorf("open-floor's office has changed:\n got  %s\n want %s", l, want[i])
 		}
 	}
 }
