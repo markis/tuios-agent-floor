@@ -101,6 +101,14 @@ func (f *Furniture) HasArt() bool {
 	return f.HasPiece || f.HasSprite || f.Painter != ""
 }
 
+// BuiltinPainters is the name of each painter that draws a piece by code,
+// which an entry's painter may name: the painter's own list (paint holds the
+// two to each other).
+var BuiltinPainters = []string{
+	"area_rug", "coat_rack", "doormat", "fish_tank", "kitchen_island", "meeting_chair",
+	"notice_board", "runner", "side_table", "trash_bin", "water_cooler",
+}
+
 // Catalog is a pack's furniture catalog: each [furniture.<name>] entry, by name.
 type Catalog map[string]*Furniture
 
@@ -130,6 +138,7 @@ var (
 	errFurnitureTrait    = errors.New("has an unknown trait")
 	errFurnitureSprite   = errors.New("sprite names no piece and no [sprites] art (a density variant is none)")
 	errFurnitureArt      = errors.New("sets both sprite and painter")
+	errFurniturePainter  = errors.New("painter names no built-in painter")
 	errFurnitureVisual   = errors.New("visual must be [w, h], both 0 or more")
 	errFurnitureFoot     = errors.New("footprint must be [w, h], from 0 to the visual")
 	errFurnitureDwell    = errors.New("dwell_ms must be [base, range], both 0 or more")
@@ -193,9 +202,11 @@ func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key, sprite
 	if len(unknown) > 0 {
 		key := slices.MinFunc(unknown, func(a, b toml.Key) int { return strings.Compare(a.String(), b.String()) })
 		if len(key) < 3 {
-			return nil, fmt.Errorf("[%s] %w", key, errFurnitureKey)
+			return nil, inTable(furnitureTable, key[len(key)-1], fmt.Errorf("[%s] %w", key, errFurnitureKey))
 		}
-		return nil, fmt.Errorf("[furniture.%s] %w %q", key[1], errFurnitureKey, strings.Join(key[2:], "."))
+		// a key within one of the entry's values is on that value's line
+		return nil, inTable(furnitureTable+"."+key[1], key[2],
+			fmt.Errorf("[furniture.%s] %w %q", key[1], errFurnitureKey, strings.Join(key[2:], ".")))
 	}
 	names := make([]string, 0, len(entries))
 	for n := range entries {
@@ -208,16 +219,54 @@ func buildCatalog(entries map[string]furnitureToml, undecoded []toml.Key, sprite
 		_, sprite := sprites[e.Sprite]
 		f, err := e.build(n, sprite)
 		if err != nil {
-			return nil, fmt.Errorf("[furniture.%s] %w", n, err)
+			return nil, entryError(n, err)
 		}
 		out[n] = f
 	}
 	for _, n := range names {
 		if err := checkSeatEntry(out[n], out); err != nil {
-			return nil, fmt.Errorf("[furniture.%s] %w", n, err)
+			return nil, entryError(n, err)
 		}
 	}
 	return out, nil
+}
+
+// furnitureTable is the manifest's catalog, which its errors name.
+const furnitureTable = "furniture"
+
+// entryKeys is each key of an entry and the mistakes that are about it.
+var entryKeys = []struct {
+	key  string
+	errs []error
+}{
+	{"painter", []error{errFurnitureArt, errFurniturePainter}},
+	{"sprite", []error{errFurnitureSprite}},
+	{"visual", []error{errFurnitureVisual}},
+	{"footprint", []error{errFurnitureFoot}},
+	{"pad", []error{errFurniturePad}},
+	{"ground", []error{errFurnitureGround}},
+	{"pivot", []error{errFurniturePivot}},
+	{"dwell_ms", []error{errFurnitureDwell}},
+	{"occupies", []error{errFurnitureNoDwell}},
+	{"approach", []error{errFurnitureApproach}},
+	{"pose", []error{errFurniturePose}},
+	{"chat", []error{errFurnitureChat}},
+	{"traits", []error{errFurnitureTrait}},
+	{"seats", []error{errFurnitureFacing, errFurnitureSeats}},
+	{"seat", []error{errFurnitureSeat, errFurnitureSeatNone, errFurnitureSeatIdle, errFurnitureSeatBody}},
+}
+
+// entryError is err, a mistake in the entry called name, about the key it is
+// about.
+func entryError(name string, err error) error {
+	key := ""
+	for _, k := range entryKeys {
+		if slices.ContainsFunc(k.errs, func(e error) bool { return errors.Is(err, e) }) {
+			key = k.key
+			break
+		}
+	}
+	return inTable(furnitureTable+"."+name, key, fmt.Errorf("[furniture.%s] %w", name, err))
 }
 
 // checkSeatEntry checks f's seat against the whole catalog, which a link may
@@ -265,6 +314,9 @@ func (e *furnitureToml) build(name string, sprite bool) (*Furniture, error) {
 func (e *furnitureToml) buildArt(f *Furniture) error {
 	if e.Sprite != "" && e.Painter != "" {
 		return errFurnitureArt
+	}
+	if e.Painter != "" && !slices.Contains(BuiltinPainters, e.Painter) {
+		return fmt.Errorf("%w: %q is not one of %s", errFurniturePainter, e.Painter, strings.Join(BuiltinPainters, ", "))
 	}
 	if err := e.buildPiece(f); err != nil {
 		return err

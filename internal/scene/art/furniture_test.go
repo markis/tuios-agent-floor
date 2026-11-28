@@ -58,7 +58,7 @@ occupies = true
 dwell_ms = [100, 50]
 
 [furniture.chair]
-painter = "chair"
+painter = "meeting_chair"
 visual = [8, 9]
 pad = 0
 ground = ["start", "center"]
@@ -75,7 +75,7 @@ seats = [{dx = -6, dy = 2, facing = "north"}]`)
 		t.Fatal(err)
 	}
 	want := &Furniture{
-		Name: "chair", Painter: "chair", Visual: image.Pt(8, 9), Pad: 0,
+		Name: "chair", Painter: "meeting_chair", Visual: image.Pt(8, 9), Pad: 0,
 		GroundX: "start", GroundY: "center", Pivot: "top_left", Occupies: true, Exclusive: true,
 		DwellMS: [2]int{100, 50}, Approach: "NE", Pose: "sit", Chat: "group",
 		Seats: []Seat{{DX: -6, DY: 2, Facing: North}}, Seat: "stool",
