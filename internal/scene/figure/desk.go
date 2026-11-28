@@ -46,14 +46,15 @@ type DeskProps struct {
 	// Steaming is whether the cup is fresh enough to steam.
 	Steaming bool
 	// Papers are the tower and the sheet over it as they stand on the desk, in paint
-	// order.
+	// order; none in a theme without the token tower (Signals.TokenTower), where
+	// Tier and Sheet are told and not shown.
 	Papers []Prop
 	// Scanline is the column of the glass, from its west edge, that a lit screen's
 	// scanline is on.
 	Scanline int
-	// Screen is the hue of the work on its screen; nil for a dark one, and for one
+	// Screen is the hue of the work on its screen; nil for a dark one, for one
 	// that shows us the monitor's back, where a glow would be light leaking out of
-	// its case.
+	// its case, and in a theme without the monitor glow (Signals.MonitorGlow).
 	Screen *pix.RGB
 }
 
@@ -87,8 +88,10 @@ func Desks(in *Input) []DeskProps {
 		p.Tier = tokenTier(s.TokensUsed)
 		p.Sheet = sheetFall(s, in.Motion, in.Now)
 		p.Cup, p.Steaming = cup(in, d, s)
-		p.Papers = papers(in.Pack, d, p.Tier, p.Sheet)
-		if d.Facing == art.North && lit(in, s) {
+		if in.Signals.TokenTower {
+			p.Papers = papers(in.Pack, d, p.Tier, p.Sheet)
+		}
+		if in.Signals.MonitorGlow && d.Facing == art.North && lit(in, s) {
 			p.Screen = WorkGlow(s, &in.Theme.ToolGlow)
 		}
 	}

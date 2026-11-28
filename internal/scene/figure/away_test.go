@@ -73,8 +73,8 @@ func TestADwellerIsDrawnOnItsSeat(t *testing.T) {
 		st := waypointSeat(officeRoom(), &w)
 		st.pos = stand
 		p, in := leadAt(t, s, resting(i))
-		wantPiece, wantFlip := st.spriteFor(art.Seated)
-		if p.Piece != wantPiece || p.Flip != wantFlip {
+		wantPose, wantFlip := st.spriteFor(poseSeated)
+		if wantPiece := officePiece(wantPose); p.Piece != wantPiece || p.Flip != wantFlip {
 			t.Errorf("waypoint %d (%s): %v flipped %v, want %v flipped %v", i, w.Piece.Name, p.Piece, p.Flip, wantPiece, wantFlip)
 		}
 		wantTop := layout.Point{X: max(stand.X-4, 0), Y: max(stand.Y-12, 0)}

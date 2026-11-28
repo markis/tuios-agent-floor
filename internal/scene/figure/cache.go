@@ -40,7 +40,7 @@ type wardrobe struct {
 type Cache struct {
 	pack *art.Pack
 	// figures are the theme's figures the frames are made in (Wear); nil until
-	// it is dressed, and not read yet (the themes plan's Task 8d reads them).
+	// it is dressed, when it recolors nothing.
 	figures *world.Figures
 	agents  map[agent.ID]*wardrobe
 }
@@ -89,12 +89,19 @@ func (c *Cache) key(p Pose) poseKey {
 	return k
 }
 
+// recolor is the frame of s that k keys, in the figures the cache wears; in the
+// pack's own colors, lit or not, while it wears none.
 func (c *Cache) recolor(s *agent.Slot, k poseKey) *art.Frame {
-	o := OverridesOf(s)
-	if k.lit {
-		o.Skin = WorkTint(o.Skin, k.glow)
+	var over map[rune]art.Pixel
+	if c.figures != nil {
+		r := c.figures.Recolour
+		o := OverridesOf(s, r)
+		if k.lit {
+			o.Skin = WorkTint(o.Skin, k.glow, r.ScreenShare)
+		}
+		over = o.palette(r.Keys)
 	}
-	f := c.pack.Piece(k.piece).Recolored(k.frame, o.palette())
+	f := c.pack.Piece(k.piece).Recolored(k.frame, over)
 	if k.flip {
 		return f.MirrorH()
 	}
