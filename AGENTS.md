@@ -52,7 +52,7 @@ The central flow: the config (`internal/config`) and `--layout` give a layout na
 - `tui`: pixel buffer to terminal cells.
 - `tuios`: a small client of tuios's JSON socket; `tuiostest` is a fake daemon.
 - `scene/art`: palettes, frames and the `.sprite` decoder. `scene/blueprint`: reads `.layout` files and chooses the layout. `scene/layout`: geometry, furniture, walkable mask, `Build`, and today's office (`Compute`). `scene/paint`: the painter. `scene/floor`: floors and desk capacity.
-- Frame parts: `chitchat` (chat bubbles), `clock`, `clouds`, `figure`, `footer`, `light`, `outside`, `sky`, `skyline`, `room`, `tally`, `text`, `theme`.
+- Frame parts: `chitchat` (chat bubbles), `clock`, `clouds`, `figure`, `footer`, `light`, `outside`, `sky`, `skyline`, `room`, `tally`, `text`. `theme` holds the colour palettes: `theme.Parse` reads the variant files under `assets/themes/office/variants`, `theme.All` lists them.
 - Movement: `walk`, `route` (A*), `physics`. Utilities: `pix` (buffer), `rng` (deterministic draws).
 
 `internal/scene` holds no clock, filesystem or CPU reads: time, the CPU history and agents arrive as data (atmosphere spec, extras spec). Seeded choices use `layout.FloorSeed` and `internal/scene/rng`, never time or a global RNG (layout-files spec).
@@ -81,7 +81,7 @@ The protected directories are `internal/scene/layout/testdata/` (today's office'
 
 ## Generated code
 
-`internal/scene/theme/generated.go` ("Code generated ... DO NOT EDIT") is written by `scripts/gen_themes.py` from pixtuoid's Rust theme tables: `python3 -I scripts/gen_themes.py <pixtuoid theme directory>`. It reads Rust source only and needs `gofmt`. Do not edit the output by hand. It is the only generated file.
+There is none. The six colour palettes are data: one file for each under `assets/themes/office/variants` (`internal/scene/theme.Parse` reads them, `theme.All` lists them in picker order). The script that once wrote them from pixtuoid's Rust tables, `scripts/gen_themes.py`, is retired. Edit the TOML files; `TestEveryVariantDrawsTodaysFrames` (`internal/scene`) guards the pixels.
 
 ## The yardstick
 
