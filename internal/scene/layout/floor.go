@@ -60,7 +60,7 @@ type Floor struct {
 	Finishes []Finish
 	Blocked  []Bounds // floor nobody walks on that is no wall and no piece
 	Lane     string   // the region that is the lane
-	MaxDesks *int     // the cap on desks; nil seats every desk
+	MaxDesks *int     // the cap on desks, 1 or more; nil seats every desk
 }
 
 var facingNames = map[art.Facing]string{art.North: "north", art.South: "south", art.East: "east", art.West: "west"}
@@ -76,8 +76,10 @@ func facingName(f art.Facing) string {
 
 // What can be wrong with a floor.
 var (
+	errFloorNil        = errors.New("no floor: it is nil")
 	errFloorViewport   = errors.New("viewport seats no office")
 	errFloorNoDesks    = errors.New("floor has no desk")
+	errFloorDeskCap    = errors.New("a desk cap of 0 or fewer seats no one, and a layout must seat someone")
 	errFloorOutside    = errors.New("lies outside the floor")
 	errFloorAboveFloor = errors.New("a piece stands on the floor, the row its art stands on the top margin or below")
 	errFloorNilPiece   = errors.New("has no catalog entry")
@@ -85,6 +87,8 @@ var (
 	errFloorFacing     = errors.New("a stop or a piece with seats faces north, south, east or west; " +
 		"any other piece south, or north too where its entry has flip_back")
 	errFloorDesk       = errors.New("a desk is seated through Desks, not placed as a piece")
+	errFloorBareSeat   = errors.New("is a stop with no art of its own: a seat is placed through its body")
+	errFloorRestOff    = errors.New("lies outside the floor, where no agent can rest")
 	errFloorDeskFacing = errors.New("a desk faces north or south: the guard and the seat's approach know no other")
 	errFloorPose       = errors.New("is none of the poses an agent rests in: sit, side, stand, stand_side, hold_coffee")
 	errFloorRegionName = errors.New("region needs a name no other region has")
@@ -94,15 +98,30 @@ var (
 	errFloorDoors      = errors.New("one door a wall is all the office cuts today")
 	errFloorWallSide   = errors.New("is not north, south, east or west")
 	errFloorSideTwice  = errors.New("region has two walls on one side")
+	errFloorWallsCross = errors.New("without being one wall: one's solid run would cover the other's door")
 	errFloorSeatEntry  = errors.New("names no catalog entry")
 	errFloorNotArea    = errors.New("finish piece has no area trait")
+	errFloorFinishBox  = errors.New("finish box is empty: it needs a width and a height")
 	errFloorThreshold  = errors.New("covers the door's threshold")
 	errFloorSeatShared = errors.New("shares a seat cell")
 )
 
-// Check reports what is wrong with f before anything is built from it, the first
-// problem in the order of the rules; nil where nothing is. It never panics.
+// Check reports what is wrong with f before anything is built from it: the first
+// problem found, nil where there is none. It never panics, a nil f included.
+//
+// It looks in this order, and reports the first problem of the first subject
+// that has one: the viewport; the desks, there being one and the cap seating
+// someone, then desk by desk, each on the floor and facing North or South; the
+// pieces, piece by piece, every rule for one piece before the next (an entry, the
+// catalog's own, no desk, no seat placed alone, where it stands, its facing, its
+// rests' poses, its rests on the floor); the regions, region by region, then
+// the lane; the walls, edge by edge; the finishes, finish by finish; the
+// threshold, under the pieces, then the blocked boxes, then the desks; and last
+// two exclusive rests on one cell, piece by piece.
 func (f *Floor) Check() error {
+	if f == nil {
+		return errFloorNil
+	}
 	inner, ok := f.Viewport.Inner()
 	if !ok {
 		return fmt.Errorf("%w: %dx%d with insets %+v leaves no inner area",
@@ -138,6 +157,9 @@ func (f *Floor) checkDesks(floor Bounds) error {
 	if len(f.Desks) == 0 {
 		return errFloorNoDesks
 	}
+	if f.MaxDesks != nil && *f.MaxDesks <= 0 {
+		return fmt.Errorf("MaxDesks %d: %w", *f.MaxDesks, errFloorDeskCap)
+	}
 	visual := defOf(catalogEntry("desk")).Visual
 	for i, d := range f.Desks {
 		if box := boxed(d.At, visual); !floor.hasInside(box) {
@@ -151,6 +173,7 @@ func (f *Floor) checkDesks(floor Bounds) error {
 }
 
 func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
+	floor := floorArea(inner, topMargin)
 	for i, p := range f.Pieces {
 		if p.Piece == nil {
 			return fmt.Errorf("piece %d: %w", i, errFloorNilPiece)
@@ -161,6 +184,9 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 		if p.Piece.Has(art.TraitDesk) {
 			return fmt.Errorf("piece %d %s: %w", i, p.Piece.Name, errFloorDesk)
 		}
+		if e := p.Piece; e.DwellMS != ([2]int{}) && len(e.Seats) == 0 && !e.HasPiece && e.Painter == "" {
+			return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorBareSeat)
+		}
 		if err := p.checkStanding(i, inner, topMargin); err != nil {
 			return err
 		}
@@ -169,6 +195,11 @@ func (f *Floor) checkPieces(inner Bounds, topMargin int) error {
 		}
 		if err := checkRests(i, p.Piece); err != nil {
 			return err
+		}
+		for k, r := range p.rests(topMargin) {
+			if !floor.Contains(r.Pos) {
+				return fmt.Errorf("piece %d %s: rest %d at (%d,%d) %w", i, p.Piece.Name, k, r.Pos.X, r.Pos.Y, errFloorRestOff)
+			}
 		}
 	}
 	return nil
@@ -282,6 +313,8 @@ func (f *Floor) checkWalls() error {
 		edge  int
 	}
 	runs := map[WallSegment]*run{}
+	// edges is each edge's run so far, by its index into f.Walls.
+	edges := make([]WallSegment, 0, len(f.Walls))
 	for i, w := range f.Walls {
 		b, ok := bounds[w.Region]
 		if !ok {
@@ -305,6 +338,12 @@ func (f *Floor) checkWalls() error {
 			return fmt.Errorf("wall on region %q: %w", w.Region, errFloorSideTwice)
 		}
 		sides[k] = true
+		if j := slices.IndexFunc(edges, func(o WallSegment) bool { return crosses(o, seg) }); j >= 0 {
+			o := f.Walls[j]
+			return fmt.Errorf("walls on regions %q %s and %q %s overlap on %s %d %w",
+				o.Region, facingName(o.Side), w.Region, facingName(w.Side), lineName(seg.Axis), seg.Line, errFloorWallsCross)
+		}
+		edges = append(edges, seg)
 		r := runs[seg]
 		if r == nil {
 			r = &run{edge: -1}
@@ -325,6 +364,20 @@ func (f *Floor) checkWalls() error {
 	return nil
 }
 
+// crosses reports whether runs a and b lie on one line and share more than the
+// one cell where two runs meet end to end, without being one run.
+func crosses(a, b WallSegment) bool {
+	return a != b && a.Axis == b.Axis && a.Line == b.Line && min(a.End, b.End) > max(a.Start, b.Start)
+}
+
+// lineName is what a run along axis lies on: a row or a column.
+func lineName(axis Axis) string {
+	if axis == Horizontal {
+		return "row"
+	}
+	return "column"
+}
+
 // regionBounds is each region's box by its name.
 func (f *Floor) regionBounds() map[string]Bounds {
 	bounds := make(map[string]Bounds, len(f.Regions))
@@ -343,6 +396,8 @@ func (f *Floor) checkFinishes(floor Bounds) error {
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorNotCatalog)
 		case !fin.Piece.Has(art.TraitArea):
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorNotArea)
+		case fin.Bounds.W <= 0 || fin.Bounds.H <= 0:
+			return fmt.Errorf("finish %d %s: %v %w", i, fin.Piece.Name, fin.Bounds, errFloorFinishBox)
 		case !floor.hasInside(fin.Bounds):
 			return fmt.Errorf("finish %d %s: %w", i, fin.Piece.Name, errFloorOutside)
 		}
