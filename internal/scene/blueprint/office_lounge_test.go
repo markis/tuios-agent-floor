@@ -15,42 +15,50 @@ const loungeOffice = "office-lounge"
 // pixels, today's floor 3 was written at for it. The widths are where today's
 // floor 3 gains its second, third and fourth desk column (59, 98, 126), the
 // smallest pane's 55, and 165, where its pantry counter becomes the large one
-// and a fifth desk column appears; the drawings at 126 (from height 121) and
-// 165 tile their pods across, so each serves every wider pane. The heights are
-// the smallest pane's (one desk row), the second desk row's, the third's (88)
-// and the first above where the fourth row's drawing can be exact (121, below
-// the printer's 128), which tiles its rows down.
+// and a fifth desk column appears; the drawings at 165 tile their pods across,
+// so each serves every wider pane. The heights are the smallest pane's (one
+// desk row), the second desk row's (57), the third's (88), 121, whose range
+// holds the fifth row's threshold (146) and not the sixth's, and 166, the
+// sixth row's, whose range holds the seventh's (208) alone. Each drawing's
+// lane is a tenth of
+// the floor and its pieces are numbered in today's order.
 var loungeDrawings = []struct {
 	name string
 	w, h int
 }{
-	{"office-lounge", 126, 121},
-	{"office-lounge-2", 98, 121},
-	{"office-lounge-3", 59, 121},
-	{"office-lounge-4", 55, 121},
-	{"office-lounge-5", 165, 88},
-	{"office-lounge-6", 126, 88},
-	{"office-lounge-7", 98, 88},
-	{"office-lounge-8", 59, 88},
-	{"office-lounge-9", 55, 88},
-	{"office-lounge-10", 165, 57},
-	{"office-lounge-11", 126, 57},
-	{"office-lounge-12", 98, 57},
-	{"office-lounge-13", 59, 57},
-	{"office-lounge-14", 55, 57},
-	{"office-lounge-15", 165, 45},
-	{"office-lounge-16", 126, 45},
-	{"office-lounge-17", 98, 45},
-	{"office-lounge-18", 59, 45},
-	{"office-lounge-19", 55, 45},
+	{"office-lounge", 165, 166},
+	{"office-lounge-2", 126, 166},
+	{"office-lounge-3", 98, 166},
+	{"office-lounge-4", 59, 166},
+	{"office-lounge-5", 55, 166},
+	{"office-lounge-6", 165, 121},
+	{"office-lounge-7", 126, 121},
+	{"office-lounge-8", 98, 121},
+	{"office-lounge-9", 59, 121},
+	{"office-lounge-10", 55, 121},
+	{"office-lounge-11", 165, 88},
+	{"office-lounge-12", 126, 88},
+	{"office-lounge-13", 98, 88},
+	{"office-lounge-14", 59, 88},
+	{"office-lounge-15", 55, 88},
+	{"office-lounge-16", 165, 57},
+	{"office-lounge-17", 126, 57},
+	{"office-lounge-18", 98, 57},
+	{"office-lounge-19", 59, 57},
+	{"office-lounge-20", 55, 57},
+	{"office-lounge-21", 165, 45},
+	{"office-lounge-22", 126, 45},
+	{"office-lounge-23", 98, 45},
+	{"office-lounge-24", 59, 45},
+	{"office-lounge-25", 55, 45},
 }
 
 // The closeness the lounge office reached on floor 3 over the short sweep
 // (layouttest.ShortPanes), on 2026-11-28. A higher number is welcome: raise
 // the constant with it.
 const (
-	loungeSameDeskCount        = 126 // of 131 floor-panes, today's desk count
-	loungeIdenticalOrFurniture = 5   // identical, or different only in furniture
+	loungeSameDeskCount        = 131 // of 131 floor-panes, today's desk count
+	loungeIdenticalOrFurniture = 6   // identical, or different only in furniture
 )
 
 func TestTheLoungeOfficeBuildsWhereverTodaysDoes(t *testing.T) {
