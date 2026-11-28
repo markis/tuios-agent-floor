@@ -264,7 +264,7 @@ func (p Placed) checkEntry(i int) error {
 		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorNotCatalog)
 	case e.Has(art.TraitDesk):
 		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorDesk)
-	case e.DwellMS != ([2]int{}) && len(e.Seats) == 0 && !e.HasPiece && e.Painter == "":
+	case e.DwellMS != ([2]int{}) && len(e.Seats) == 0 && !e.HasArt():
 		return fmt.Errorf("piece %d %s: %w", i, e.Name, errFloorBareSeat)
 	}
 	return nil

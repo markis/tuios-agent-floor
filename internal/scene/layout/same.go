@@ -597,7 +597,7 @@ func drawnFrom(f *Fixture, field string) bool {
 	case field == fieldFacing:
 		return false
 	case field == fieldPiece:
-		return e.Has(art.TraitSteam) || !e.HasPiece
+		return e.Has(art.TraitSteam) || !e.HasPiece && !e.HasSprite
 	}
 	return f.Pivot == PivotCenter || f.Flipped
 }

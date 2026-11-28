@@ -1071,7 +1071,7 @@ func pieceFault(m *Meaning) error {
 	switch {
 	case e.Has(art.TraitArea):
 		return fmt.Errorf("%s %w", e.Name, errAreaPiece)
-	case dwells && len(e.Seats) == 0 && !e.HasPiece && e.Painter == "":
+	case dwells && len(e.Seats) == 0 && !e.HasArt():
 		return fmt.Errorf("%s %w", e.Name, errBareSeat)
 	case !rests && m.Facing != art.South && (m.Facing != art.North || !e.Has(art.TraitFlipBack)):
 		return fmt.Errorf("%s %w", e.Name, errDecorFacing)

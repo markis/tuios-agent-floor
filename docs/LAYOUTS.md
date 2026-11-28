@@ -22,7 +22,7 @@ tuios-office --layout NAME
 
 A layout file makes every floor alike. The `office` layout varies from floor to floor, with different furniture on each; a layout draws one office and every floor shows it, with only the agents differing.
 
-The flag wins over the config file. With neither, you get the layout `office`, the office the program used to draw by its own code, now drawn as files (see "The `office` layout"). The program has one other layout built in, `open-floor`, described below.
+The flag wins over the config file. With neither, you get the layout `office`, the office the program used to draw by its own code, now drawn as files (see "The `office` layout"). The program has two other layouts built in, `open-floor` and `study-room`, described below.
 
 A layout name the program doesn't have is not ignored quietly. In the config file, it gives a warning that names the value and lists the layouts there are, and the office is drawn as if the key were not there. On the command line, it is an error that lists the layouts, and `--layout ""` is an error too. To look at a layout without running the office, the snapshot tool takes the same flag and writes a picture:
 
@@ -607,6 +607,18 @@ A legend can name any entry in the table below. The size is the art's width by h
 | `bulletin_board` | A bulletin board | 10x6 | top-left | No |
 | `notice_board` | A notice board | 8x5 | top-left | No |
 | `exit_sign` | An exit sign (the office hangs its own) | 5x3 | top-left | No |
+| `study_table_end_west` | The study table's rounded west end | 7x15 | top-left | No |
+| `study_table_end_east` | The study table's rounded east end | 3x14 | top-left | No |
+| `study_table_span` | A span of the study table with a candle, which lights the room | 5x18 | top-left | No |
+| `study_bookcase` | A tall walnut bookcase | 10x16 | top-left | No |
+| `study_chalkboard` | A chalkboard with a chalk map | 18x10 | top-left | No |
+| `study_quest_board` | A cork board of parchment notices | 12x9 | top-left | No |
+| `study_banner` | A crimson banner on an iron rod | 7x10 | top-left | No |
+| `study_candelabra` | A wrought-iron candelabra, which lights the room | 5x12 | center | No |
+| `study_lectern` | A lectern with an open tome | 9x12 | center | Yes, a stop |
+| `study_tea_cart` | A tea cart; a visitor leaves with a cup | 10x10 | center | Yes, a stop |
+| `study_fern` | A fern in an urn | 7x10 | center | No |
+| `study_chest` | A chest with gold bands | 9x7 | center | No |
 
 Three more entries are in the catalog, and a legend may not name them by themselves:
 
@@ -614,6 +626,10 @@ Three more entries are in the catalog, and a legend may not name them by themsel
 - **`couch_seat`, `meeting_sofa_seat` and `island_stand`** are seats. They have no art of their own and are placed through their body, so the legend refuses them.
 
 Only the pieces with no seats and no resting place, the entries marked "No" above, can be hung with `wall`.
+
+The `study_*` entries are the study room's (see "The `study-room` layout"), drawn from art of their own; any layout may place them. Three of them are taller than the shortest band, 14 rows: the bookcase, the table's span and its west end. Hung on the band of a pane too short for them, they are refused there.
+
+**Adding a piece with art of its own.** A piece of furniture with new art is data, with no code. Draw its `.sprite` file in `assets/`, in the palette of `assets/pack.toml` (add a key to `[palette]` for a colour it lacks). Name it in a `[sprites.<name>]` table of `pack.toml`, with its `frames` and `frame_ms` as an `[animations]` table names a piece's. Then add a `[furniture.<entry>]` table whose `sprite` is that name, with its `visual` the art's size, its footprint, pivot, pad and traits as the entries above have them, and a dwell, pose and chat if agents visit it. A `[sprites]` name is a plain name and no piece's: the pack refuses one that is a piece's or a density variant's, an entry whose `sprite` names neither a piece nor a `[sprites]` table, a frame file it lacks, and a table with no frames or no `frame_ms`. An entry with the `loop` trait plays its frames round and round.
 
 ## What makes a file invalid
 
@@ -729,6 +745,26 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 - `@frame takes columns or rows, then <panel>:<weight> or <panel>:<percent>% for each panel`: the first word is `columns` or `rows`.
 
 A file that parses can still be refused when it is stretched to a pane, for the reasons under "What the floor refuses". The test described in the next section stretches each built-in layout to many sizes, so run it after every change.
+
+## The `study-room` layout
+
+`study-room` is a study room in a library: one long wooden table in the middle of the room with agents seated on both sides of it, bookcases along the walls, a chalkboard, a notice board and banners on the north wall over the windows, and a lectern, a tea cart, candelabras, a fern and a chest south of the table. Its pieces are the `study_*` entries of the catalog, drawn in a warm, saturated palette of their own. The north wall, its windows and the floor are the office's own.
+
+The table is the office's desks in facing pairs: a south desk on the far side, whose sitter faces us, and a north desk six rows below it, whose sitter has their back to us, so that the two halves meet like two tables pushed together. The office stands a filing cabinet west of every even-numbered desk; the table's ends and the span after each pair of pairs (`study_table_end_west`, `study_table_end_east`, `study_table_span`) cover them, sort after them, and block the ground between the desks', so nobody walks across the table. `@desks pods` numbers the desks so that the ones with a cabinet are each the west desk of a pair, beside a span or the west end.
+
+The second pair of pairs and its span tile, with a cut after its west desks: a wider pane makes the table longer by four seats a copy, and by two where the last copy ends at the cut. A bookcase, a notice board and a banner hang above each copy, and those that would cross the elevator are dropped. Extra height goes a third to the strip north of the table and two thirds to the floor south of it, and from a floor 70 rows tall a second bookcase stands on each side wall.
+
+It falls back to two smaller drawings of the same room, which the list of layouts you can choose leaves out: `study-room-2`, with one tiling pair of pairs, on panes 67 to 99 pixels wide, and `study-room-3`, a compact room, on panes too short for the others, down to the smallest pane an office lays out on, 55 by 45 pixels. It seats, counted by building it at each size:
+
+| Pane in pixels | Terminal columns by rows | File | Desks |
+|---|---|---|---|
+| 55 by 46 | 55 by 24 | `study-room-3` | 4 |
+| 67 by 68 | 67 by 35 | `study-room-2` | 4 |
+| 100 by 78 | 100 by 40 | `study-room` | 8 |
+| 168 by 116 | 168 by 59 | `study-room` | 16 |
+| 226 by 148 | 226 by 75 | `study-room` | 22 |
+
+Two rules of the floor shaped it. A walkway beside the table's ends is kept clear of any piece's ground, because the router walks a grid of 4-pixel cells: a gap narrower than that, between a bookcase's foot and the table, cuts the floor south of the table off from it, and the office turns the north desks south. And in the compact room the table's far side is only three rows from the floor's top, so the near sitters' seats stay clear of the baseboard.
 
 ## The `office` layout
 
