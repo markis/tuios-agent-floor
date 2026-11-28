@@ -460,7 +460,8 @@ func (p Placed) standsAt(topMargin int) Point {
 
 // rests is the waypoints an agent rests at on the piece, on a floor whose first
 // row is topMargin: one a seat, at the entry its seat key names, the seats
-// turned to the piece's facing and in turnedSeats's order, west to east; or,
+// turned to the piece's facing and in turnedSeats's order (the catalog's facing
+// South, west to east turned any other way); or,
 // where it has no seats but is a stop, one at the middle of its art, facing as
 // it does, at its own entry. None where nobody rests on it. A seat whose entry
 // the catalog lacks has a nil Piece, which Check refuses.
@@ -488,14 +489,20 @@ func (p Placed) rests(topMargin int) []Waypoint {
 	return rests
 }
 
-// turnedSeats is a body's seats once it faces facing: each turned (turnSeat),
-// then taken in the order of where they end up, west to east, and north to
-// south where two share a column. So a body's seats come out in one order
-// whichever way it faces: a couch's are left, middle, right.
+// turnedSeats is a body's seats once it faces facing. Facing South, the way the
+// catalog writes them, they are the catalog's, in its order: a kitchen island's
+// stands come out east and west of it, then its quarter points, as today's do.
+// Turned North, East or West (turnSeat), they are taken in the order of where
+// they end up, west to east, and north to south where two share a column: a
+// couch facing North, as today's lounge does, gives its seats left, middle,
+// right, as one facing South does.
 func turnedSeats(seats []art.Seat, facing art.Facing) []art.Seat {
 	turned := make([]art.Seat, len(seats))
 	for i, s := range seats {
 		turned[i] = turnSeat(s, facing)
+	}
+	if facing == art.South {
+		return turned
 	}
 	slices.SortStableFunc(turned, func(a, b art.Seat) int {
 		return cmp.Or(cmp.Compare(a.DX, b.DX), cmp.Compare(a.DY, b.DY))
