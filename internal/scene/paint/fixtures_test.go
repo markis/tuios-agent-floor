@@ -437,6 +437,12 @@ func TestSteamAnchorSitsWithinTheCoffeeMachineColumns(t *testing.T) {
 			if at := steamSpout(&f); at.X < machine.X || at.X >= machine.Right() {
 				t.Errorf("%dx%d: steam rises from column %d, the machine spans %d to %d", s.BufW, s.BufH, at.X, machine.X, machine.Right())
 			}
+			// A built floor pins the counter by its box's corner, as its entry says.
+			built := f
+			built.Kind, built.At = layout.FixturePiece, f.TopLeft()
+			if got, want := steamSpout(&built), steamSpout(&f); got != want {
+				t.Errorf("%dx%d: pinned by its corner, the counter steams from %v, not %v", s.BufW, s.BufH, got, want)
+			}
 		}
 	}
 	if len(met) != 2 {

@@ -112,7 +112,7 @@ func TestAPieceIsDrawnAsItsKindWasDrawn(t *testing.T) {
 func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //nolint:gocyclo // a case per kind, as paintFixture had
 	th, beat := ctx.Theme, ctx.Timing.Beat
 	first := func(p art.Piece) *art.Frame { return ctx.Pack.Piece(p).FrameAt(0) }
-	switch f.Kind {
+	switch f.Kind { //nolint:exhaustive // frozen before a built floor's FixturePiece, which no roster it draws holds
 	case layout.FixtureDesk:
 		paintDesk(ctx, buf, f)
 	case layout.FixtureFilingCabinet, layout.FixtureDeskChair, layout.FixtureWall:

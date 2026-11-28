@@ -1,0 +1,157 @@
+package layout
+
+import (
+	"errors"
+	"fmt"
+
+	"tuios-office/internal/scene/art"
+)
+
+// What a built office shows and where its idle agents amble: its fixtures, its
+// lamps, its wander zones and its lane, and the check that the Scene holds what
+// its readers rely on.
+
+// What a Scene's readers rely on that it can lack.
+var (
+	errSceneNoPiece = errors.New("has no catalog piece")
+	errSceneNoZone  = errors.New("give the amble no share to roll")
+	errSceneNoMask  = errors.New("no walkable mask")
+	errSceneNoReach = errors.New("no reach set")
+	errSceneNoLane  = errors.New("lane is empty")
+)
+
+// wanderZonesOf is where idle agents amble on a floor: each region with a share
+// above 0, in region order, with that share; the whole floor where none has one.
+func wanderZonesOf(regions []Region, floor Bounds) []WanderZone {
+	var zones []WanderZone
+	for _, r := range regions {
+		if r.Wander > 0 {
+			zones = append(zones, WanderZone{r.Bounds, r.Wander})
+		}
+	}
+	if len(zones) == 0 {
+		return []WanderZone{{floor, 1}}
+	}
+	return zones
+}
+
+// lampsOf is where each light piece among pieces throws its light from, in
+// order, on a floor whose first row is topMargin: its column and the row its art
+// stands on. A desk has a lamp of its own, which lights it alone.
+func lampsOf(pieces []Placed, topMargin int) []Point {
+	var lamps []Point
+	for _, p := range pieces {
+		if !p.Piece.Has(art.TraitLight) || p.Piece.Has(art.TraitDesk) {
+			continue
+		}
+		at := p.standsAt(topMargin)
+		lamps = append(lamps, Point{at.X, SortRowAt(pivotOf(p.Piece), at, p.Piece.Visual.Y)})
+	}
+	return lamps
+}
+
+// builtFixtures is the fixtures of s, an office Build made with finishes and
+// the pieces kept: the engine's own, the finishes, the desks and the pieces, in
+// that order.
+func builtFixtures(s *Scene, finishes []Finish, kept []Placed) []Fixture {
+	out := s.signAndClock()
+	out = append(out, s.doorFixture())
+	for _, fin := range finishes {
+		out = append(out, *backdropFixture(FixturePiece, fin.Piece.Name, fin.Bounds))
+	}
+	desks := homeDeskFixtures(s.HomeDesks, s.Inner.Bottom())
+	desks = append(desks, deskChairFixtures(s.HomeDesks, s.Inner)...)
+	for i := range desks {
+		desks[i].castsShadow()
+	}
+	out = append(out, desks...)
+	// stop is the index of the piece's first waypoint: stopsOf takes each kept
+	// piece's rests in this order.
+	stop := 0
+	for _, p := range kept {
+		if f, ok := p.fixture(s.TopMargin, stop); ok {
+			out = append(out, f)
+		}
+		stop += len(p.rests(s.TopMargin))
+	}
+	return out
+}
+
+// fixture is the piece as the painter draws it, standing where standsAt puts it
+// on a floor whose first row is topMargin, its stop the waypoint at index
+// waypoint where it is one; false for a piece with no art. A body draws once,
+// its seats nothing.
+//
+// It sorts at the row its art's south edge stands on, or where an agent sits on
+// it, at its sitters' row, as today's meeting chairs and sofas do; a seat we see
+// the back of then hides its sitter. It casts a shadow where it stands on the
+// floor, as today's roster has it: anything but an area piece, which lies flat,
+// and a piece hung on the wall with no footprint to reach the floor.
+func (p Placed) fixture(topMargin, waypoint int) (Fixture, bool) {
+	e := p.Piece
+	if !e.HasPiece && e.Painter == "" {
+		return Fixture{}, false
+	}
+	pivot, at, size := pivotOf(e), p.standsAt(topMargin), Size{e.Visual.X, e.Visual.Y}
+	f := Fixture{
+		Kind: FixturePiece, At: at, Pivot: pivot, Visual: boxed(AnchoredTopLeft(pivot, at, size.W, size.H), size),
+		SortRow: SortRowAt(pivot, at, size.H), Piece: e.Piece, HasPiece: e.HasPiece, Furniture: e.Name, Facing: p.Facing,
+	}
+	if sitsOn(e) {
+		f.SortRow = SeatedSortRow(at)
+	}
+	if p.Facing == art.North && e.Has(art.TraitFlipBack) {
+		f.Flipped, f.Tie = true, FixtureOver
+	}
+	if len(e.Seats) == 0 && e.DwellMS != ([2]int{}) {
+		f.Waypoint = waypoint
+	}
+	if !e.Has(art.TraitArea) && (!p.OnWall || e.HasFootprint) {
+		f.castsShadow()
+	}
+	return f, true
+}
+
+// sitsOn reports whether an agent resting at e sits at seat height, as the
+// figure seats one (pose sit or side): on e itself where it is a stop, on its
+// seats where it is a body.
+func sitsOn(e *art.Furniture) bool {
+	rest := e
+	if len(e.Seats) > 0 {
+		rest = art.BundledFurniture()[e.Seat]
+	}
+	if rest == nil || rest.DwellMS == ([2]int{}) {
+		return false
+	}
+	return rest.Pose == art.PoseSit || rest.Pose == art.PoseSide
+}
+
+// checkContract reports the first thing s lacks that its readers rely on: a
+// waypoint with no piece, which chitchat, figure and walk read unguarded; no
+// wander zone, or zones whose shares sum to 0 or less, which the amble's roll
+// divides by; no walkable mask or reach set, which every walk reads; an empty
+// lane, the router's preferred zone and the amble's last resort. Nil where it
+// lacks none.
+func (s *Scene) checkContract() error {
+	for i := range s.Waypoints {
+		if w := &s.Waypoints[i]; w.Piece == nil {
+			return fmt.Errorf("waypoint %d at (%d,%d) %w", i, w.Pos.X, w.Pos.Y, errSceneNoPiece)
+		}
+	}
+	total := 0
+	for _, z := range s.WanderZones {
+		total += z.Weight
+	}
+	if total <= 0 {
+		return fmt.Errorf("%d wander zones sharing %d %w", len(s.WanderZones), total, errSceneNoZone)
+	}
+	switch {
+	case s.Walkable == nil:
+		return errSceneNoMask
+	case s.Reachable == nil:
+		return errSceneNoReach
+	case s.Lane.W <= 0 || s.Lane.H <= 0:
+		return fmt.Errorf("%w: %v", errSceneNoLane, s.Lane)
+	}
+	return nil
+}

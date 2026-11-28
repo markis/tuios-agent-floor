@@ -1,0 +1,385 @@
+package layout
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"tuios-office/internal/scene/art"
+)
+
+func TestABuiltFloorsLaneAndZones(t *testing.T) {
+	f := plainFloor(t)
+	s := mustBuild(t, f)
+	if want := f.Regions[1].Bounds; s.Lane != want {
+		t.Errorf("lane %v, want the lane region's %v", s.Lane, want)
+	}
+	if want := []WanderZone{{f.Regions[0].Bounds, 1}}; !slices.Equal(s.WanderZones, want) {
+		t.Errorf("wander zones %v, want the one wandering region's %v", s.WanderZones, want)
+	}
+
+	f = plainFloor(t)
+	f.Regions[0].Wander = 0
+	s = mustBuild(t, f)
+	top := plainTop(f)
+	whole := Bounds{s.Inner.X, top, s.Inner.W, s.Inner.Bottom() - top}
+	if want := []WanderZone{{whole, 1}}; !slices.Equal(s.WanderZones, want) {
+		t.Errorf("with no region wandering, wander zones %v, want the whole floor %v", s.WanderZones, want)
+	}
+
+	// A region between them with a share below 0 is no zone.
+	f = plainFloor(t)
+	f.Regions = []Region{
+		{Name: "floor", Bounds: f.Regions[0].Bounds, Wander: 3},
+		{Name: "nook", Bounds: Bounds{0, 40, 20, 10}, Wander: -2},
+		{Name: "lane", Bounds: f.Regions[1].Bounds, Wander: 7},
+	}
+	s = mustBuild(t, f)
+	if want := []WanderZone{{f.Regions[0].Bounds, 3}, {f.Regions[2].Bounds, 7}}; !slices.Equal(s.WanderZones, want) {
+		t.Errorf("wander zones %v, want %v", s.WanderZones, want)
+	}
+}
+
+func TestABuiltFloorsLampsAreItsLightPieces(t *testing.T) {
+	f := plainFloor(t)
+	if s := mustBuild(t, f); len(s.Lamps) != 0 {
+		t.Errorf("plainFloor has no lamp; lamps %v", s.Lamps)
+	}
+
+	lamp := catalogPiece(t, "floor_lamp")
+	f.Pieces = append(f.Pieces,
+		Placed{Piece: lamp, At: Point{90, 40}, Facing: art.South},
+		// A desk has its own lamp: no floor lamp's light falls from it.
+		Placed{Piece: catalogPiece(t, "desk"), At: Point{70, 62}, Facing: art.South},
+		Placed{Piece: lamp, At: Point{50, 66}, Facing: art.South},
+	)
+	h := lamp.Visual.Y
+	s := mustBuild(t, f)
+	want := []Point{
+		{90, SortRowAt(PivotCenter, Point{90, 40}, h)},
+		{50, SortRowAt(PivotCenter, Point{50, 66}, h)},
+	}
+	if !slices.Equal(s.Lamps, want) {
+		t.Errorf("lamps %v, want %v", s.Lamps, want)
+	}
+
+	// The ring seals the couch at rank 2: rank 1 drops first, the first lamp
+	// with it, and then the ring.
+	f.Pieces[3].Optional = 1
+	f.Pieces = append(f.Pieces, plantRing(t, 2)...)
+	s = mustBuild(t, f)
+	if kept := want[1:]; !slices.Equal(s.Lamps, kept) {
+		t.Errorf("with the first lamp dropped, lamps %v, want %v", s.Lamps, kept)
+	}
+}
+
+// fixtureNames is the Furniture of each of fixtures, in order.
+func fixtureNames(fixtures []Fixture) []string {
+	names := make([]string, len(fixtures))
+	for i := range fixtures {
+		names[i] = fixtures[i].Furniture
+	}
+	return names
+}
+
+// fixturesOf is the fixtures named name.
+func fixturesOf(fixtures []Fixture, name string) []Fixture {
+	var out []Fixture
+	for i := range fixtures {
+		if fixtures[i].Furniture == name {
+			out = append(out, fixtures[i])
+		}
+	}
+	return out
+}
+
+func TestABuiltFloorsFixtures(t *testing.T) {
+	f := plainFloor(t)
+	s := mustBuild(t, f)
+	fixtures := s.Fixtures()
+
+	want := []string{
+		"", "", "",
+		"filing_cabinet", "desk", "desk", "filing_cabinet", "desk", "desk",
+		"lounge_couch", "printer", "plant",
+	}
+	if got := fixtureNames(fixtures); !slices.Equal(got, want) {
+		t.Fatalf("fixtures %q, want %q", got, want)
+	}
+	for i, kind := range []FixtureKind{FixtureNeonSign, FixtureClock, FixtureDoor} {
+		if fixtures[i].Kind != kind {
+			t.Errorf("fixture %d is kind %d, want %d", i, fixtures[i].Kind, kind)
+		}
+	}
+
+	// The couch faces North and has flip_back: we see its back, which hides
+	// whoever sits on it. It draws once; its seats draw nothing.
+	couch, seats := fixturesOf(fixtures, "lounge_couch"), fixturesOf(fixtures, "couch_seat")
+	if len(couch) != 1 || len(seats) != 0 {
+		t.Fatalf("%d couch fixtures and %d seat fixtures, want one and none", len(couch), len(seats))
+	}
+	if !couch[0].Flipped || couch[0].Tie != FixtureOver {
+		t.Errorf("couch flipped %t tie %d, want flipped and FixtureOver", couch[0].Flipped, couch[0].Tie)
+	}
+
+	wantPrinter(t, s, f.Pieces[1].At)
+	wantEntriesPivots(t, fixtures)
+
+	// The ring seals the couch at rank 2, so the plant at rank 1 drops too.
+	f.Pieces = append(f.Pieces, plantRing(t, 2)...)
+	if got := fixturesOf(mustBuild(t, f).Fixtures(), "plant"); len(got) != 0 {
+		t.Errorf("dropped plants have fixtures: %v", got)
+	}
+}
+
+// wantPrinter fails t unless s's printer, placed at at, is drawn there by its
+// entry's 7x8 visual, sorted on its south row, as the stop it is, casting its
+// shadow on the row under it.
+func wantPrinter(t *testing.T, s *Scene, at Point) {
+	t.Helper()
+	printer := fixturesOf(s.Fixtures(), "printer")[0]
+	stop := slices.IndexFunc(s.Waypoints, func(w Waypoint) bool { return w.Piece.Name == "printer" })
+	if printer.Waypoint != stop {
+		t.Errorf("printer's waypoint %d, want %d", printer.Waypoint, stop)
+	}
+	box := centered(at, Size{7, 8})
+	if printer.At != at || printer.Visual != box || printer.SortRow != box.Bottom()-1 {
+		t.Errorf("printer at %v visual %v row %d, want at %v visual %v row %d",
+			printer.At, printer.Visual, printer.SortRow, at, box, box.Bottom()-1)
+	}
+	if !printer.HasContact || printer.Contact != (Bounds{box.X, box.Bottom(), box.W, 1}) {
+		t.Errorf("printer's contact %v (%t), want the row under its art", printer.Contact, printer.HasContact)
+	}
+}
+
+// wantEntriesPivots fails t where a fixture naming a catalog entry names one
+// the catalog lacks, or is pinned otherwise than its entry says.
+func wantEntriesPivots(t *testing.T, fixtures []Fixture) {
+	t.Helper()
+	cat := art.BundledFurniture()
+	for i := range fixtures {
+		fx := &fixtures[i]
+		if fx.Furniture == "" {
+			continue
+		}
+		if e, ok := cat[fx.Furniture]; !ok {
+			t.Errorf("fixture %d names %q, which the catalog lacks", i, fx.Furniture)
+		} else if fx.Pivot != pivotOf(e) {
+			t.Errorf("fixture %d %s pivot %d, want its entry's %d", i, fx.Furniture, fx.Pivot, pivotOf(e))
+		}
+	}
+}
+
+// dressedFloor is plainFloor with a rug and the lane's runner, a bookshelf and a
+// notice board on the wall, a meeting sofa facing south, and its second desk
+// facing north.
+func dressedFloor(t *testing.T) *Floor {
+	t.Helper()
+	f := plainFloor(t)
+	f.Finishes = []Finish{
+		{catalogPiece(t, "area_rug"), Bounds{19, 36, 22, 7}},
+		{catalogPiece(t, "runner"), f.Regions[1].Bounds},
+	}
+	f.Pieces = append(f.Pieces,
+		Placed{Piece: catalogPiece(t, "bookshelf"), At: Point{70, 60}, Facing: art.South, OnWall: true},
+		Placed{Piece: catalogPiece(t, "notice_board"), At: Point{90, 0}, Facing: art.South, OnWall: true},
+		Placed{Piece: catalogPiece(t, "meeting_sofa"), At: Point{80, 70}, Facing: art.South},
+	)
+	f.Desks[1].Facing = art.North
+	return f
+}
+
+func TestABuiltFloorsFinishesLieFlatAfterTheEnginesOwn(t *testing.T) {
+	f := dressedFloor(t)
+	fixtures := mustBuild(t, f).Fixtures()
+	for i, fin := range f.Finishes {
+		got := fixtures[3+i]
+		if got.Kind != FixturePiece || !got.Backdrop || got.Visual != fin.Bounds || got.Furniture != fin.Piece.Name || got.HasContact {
+			t.Errorf("finish %d's fixture %+v, want a backdrop %s over %v casting nothing", i, got, fin.Piece.Name, fin.Bounds)
+		}
+	}
+}
+
+func TestABuiltFloorsDesksAreTodaysWithTheirShadows(t *testing.T) {
+	s := mustBuild(t, dressedFloor(t))
+	fixtures := s.Fixtures()
+	// The north desk's chair sorts at its sitter's row, over them.
+	chairs := fixturesOf(fixtures, "desk_chair")
+	if len(chairs) != 1 || chairs[0].Desk != 1 || chairs[0].Tie != FixtureOver ||
+		chairs[0].SortRow != DeskSeatRow(s.HomeDesks[1].At, art.North) {
+		t.Errorf("desk chairs %+v, want desk 1's, at its seat row, over its sitter", chairs)
+	}
+	if desk := fixturesOf(fixtures, "desk")[1]; desk.Desk != 1 || desk.Facing != art.North {
+		t.Errorf("desk 1's fixture is desk %d facing %d, want facing north", desk.Desk, desk.Facing)
+	}
+	for _, name := range []string{"desk", "filing_cabinet", "desk_chair"} {
+		for _, fx := range fixturesOf(fixtures, name) {
+			if !fx.HasContact {
+				t.Errorf("desk %d's %s casts no shadow", fx.Desk, name)
+			}
+		}
+	}
+}
+
+func TestABuiltPieceOnTheWallStandsOnItsFoot(t *testing.T) {
+	f := dressedFloor(t)
+	top := plainTop(f)
+	fixtures := mustBuild(t, f).Fixtures()
+	// A bookshelf stands on the wall's last row and on the floor under it.
+	shelf := fixturesOf(fixtures, "bookshelf")[0]
+	if shelf.At != (Point{70, top - 12}) || shelf.Visual.Bottom() != top || shelf.SortRow != top-1 || shelf.Backdrop || !shelf.HasContact {
+		t.Errorf("the bookshelf at %v visual %v row %d backdrop %t contact %t, want its art ending on row %d, sorted and casting",
+			shelf.At, shelf.Visual, shelf.SortRow, shelf.Backdrop, shelf.HasContact, top-1)
+	}
+	// A notice board hung there casts no shadow.
+	if board := fixturesOf(fixtures, "notice_board")[0]; board.HasContact || board.Visual.Bottom() != top {
+		t.Errorf("the notice board's visual %v contact %t, want it hung on the wall's last row, casting nothing", board.Visual, board.HasContact)
+	}
+}
+
+func TestABuiltSofaFacingSouthShowsItsSitters(t *testing.T) {
+	sofa := fixturesOf(mustBuild(t, dressedFloor(t)).Fixtures(), "meeting_sofa")[0]
+	if row := SeatedSortRow(Point{80, 70}); sofa.SortRow != row || sofa.Tie != FigureOver || sofa.Flipped {
+		t.Errorf("the sofa sorts at %d tie %d flipped %t, want its sitters' row %d, under them, unflipped",
+			sofa.SortRow, sofa.Tie, sofa.Flipped, row)
+	}
+}
+
+func TestABuiltScenesContractNamesWhatItLacks(t *testing.T) {
+	if err := mustBuild(t, plainFloor(t)).checkContract(); err != nil {
+		t.Fatalf("a built floor breaks its readers' contract: %v", err)
+	}
+	zones := func(weights ...int) func(*Scene) {
+		return func(s *Scene) {
+			s.WanderZones = nil
+			for _, w := range weights {
+				s.WanderZones = append(s.WanderZones, WanderZone{s.Inner, w})
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name  string
+		spoil func(*Scene)
+		is    error
+		want  string
+	}{
+		{"a waypoint with no piece", func(s *Scene) { s.Waypoints[3].Piece = nil }, errSceneNoPiece, "waypoint 3 at (60,84)"},
+		{"no wander zone", zones(), errSceneNoZone, "0 wander zones"},
+		{"zones with no share", zones(0, 0), errSceneNoZone, "2 wander zones sharing 0"},
+		{"zones whose shares sum below 0", zones(4, -6), errSceneNoZone, "sharing -2"},
+		{"no mask", func(s *Scene) { s.Walkable = nil }, errSceneNoMask, "mask"},
+		{"no reach set", func(s *Scene) { s.Reachable = nil }, errSceneNoReach, "reach"},
+		{"no lane", func(s *Scene) { s.Lane = Bounds{} }, errSceneNoLane, "lane"},
+		{"a lane with no rows", func(s *Scene) { s.Lane.H = 0 }, errSceneNoLane, "lane"},
+		// The first that fails is the one named.
+		{"no piece and no mask", func(s *Scene) { s.Waypoints[0].Piece, s.Walkable = nil, nil }, errSceneNoPiece, "waypoint 0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := mustBuild(t, plainFloor(t))
+			tc.spoil(s)
+			err := s.checkContract()
+			if !errors.Is(err, tc.is) || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("error %v, want %q naming %q", err, tc.is, tc.want)
+			}
+		})
+	}
+}
+
+// todaysPieces is the roster's kinds whose fixture is one catalog piece at one
+// point, as a Floor places one.
+var todaysPieces = map[FixtureKind]bool{
+	FixtureStation: true, FixturePlant: true, FixturePod: true, FixtureWall: true, FixtureMeetingSofa: true,
+	FixtureMeetingTable: true, FixtureMeetingChair: true, FixtureSideTable: true, FixtureFloorLamp: true,
+	FixtureFishTank: true, FixtureKitchenIsland: true, FixtureWaterCooler: true, FixtureTrashBin: true,
+	FixtureCoatRack: true,
+}
+
+// asPlaced is today's fixture want as a Floor places its piece, on a floor whose
+// first row is topMargin; false for a wall decor hung higher than a piece on the
+// wall stands (the exit sign).
+func asPlaced(want *Fixture, topMargin int) (Placed, bool) {
+	e := art.BundledFurniture()[want.Furniture]
+	p := Placed{Piece: e, At: want.At, Facing: art.South}
+	switch {
+	case want.Kind == FixtureMeetingChair:
+		p.Facing = want.Facing
+	case want.Flipped:
+		p.Facing = art.North
+	}
+	if pivotOf(e) == PivotTopLeft {
+		// Today's counter is pinned by its center and its coat rack by its pole.
+		p.At = want.TopLeft()
+	}
+	if want.Kind == FixtureWall && want.Visual.Y < topMargin {
+		p.OnWall = true
+		return p, want.Visual.Bottom() == topMargin
+	}
+	return p, true
+}
+
+// drawing is what paint reads of a fixture of entry e to draw and sort it: At
+// only where it pins the art by its center (a corner-pinned piece draws from
+// its box), Facing only for the meeting chair's painter, and Piece only for the
+// steam, as a catalog piece's art is its entry's.
+type drawing struct {
+	at                            Point
+	pivot                         Pivot
+	visual, contact               Bounds
+	sortRow, waypoint             int
+	tie                           Tie
+	backdrop, flipped, hasContact bool
+	furniture                     string
+	facing                        art.Facing
+	piece                         art.Piece
+}
+
+func drawingOf(f *Fixture, e *art.Furniture) drawing {
+	d := drawing{
+		pivot: f.Pivot, visual: f.Visual, contact: f.Contact, sortRow: f.SortRow, waypoint: f.Waypoint, tie: f.Tie,
+		backdrop: f.Backdrop, flipped: f.Flipped, hasContact: f.HasContact, furniture: f.Furniture,
+	}
+	if f.Pivot == PivotCenter {
+		d.at = f.At
+	}
+	if e.Painter == "meeting_chair" {
+		d.facing = f.Facing
+	}
+	if e.Has(art.TraitSteam) {
+		d.piece = f.Piece
+	}
+	return d
+}
+
+// Each piece today's roster places is drawn, sorted, tied, flipped and shadowed
+// as the same entry is placed on a built floor at the same point. Today's lounge
+// couch is the exception: it sorts a row lower under its sitters with them on
+// top at a tie, which orders it against every figure as the built couch, at its
+// sitters' row and on top at a tie, is ordered.
+func TestABuiltPieceIsDrawnAsTodaysRosterDrawsIt(t *testing.T) {
+	met := map[FixtureKind]bool{}
+	for _, v := range []Viewport{Full(192, 160), Full(226, 150), Full(300, 200)} {
+		for floor := range goldenFloors {
+			s := mustCompute(t, v, nil, FloorSeed(floor))
+			for _, want := range s.Fixtures() {
+				if !todaysPieces[want.Kind] {
+					continue
+				}
+				p, ok := asPlaced(&want, s.TopMargin)
+				if !ok {
+					continue
+				}
+				met[want.Kind] = true
+				got, ok := p.fixture(s.TopMargin, want.Waypoint)
+				if !ok || drawingOf(&got, p.Piece) != drawingOf(&want, p.Piece) {
+					t.Errorf("%v floor %d: built %s (%t)\n%+v\ntoday's\n%+v", v, floor, want.Furniture, ok, got, want)
+				}
+			}
+		}
+	}
+	for kind := range todaysPieces {
+		if !met[kind] {
+			t.Errorf("no floor places a fixture of kind %d", kind)
+		}
+	}
+}

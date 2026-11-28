@@ -1,0 +1,304 @@
+# Layout files, stage 3A (Build): notes for stage 3B and stage 4
+
+Stage 3A gives `internal/scene/layout` a second way to make a floor:
+
+```go
+func (f *Floor) Check() error           // floor.go: the first thing wrong with f, or nil
+func Build(f *Floor) (*Scene, error)    // build.go: the office of f, or what stops it being one
+```
+
+`Build` runs `Check` first, never panics on its input, and gives an equal
+`*Scene` for an equal `Floor`. Nothing calls it at run time yet: the engine
+still lays every floor out with `Compute` (`Engine.layoutFor`). Today's office
+is unchanged, held by `testdata/floors.golden`, `testdata/floors-sweep.golden`
+and `internal/refimg`.
+
+Stage 3B parses a `.layout` file and resolves it to a `Floor`. Stage 4 writes
+today's office as files. This file says what a `Floor` is, every rule `Check`
+and `Build` already enforce (so 3B's loader need not restate them), what
+`Build` does not do that `Compute` does (stage 4's list), and what is awkward.
+Function names are given rather than line numbers; all of it is on branch
+`layout-files-3`.
+
+## The `Floor` a `.layout` file resolves to
+
+```go
+type Floor struct {
+	Viewport Viewport   // the pane: Size{W, H} and the Insets its chrome covers
+	Desks    []HomeDesk // each {At: the desk art's top-left, Facing}; in desk-index order
+	Pieces   []Placed   // catalog pieces, in the order their stops are numbered
+	Regions  []Region   // named boxes: the lane, wander zones, gathering areas, walled rooms
+	Walls    []WallEdge // walled edges of regions, each with at most one door
+	Finishes []Finish   // flat areas painted under everything: rugs, mats, the runner
+	Blocked  []Bounds   // floor nobody walks on that is no wall and no piece
+	Lane     string     // the name of the region that is the lane
+	MaxDesks *int       // a cap on Desks; nil seats every desk, below 0 seats none
+}
+
+type Placed struct {
+	Piece    *art.Furniture // the catalog entry (art.BundledFurniture()[name])
+	At       Point          // where its pivot stands: center, or top-left for pivot "top_left"
+	Facing   art.Facing     // ZERO VALUE IS North: set South for a piece with no back
+	Optional int            // 0 never drops; rank 1 drops first while the floor is sealed, then 2...
+	OnWall   bool           // stands on the north wall's foot; At.Y is ignored
+}
+
+type Region struct {
+	Name   string
+	Bounds Bounds
+	Gather bool // every chatting stop inside forms one chat group
+	Wander int  // its share of the amble; 0 or less is no wander zone
+}
+
+type WallEdge struct {
+	Region string
+	Side   art.Facing // North, South, East or West
+	Doors  []int      // percent along the edge, 0..100; one distinct door at most
+}
+
+type Finish struct {
+	Piece  *art.Furniture // an entry with the area trait: area_rug, doormat, runner
+	Bounds Bounds         // the box it is painted over
+}
+```
+
+Units are canvas pixels. `Bounds` is `{X, Y, W, H}`, `Point` `{X, Y}`. The floor
+is the inner area below the top margin: `floorArea(inner, topMargin)`, where
+`inner` is `Viewport.Inner()` and the top margin is `topMarginOf(H, inner.Y)`.
+For `Full(120, 90)` the floor starts at row 27 and the door's threshold is
+(107, 31). A loader needs both to write coordinates; neither is exported yet
+(`Scene.TopMargin` and `Scene.DoorThreshold` are, after a build). 3B should
+decide whether a file is written in absolute pixels for one pane size or in
+something the loader scales, which `Floor` does not.
+
+## Every rule `Check` enforces, in order
+
+The error names its subject (desk or piece index, region or entry name, the
+cell). The first failing rule wins.
+
+1. **Viewport.** `Viewport.Inner()` leaves an area, the north wall holds the
+   elevator's slot (`doorOf`), and some floor lies below the top margin.
+2. **Desks.** At least one. Each desk's 14x8 art box lies inside the floor.
+   A desk's facing is not checked: only North changes anything (seat row,
+   chair, art); any other value draws and seats as South.
+3. **Pieces.** Each has an entry. Its art box lies inside the floor, or, for
+   `OnWall`, within the inner area's columns. It faces South unless its entry
+   has seats, the `desk` trait or `flip_back`. A body's `seat` entry exists.
+4. **Regions.** Each has a name no other has, a box with width and height,
+   inside the floor. `Lane` names a region.
+5. **Walls.** Each names a region and one of the four sides. Each door is
+   0..100. An edge carries one distinct door at most. A region has one wall a
+   side. Edges that resolve to one run (two regions' shared edge) share one
+   distinct door: written on both, it is that door; two different ones are
+   refused. Edges that merely touch end to end are two walls, a door each.
+6. **Finishes.** Each has an entry with the `area` trait, its box inside the
+   floor.
+7. **Threshold.** No piece's padded ground (not `OnWall`), blocked box, or
+   desk's padded ground covers the door's threshold cell. Desks cut by
+   `MaxDesks` count here too.
+8. **Seats.** No two exclusive rests (seats or stops) share a cell, within one
+   body or across pieces.
+
+Not checked, and safe for `Build`: a negative `Optional` (never drops), a
+negative `Wander` (no zone), overlapping regions, pieces or finishes, an
+inverted blocked box, a desk facing any value.
+
+## What `Build` does after `Check`
+
+1. Desks are `Desks[:MaxDesks]`. Only those are stamped on the mask and seated.
+2. Each wall edge becomes a run along its region's side, its door cut at its
+   percent (the classic resolver, `resolveWalls`), and a run reaching the
+   inner area's south or west edge runs on to the canvas's.
+3. The mask blocks the insets, the wall band, the baseboard, the walls, each
+   kept desk's padded ground, each kept piece's padded ground (entry
+   footprint, `ground`, `pad`, pinned by its pivot at `standsAt`) and each
+   blocked box. A piece without a footprint blocks nothing.
+4. The threshold must be walkable, or the error names it ("a wall or the
+   baseboard covers it"). No drop can open it.
+5. The guard: every walkable cell 4-connected to the threshold, and every
+   kept desk's South seat routable. While it fails, every piece of the lowest
+   remaining `Optional` rank drops at once, then the next. Still sealed is an
+   error naming the cut-off cells (count and first) or the desk and its seat,
+   saying when every optional piece was dropped.
+6. A North desk whose seat has no approach turns South (`demoteWalledNorthDesks`).
+7. Waypoints are each kept piece's rests, in piece order (`Placed.rests`): a
+   body (an entry with `seats`) gives one per seat at its `seat` entry, turned
+   with the body and ordered west to east; a stop (no seats, nonzero
+   `dwell_ms`) gives one at `standsAt`, facing as placed. A rest whose piece
+   chats (`chat` is not `none`) and stands in a `Gather` region gets
+   `Group` = that region's index among the gathering regions, the first that
+   holds it. A `chat = "none"` stop never joins (owner's ruling).
+8. `WanderZones`: each region with `Wander > 0`, in region order, with that
+   weight; none gives one zone, the whole floor, weight 1.
+9. `Lamps`: each kept piece with the `light` trait that is not a desk, in
+   order, `{standsAt.X, SortRowAt(pivot, standsAt, visual.H)}`.
+10. `Lane`: the lane region's bounds.
+11. `Fixtures()` (below).
+12. `Scene.checkContract`: every waypoint's `Piece` set, a positive total
+    wander weight, `Walkable` and `Reachable` set, a non-empty `Lane`. `Build`
+    cannot fail it today; it is the loader's net, unit-tested on broken
+    Scenes (`TestABuiltScenesContractNamesWhatItLacks`).
+
+### A built floor's fixtures
+
+`Scene` has an unexported `built []Fixture`; `Fixtures()` returns a copy where
+it is set and today's roster (`roster`) otherwise. In order:
+
+1. The engine's own, shared with the roster: the neon sign, the clock (where a
+   window post is clear), the door (`signAndClock`, `doorFixture`).
+2. Each finish: a backdrop over its box, kind `FixturePiece`.
+3. Each desk's filing cabinet (even desk indexes, `deskHasCabinet`) and desk,
+   then each North desk's chair: today's `homeDeskFixtures` and
+   `deskChairFixtures`, each casting a shadow.
+4. Each kept piece with a sprite or a painter (`Placed.fixture`), kind
+   `FixturePiece`: `At` = `standsAt`, `Pivot`/`Visual` from the entry, sorted
+   on its art's south row, `Flipped` and `FixtureOver` where it faces North and
+   has `flip_back`, `Waypoint` = its stop's index where it is a stop with no
+   seats, `Facing` = its facing, `Piece` = its entry's sprite. A body draws
+   once; its seats have no art and draw nothing.
+
+`FixturePiece` is a new kind, last in the enum so today's numbers (printed by
+the goldens) hold. Paint compares only `FixtureDesk`, `FixtureDoor`,
+`FixtureNeonSign` and `FixtureClock`; every other kind, `FixturePiece` too, is
+drawn by its catalog entry (`paintPiece`).
+
+Special cases carried over from today's roster, so a built piece draws as
+today's does (`TestABuiltPieceIsDrawnAsTodaysRosterDrawsIt` places every
+single-piece fixture of floors 0..9 at three sizes, but the lounge couch and
+the exit sign, and compares what paint reads):
+
+- A piece agents sit on sorts at its sitters' row (`SeatedSortRow(At)`): a
+  stop whose pose is `sit` or `side` (the meeting chair), a body whose seat
+  entry's is (`meeting_sofa`, `lounge_couch`). The tie then decides: a seat we
+  see the front of shows its sitter, a flipped one hides them.
+- The shadow follows today's rule, not "a piece with a footprint": anything
+  but an area piece, and a piece on the wall only where it has a footprint.
+  So `meeting_chair`, `water_cooler`, `trash_bin` and `coat_rack`, which have
+  no footprint, cast one as today.
+- Paint now reads two anchors from the fixture's box rather than `At`, since a
+  built piece is pinned by its entry's pivot: the coat rack's pole (today's
+  `At` is the pole top) and the counter's steam (today's `At` is the counter's
+  center). Today's pixels are the same (parity and refimg tests).
+
+## What `Build` does not do that `Compute` does
+
+These are stage 4's placement features, or rules its office files must spell
+out by hand.
+
+- **Size gates.** `Compute` refuses a pane narrower than `minLayoutW` or that
+  seats no desk (`officeArea`). `Build` refuses only what `Check` does.
+- **Desks.** The pod grid (`computePodDesks`): columns and rows by stride,
+  capacity, which rows face North. `MaxDesks` cuts a file's list in order.
+- **Pod decor.** Seeded per floor (`computePodDecor`) from `PodDecors`, clear of
+  desk art; a piece with a dwell becomes a stop.
+- **Meeting rooms.** Their size and split, the trio (two sofas, table, two
+  chairs) and its placement, the door policy (#557, Dense's solid
+  inter-meeting wall), `Group` = room index, the doormat (dropped under a side
+  table or plant), the rug sorted at its top row, the coat rack beside the
+  corridor door, the notice board on the band at the pane nearest the room's
+  middle, the meeting screen in room 0.
+- **Pantry.** The room, the counter sized by the room (large or compact entry,
+  centered by `pantryCounterCenter`), the kitchen island and its four stands,
+  the snack shelf, the water cooler and bin slid off the counter, the entry mat
+  in the north doorway (shifted off the cooler, dropped where covered), the
+  island's bar mat.
+- **Lounge.** The couch against the band, side table, floor lamp, the fish
+  tank's east-clearance gate against the elevator, the rug clamped above the
+  first desk row (`Lounge.Rug`), the whole lounge kept west of the threshold
+  (#566).
+- **Corridor.** The corridor and its runner (laid over `Corridor`, which is
+  `Lane` today), the vending machine and printer spots, slid off sitters and
+  each other.
+- **Plants.** Candidates and seeded settling (`settlePlants`) clear of desk art,
+  stops (not the counters, `plantClearedStops`), singletons and `plant_repel`
+  pieces. `Build` ignores `plant_repel`.
+- **The #566 ladder.** `Compute` drops aisle plants, then floor-standing wall
+  decor, then every plant, and panics if still sealed. `Build` drops by
+  `Optional` rank and returns an error.
+- **Wall decor.** The bookshelf's column and east limit, the exit sign above the
+  door (`ExitSignPos`), the whiteboard in an aisle snapped to the inter-pod rows
+  away from its twins, the meeting screen; each dropped over the neon panel.
+  `OnWall` stands a piece only on the wall's foot, so the exit sign and the
+  notice boards, which hang higher on the band, cannot be placed as today.
+- **Wander zones.** Today's five with fixed shares (strip 30, pantry 25,
+  corridor 20, cubicle band 15, meeting room 10, the strip standing in for a
+  missing room). A file gives each region its share.
+- **Lamps.** Today only the lounge's floor lamp, where there is a lounge.
+- **The classic `Scene` fields.** `CubicleBand`, `CubicleAisle`, `Corridor`,
+  `Pantry`, `Lounge`, `MeetingRooms`, `PodDecor`, `Plants`, `WallDecor`,
+  `RoomWalls` and `Doorways` are empty on a built Scene. No production reader
+  outside `layout` reads them (the ban test). `CoffeeMachine()` is false on it.
+
+## Awkward
+
+- **The zero value of `art.Facing` is North.** A piece with no back must set
+  `Facing: art.South`, or `Check` refuses it. A loader should default a
+  piece's facing to South.
+- **A body's seats are written for a body facing South** and turn with it
+  (`turnSeat`): North half a turn, East and West a quarter. After turning they
+  are ordered west to east, then north to south (`turnedSeats`), so a body's
+  waypoints come out in one order whichever way it faces. `lounge_couch`'s and
+  `meeting_sofa`'s catalog seats face south; facing North, their sitters face
+  North and draw from behind, as today's.
+- **One wall cuts one door.** An edge with two doors, or two edges of one run
+  with a door each, is refused. Two rooms stacked on one side are two runs
+  that touch, a door each.
+- **The kitchen island's stands are in a different order.** `Compute` gives
+  them in catalog order, dx -13, 13, -5, 5 (`placeKitchenIsland`); a placed
+  `kitchen_island` gives them west to east, -13, -5, 5, 13. Waypoint order is
+  load-bearing (walk picks by index, `Fixture.Waypoint` and visits are
+  indexes), so stage 4 needs a rule (order a body's seats as the catalog
+  writes them where it faces South, say) or an accepted difference and a
+  re-pinned oracle.
+- **`Build` never tests a waypoint's approach.** A stop whose every side is
+  blocked is still a waypoint; walk ambles instead when `Approach` returns the
+  stop's own cell. And the approach geometry (`approachPoint`, `standPoint`)
+  treats a waypoint's `Pos` as its piece's center, while a placed piece's stop
+  is at `standsAt`, its pivot: for the two `pivot = "top_left"` stops
+  (`pantry_counter`, `pantry_counter_small`) that is the corner. Today's
+  counter waypoint is the counter's center. Stage 4 needs the stop's point to
+  be the center for every pivot, or the counters center-pinned.
+- **The pantry counter is two entries**, `pantry_counter` (32x10) and
+  `pantry_counter_small` (20x8). Today the room picks one by its width; a file
+  names one.
+- **A meeting chair can only face South.** `Check` makes a piece with no seats,
+  desk or `flip_back` face South, but today's chairs face East and West, and
+  its painter puts the backrest by `Facing == East`. Stage 4 needs `Check` to
+  let such a stop face East or West, or a chair entry per side.
+- **A `desk` entry placed as a piece** becomes a stop (it has a dwell) with no
+  pose, and `figure`'s `seat.pose()` panics when an agent rests there. `Check`
+  does not refuse it (`Lamps` skips a desk). 3B's loader, or `Check`, should
+  refuse a piece whose entry has a dwell and no pose.
+- **Rugs lie flat.** Today's lounge rug sorts just north of its couch's center
+  and a meeting rug at its top row, among the sorted fixtures. A finish is a
+  backdrop, under everything: the couch still sits on its rug, but art north
+  of a rug that reaches over it now paints over the rug, not under it.
+- **The lounge couch sorts one row higher.** Today: its south row, figures on
+  top at a tie. Built: its sitters' row, itself on top at a tie. Against every
+  figure the order is the same; against another fixture on those two rows it
+  is not.
+- **A lamp lights from its pivot's column** (`At.X`): for a `top_left` light
+  piece that would be its left edge. Only `floor_lamp` (center) is one.
+- **A flipped piece draws centered on `At`** (`blitCentredFlipped`): a
+  `flip_back` entry must be center-pinned, as both are. A `flip_back` body
+  facing East or West draws its front; the catalog has no side view.
+- **`OnWall`** ignores `At.Y`; the art's last row is the wall's last
+  (`topMargin - 1`). `Check` checks only its columns: on a band shorter than
+  the piece the art runs off the canvas top, where `Compute` clamps today's
+  bookshelf at row 0.
+- **An area entry placed as a piece** (not a finish) has a 0x0 visual and draws
+  nothing. `Check` does not refuse it.
+- **`MaxDesks`** cuts desks that `Check` still holds to the floor and off the
+  threshold, but that `Build` neither stamps nor seats.
+- **The runner is a finish like any other.** Today it is laid over `Corridor`;
+  a file lays it over whatever box it names, lane or not.
+- **A group venue is keyed by piece name** (stage 2): two gathering areas of
+  `couch_seat`s share one chat. `Group` is the general key; `VenueWaypoint`
+  does not read it yet.
+- **The engine's layout cache** is keyed by viewport and floor (`layoutKey`).
+  Stage 3 should add the layout's name, so switching layouts gives a new scene
+  (and fresh walks) and keeping one keeps them. `TestABuiltFloorPaintsAndWalks`
+  (internal/scene/build_test.go) puts a built scene in `Engine.layouts` itself;
+  no hook was added.
+- **Coordinates are per pane size.** A `Floor` is for one `Viewport`. Whether a
+  file scales to the pane, or names sizes, is 3B's call.
