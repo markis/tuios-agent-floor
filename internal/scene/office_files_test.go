@@ -67,12 +67,19 @@ func liveOfficeMinutes() int {
 	return 10
 }
 
+// The office files are lived in, floors 0 to 4 at the three reference panes:
+// every agent seated, a stop rested at, no figure off the canvas, no panic.
+// Each floor-pane is lived in twice: with no layout chosen, as the program
+// shows it, and under the name office, which chooses the same files.
 func TestAnOfficeIsLivedInOverTheFiles(t *testing.T) {
 	panes := []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148)}
-	for floor := range 5 {
-		for _, v := range panes {
-			run := liveLayout(t, "office", floor, v, liveOfficeMinutes())
-			t.Logf("floor %d %v: %d seated, %d stops rested at, %d bubbles", floor, v, len(run.seated), len(run.rested), len(run.chats))
+	for _, name := range []string{"", "office"} {
+		for floor := range 5 {
+			for _, v := range panes {
+				run := liveLayout(t, name, floor, v, liveOfficeMinutes())
+				t.Logf("layout %q floor %d %v: %d seated, %d stops rested at, %d bubbles",
+					name, floor, v, len(run.seated), len(run.rested), len(run.chats))
+			}
 		}
 	}
 }
