@@ -16,10 +16,9 @@ import (
 )
 
 // liftIsComplete says a lifted floor builds back into today's office on every
-// floor and pane the measuring test sweeps. Task 3 flips it once Floor and
-// Build say what the measuring test's table lists; until then that test logs
-// its table and skips.
-const liftIsComplete = false
+// floor and pane the measuring test sweeps, so that test fails on any floor
+// that does not; false, it logs its table and skips.
+const liftIsComplete = true
 
 // liftCase is one of today's offices the lift tests take: its pane and floor.
 type liftCase struct {
@@ -142,10 +141,11 @@ func TestALiftedFloorHasTodaysDesksAndPieces(t *testing.T) {
 	})
 }
 
-// A floor lifted out of today's office builds back into it. Until it does,
-// this test measures how it doesn't: every Check or Build error, every
-// difference Differences finds, and the fixtures field by field, each kind with
-// how many of the swept floors show it, the first that does and one example.
+// A floor lifted out of today's office builds back into it, on every floor and
+// pane swept. Where one does not, the table says how: every Check or Build
+// error, every difference Differences finds, and the fixtures field by field,
+// each kind with how many of the swept floors show it, the first that does and
+// one example.
 func TestALiftedFloorBuildsBackIntoTodaysOffice(t *testing.T) {
 	start := time.Now()
 	m := newLiftMeasure()
@@ -157,7 +157,9 @@ func TestALiftedFloorBuildsBackIntoTodaysOffice(t *testing.T) {
 	}
 	if m.clean != m.floors {
 		t.Error("\n" + table)
+		return
 	}
+	t.Log(strings.SplitN(table, "\n", 2)[0])
 }
 
 // The measure records what it finds: an error by its kind, a Part that differs
