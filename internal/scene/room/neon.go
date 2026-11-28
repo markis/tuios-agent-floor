@@ -50,7 +50,7 @@ func (n *neon) tick(p parts, mood tally.Mood, dimmed bool, beat clock.Beat, now 
 	n.drawn, n.last, n.lastMS = true, now, beat.MS()
 	// Only a tube that has landed on starved stutters, not one coasting down, and
 	// only in a theme whose sign dims: one that does not is never starved.
-	if p.signals.NeonDim && current == p.levelsOf(mood, true) && drawable && stutterFlash(sign, beat) {
+	if p.signals.NeonDim && dimmed && current == p.levelsOf(mood, true) && drawable && stutterFlash(sign, beat) {
 		return p.shown(sign.Flash)
 	}
 	return current

@@ -533,3 +533,18 @@ func TestNoCatchIsDrawnAcrossAStepOfTheClock(t *testing.T) {
 		}
 	}
 }
+
+// A sign stutters only in a room that is dimmed: a theme whose calm light equals
+// its vacant light shows no flash in a lit, calm room.
+func TestNeonACalmSignAsDimAsAVacantOneDoesNotStutterInALitRoom(t *testing.T) {
+	sign := *office.sign
+	sign.Calm = sign.Vacant
+	calm := parts{sign: &sign, lit: office.lit, signals: office.signals}
+	var n neon
+	for at := uint64(0); at < cycleMS; at += 25 {
+		now := inCycle(at)
+		if got := n.tick(calm, moodOf(0, 0, 3), roomLit, clock.Full.Beat(now), now); got == light.NeonLevels(sign.Flash) {
+			t.Fatalf("a lit, calm room flashes at %d ms", at)
+		}
+	}
+}
