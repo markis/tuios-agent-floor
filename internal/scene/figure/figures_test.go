@@ -51,7 +51,7 @@ func TestAnAgentWearsItsThemesFigures(t *testing.T) {
 				t.Errorf("id %s in %q wears %+v, want %+v", id, cwd, got, want)
 			}
 		}
-		if got := CapInk(id, other); got != other.CapInks[0] {
+		if got := CapInk(id, other.CapInks); got != other.CapInks[0] {
 			t.Errorf("a team led by %s wears %v, want %v", id, got, other.CapInks[0])
 		}
 	}
@@ -125,9 +125,15 @@ func pieceNamed(t *testing.T, name string) art.Piece {
 // walking north and across, with a cup and without, and ambling.
 func everyPose(t *testing.T, figures *world.Figures) []Placement {
 	t.Helper()
+	return everyPoseDressed(t, func(in *Input) { in.Figures = figures })
+}
+
+// everyPoseDressed is everyPose's figures, each floor's input dressed by dress.
+func everyPoseDressed(t *testing.T, dress func(*Input)) []Placement {
+	t.Helper()
 	var out []Placement
 	place := func(in *Input) {
-		in.Figures = figures
+		dress(in)
 		out = append(out, Place(in)...)
 	}
 	s := officeOf(t)

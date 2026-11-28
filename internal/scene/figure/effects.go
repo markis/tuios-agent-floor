@@ -177,28 +177,28 @@ func ringed(g glyph) []dot {
 }
 
 // capOn is the cap of s in that frame of p, drawn at topLeft: its team's ink of
-// in's figures, its brim on the brow of in's art. On a mirrored frame the brow is
-// as far from the east edge as the art's is from the west, and the cap mirrors
-// with it (sim/mod.rs:867-890). False for one who is no subagent, or whose art
-// marks no head.
+// in's figures, its brim on the brow of the art s is drawn in (Input.art). On a
+// mirrored frame the brow is as far from the east edge as the art's is from the
+// west, and the cap mirrors with it (sim/mod.rs:867-890). False for one who is no
+// subagent, or whose art marks no head.
 func capOn(in *Input, s *agent.Slot, p art.Piece, frame int, topLeft layout.Point, flip bool) (Effect, bool) {
 	if s.ParentID == nil {
 		return Effect{}, false
 	}
-	pack := in.Pack
-	head, view, ok := pack.Head(p, frame)
+	a := in.art(s, p)
+	head, view, ok := a.Head(frame)
 	if !ok {
 		return Effect{}, false
 	}
-	outline, _ := pack.Palette().Get(outlineKey)
+	outline, _ := in.Pack.Palette().Get(outlineKey)
 	brow := head.X
 	if flip {
-		brow = pack.Piece(p).FrameAt(frame).W() - 1 - head.X
+		brow = a.FrameAt(frame).W() - 1 - head.X
 	}
 	return Effect{
 		Kind: SubagentCap,
 		At:   layout.Point{X: topLeft.X + brow, Y: topLeft.Y + head.Y},
-		Ink:  CapInk(*s.ParentID, in.Figures.Recolour),
+		Ink:  CapInk(*s.ParentID, in.Figures.CapInks()),
 		Line: outline.C,
 		View: view,
 		Flip: flip,
