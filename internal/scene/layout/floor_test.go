@@ -1,0 +1,159 @@
+package layout
+
+import (
+	"strings"
+	"testing"
+
+	"tuios-office/internal/scene/art"
+)
+
+// plainFloor is a small valid floor on a 120x90 pane, the smallest size the
+// engine's own sizes fit comfortably: the floor runs from row 27 to row 90, the
+// elevator threshold stands at (107, 31), and nothing stands there.
+func plainFloor(t *testing.T) *Floor {
+	t.Helper()
+	cat := art.BundledFurniture()
+	piece := func(name string) *art.Furniture {
+		f, ok := cat[name]
+		if !ok {
+			t.Fatalf("the catalog has no %s", name)
+		}
+		return f
+	}
+	vp := Full(120, 90)
+	inner, _ := vp.Inner()
+	top := topMarginOf(vp.Size.H, inner.Y)
+	const laneH = 12
+	f := &Floor{
+		Viewport: vp,
+		Regions: []Region{
+			{Name: "floor", Bounds: Bounds{0, top, 120, 90 - top}, Wander: 1},
+			{Name: "lane", Bounds: Bounds{0, 90 - laneH, 120, laneH}},
+		},
+		Lane: "lane",
+		Pieces: []Placed{
+			{Piece: piece("lounge_couch"), At: Point{30, top + 9}, Facing: art.North},
+			{Piece: piece("printer"), At: Point{60, 84}, Facing: art.South},
+			{Piece: piece("plant"), At: Point{110, top + 18}, Facing: art.South, Optional: 1},
+		},
+	}
+	for i := range 4 {
+		f.Desks = append(f.Desks, HomeDesk{At: Point{6 + 26*i, top + 20}, Facing: art.South})
+	}
+	if err := f.Check(); err != nil {
+		t.Fatalf("plainFloor is not valid: %v", err)
+	}
+	return f
+}
+
+func TestAPlainFloorChecksClean(t *testing.T) {
+	if err := plainFloor(t).Check(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWhatIsWrongWithAFloorNamesIt(t *testing.T) {
+	cat := art.BundledFurniture()
+	tests := []struct {
+		name   string
+		mutate func(*Floor)
+		want   []string
+	}{
+		{"no desks", func(f *Floor) { f.Desks = nil }, []string{"desk"}},
+		{"a desk outside the floor", func(f *Floor) { f.Desks[0].At = Point{500, 500} }, []string{"desk 0"}},
+		{"a nil piece", func(f *Floor) { f.Pieces[2].Piece = nil }, []string{"piece 2"}},
+		{"the printer on the window wall", func(f *Floor) { f.Pieces[1].At.Y = 2 }, []string{"printer"}},
+		{"the printer facing east", func(f *Floor) { f.Pieces[1].Facing = art.East }, []string{"printer", "facing"}},
+		{"two regions named lane", func(f *Floor) {
+			f.Regions = append(f.Regions, Region{Name: "lane", Bounds: Bounds{0, 40, 10, 10}})
+		}, []string{"lane"}},
+		{"a region with no name", func(f *Floor) { f.Regions[0].Name = "" }, []string{"region"}},
+		{"an empty region", func(f *Floor) { f.Regions[1].Bounds.W = 0 }, []string{"lane", "empty"}},
+		{"a region off the floor", func(f *Floor) { f.Regions[0].Bounds.Y = 0 }, []string{"floor", "outside"}},
+		{"a lane that is no region", func(f *Floor) { f.Lane = "nope" }, []string{"nope"}},
+		{"a wall on no region", func(f *Floor) { f.Walls = []WallEdge{{Region: "nope", Side: art.East}} }, []string{"nope"}},
+		{"a door at 140", func(f *Floor) { f.Walls = []WallEdge{{Region: "lane", Side: art.North, Doors: []int{140}}} }, []string{"140"}},
+		{"two walls on one side", func(f *Floor) {
+			f.Walls = []WallEdge{{Region: "lane", Side: art.North}, {Region: "lane", Side: art.North}}
+		}, []string{"lane", "side"}},
+		{"a finish that is the printer", func(f *Floor) {
+			f.Finishes = []Finish{{Piece: cat["printer"], Bounds: Bounds{10, 40, 10, 10}}}
+		}, []string{"printer", "area"}},
+		{"a finish off the floor", func(f *Floor) {
+			f.Finishes = []Finish{{Piece: cat["runner"], Bounds: Bounds{10, 0, 10, 10}}}
+		}, []string{"runner", "outside"}},
+		{"a blocked box over the threshold", func(f *Floor) { f.Blocked = []Bounds{{100, 28, 20, 10}} }, []string{"threshold"}},
+		{"a desk over the threshold", func(f *Floor) { f.Desks[0].At = Point{100, 27} }, []string{"desk 0", "threshold"}},
+		{"a piece over the threshold", func(f *Floor) { f.Pieces[2].At = Point{107, 30} }, []string{"plant", "threshold"}},
+		{"a second couch on the first", func(f *Floor) { f.Pieces = append(f.Pieces, f.Pieces[0]) }, []string{"couch_seat"}},
+		{"a viewport 10x10", func(f *Floor) { f.Viewport = Full(10, 10) }, []string{"viewport"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := plainFloor(t)
+			tc.mutate(f)
+			err := f.Check()
+			if err == nil {
+				t.Fatal("Check found nothing wrong")
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error %q does not name %q", err, w)
+				}
+			}
+		})
+	}
+}
+
+func TestACouchNextDoorSharesNoSeat(t *testing.T) {
+	f := plainFloor(t)
+	next := f.Pieces[0]
+	next.At.X += 40
+	f.Pieces = append(f.Pieces, next)
+	if err := f.Check(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCheckNeverPanics(t *testing.T) {
+	for name, f := range map[string]*Floor{
+		"empty":         {},
+		"zero viewport": {Viewport: Full(0, 0), Desks: []HomeDesk{{}}, Pieces: []Placed{{}}},
+		"zero size":     {Viewport: Viewport{Size: Size{0, 90}}},
+		"negative": {
+			Viewport: Full(120, 90),
+			Desks:    []HomeDesk{{At: Point{-5, -5}}},
+			Pieces:   []Placed{{Piece: art.BundledFurniture()["printer"], At: Point{-9, -9}}},
+			Regions:  []Region{{Name: "a", Bounds: Bounds{-1, -1, -3, -3}}},
+			Blocked:  []Bounds{{-1, -1, -1, -1}},
+			Finishes: []Finish{{Piece: art.BundledFurniture()["runner"], Bounds: Bounds{-1, -1, -1, -1}}},
+		},
+		"insets leave nothing": {Viewport: Viewport{Size: Size{120, 90}, Insets: Insets{Top: 100}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := f.Check(); err == nil {
+				t.Error("Check passed a floor that is no office")
+			}
+		})
+	}
+}
+
+func TestSeatsTurnWithTheirBody(t *testing.T) {
+	seat := art.Seat{DX: 6, DY: 2, Facing: art.East}
+	tests := []struct {
+		facing         art.Facing
+		dx, dy         int
+		wantSeatFacing art.Facing
+	}{
+		{art.South, 6, 2, art.East},
+		{art.North, -6, -2, art.West},
+		{art.East, 2, -6, art.North},
+		{art.West, -2, 6, art.South},
+	}
+	for _, tc := range tests {
+		got := turnSeat(seat, tc.facing)
+		if want := (art.Seat{DX: tc.dx, DY: tc.dy, Facing: tc.wantSeatFacing}); got != want {
+			t.Errorf("facing %d: got %+v, want %+v", tc.facing, got, want)
+		}
+	}
+}
