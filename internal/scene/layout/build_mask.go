@@ -7,10 +7,10 @@ package layout
 // band on the band's own rows, and only where its entry has a footprint, as any
 // piece does.
 func (b *floorBuild) mask(pieces []Placed) *Mask {
-	mask := newFloorMask(b.bufW, b.bufH, b.inner, b.topMargin, b.walls)
+	mask := newFloorMask(b.pack.Room(), b.bufW, b.bufH, b.inner, b.topMargin, b.walls)
 	stampDesks(b.pack, mask, b.desks)
 	for _, p := range pieces {
-		stampGround(mask, defOf(p.Piece), pivotOf(p.Piece), p.standsAt(b.topMargin))
+		stampGround(mask, defOf(p.Piece), pivotOf(p.Piece), p.standsAt(b.pack.Room(), b.topMargin))
 	}
 	for _, box := range b.blocked {
 		mask.MarkBlocked(box.X, box.Y, box.W, box.H, 0)

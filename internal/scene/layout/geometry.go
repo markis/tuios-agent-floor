@@ -147,26 +147,17 @@ func Pct(v, n int) int { return (v * n / 100) & maxCoord }
 // route AROUND rather than scrape along.
 const ObstaclePadPx = 2
 
-// WallBandToTopMargin is how many px the north wall+window band's visual
-// bottom sits ABOVE the top margin; the rows in between render as carpet
-// apron, not wall, so the mask blocks only down to the band bottom.
+// WallBandToTopMargin is the office room's wall_band_to_top_margin, which
+// blueprint's apron rows read until blueprint has a pack to read it from (Task
+// 7b removes it). Nothing in layout reads it: layout reads the room's.
 const WallBandToTopMargin = 4
 
-// WallBandH is the visible north wall band's height in px for a top margin.
-// The reference's u16 subtraction panics below WallBandToTopMargin; callers
-// keep the margin above it.
-func WallBandH(topMargin int) int { return topMargin - WallBandToTopMargin }
-
-// DeskW is the desk BODY width in SLOT units, the grid-pitch pricing. The
-// blocked ground is the full sprite width (DeskGroundW).
-const DeskW = 10
-
-// The desk sprite's glass columns offset from its left edge, both ends
-// included.
-const (
-	ScreenGlassColStart = 4
-	ScreenGlassColEnd   = 9
-)
+// WallBandH is the visible north wall band's height in px for a top margin:
+// the margin less room's carpet apron (its wall_band_to_top_margin rows), which
+// renders as carpet, not wall, so the mask blocks only down to the band
+// bottom. The reference's u16 subtraction panics below the apron; callers keep
+// the margin above it.
+func WallBandH(room *art.Room, topMargin int) int { return topMargin - room.WallBandToTopMargin }
 
 // Rows of desk art: SURFACE below the desk's y, the front edge and the legs.
 const (
@@ -180,20 +171,6 @@ const (
 // legs touch the floor. Its visual height, DeskH+2, equals
 // DeskSurfaceRows+DeskFrontRows+DeskLegRows.
 const DeskH = 6
-
-// CharacterSpriteW is the default character sprite width (px), the fallback
-// where the pack's real frame is not threaded.
-const CharacterSpriteW = 8
-
-// CharacterSpriteH is the default character sprite height (px).
-const CharacterSpriteH = 12
-
-// ElevatorW is the elevator-door sprite width in buffer px.
-const ElevatorW = 16
-
-// ElevatorH is the elevator-door sprite height in buffer px, which sets the
-// door's sort row.
-const ElevatorH = 14
 
 // CellRows is the buffer rows a half-block terminal cell shows.
 const CellRows = 2
@@ -221,23 +198,26 @@ const (
 )
 
 // FloorIndicatorRows is the rows over a door whose top row is doorY that the
-// terminal's floor indicator writes its text across: the whole cell above the
-// door's, on the cells counted from innerTop, the north edge inside the
+// terminal's floor indicator writes its text across: the room's
+// floor_indicator_rows, from the top of the whole cells above the door's that
+// hold them, on the cells counted from innerTop, the north edge inside the
 // insets. The reference's u16 doorY-innerTop panics below 0; callers keep the
 // door under the inset.
-func FloorIndicatorRows(doorY, innerTop int) Span {
-	top := max((doorY-innerTop)/CellRows-1, 0)*CellRows + innerTop
-	return Span{top, top + CellRows}
+func FloorIndicatorRows(room *art.Room, doorY, innerTop int) Span {
+	cells := (room.FloorIndicatorRows + CellRows - 1) / CellRows
+	top := max((doorY-innerTop)/CellRows-cells, 0)*CellRows + innerTop
+	return Span{top, top + room.FloorIndicatorRows}
 }
 
 // ExitSignPos is where the exit sign hangs over a door at door: centered above
-// its floor indicator; false where that would climb above the row WindowTop
-// under innerTop.
+// its floor indicator; false where that would climb above the room's window
+// top under innerTop.
 func ExitSignPos(pack *art.Pack, door Point, innerTop int) (Point, bool) {
+	room := pack.Room()
 	sign := Def(pack, ExitSign).Visual
-	y := FloorIndicatorRows(door.Y, innerTop).Start - sign.H
-	if y < 0 || y < innerTop+WindowTop {
+	y := FloorIndicatorRows(room, door.Y, innerTop).Start - sign.H
+	if y < 0 || y < innerTop+room.WindowTop {
 		return Point{}, false
 	}
-	return Point{door.X + (ElevatorW-sign.W)/2, y}, true
+	return Point{door.X + (room.ElevatorW-sign.W)/2, y}, true
 }

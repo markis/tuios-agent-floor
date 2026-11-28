@@ -49,7 +49,7 @@ func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 		// The elevator shows the frame its walkers have it at: 0 is shut.
 		art.Blit(ctx.Pack.Piece(f.Piece).FrameAt(ctx.Door), f.TopLeft().X, f.TopLeft().Y, buf)
 	case layout.FixtureNeonSign:
-		paintNeonPanel(buf, f.Visual, neonLookOf(ctx.Lights.NeonLevels, ctx.Theme))
+		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, neonLookOf(ctx.Lights.NeonLevels, ctx.Theme))
 	case layout.FixtureClock:
 		paintClock(buf, f.TopLeft(), ctx.Timing.Now, ctx.Theme)
 	default:
@@ -102,9 +102,10 @@ func paintDesk(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	}
 	l := ctx.Lights.Desks[f.Desk]
 	paintLight(buf, l.Lamp, ctx.Theme.Lighting.DeskLamp)
-	paintScreenIdle(buf, top, ctx.Theme.Effects.MonitorIdle, l.ScreenIdle)
+	room := ctx.Scene.Room()
+	paintScreenIdle(buf, room, top, ctx.Theme.Effects.MonitorIdle, l.ScreenIdle)
 	if props.Screen != nil {
-		paintScreenGlow(buf, top, props.Scanline, *props.Screen, ctx.Theme)
+		paintScreenGlow(buf, room, top, props.Scanline, *props.Screen, ctx.Theme)
 	}
 }
 
@@ -113,12 +114,13 @@ func paintDesk(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 const screenGlassRowStart, screenGlassRowEnd = 2, 3
 
 // paintScreenIdle lays a standby tint on the glass of the desk whose art's
-// top-left is top: a grid of black rectangles reads as "everyone went home".
-func paintScreenIdle(buf *pix.Buffer, top layout.Point, tint pix.RGB, strength float32) {
+// top-left is top, the room's glass columns: a grid of black rectangles reads as
+// "everyone went home".
+func paintScreenIdle(buf *pix.Buffer, room *art.Room, top layout.Point, tint pix.RGB, strength float32) {
 	if strength <= 0 {
 		return
 	}
-	for dx := layout.ScreenGlassColStart; dx <= layout.ScreenGlassColEnd; dx++ {
+	for dx := room.ScreenGlassColStart; dx <= room.ScreenGlassColEnd; dx++ {
 		for dy := screenGlassRowStart; dy <= screenGlassRowEnd; dy++ {
 			blendPixel(buf, top.X+dx, top.Y+dy, tint, strength)
 		}

@@ -54,7 +54,7 @@ func stopDistance(s *layout.Scene, p layout.Point) int {
 	best := 1 << 30
 	for i := range s.Waypoints {
 		w := s.Waypoints[i].Pos
-		dx, dy := w.X-(p.X+layout.CharacterSpriteW/2), w.Y-(p.Y+layout.WalkingYOff)
+		dx, dy := w.X-(p.X+officeRoom().CharacterSpriteW/2), w.Y-(p.Y+officeRoom().WalkingYOff)
 		best = min(best, dx*dx+dy*dy)
 	}
 	return best
@@ -65,7 +65,7 @@ func nearestStop(s *layout.Scene, p layout.Point) string {
 	best, bestD := -1, 1<<30
 	for i := range s.Waypoints {
 		w := s.Waypoints[i].Pos
-		dx, dy := w.X-(p.X+layout.CharacterSpriteW/2), w.Y-(p.Y+layout.WalkingYOff)
+		dx, dy := w.X-(p.X+officeRoom().CharacterSpriteW/2), w.Y-(p.Y+officeRoom().WalkingYOff)
 		if d := dx*dx + dy*dy; d < bestD {
 			best, bestD = i, d
 		}

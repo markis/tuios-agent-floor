@@ -221,24 +221,24 @@ func TestNeitherFloorCarriesASafetyMargin(t *testing.T) {
 	}
 }
 
-// The top margin is wallDepthPct of the canvas, the top inset counting toward
+// The top margin is WallDepthPct of the canvas, the top inset counting toward
 // it, until the inset leaves less than minWallDepth below it: then the top
 // margin stands that minimum below the inset.
 func TestATopInsetDeeperThanTheWallsSharePinsTheTopMarginAtItsMinimum(t *testing.T) {
 	size := Size{150, 218}
-	share := Pct(size.H, wallDepthPct)
+	share := Pct(size.H, WallDepthPct)
 	var shared, pinned int
 	for top := 0; top <= size.H/2; top++ {
 		l := mustCompute(t, Viewport{Size: size, Insets: Insets{Top: top}}, nil, 0)
-		if top+minWallDepth < share {
+		if top+minWallDepth(officeRoom()) < share {
 			if l.TopMargin != share {
 				t.Errorf("top %d: the top margin leaves its row: %d, want %d", top, l.TopMargin, share)
 			}
 			shared++
 			continue
 		}
-		if got := l.TopMargin - l.Inner.Y; got != minWallDepth {
-			t.Errorf("top %d: margin %d below the inset, want %d", top, got, minWallDepth)
+		if got := l.TopMargin - l.Inner.Y; got != minWallDepth(officeRoom()) {
+			t.Errorf("top %d: margin %d below the inset, want %d", top, got, minWallDepth(officeRoom()))
 		}
 		pinned++
 	}
@@ -269,7 +269,7 @@ func TestTheSizeGateAdmitsExactlyTheOfficesThatSeatADesk(t *testing.T) {
 			if !ok {
 				t.Fatalf("%+v: an area inside the insets", insets)
 			}
-			if topMarginOf(size.H, inner.Y) < inner.Bottom() {
+			if topMarginOf(officeRoom(), size.H, inner.Y) < inner.Bottom() {
 				plan := newFloorPlan(art.Bundled(), inner, size.H, 0)
 				if n := len(computePodDesks(art.Bundled(), nil, plan.podGrid)); n != 0 {
 					t.Errorf("%+v: a refused office its plan seats %d at", insets, n)

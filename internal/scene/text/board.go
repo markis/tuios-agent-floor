@@ -112,10 +112,11 @@ func lamp(tone Tone, lit bool) Segment {
 }
 
 // boardMoodSegments is the board's tally: a lamp and a count for each state
-// someone present is in, the requires-action lamp dark unless lit. One walking out
-// is no part of the mood. Its text is ASCII and each lamp one cell, so a roll keeps
-// every column in place.
-func boardMoodSegments(c tally.Counts, lit bool) []Segment {
+// someone present is in, the requires-action lamp dark unless lit, in words
+// short enough for a board width cells wide. One walking out is no part of the
+// mood. Its text is ASCII and each lamp one cell, so a roll keeps every column in
+// place.
+func boardMoodSegments(c tally.Counts, lit bool, width int) []Segment {
 	if tally.MoodOf(c).Kind == tally.MoodEmpty {
 		return []Segment{{Text: "\u2014 office empty \u2014", Tone: ToneDim}}
 	}
@@ -135,7 +136,7 @@ func boardMoodSegments(c tally.Counts, lit bool) []Segment {
 		}
 		return segs
 	}
-	if full := build([3]string{"req", "run", "idle"}); segsCells(full) <= layout.NeonPanelInnerW {
+	if full := build([3]string{"req", "run", "idle"}); segsCells(full) <= width {
 		return full
 	}
 	return build([3]string{"rq", "rn", "id"})
@@ -159,10 +160,10 @@ var (
 )
 
 // boardPersonaSegments is the plain-English face of mood after its lamp, pick
-// turning the pool. False keeps the board on its tally: for a line too wide for the
-// sign, which unlike the tally cannot shorten, and for an empty office, whose tally
-// reads in plain English already.
-func boardPersonaSegments(mood tally.Mood, pick uint64, lit bool) ([]Segment, bool) {
+// turning the pool. False keeps the board on its tally: for a line too wide for a
+// board width cells wide, which unlike the tally cannot shorten, and for an empty
+// office, whose tally reads in plain English already.
+func boardPersonaSegments(mood tally.Mood, pick uint64, lit bool, width int) ([]Segment, bool) {
 	var (
 		pool []persona
 		tone Tone
@@ -189,7 +190,7 @@ func boardPersonaSegments(mood tally.Mood, pick uint64, lit bool) ([]Segment, bo
 		words = " " + strconv.Itoa(mood.Agents) + words
 	}
 	segs := []Segment{lamp(tone, lit), {Text: words, Tone: tone}}
-	return segs, segsCells(segs) <= layout.NeonPanelInnerW
+	return segs, segsCells(segs) <= width
 }
 
 // The second line takes turns in equal halves, tally, persona, tally, each held
@@ -320,12 +321,12 @@ func toASCIIUpper(r rune) rune {
 	return r
 }
 
-// boardMoodAt is the second line ms into the beat.
-func boardMoodAt(c tally.Counts, ms uint64) []Segment {
+// boardMoodAt is the second line ms into the beat, on a board width cells wide.
+func boardMoodAt(c tally.Counts, ms uint64, width int) []Segment {
 	lit := lampLit(ms)
-	tallied := boardMoodSegments(c, lit)
+	tallied := boardMoodSegments(c, lit, width)
 	half := ms / flapHalfMS
-	said, ok := boardPersonaSegments(tally.MoodOf(c), half/2, lit)
+	said, ok := boardPersonaSegments(tally.MoodOf(c), half/2, lit, width)
 	if !ok {
 		return tallied
 	}
@@ -366,32 +367,33 @@ func sceneUptimeSecs(s *agent.Scene, now time.Time) uint64 {
 	return uint64(oldest / time.Second)
 }
 
-// BuildBoard is the whole board: c tallied on the second line, beat turning its
-// flap, and on the third uptimeSecs, the floor's place where its building has more
-// than one, and headline, which gives way first when the line cannot hold it. An
-// empty headline is none. The separators are in the segments.
-func BuildBoard(c tally.Counts, uptimeSecs uint64, place Place, headline string, beat clock.Beat) Board {
+// BuildBoard is the whole board, its text fit to width cells, the sign's dark
+// interior: c tallied on the second line, beat turning its flap, and on the
+// third uptimeSecs, the floor's place where its building has more than one, and
+// headline, which gives way first when the line cannot hold it. An empty
+// headline is none. The separators are in the segments.
+func BuildBoard(c tally.Counts, uptimeSecs uint64, place Place, headline string, beat clock.Beat, width int) Board {
 	context := []Segment{{Text: "up " + compactHMS(uptimeSecs), Tone: ToneDim}}
 	if place.Floors > 1 {
 		context = append(context, Segment{Text: "  F" + strconv.Itoa(place.Index+1) + "/" + strconv.Itoa(place.Floors), Tone: ToneDim})
 	}
 	if headline != "" {
 		said := Segment{Text: "  " + headline, Tone: ToneDim}
-		if segsCells(context)+segsCells([]Segment{said}) <= layout.NeonPanelInnerW {
+		if segsCells(context)+segsCells([]Segment{said}) <= width {
 			context = append(context, said)
 		}
 	}
 	return Board{
 		Brand:   Segment{Text: BoardBrand, Tone: ToneBrand},
-		Mood:    boardMoodAt(c, beat.MS()),
+		Mood:    boardMoodAt(c, beat.MS(), width),
 		Context: context,
 	}
 }
 
 // WallBoard is the board over floor, the agents of the floor drawn (its
-// projection; nil for nobody) standing at place: their tally, their oldest's age
-// and the day's count, at timing.
-func WallBoard(floor *agent.Scene, place Place, timing clock.Timing) Board {
+// projection; nil for nobody) standing at place, its text fit to width cells:
+// their tally, their oldest's age and the day's count, at timing.
+func WallBoard(floor *agent.Scene, place Place, timing clock.Timing, width int) Board {
 	var (
 		c        tally.Counts
 		headline string
@@ -399,7 +401,7 @@ func WallBoard(floor *agent.Scene, place Place, timing clock.Timing) Board {
 	if floor != nil {
 		c, headline = tally.Of(floor), tally.Today(floor.Today)
 	}
-	return BuildBoard(c, sceneUptimeSecs(floor, timing.Now), place, headline, timing.Beat)
+	return BuildBoard(c, sceneUptimeSecs(floor, timing.Now), place, headline, timing.Beat, width)
 }
 
 // Runs is b's lines as a frame shows them on board, the neon sign's dark interior:

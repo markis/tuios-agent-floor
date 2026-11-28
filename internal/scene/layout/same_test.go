@@ -42,7 +42,8 @@ func TestDifferencesCopeWithHalfBuiltScenes(t *testing.T) {
 	full := computedFloor(t)
 	half := computedFloor(t)
 	half.Walkable, half.Reachable = nil, nil
-	if d := Differences(&Scene{}, &Scene{}); d != nil {
+	empty := (&Scene{}).WithPack(art.Bundled())
+	if d := Differences(empty, empty); d != nil {
 		t.Errorf("two empty scenes differ: %v", d)
 	}
 	if d := Differences(half, half); d != nil {
@@ -541,8 +542,10 @@ var kindsComparedOutside = map[string]bool{"FixtureDesk": true, "FixtureDoor": t
 
 // A selector of a left-out field is only told to be a Fixture's by the file it is
 // in: one that imports layout and handles fixtures (layout.Fixture or a
-// .Fixtures() call). No such file today selects one of the names from
-// anything but a Fixture, so there is no exception to list.
+// .Fixtures() call). A call is no field read, so a method of that name, the
+// scene's Room(), is not one, nor is a name another package exports, art.Room.
+// No such file today selects one of the names from anything else but a
+// Fixture, so there is no exception to list.
 func TestWhatTheComparisonLeavesOutNobodyReads(t *testing.T) {
 	kinds := fixtureKindNames(t)
 	files, handlers := 0, 0
@@ -618,13 +621,7 @@ func fixtureReads(f *ast.File, kinds map[string]bool) ([]*ast.SelectorExpr, bool
 	if layoutName == "" {
 		return nil, false
 	}
-	var sels []*ast.SelectorExpr
-	ast.Inspect(f, func(n ast.Node) bool {
-		if sel, ok := n.(*ast.SelectorExpr); ok {
-			sels = append(sels, sel)
-		}
-		return true
-	})
+	sels, called := selectorsIn(f), calledIn(f)
 	fromLayout := func(sel *ast.SelectorExpr) bool {
 		x, ok := sel.X.(*ast.Ident)
 		return ok && x.Name == layoutName
@@ -641,19 +638,67 @@ func fixtureReads(f *ast.File, kinds map[string]bool) ([]*ast.SelectorExpr, bool
 		switch {
 		case fromLayout(sel) && kinds[name] && !kindsComparedOutside[name]:
 			reads = append(reads, sel)
-		case handles && fixtureFieldsLeftOut[name]:
+		case handles && fixtureFieldsLeftOut[name] && !called[sel] && !fromAPackage(f, sel):
 			reads = append(reads, sel)
 		}
 	}
 	return reads, handles
 }
 
+// selectorsIn is every selector in f.
+func selectorsIn(f *ast.File) []*ast.SelectorExpr {
+	var sels []*ast.SelectorExpr
+	ast.Inspect(f, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			sels = append(sels, sel)
+		}
+		return true
+	})
+	return sels
+}
+
+// calledIn is the selectors in f a call calls: methods and functions, no field.
+func calledIn(f *ast.File) map[*ast.SelectorExpr]bool {
+	called := map[*ast.SelectorExpr]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		if c, ok := n.(*ast.CallExpr); ok {
+			if sel, ok := c.Fun.(*ast.SelectorExpr); ok {
+				called[sel] = true
+			}
+		}
+		return true
+	})
+	return called
+}
+
+// fromAPackage reports whether sel names what a package f imports exports.
+func fromAPackage(f *ast.File, sel *ast.SelectorExpr) bool {
+	x, ok := sel.X.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	for _, spec := range f.Imports {
+		name := path.Base(strings.Trim(spec.Path.Value, "\"`"))
+		if spec.Name != nil {
+			name = spec.Name.Name
+		}
+		if name == x.Name {
+			return true
+		}
+	}
+	return false
+}
+
 func TestTheScanSeesWhatItLooksFor(t *testing.T) {
 	src := `package p
-import "tuios-office/internal/scene/layout"
+import (
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/layout"
+)
+func g(*art.Room) {}
 func f(s *layout.Scene) bool {
 	for _, fx := range s.Fixtures() {
-		if fx.Room > 0 || fx.Kind == layout.FixtureStation || fx.Kind == layout.FixtureDoor {
+		if fx.Room > 0 || fx.Kind == layout.FixtureStation || fx.Kind == layout.FixtureDoor || s.Room().TrimH > 0 {
 			return true
 		}
 	}
@@ -665,7 +710,7 @@ func f(s *layout.Scene) bool {
 	}
 	reads, handles := fixtureReads(f, fixtureKindNames(t))
 	if !handles || len(reads) != 2 {
-		t.Errorf("handles %t, reads %d selectors, want true and 2 (Room, FixtureStation)", handles, len(reads))
+		t.Errorf("handles %t, reads %d selectors, want true and 2 (Room, FixtureStation; not the call Room() nor art.Room)", handles, len(reads))
 	}
 }
 

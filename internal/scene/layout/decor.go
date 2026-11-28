@@ -269,7 +269,7 @@ func DeskFurnitureDef(pack *art.Pack) FurnitureDef { return Def(pack, Desk) }
 
 // DeskGroundW is the desk's blocked-GROUND width: the full sprite width (side
 // cabinets included), read from the ONE table row so the pod grid's band-edge
-// clamps price the honest ground, not the DeskW slot width.
+// clamps price the honest ground, not the room's desk_w slot width.
 func DeskGroundW(pack *art.Pack) int { return DeskFurnitureDef(pack).Footprint.W }
 
 // DeskGroundH is the desk's blocked-GROUND SOUTH edge from its NW corner,
@@ -281,33 +281,20 @@ func DeskGroundH(pack *art.Pack) int {
 	return d.GroundY.Offset(d.Visual.H, d.Footprint.H) + d.Footprint.H
 }
 
-// WalkingYOff is the vertical offset baked into the walking and waypoint
-// sprite top-left (p.y - WalkingYOff): the standing sprite height.
-const WalkingYOff = 12
+// Where a figure stands and sits is the room's (art.Room): walking_y_off, the
+// vertical offset baked into the walking and waypoint sprite top-left
+// (p.y - walking_y_off), the standing sprite's height; seat_render_y_off, the
+// back-view seat sprite's (pos.y - seat_render_y_off), so the seat's settle
+// cell is walking_y_off - seat_render_y_off px south of pos; seated_z_off, how
+// far south of their seat a sitter on seated furniture (couch, sofa, meeting
+// chair) sorts; and desk_walk_y_off and desk_walk_y_off_back, how far south of
+// a home desk's top-left its FAR (south-facing) and NEAR (north-facing) seats
+// lie. The pack refuses a NEAR seat above walking_y_off, whose seated sprite's
+// top-left would clamp and land off its chair.
 
-// SeatRenderYOff is the vertical offset of the back-view seat sprite top-left
-// (pos.y - SeatRenderYOff). The seat's settle cell is
-// WalkingYOff - SeatRenderYOff px south of pos.
-const SeatRenderYOff = 7
-
-// seatedZOff is how far south of their seat a sitter on seated furniture
-// (couch, sofa, meeting chair) sorts.
-const seatedZOff = 2
-
-// SeatedSortRow is the depth a sitter on seated furniture at seat sorts at,
-// which the furniture under them keys its own depth from.
-func SeatedSortRow(seat Point) int { return seat.Y + seatedZOff }
-
-// DeskWalkYOff is the Y offset from a home desk's top-left to the agent's WALK
-// anchor: how far south of the desk origin a FAR seat sits.
-const DeskWalkYOff = 4
-
-// DeskWalkYOffBack is the same for a NEAR (north-facing) seat.
-const DeskWalkYOffBack = WalkingYOff
-
-// Below WalkingYOff the seated sprite's top-left would clamp and land off its
-// chair.
-const _ = uint(DeskWalkYOffBack - WalkingYOff)
+// SeatedSortRow is the depth a sitter on seated furniture at seat sorts at in
+// room, which the furniture under them keys its own depth from.
+func SeatedSortRow(room *art.Room, seat Point) int { return seat.Y + room.SeatedZOff }
 
 // pointSeed is a point packed into one hash input, its column counted from the
 // floor's west edge and its row from the canvas's top. The PACKING is
@@ -318,15 +305,15 @@ func pointSeed(p Point, west int) uint64 {
 	return uint64(p.X-west)<<32 | uint64(p.Y) //nolint:gosec // neither is ever below 0
 }
 
-// seatNudgePx is half the seeded nudge's span. The chair is CharacterSpriteW on
-// a Visual.W desk, so centring leaves 3 px a side and +-2 keeps a pixel of desk
-// under each edge.
+// seatNudgePx is half the seeded nudge's span. The chair is a character's
+// width on a Visual.W desk, so centring leaves 3 px a side and +-2 keeps a
+// pixel of desk under each edge.
 const seatNudgePx = 2
 
 // seatCenterX is the seat CENTER's x, the ONE value the chair, its occupant and
 // the walk that ends there all derive from. It centers on the PAINTED desk,
-// whose sprite is wider than DeskW, and carries a per-desk nudge so a pod does
-// not read as a stamped grid.
+// whose sprite is wider than its slot width, and carries a per-desk nudge so a
+// pod does not read as a stamped grid.
 func seatCenterX(pack *art.Pack, desk Point, inner Bounds) int {
 	base := desk.X + DeskFurnitureDef(pack).Visual.W/2
 	seed := pointSeed(desk, inner.X)
@@ -339,28 +326,28 @@ func seatCenterX(pack *art.Pack, desk Point, inner Bounds) int {
 // a desk of pack's catalog (East and West never occur, and take the South
 // arrangement).
 func DeskWalkAnchorFacing(pack *art.Pack, desk Point, facing art.Facing, inner Bounds) Point {
-	return Point{seatCenterX(pack, desk, inner), DeskSeatRow(desk, facing)}
+	return Point{seatCenterX(pack, desk, inner), DeskSeatRow(pack.Room(), desk, facing)}
 }
 
-// DeskSeatRow is the row DeskWalkAnchorFacing's seat lies on.
-func DeskSeatRow(desk Point, facing art.Facing) int {
+// DeskSeatRow is the row DeskWalkAnchorFacing's seat lies on in room.
+func DeskSeatRow(room *art.Room, desk Point, facing art.Facing) int {
 	if facing == art.North {
-		return desk.Y + DeskWalkYOffBack
+		return desk.Y + room.DeskWalkYOffBack
 	}
-	return desk.Y + DeskWalkYOff
+	return desk.Y + room.DeskWalkYOff
 }
 
 // seatedFootCell is the cell where a walk onto the piece f at pos visually
-// ends, so its occupant renders with no arrival jump: for a sitter (pose sit or
-// side) the inverse of the seat sprite's top-left under WalkingYOff, for any
-// other occupant pos itself. False for a piece no one occupies, whose visitor
-// renders AT the approach cell.
-func seatedFootCell(f *art.Furniture, pos Point) (Point, bool) {
+// ends in room, so its occupant renders with no arrival jump: for a sitter
+// (pose sit or side) the inverse of the seat sprite's top-left under the
+// walking one, for any other occupant pos itself. False for a piece no one
+// occupies, whose visitor renders AT the approach cell.
+func seatedFootCell(room *art.Room, f *art.Furniture, pos Point) (Point, bool) {
 	if !f.Occupies {
 		return Point{}, false
 	}
 	if f.Pose == art.PoseSit || f.Pose == art.PoseSide {
-		return Point{pos.X, pos.Y + (WalkingYOff - SeatRenderYOff)}, true
+		return Point{pos.X, pos.Y + (room.WalkingYOff - room.SeatRenderYOff)}, true
 	}
 	return pos, true
 }

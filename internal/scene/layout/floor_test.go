@@ -29,7 +29,7 @@ func plainFloor(t *testing.T) *Floor {
 	}
 	vp := Full(120, 90)
 	inner, _ := vp.Inner()
-	top := topMarginOf(vp.Size.H, inner.Y)
+	top := topMarginOf(officeRoom(), vp.Size.H, inner.Y)
 	const laneH = 12
 	f := &Floor{
 		Pack:     art.Bundled(),
@@ -111,6 +111,35 @@ func officePackWithout(name string) *art.Pack {
 		panic(err)
 	}
 	return k
+}
+
+// edited is fsys with the file called name holding data.
+type edited struct {
+	fs.FS
+	name string
+	data []byte
+}
+
+func (e edited) Open(name string) (fs.File, error) {
+	if name == e.name {
+		return fstest.MapFS{name: {Data: e.data}}.Open(name)
+	}
+	return e.FS.Open(name)
+}
+
+// officePackWhere is the office pack with the text from of its manifest
+// written as to, and what loading it says.
+func officePackWhere(t *testing.T, from, to string) (*art.Pack, error) {
+	t.Helper()
+	const manifest = "themes/office/pack.toml"
+	src, err := fs.ReadFile(assets.FS, manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Count(src, []byte(from)) != 1 {
+		t.Fatalf("the office pack does not say %q once", from)
+	}
+	return art.LoadPack(edited{assets.FS, manifest, bytes.Replace(src, []byte(from), []byte(to), 1)}, "themes/office")
 }
 
 // wrongFloors is every way to spoil plainFloor that a rule of Check finds.
@@ -273,25 +302,25 @@ func wrongFloors() []wrongFloor {
 	}
 }
 
-// A piece on the band hangs its art's foot noticeBoardSill rows above the band's
+// A piece on the band hangs its art's foot NoticeBoardSill rows above the band's
 // last row; a band too short to hold the art below the canvas's first row holds
 // none. The shortest band a pane has holds every piece of today's office Check
 // lets hang; a taller piece drawn from [sprites] art, which only a layout file
 // places, Check refuses there (below).
 func TestTheBandHoldsWhatFitsAboveItsSill(t *testing.T) {
 	// The least top margin, under no inset: a band 16 rows deep.
-	const top = minWallDepth
-	if y, ok := bandTop(top, 14); y != 0 || !ok {
+	top := minWallDepth(officeRoom())
+	if y, ok := bandTop(officeRoom(), top, 14); y != 0 || !ok {
 		t.Errorf("a piece 14 tall on the shortest band hangs from row %d (%t), want row 0", y, ok)
 	}
-	if y, ok := bandTop(top, 15); ok {
+	if y, ok := bandTop(officeRoom(), top, 15); ok {
 		t.Errorf("a piece 15 tall hangs on the shortest band, from row %d", y)
 	}
 	for name, e := range art.BundledFurniture() {
 		if len(e.Seats) > 0 || e.DwellMS != ([2]int{}) || e.HasSprite {
 			continue
 		}
-		if _, ok := bandTop(top, e.Visual.Y); !ok {
+		if _, ok := bandTop(officeRoom(), top, e.Visual.Y); !ok {
 			t.Errorf("%s, %d tall, does not fit the shortest band: Check now refuses it there", name, e.Visual.Y)
 		}
 	}
@@ -304,14 +333,14 @@ func TestABandTooShortForAPieceRefusesIt(t *testing.T) {
 	if bookcase == nil {
 		t.Fatal("the catalog has no study_bookcase")
 	}
-	if _, ok := bandTop(minWallDepth, bookcase.Visual.Y); ok {
+	if _, ok := bandTop(officeRoom(), minWallDepth(officeRoom()), bookcase.Visual.Y); ok {
 		t.Fatalf("premise: study_bookcase, %d tall, fits the shortest band", bookcase.Visual.Y)
 	}
 	for _, h := range []int{60, 90} {
 		f := plainFloor(t)
 		f.Viewport = Full(120, h)
 		inner, _ := f.Viewport.Inner()
-		top := topMarginOf(h, inner.Y)
+		top := topMarginOf(officeRoom(), h, inner.Y)
 		f.Regions = []Region{
 			{Name: "floor", Bounds: Bounds{0, top, 120, h - top}, Wander: 1},
 			{Name: "lane", Bounds: Bounds{0, h - 12, 120, 12}},
@@ -321,7 +350,7 @@ func TestABandTooShortForAPieceRefusesIt(t *testing.T) {
 			f.Desks[i].At.Y = top + 4
 		}
 		err := f.Check()
-		switch _, fits := bandTop(top, bookcase.Visual.Y); {
+		switch _, fits := bandTop(officeRoom(), top, bookcase.Visual.Y); {
 		case fits && err != nil:
 			t.Errorf("a %d-row pane, band from top margin %d: Check refuses the bookcase: %v", h, top, err)
 		case !fits && !errors.Is(err, errFloorBandShort):
@@ -385,7 +414,7 @@ func TestTodaysPiecesStandWhereCheckLetsThem(t *testing.T) {
 					continue
 				}
 				p, _ := asPlaced(&fx, s.TopMargin)
-				if err := p.checkStanding(i, s.Inner, s.TopMargin); err != nil {
+				if err := p.checkStanding(officeRoom(), i, s.Inner, s.TopMargin); err != nil {
 					t.Errorf("%v floor %d: %v", v, floor, err)
 				}
 				checked++
@@ -501,21 +530,33 @@ func TestOneDoorOnBothFacesOfAWallIsOneDoor(t *testing.T) {
 
 func TestTheFloorBoxIsTheFloorCheckFinds(t *testing.T) {
 	// The plain floor's pane: the floor runs from row 27 to the pane's foot.
-	if box, ok := FloorBox(Full(120, 90)); !ok || box != (Bounds{0, 27, 120, 63}) {
-		t.Errorf("FloorBox(Full(120, 90)) = %+v, %v, want {0 27 120 63}, true", box, ok)
+	if box, ok := FloorBoxIn(officeRoom(), Full(120, 90)); !ok || box != (Bounds{0, 27, 120, 63}) {
+		t.Errorf("FloorBoxIn(office, Full(120, 90)) = %+v, %v, want {0 27 120 63}, true", box, ok)
 	}
 	// Under insets the box starts at the inner area's west edge.
 	framed := Viewport{Size: Size{226, 150}, Insets: Insets{Top: 2, Right: 3, Bottom: 2, Left: 3}}
-	top := topMarginOf(150, 2)
-	if box, ok := FloorBox(framed); !ok || box != (Bounds{3, top, 220, 148 - top}) {
-		t.Errorf("FloorBox(%+v) = %+v, %v, want {3 %d 220 %d}, true", framed, box, ok, top, 148-top)
+	top := topMarginOf(officeRoom(), 150, 2)
+	if box, ok := FloorBoxIn(officeRoom(), framed); !ok || box != (Bounds{3, top, 220, 148 - top}) {
+		t.Errorf("FloorBoxIn(office, %+v) = %+v, %v, want {3 %d 220 %d}, true", framed, box, ok, top, 148-top)
 	}
 	// Where Check finds no office on the pane, there is no box.
 	for _, v := range []Viewport{Full(0, 0), Full(20, 90), Full(120, 20), {Size: Size{120, 90}, Insets: Insets{Left: 120}}} {
-		_, ok := FloorBox(v)
+		_, ok := FloorBoxIn(officeRoom(), v)
 		err := (&Floor{Pack: art.Bundled(), Viewport: v}).Check()
 		if ok || !errors.Is(err, errFloorViewport) {
 			t.Errorf("%+v: FloorBox ok %v, Check %v; want no box, as Check finds no office", v, ok, err)
+		}
+	}
+}
+
+// FloorBox, for the callers that have no pack yet, is FloorBoxIn the office
+// theme's room.
+func TestTheStopgapFloorBoxIsTheOfficeRooms(t *testing.T) {
+	for _, v := range []Viewport{Full(120, 90), Full(20, 90), Full(55, 45), {Size: Size{226, 150}, Insets: Insets{Top: 2, Left: 3}}} {
+		box, ok := FloorBox(v)
+		want, wantOK := FloorBoxIn(officeRoom(), v)
+		if box != want || ok != wantOK {
+			t.Errorf("%+v: FloorBox %+v %v, FloorBoxIn %+v %v", v, box, ok, want, wantOK)
 		}
 	}
 }

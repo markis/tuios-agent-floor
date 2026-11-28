@@ -248,7 +248,7 @@ func TestABuiltFloorsDesksAreTodaysWithTheirShadows(t *testing.T) {
 	// The north desk's chair sorts at its sitter's row, over them.
 	chairs := fixturesOf(fixtures, "desk_chair")
 	if len(chairs) != 1 || chairs[0].Desk != 1 || chairs[0].Tie != FixtureOver ||
-		chairs[0].SortRow != DeskSeatRow(s.HomeDesks[1].At, art.North) {
+		chairs[0].SortRow != DeskSeatRow(officeRoom(), s.HomeDesks[1].At, art.North) {
 		t.Errorf("desk chairs %+v, want desk 1's, at its seat row, over its sitter", chairs)
 	}
 	if desk := fixturesOf(fixtures, "desk")[1]; desk.Desk != 1 || desk.Facing != art.North {
@@ -279,7 +279,7 @@ func TestABuiltPieceOnTheWallStandsOnItsFoot(t *testing.T) {
 	}
 }
 
-// A piece on the band hangs with its art's foot noticeBoardSill rows above the
+// A piece on the band hangs with its art's foot NoticeBoardSill rows above the
 // band's last row, where today's notice boards hang, whatever its At.Y says. It
 // sorts at its art's south row, casts no shadow and changes nothing on the
 // floor.
@@ -289,9 +289,9 @@ func TestAPieceOnTheBandHangsAboveItsSill(t *testing.T) {
 	board := catalogPiece(t, "notice_board")
 	f.Pieces = append(f.Pieces, Placed{Piece: board, At: Point{90, 70}, Facing: art.South, OnBand: true})
 	s := mustBuild(t, f)
-	// Today's: y = WallBandH - (noticeBoardSill + its height), row 16 of a
+	// Today's: y = WallBandH - (NoticeBoardSill + its height), row 16 of a
 	// 120x90 pane, whose band ends on row 22.
-	top := s.WallBandH() - (noticeBoardSill + board.Visual.Y)
+	top := s.WallBandH() - (NoticeBoardSill + board.Visual.Y)
 	if top != 16 {
 		t.Fatalf("premise: a board on a 120x90 pane's band hangs from row %d, not 16", top)
 	}
@@ -317,11 +317,11 @@ func TestAPieceOnTheBandOverTheDoorDrops(t *testing.T) {
 	v := Full(120, 100)
 	board := catalogPiece(t, "notice_board")
 	plain := mustBuild(t, floorOn(t, v))
-	door := DoorRect(plain.Door)
+	door := DoorRect(officeRoom(), plain.Door)
 	f := floorOn(t, v)
 	f.Pieces = []Placed{{Piece: board, At: Point{door.X + 2, 0}, Facing: art.South, OnBand: true}}
 	hung := f.Pieces[0]
-	hung.At = hung.standsAt(plain.TopMargin)
+	hung.At = hung.standsAt(officeRoom(), plain.TopMargin)
 	if !door.Overlaps(hung.visualBox()) {
 		t.Fatalf("premise: the board %v misses the door %v", hung.visualBox(), door)
 	}
@@ -341,7 +341,7 @@ func TestAPieceOnTheBandBesideAWallPieceDrops(t *testing.T) {
 	v := Full(120, 100)
 	plain := mustBuild(t, floorOn(t, v))
 	hungBox := func(p Placed) Bounds {
-		p.At = p.standsAt(plain.TopMargin)
+		p.At = p.standsAt(officeRoom(), plain.TopMargin)
 		return p.visualBox()
 	}
 	screen := Placed{Piece: catalogPiece(t, "meeting_screen"), At: Point{20, 0}, Facing: art.South, OnWall: true}
@@ -375,9 +375,9 @@ func TestACouchSortingSouthSortsAtItsArtsSouthRow(t *testing.T) {
 		t.Fatalf("premise: piece 0 is a couch facing north, not %s facing %s", couch.Piece.Name, facingName(couch.Facing))
 	}
 	plain := fixturesOf(mustBuild(t, f).Fixtures(), "lounge_couch")[0]
-	if plain.SortRow != SeatedSortRow(at) || plain.Tie != FixtureOver || !plain.Flipped {
+	if plain.SortRow != SeatedSortRow(officeRoom(), at) || plain.Tie != FixtureOver || !plain.Flipped {
 		t.Errorf("a couch facing north sorts at %d tie %d flipped %t, want its sitters' row %d, over them, flipped",
-			plain.SortRow, plain.Tie, plain.Flipped, SeatedSortRow(at))
+			plain.SortRow, plain.Tie, plain.Flipped, SeatedSortRow(officeRoom(), at))
 	}
 	f.Pieces[0].SortSouth = true
 	south := fixturesOf(mustBuild(t, f).Fixtures(), "lounge_couch")[0]
@@ -396,7 +396,7 @@ func TestACouchSortingSouthSortsAtItsArtsSouthRow(t *testing.T) {
 
 func TestABuiltSofaFacingSouthShowsItsSitters(t *testing.T) {
 	sofa := fixturesOf(mustBuild(t, dressedFloor(t)).Fixtures(), "meeting_sofa")[0]
-	if row := SeatedSortRow(Point{80, 70}); sofa.SortRow != row || sofa.Tie != FigureOver || sofa.Flipped {
+	if row := SeatedSortRow(officeRoom(), Point{80, 70}); sofa.SortRow != row || sofa.Tie != FigureOver || sofa.Flipped {
 		t.Errorf("the sofa sorts at %d tie %d flipped %t, want its sitters' row %d, under them, unflipped",
 			sofa.SortRow, sofa.Tie, sofa.Flipped, row)
 	}
@@ -663,7 +663,7 @@ func TestABuiltMeetingChairFacesAsTodaysDoes(t *testing.T) {
 func floorOn(t *testing.T, vp Viewport) *Floor {
 	t.Helper()
 	inner, _ := vp.Inner()
-	top := topMarginOf(vp.Size.H, inner.Y)
+	top := topMarginOf(officeRoom(), vp.Size.H, inner.Y)
 	floor := floorArea(inner, top)
 	f := &Floor{
 		Pack:     art.Bundled(),
@@ -792,9 +792,10 @@ func TestAPieceOnTheWallOverTheDoorDrops(t *testing.T) {
 		f := floorOn(t, v)
 		f.Pieces = []Placed{{Piece: shelf, At: Point{x, 0}, Facing: art.South, OnWall: true}}
 		hung := f.Pieces[0]
-		hung.At = hung.standsAt(plain.TopMargin)
-		if !DoorRect(door).Overlaps(hung.visualBox()) && !boxed(sign, Def(art.Bundled(), ExitSign).Visual).Overlaps(hung.visualBox()) {
-			t.Fatalf("%s: premise: the shelf %v misses the door %v and the sign", name, hung.visualBox(), DoorRect(door))
+		hung.At = hung.standsAt(officeRoom(), plain.TopMargin)
+		doorBox := DoorRect(officeRoom(), door)
+		if !doorBox.Overlaps(hung.visualBox()) && !boxed(sign, Def(art.Bundled(), ExitSign).Visual).Overlaps(hung.visualBox()) {
+			t.Fatalf("%s: premise: the shelf %v misses the door %v and the sign", name, hung.visualBox(), doorBox)
 		}
 		s := mustBuild(t, f)
 		if got := fixturesOf(s.Fixtures(), "bookshelf"); len(got) != 0 {

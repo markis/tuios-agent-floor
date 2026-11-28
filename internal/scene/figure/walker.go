@@ -7,10 +7,10 @@ import (
 	"tuios-office/internal/scene/physics"
 )
 
-// walkerTopLeft is where the walking sprite of who stands on at is drawn from:
-// centered on it, its feet on its row, never west of the canvas or above it
-// (sim/anchors.rs:28-33 walking_top_left).
-func walkerTopLeft(at layout.Point) layout.Point { return seatTopLeft(at) }
+// walkerTopLeft is where the walking sprite of who stands on at in room is
+// drawn from: centered on it, its feet on its row, never west of the canvas or
+// above it (sim/anchors.rs:28-33 walking_top_left).
+func walkerTopLeft(room *art.Room, at layout.Point) layout.Point { return seatTopLeft(room, at) }
 
 // WalkFrame is the frame of the walk anim a walker that has covered that much
 // ground (octile units, ten to a pixel) shows: one frame each stride/frames of
@@ -82,16 +82,17 @@ func walker(in *Input, s *agent.Slot, index int, seg physics.Segment, coffee boo
 	}
 	anim := in.Pack.Piece(piece)
 	frame := WalkFrame(seg.Traveled(), anim)
-	top := walkerTopLeft(seg.At())
+	room := in.Scene.Room()
+	top := walkerTopLeft(room, seg.At())
 	p := Placement{ID: s.ID, Desk: index, Piece: piece, Frame: frame, Flip: v.flip}
-	p.SortRow = top.Y + layout.WalkingYOff
+	p.SortRow = top.Y + room.WalkingYOff
 	if v.seated {
 		p.SortRow = v.seatRow
 	}
 	f := anim.FrameAt(frame)
 	p.TopLeft = keepInside(top, f.W(), f.H(), in.Scene.Inner)
 	p.LabelAnchor = layout.Point{X: p.TopLeft.X + f.W()/2, Y: p.TopLeft.Y}
-	dust := Effect{Kind: WalkingDust, At: p.TopLeft, Ink: in.Theme.Effects.WalkingDust}
+	dust := Effect{Kind: WalkingDust, At: DustAt(room, p.TopLeft), Ink: in.Theme.Effects.WalkingDust}
 	if PlantedFoot(frame, len(anim.Frames()), v.flip) == 1 {
 		dust.Phase = 1
 	}

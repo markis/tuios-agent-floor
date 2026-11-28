@@ -40,13 +40,13 @@ func wanderZonesOf(regions []Region, floor Bounds) []WanderZone {
 // lampsOf is where each light piece among pieces throws its light from, in
 // order, on a floor whose first row is topMargin: its column and the row its art
 // stands on. A desk is no piece (Check): its own lamp lights it alone.
-func lampsOf(pieces []Placed, topMargin int) []Point {
+func lampsOf(room *art.Room, pieces []Placed, topMargin int) []Point {
 	var lamps []Point
 	for _, p := range pieces {
 		if !p.Piece.Has(art.TraitLight) {
 			continue
 		}
-		at := p.standsAt(topMargin)
+		at := p.standsAt(room, topMargin)
 		lamps = append(lamps, Point{at.X, SortRowAt(pivotOf(p.Piece), at, p.Piece.Visual.Y)})
 	}
 	return lamps
@@ -128,13 +128,13 @@ func (p Placed) fixture(pack *art.Pack, topMargin, waypoint int) (Fixture, bool)
 	if !e.HasArt() {
 		return Fixture{}, false
 	}
-	pivot, at, size := pivotOf(e), p.standsAt(topMargin), Size{e.Visual.X, e.Visual.Y}
+	pivot, at, size := pivotOf(e), p.standsAt(pack.Room(), topMargin), Size{e.Visual.X, e.Visual.Y}
 	f := Fixture{
 		Kind: FixturePiece, At: at, Pivot: pivot, Visual: boxed(AnchoredTopLeft(pivot, at, size.W, size.H), size),
 		SortRow: SortRowAt(pivot, at, size.H), Piece: e.Piece, HasPiece: e.HasPiece, Furniture: e.Name, Facing: p.Facing,
 	}
 	if sitsOn(pack, e) && !p.SortSouth {
-		f.SortRow = SeatedSortRow(at)
+		f.SortRow = SeatedSortRow(pack.Room(), at)
 	}
 	if p.Facing == art.North && e.Has(art.TraitFlipBack) {
 		f.Flipped = true
