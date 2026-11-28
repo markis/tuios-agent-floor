@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"tuios-office/internal/busy"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/outside"
 )
@@ -44,7 +45,7 @@ func TestTheOfficeShowsTheCPUInItsWindows(t *testing.T) {
 	if !with.OK || !without.OK {
 		t.Fatal("the office does not paint")
 	}
-	s, ok := layout.Compute(layout.Full(cols, rows*2), nil, layout.FloorSeed(0))
+	s, ok := blueprint.Scene("", layout.Full(cols, rows*2), 0, nil)
 	if !ok {
 		t.Fatal("no layout")
 	}

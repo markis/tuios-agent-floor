@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"slices"
 	"testing"
 
 	"tuios-office/internal/refimg"
@@ -8,9 +9,11 @@ import (
 	"tuios-office/internal/scene/pix"
 )
 
-// The layout "office" is today's office drawn as files. Floor 0 of it is exact
-// at the three reference panes, so the reference images, which draw floor 0,
-// hold over it as they do over today's office.
+// The layout "office" is today's office drawn as files, and the office with no
+// layout chosen. Floor 0 of it is exact at the three reference panes, so the
+// reference images, which draw floor 0, hold over it as they did over today's
+// office (layout.Compute), and it is drawn there as today's office was, pixel
+// for pixel.
 
 // renderedOffice is r drawn under the layout "office" at the size of its image.
 func renderedOffice(t *testing.T, e *Engine, r reference) (Frame, *Input, *pix.Buffer) {
@@ -37,9 +40,19 @@ func TestTheReferenceImagesHoldOverTheOfficeFiles(t *testing.T) {
 			if rep.Share() != 1 {
 				t.Errorf("share %.6f (%d of %d); worst %v", rep.Share(), rep.Within, rep.Compared, rep.Worst)
 			}
-			today, _ := e.Render(r.input(want.W(), want.H()))
-			if diffs := layout.Differences(today.Layout, f.Layout); diffs != nil {
+			today, ok := layout.Compute(in.Viewport, nil, layout.FloorSeed(in.Floor))
+			if !ok {
+				t.Fatalf("premise: today's office lays out at %v", in.Viewport.Size)
+			}
+			if diffs := layout.Differences(today, f.Layout); diffs != nil {
 				t.Errorf("the office's scene differs from today's in %d ways, the first %s", len(diffs), diffs[0].Part)
+			}
+			drawn, ok := engineShowing(t, in.Viewport, today).Render(r.input(want.W(), want.H()))
+			if !ok || drawn.Layout != today {
+				t.Fatal("the engine does not draw today's office it was given")
+			}
+			if !slices.Equal(drawn.Pixels.Pix(), f.Pixels.Pix()) {
+				t.Error("the office is not drawn as today's office was, pixel for pixel")
 			}
 		})
 	}

@@ -264,21 +264,93 @@ func sameOffice(a, b *layout.Scene) bool {
 		reflect.DeepEqual(a.Walkable, b.Walkable) && reflect.DeepEqual(a.Reachable, b.Reachable)
 }
 
-func TestTheEmptyNameIsTodaysOffice(t *testing.T) {
+// referencePanes is the three panes the reference images are drawn at, where
+// floor 0 of office is today's office exactly.
+var referencePanes = []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148)}
+
+// With no layout chosen the office is the layout office: each floor its
+// variant's office file, laid out down to office's MinSize, and capped alike at
+// the three reference panes (which the short sweep holds too) and at 20x12,
+// which holds no office.
+func TestTheEmptyNameIsTheOfficeLayout(t *testing.T) {
+	if err := Load(); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	same := func(v layout.Viewport, floor int, most *int) {
+		t.Helper()
+		got, ok := Scene("", v, floor, most)
+		want, wantOK := Scene(Office, v, floor, most)
+		if ok != wantOK {
+			t.Errorf("%dx%d floor %d, cap %s: Scene(\"\") ok %v; office's %v", v.Size.W, v.Size.H, floor, capText(most), ok, wantOK)
+		} else if diffs := layout.Differences(got, want); diffs != nil {
+			t.Errorf("%dx%d floor %d, cap %s: Scene(\"\") differs from office's in %d ways, the first %s",
+				v.Size.W, v.Size.H, floor, capText(most), len(diffs), diffs[0].Part)
+		}
+	}
+	none := layout.Full(20, 12)
 	four := 4
-	for _, v := range []layout.Viewport{layout.Full(226, 148), layout.Full(20, 12)} {
+	for floor := range 10 {
+		for _, v := range append(layouttest.ShortPanes(), none) {
+			same(v, floor, nil)
+		}
+		for _, v := range append(slices.Clone(referencePanes), none) {
+			same(v, floor, &four)
+		}
+	}
+	if got, want := MinSize(""), MinSize(Office); got != want || got.W == 0 {
+		t.Errorf("MinSize(\"\") = %v; want office's %v", got, want)
+	}
+}
+
+// The switch takes no office away: wherever today's office laid out a floor,
+// on the short sweep's panes, the office with no layout chosen lays one out.
+func TestNoLayoutChosenStillBuildsWhereverTodaysOfficeDid(t *testing.T) {
+	if err := Load(); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	for _, v := range layouttest.ShortPanes() {
 		for floor := range 10 {
-			for _, most := range []*int{nil, &four} {
-				got, ok := Scene("", v, floor, most)
-				want, wantOK := layout.Compute(v, most, layout.FloorSeed(floor))
-				if ok != wantOK || ok && !sameOffice(got, want) {
-					t.Errorf("%dx%d floor %d, cap %v: Scene is not today's office (ok %v, today's %v)", v.Size.W, v.Size.H, floor, most, ok, wantOK)
-				}
+			if _, ok := layout.Compute(v, nil, layout.FloorSeed(floor)); !ok {
+				continue
+			}
+			if _, ok := Scene("", v, floor, nil); !ok {
+				t.Errorf("%dx%d floor %d: today's office lays out, the office with no layout chosen does not", v.Size.W, v.Size.H, floor)
 			}
 		}
 	}
-	if got := MinSize(""); got != layout.MinSize() {
-		t.Errorf("MinSize(\"\") = %v; want today's %v", got, layout.MinSize())
+}
+
+// The cap on desks reaches the office files with no layout chosen: a floor
+// seats its first desks, as many as the cap allows, and at the reference panes
+// as many as today's office seated under the same cap.
+func TestNoLayoutChosenCapsTheDesksAsBefore(t *testing.T) {
+	if err := Load(); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	for _, v := range referencePanes {
+		for floor := range 10 {
+			whole, ok := Scene("", v, floor, nil)
+			if !ok {
+				t.Fatalf("%dx%d floor %d: no office", v.Size.W, v.Size.H, floor)
+			}
+			all := len(whole.HomeDesks)
+			for _, most := range []int{1, 4, all, all + 5} {
+				capped, ok := Scene("", v, floor, &most)
+				if !ok {
+					t.Errorf("%dx%d floor %d, cap %d: no office", v.Size.W, v.Size.H, floor, most)
+					continue
+				}
+				if want := whole.HomeDesks[:min(most, all)]; !slices.Equal(capped.HomeDesks, want) {
+					t.Errorf("%dx%d floor %d, cap %d: desks %v; want the first %d of %v",
+						v.Size.W, v.Size.H, floor, most, capped.HomeDesks, len(want), whole.HomeDesks)
+				}
+				today, ok := layout.Compute(v, &most, layout.FloorSeed(floor))
+				if !ok || len(capped.HomeDesks) != len(today.HomeDesks) {
+					t.Errorf("%dx%d floor %d, cap %d: %d desks; today's office seated %d",
+						v.Size.W, v.Size.H, floor, most, len(capped.HomeDesks), len(today.HomeDesks))
+				}
+			}
+		}
 	}
 }
 
@@ -294,8 +366,8 @@ func TestANamedLayoutIsItsFilesOffice(t *testing.T) {
 	if !sameOffice(ground, openFloorAt(t, 168, 116)) {
 		t.Error("Scene(open-floor) is not the file's office")
 	}
-	if today, _ := Scene("", v, 0, nil); sameOffice(ground, today) {
-		t.Error("Scene(open-floor) is today's office")
+	if office, _ := Scene("", v, 0, nil); sameOffice(ground, office) {
+		t.Error("Scene(open-floor) is the office with no layout chosen")
 	}
 	if seventh, ok := Scene("open-floor", v, 7, nil); !ok || !sameOffice(ground, seventh) {
 		t.Error("floor 7 of open-floor is another office than floor 0")

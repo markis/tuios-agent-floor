@@ -35,8 +35,9 @@ type Live struct {
 	Go func(id agent.ID)
 	// MostDesks caps the desks of a floor; 0 caps none.
 	MostDesks int
-	// Layout is the name of the layout the office is laid out by: "" for today's,
-	// any other a built-in layout's (blueprint.Scene).
+	// Layout is the name of the layout the office is laid out by: "" for none
+	// chosen, which is the layout office, any other a built-in layout's
+	// (blueprint.Scene).
 	Layout string
 }
 

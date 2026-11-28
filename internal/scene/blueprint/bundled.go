@@ -129,7 +129,8 @@ func (s set) ringFrom(name string) []string {
 }
 
 // Office is the name of the layout that gives each floor the office file of
-// the variant layout.Compute gives it. It has no file of its own.
+// the variant layout.Compute gives it. It has no file of its own. It is the
+// office where no layout is chosen, the name "" (Scene).
 const Office = "office"
 
 // officeFile is the head of the chain that draws floor's office under Office.
@@ -168,9 +169,10 @@ func (s set) listed() []string {
 	return names
 }
 
-// Names is the layouts that can be chosen, sorted: "office", the five office
-// files' heads, and the other built-in layouts. The numbered fallbacks and
-// the exact drawings that make up an office are loadable (Named) but not listed.
+// Names is the layouts that can be chosen, sorted: "office", which is also the
+// office where none is chosen, the five office files' heads, and the other
+// built-in layouts. The numbered fallbacks and the exact drawings that make up an
+// office are loadable (Named) but not listed.
 func Names() []string {
 	s, err := bundled()
 	if err != nil {
@@ -199,17 +201,15 @@ func Load() error {
 	return err
 }
 
-// Scene is the office of floor on v under the layout called name: today's office for "",
-// the file of floor's variant for "office", and the built-in layout's for any other name. Where v's floor box is one a layout's @exact
-// line names, that drawing is tried first. Where the layout doesn't fit v, or Build refuses
-// it, the layout's fallback is tried, and its fallback in turn. False where none fits.
-// Any other built-in layout lays out every floor alike, so only today's office and "office" read floor.
-// maxDesks caps the desks; nil seats every desk the office has.
+// Scene is the office of floor on v under the layout called name: the file of floor's
+// variant for "office" and for "", which is no layout chosen, and the built-in layout's
+// for any other name. Where v's floor box is one a layout's @exact line names, that
+// drawing is tried first. Where the layout doesn't fit v, or Build refuses it, the
+// layout's fallback is tried, and its fallback in turn. False where none fits. Any other
+// built-in layout lays out every floor alike, so only "office" reads floor. maxDesks caps
+// the desks; nil seats every desk the office has.
 func Scene(name string, v layout.Viewport, floor int, maxDesks *int) (*layout.Scene, bool) {
-	if name == "" {
-		return layout.Compute(v, maxDesks, layout.FloorSeed(floor))
-	}
-	if name == Office {
+	if name == "" || name == Office {
 		name = officeFile(floor)
 	}
 	s, err := bundled()
@@ -258,18 +258,16 @@ func built(f *File, v layout.Viewport, maxDesks *int) (*layout.Scene, bool) {
 }
 
 // MinSize is the smallest viewport the layout called name lays out on, with no insets:
-// layout.MinSize() for "", the smallest of the five office files' for "office", and for a file the smallest of its own and its fallbacks'.
-// Where none of those is the smallest on both axes it is the least of them on each, a
-// size under which none of them fits. It is the zero Size for a name no layout has.
+// the smallest of the five office files' for "office" and for "", which is no layout
+// chosen, and for a file the smallest of its own and its fallbacks'. Where none of those
+// is the smallest on both axes it is the least of them on each, a size under which none
+// of them fits. It is the zero Size for a name no layout has.
 func MinSize(name string) layout.Size {
-	if name == "" {
-		return layout.MinSize()
-	}
 	s, err := bundled()
 	if err != nil {
 		return layout.Size{}
 	}
-	if name == Office {
+	if name == "" || name == Office {
 		return s.minSizeOf(officeFiles())
 	}
 	return s.minSize(name)

@@ -21,9 +21,10 @@ func terminal(cols, rows int) layout.Viewport {
 	return layout.Full(cols, 2*max(rows-1, 0))
 }
 
-// desksAt is the desks of floor's layout on v, computed on its own.
+// desksAt is the desks of floor's office on v with no layout chosen, the layout
+// office's, computed on its own.
 func desksAt(v layout.Viewport, floor int) int {
-	s, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+	s, ok := blueprint.Scene(blueprint.Office, v, floor, nil)
 	if !ok {
 		return 0
 	}
@@ -66,7 +67,7 @@ func TestCapacityForZeroRowsReturnsZero(t *testing.T) {
 // The least office the notice advertises seats someone on every floor, and one
 // row or column less seats nobody.
 func TestTheAdvertisedMinimumSeatsSomeoneThroughTheBootCapacityPath(t *testing.T) {
-	least := layout.MinSize()
+	least := blueprint.MinSize("")
 	rows := (least.H + 1) / 2
 	for floor, n := range Capacities(terminal(least.W, rows+1), 0, "") {
 		if n <= 0 {
@@ -81,7 +82,7 @@ func TestTheAdvertisedMinimumSeatsSomeoneThroughTheBootCapacityPath(t *testing.T
 }
 
 func TestCapacityMatchesRendererFormula(t *testing.T) {
-	s, ok := layout.Compute(layout.Full(160, 98), nil, 0)
+	s, ok := blueprint.Scene(blueprint.Office, layout.Full(160, 98), 0, nil)
 	if !ok {
 		t.Fatal("160x50 cells lay out")
 	}
@@ -193,7 +194,7 @@ func TestFloorCapacityUnderTopAndSideInsetsSeatsWhatTheBareCanvasDoes(t *testing
 	if got, want := Capacities(office, 0, ""), Capacities(layout.Full(192, office.Size.H), 0, ""); got != want || got[0] == 0 {
 		t.Errorf("got %v, want %v", got, want)
 	}
-	least := layout.MinSize()
+	least := blueprint.MinSize("")
 	under := inside(least.W-1, least.H)
 	if got := Capacities(under, 0, ""); got != every(0) {
 		t.Errorf("got %v", got)
@@ -285,7 +286,7 @@ func TestTheLargestViewportAPainterDraws(t *testing.T) {
 	}
 	// No side of one reaches past what a layout's coordinates hold, where it lays
 	// out: those are two bytes in the reference, and layout.Pct wraps there.
-	least := layout.MinSize()
+	least := blueprint.MinSize("")
 	if w, h := maxPixels/least.H, maxPixels/least.W; max(w, h) > math.MaxUint16 {
 		t.Errorf("an office may be %d wide or %d tall", w, h)
 	}
@@ -429,15 +430,38 @@ func TestCapacitiesAreTheChosenLayouts(t *testing.T) {
 		t.Errorf("a layout there is not seats %v", got)
 	}
 	var sweep Sweep
-	today, _ := sweep.Capacities(v, 0, "")
+	office, _ := sweep.Capacities(v, 0, "")
 	open, fresh := sweep.Capacities(v, 0, "open-floor")
 	if !fresh || open != Capacities(v, 0, "open-floor") {
 		t.Errorf("another layout: %v, fresh %v; want open-floor's %v, computed", open, fresh, Capacities(v, 0, "open-floor"))
 	}
-	if open == today {
-		t.Errorf("premise: open-floor and today's office both seat %v", open)
+	if open == office {
+		t.Errorf("premise: open-floor and the office with no layout chosen both seat %v", open)
 	}
-	if again, fresh := sweep.Capacities(v, 0, ""); !fresh || again != today {
-		t.Errorf("today's office again: %v, fresh %v; want %v, computed", again, fresh, today)
+	if again, fresh := sweep.Capacities(v, 0, ""); !fresh || again != office {
+		t.Errorf("no layout chosen again: %v, fresh %v; want %v, computed", again, fresh, office)
+	}
+}
+
+// With no layout chosen, a floor at each of the three reference panes seats as
+// many desks as today's office did there, capped or not: there each office
+// file's desk count is today's, on every floor of the building.
+func TestNoLayoutChosenSeatsTodaysDeskCountsAtTheReferencePanes(t *testing.T) {
+	for _, v := range []layout.Viewport{layout.Full(100, 78), layout.Full(168, 116), layout.Full(226, 148)} {
+		for _, most := range []int{0, 3} {
+			for floor, n := range Capacities(v, most, "") {
+				today, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+				if !ok {
+					t.Fatalf("%dx%d floor %d: premise: today's office lays out", v.Size.W, v.Size.H, floor)
+				}
+				want := len(today.HomeDesks)
+				if most > 0 {
+					want = min(want, most)
+				}
+				if n != want {
+					t.Errorf("%dx%d floor %d, cap %d: %d desks; today's office seated %d", v.Size.W, v.Size.H, floor, most, n, want)
+				}
+			}
+		}
 	}
 }

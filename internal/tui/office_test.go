@@ -10,6 +10,7 @@ import (
 
 	"tuios-office/internal/scene"
 	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
@@ -107,7 +108,7 @@ func TestPainterDimsAnOfficeLeftEmpty(t *testing.T) {
 // anywhere on the way to either fails one of the two.
 func TestOneInstantInTwoZonesPaintsTwoOffices(t *testing.T) {
 	paint := testPainter(t, theme.ByName("normal"), clock.Still)
-	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
+	s, ok := blueprint.Scene("", layout.Full(168, 116), 0, nil)
 	if !ok {
 		t.Fatal("168x116 does not lay out")
 	}

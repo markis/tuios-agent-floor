@@ -42,8 +42,9 @@ const layoutCacheSize = 4
 // its floor before it and the cloud rasters earlier frames have yet to draw (Engine).
 type Input struct {
 	Viewport layout.Viewport
-	// Layout is the name of the layout the office is laid out by: "" for today's,
-	// any other a built-in layout's (blueprint.Scene).
+	// Layout is the name of the layout the office is laid out by: "" for none
+	// chosen, which is the layout office, any other a built-in layout's
+	// (blueprint.Scene).
 	Layout string
 	Theme  *theme.Theme
 	Timing clock.Timing

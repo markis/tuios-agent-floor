@@ -306,7 +306,7 @@ func TestTheSizeTheTooSmallNoticeNamesIsOneThatSeatsSomeone(t *testing.T) {
 	if f := p(named.X, named.Y-FooterRows, t0); !f.OK {
 		t.Fatalf("the notice asks for %v, which is not drawn", named)
 	}
-	l, ok := layout.Compute(layout.Full(named.X, (named.Y-FooterRows)*2), nil, layout.FloorSeed(0))
+	l, ok := blueprint.Scene("", layout.Full(named.X, (named.Y-FooterRows)*2), 0, nil)
 	if !ok || len(l.HomeDesks) == 0 {
 		t.Errorf("the notice asks for %v, which seats nobody", named)
 	}
@@ -327,7 +327,7 @@ func TestTheTooSmallNoticeNamesTheChosenLayoutsSize(t *testing.T) {
 		t.Errorf("Need(open-floor) = %v; want %v, the cells of its %v", got, need, least)
 	}
 	if need == Need("") {
-		t.Fatalf("premise: open-floor needs what today's office does, %v", need)
+		t.Fatalf("premise: open-floor needs what the office with no layout chosen does, %v", need)
 	}
 	o := liveOffice(t, Live{Layout: "open-floor"})
 	for _, short := range []image.Point{{need.X, need.Y - 1}, {need.X - 1, need.Y}} {
@@ -339,13 +339,13 @@ func TestTheTooSmallNoticeNamesTheChosenLayoutsSize(t *testing.T) {
 		t.Errorf("exactly %v is not drawn", need)
 	}
 	open := o.Paint(168, 58, t0)
-	today := liveOffice(t, Live{}).Paint(168, 58, t0)
-	if !open.OK || !today.OK || slices.Equal(open.Pixels.Pix(), today.Pixels.Pix()) {
-		t.Errorf("open-floor at 168x59: drawn %v, and today's office %v; want two offices", open.OK, today.OK)
+	none := liveOffice(t, Live{}).Paint(168, 58, t0)
+	if !open.OK || !none.OK || slices.Equal(open.Pixels.Pix(), none.Pixels.Pix()) {
+		t.Errorf("open-floor at 168x59: drawn %v, and the office with no layout chosen %v; want two offices", open.OK, none.OK)
 	}
 	boot, want := liveOffice(t, Live{Layout: "open-floor"}).Boot(168, 59), Capacities(168, 59, 0, "open-floor")
 	if boot != want || boot == Capacities(168, 59, 0, "") {
-		t.Errorf("open-floor at 168x59 seats %v; want %v, not today's office's", boot, want)
+		t.Errorf("open-floor at 168x59 seats %v; want %v, not the office with no layout chosen's", boot, want)
 	}
 }
 
