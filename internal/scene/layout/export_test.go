@@ -16,3 +16,7 @@ func CutOff(s *Scene) []Point { return unreachableWalkableCells(s.Walkable, s.Do
 func SouthSeatRoutable(s *Scene, d HomeDesk) bool {
 	return deskRoutable(d.At, art.South, s.Inner, s.Walkable, s.Reachable)
 }
+
+// Digest is digest(s), the golden records' text of s, which layouttest.Digest
+// copies for the tests of other packages and is held to.
+func Digest(s *Scene) string { return digest(s) }
