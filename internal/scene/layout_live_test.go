@@ -44,6 +44,22 @@ func seatPlace(s *layout.Scene, d int) layout.Point {
 	return fitted(s, layout.DeskWalkAnchorFacing(desk.At, desk.Facing, s.Inner))
 }
 
+// standSlack is how many pixels from a stop's point a standing figure still
+// counts as resting at it.
+const standSlack = 5
+
+// stopDistance is the squared distance from the stop of s nearest the feet of
+// the figure whose frame starts at p.
+func stopDistance(s *layout.Scene, p layout.Point) int {
+	best := 1 << 30
+	for i := range s.Waypoints {
+		w := s.Waypoints[i].Pos
+		dx, dy := w.X-(p.X+layout.CharacterSpriteW/2), w.Y-(p.Y+layout.WalkingYOff)
+		best = min(best, dx*dx+dy*dy)
+	}
+	return best
+}
+
 // nearestStop names the waypoint of s that p (a figure's top-left) stands nearest.
 func nearestStop(s *layout.Scene, p layout.Point) string {
 	best, bestD := -1, 1<<30
@@ -80,9 +96,9 @@ func TestAnOpenFloorOfficeIsLivedIn(t *testing.T) {
 	}
 }
 
-func liveOpenFloor(t *testing.T, v layout.Viewport) (run liveRun) {
+func liveOpenFloor(t *testing.T, v layout.Viewport) liveRun {
 	t.Helper()
-	run = liveRun{seated: map[agent.ID]bool{}, rested: map[string]bool{}}
+	run := liveRun{seated: map[agent.ID]bool{}, rested: map[string]bool{}}
 	var at time.Duration
 	defer func() {
 		if r := recover(); r != nil {
@@ -186,7 +202,8 @@ func liveCheckFrame(t *testing.T, run *liveRun, e *Engine, f *Frame, v layout.Vi
 		seat := seatPlace(s, p.Desk)
 		if p.TopLeft.X == seat.X && p.TopLeft.Y >= seat.Y-2 && p.TopLeft.Y <= seat.Y {
 			run.seated[p.ID] = true
-		} else if p.Piece != art.Standing {
+		} else if p.Piece != art.Standing || stopDistance(s, p.TopLeft) <= standSlack*standSlack {
+			// resting on a seat, or standing at a stop (and not ambling by one)
 			run.rested[nearestStop(s, p.TopLeft)] = true
 		}
 	}
