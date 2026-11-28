@@ -8,10 +8,10 @@ The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtu
 
 `tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window and, for another machine, open-host-connection) when you pick a figure, and as a plugin it sets its dock cell (plugin-cell); it never types into a pane. In its state directory only its log and its crash file. As the plugin's pane, it also records that pane in the plugin's state folder while it is open, so that the dock cell can bring it to the front.
 
-    tuios-office [--theme NAME] [--layout NAME] [--motion MODE] [--max-desks N]
+    tuios-office [--theme THEME[/VARIANT]] [--layout NAME] [--motion MODE] [--max-desks N]
 
-- `--theme`: the color theme (default: the config's, else `normal`).
-- `--layout`: the office's layout, a built-in one such as `open-floor` or `office` (default: the config's, else `office`). See Layouts below.
+- `--theme`: the theme and its colour variant, such as `office/dracula` (default: the config's, else `office`, in its first variant, `normal`). A variant's name alone, such as `dracula`, is that variant of `office`. See Themes below.
+- `--layout`: the office's layout, a built-in one such as `open-floor` or `office` (default: the config's, else the theme's, which for `office` is `office`). See Layouts below.
 - `--motion`: how much moves: `auto`, `full`, `calm` or `still` (default: the config's, else `auto`, which is calm over SSH or in tmux).
 - `--max-desks`: the most desks on a floor, at least 1 (default: the config's, else what fits).
 
@@ -24,6 +24,14 @@ Switching floors drops a floor's walks; when you look at it again they are worke
 The windows look out on a city that stays as it is, under a sky that keeps the hour: the sun and the moon on their arcs, stars at night, dawn and dusk. The clouds are the machine's CPU over the last ten minutes, the oldest at the west end of the windows, just past the neon sign, and the newest at the east: the busier it was, the more and the bigger the clouds, and they drift west as time passes. The sky starts clear when the office opens, and a machine whose CPU can't be read shows no clouds. A pane too small to show any sky east of the sign shows no clouds. Under `--motion still` the clouds step once every 15 seconds.
 
 The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`. Its keys are `theme`, `layout`, `motion` and `max-desks`, and `[[pets]]` stanzas for the pets. A theme, layout or motion it doesn't know, or a `max-desks` of 0, is left at its default, with a warning where the office is run. A value of the wrong type, such as `theme = 3`, makes the file malformed: all its settings go back to their defaults, with a warning.
+
+## Themes
+
+A theme is the whole look of the office: its layout, its room and furniture, how its agents look, which live signals it shows, and its colour variants. Themes are built into the binary, each a directory under `assets/themes/`. There is one so far, `office`: the office as it has always been drawn. Its variants are `normal`, `cyberpunk`, `dracula`, `tokyo-night`, `catppuccin` and `gruvbox`, and `normal` is its first.
+
+Choose a theme and a variant with `theme = "office/dracula"` in the config file or `--theme office/dracula` on the command line. A theme's name alone, `office`, draws its first variant. A variant's name alone, `theme = "dracula"`, is that variant of `office`, so a config written before there were themes keeps working. A theme or variant the office doesn't have gives a warning in the config file and falls back to `office`; on the command line it is an error that lists every `theme/variant` pair, as `tuios-office --help` does.
+
+The theme's layout is the default. `layout =` in the config and `--layout` still choose another, and it is checked against the theme's furniture catalog as the office starts: a layout that uses a piece the theme lacks is refused there, with the piece named (see `docs/LAYOUTS.md`).
 
 ## Layouts
 

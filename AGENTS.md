@@ -11,13 +11,13 @@ tuios-office is an animated pixel-art office for agents, drawn in a [tuios](http
 Run the program only from a tuios pane, never from an agent session:
 
     go build -o ~/.local/bin/tuios-office ./cmd/tuios-office
-    tuios-office [--theme NAME] [--layout NAME] [--motion MODE] [--max-desks N]
+    tuios-office [--theme THEME[/VARIANT]] [--layout NAME] [--motion MODE] [--max-desks N]
 
 `tuios-office --help` also lists `--dock` and `--open`, which tuios runs for the plugin's dock cell. The plugin manifest `tuios-plugin.toml` builds `bin/tuios-office` (ignored by git).
 
 Developer commands (they draw or write files and do not touch tuios):
 
-- `go run ./cmd/snap [--layout NAME] [--theme NAME] [--cols C --rows R] [--agents N] [--at RFC3339] [--busy 0..1] out.png` writes one frame as a PNG.
+- `go run ./cmd/snap [--layout NAME] [--theme THEME[/VARIANT]] [--cols C --rows R] [--agents N] [--at RFC3339] [--busy 0..1] out.png` writes one frame as a PNG.
 - `go run ./cmd/layoutgen [--floor N] [--cols C --rows R | --px WxH] [--name NAME] out.layout` writes today's office at one pane size as a layout file (see "The yardstick").
 - `go run ./cmd/layoutdiff [--full] [--out file.md]` measures the office files against today's office and prints the tables behind `docs/office-files-differences.md` to stdout; `--out` writes a file, so do not point it at that document unless asked.
 
@@ -34,7 +34,7 @@ Developer commands (they draw or write files and do not touch tuios):
 
 ## Code map
 
-The central flow: the config (`internal/config`) and `--layout` give a layout name; `blueprint.Scene(name, viewport, floor, maxDesks)` reads the built-in layout files and returns a `layout.Scene`, using `layout.Build`; `internal/scene` Render hands it, with the agents, the sky and the clock, to `paint`, which fills a pixel buffer; `internal/tui` turns that into terminal cells.
+The central flow: the config (`internal/config`) and `--theme` choose a theme and its variant (`office/dracula`; a bare old name such as `dracula` is `office/dracula`), and `world.Load` reads that theme. The config and `--layout` give a layout name, else the theme's own; `blueprint.Check(pack, name)` refuses, as the office starts, a layout that uses a piece the theme's pack lacks. `blueprint.Scene(pack, name, viewport, floor, maxDesks)` reads the built-in layout files and returns a `layout.Scene`, using `layout.Build`; `internal/scene` Render hands it, with the agents, the sky, the clock and the theme's parts, to `paint`, which fills a pixel buffer; `internal/tui` turns that into terminal cells.
 
 `cmd/`:
 - `tuios-office`: the program: options, the tuios socket, the event loop, the plugin entry points (`--dock`, `--open`).
@@ -51,16 +51,20 @@ The central flow: the config (`internal/config`) and `--layout` give a layout na
 - `scene`: `Render`, the one entry from a viewport, theme and instant to a frame.
 - `tui`: pixel buffer to terminal cells.
 - `tuios`: a small client of tuios's JSON socket; `tuiostest` is a fake daemon.
-- `scene/art`: palettes, frames and the `.sprite` decoder. `scene/blueprint`: reads `.layout` files and chooses the layout. `scene/layout`: geometry, furniture, walkable mask, `Build`, and today's office (`Compute`). `scene/paint`: the painter. `scene/floor`: floors and desk capacity.
-- Frame parts: `chitchat` (chat bubbles), `clock`, `clouds`, `figure`, `footer`, `light`, `outside`, `sky`, `skyline`, `room`, `tally`, `text`. `theme` holds the colour palettes: `theme.Parse` reads the variant files under `assets/themes/office/variants`, `theme.All` lists them.
+- `scene/world`: a theme, loaded (`world.Load`): its layout, its pack, its colour variants, its parts (floor `speckle`, wall `band`, window `frame`, view `city-sky`, sign `neon`, door `elevator`, clock `dial`, light `falloff`, glass `see-through`, furniture `recolour`, each a kind with its values), its figures (`recolour`) and its live signals. `world.Names` and `world.VariantNames` list the themes and their variants and parse nothing. `scene/world/worldtest` is the office theme, loaded once, for tests: `Office()`, its `Pack`, `Variants()` and `Variant(name)`.
+- `scene/art`: palettes, frames, the `.sprite` decoder, and the pack (`art.LoadPack`): its art, furniture catalog and room geometry (`art.Room`). `scene/blueprint`: reads `.layout` files and chooses the layout. `scene/layout`: geometry, furniture, walkable mask, `Build`, and today's office (`Compute`). `scene/paint`: the painter. `scene/floor`: floors and desk capacity.
+- Frame parts: `chitchat` (chat bubbles), `clock`, `clouds`, `figure`, `footer`, `light`, `outside`, `sky`, `skyline`, `room`, `tally`, `text`. `theme` is a colour palette, one variant of a theme: `theme.Parse` reads a variant file, and `world.Load` parses each of a theme's.
 - Movement: `walk`, `route` (A*), `physics`. Utilities: `pix` (buffer), `rng` (deterministic draws).
 
 `internal/scene` holds no clock, filesystem or CPU reads: time, the CPU history and agents arrive as data (atmosphere spec, extras spec). Seeded choices use `layout.FloorSeed` and `internal/scene/rng`, never time or a global RNG (layout-files spec).
 
+The `--dock` and `--open` processes parse nothing: no theme, pack, palette or layout (themes spec). They list names at most. `TestTheDockRunsWithABrokenTheme` (`cmd/tuios-office/theme_test.go`) proves it: it runs both in a fresh process where every read of a theme or layout file fails and is counted, with a theme loader that fails, and both succeed with no read and no load. `TestNothingParsesThePackAtInit` (`art`) and `TestNothingParsesAPaletteAtInit` (`theme`) hold that no package parses one as the program starts.
+
 ## Data assets
 
-`assets/` is embedded by `assets/assets.go` (`//go:embed layouts/*.layout themes`), so a changed asset needs a rebuild.
+`assets/` is embedded by `assets/assets.go` (`//go:embed layouts/*.layout themes`), so a changed asset needs a rebuild. Read it through `assets.FS`, an `fs.FS`: `fs.ReadFile(assets.FS, name)`.
 
+- `assets/themes/<name>/`: a theme, which `world.Load` reads. `theme.toml` holds its layout, its variants in order (the first is the default), its parts (each a table under `[parts]`: a `kind` and that kind's values), its figures and its signals; a theme may name a `base` and take from it what it leaves out. `pack.toml` and `sprites/` are its pack (below). `variants/<variant>.toml` is one colour palette each (`theme.Parse`); edit them as data, and `TestEveryVariantDrawsTodaysFrames` guards the office's pixels. The one theme so far is `office`, today's office.
 - `assets/themes/office/pack.toml`: the office theme's pack (`art.LoadPack` reads it): the palette (one character per color), ramps, animations, icons, characters, hairstyles, the city's buildings, the furniture catalog (one `[furniture.NAME]` table per piece: size, blocked ground, where agents stand or sit, how long they stay) and the room's geometry (`[room]`). Its art comes from a `.sprite` or a built-in painter.
 - `assets/themes/office/sprites/*.sprite`: text sprites, which the pack's manifest names. `@frame N` starts a frame, `@mark name col row` names a point, and each pixel row is space-separated palette characters (`.` is transparent). The decoder and its errors are `internal/scene/art/format.go`. Density variants are named `name@4x.sprite`.
 - `assets/layouts/*.layout`: text drawings of an office, named by file, read by `internal/scene/blueprint`. The format is in `docs/LAYOUTS.md`; read it before writing one. A new layout is a new file; the guide's last section lists the steps.
@@ -76,12 +80,9 @@ Every test update flag rewrites a protected record. Never run one unless the tas
 | `-update-closeness` (`blueprint`) | `blueprint/testdata/office-closeness.golden` |
 | `-update-open-floor` (`blueprint`) | `blueprint/testdata/open-floor.golden` |
 | `-update-plain-floors` (`blueprint`) | `blueprint/testdata/plain-floors.golden` |
+| `-update-theme-frames` (`internal/scene`) | `internal/scene/testdata/theme-frames.golden`, the frame net of `TestEveryVariantDrawsTodaysFrames`: a hash of whole frames of every variant of the office theme at the three reference panes and five moments |
 
-The protected directories are `internal/scene/layout/testdata/` (today's office's records), `internal/refimg/testdata/` (pixtuoid's reference PNGs) and `internal/scene/blueprint/testdata/`. The reference PNGs never change (atmosphere and extras specs); `scripts/reference.sh` made them with a Rust build and must not be run. A failing golden test means the code changed what is drawn: find out why instead of updating.
-
-## Generated code
-
-There is none. The six colour palettes are data: one file for each under `assets/themes/office/variants` (`internal/scene/theme.Parse` reads them, `theme.All` lists them in picker order). The script that once wrote them from pixtuoid's Rust tables, `scripts/gen_themes.py`, is retired. Edit the TOML files; `TestEveryVariantDrawsTodaysFrames` (`internal/scene`) guards the pixels.
+The protected directories are `internal/scene/layout/testdata/` (today's office's records), `internal/refimg/testdata/` (pixtuoid's reference PNGs), `internal/scene/blueprint/testdata/` and `internal/scene/testdata/` (the frame net). The reference PNGs never change (atmosphere and extras specs); `scripts/reference.sh` made them with a Rust build and must not be run. A failing golden test means the code changed what is drawn: find out why instead of updating. Set `THEME_FRAMES_DIR` to a folder to have each frame that fails the frame net written there as a PNG.
 
 ## The yardstick
 
