@@ -33,7 +33,8 @@ func meetingRegion(i int) string { return fmt.Sprintf("%s%d", meetingPrefix, i) 
 // north-desk demotion. Each piece stands where today's art does, pinned by its
 // entry's pivot (today's counter and coat rack are pinned elsewhere; their art
 // lands in the same box), in today's roster order but for the stops, which keep
-// the order of today's waypoints. A notice board hangs on the wall's foot, the
+// the order of today's waypoints. The lounge couch sorts south of its sitters,
+// at its art's south row. A notice board hangs on the wall's foot, the
 // only place OnWall knows. The plants and the wall decor that stands on the
 // floor drop in the order Compute's ladder drops them. The regions are the lane,
 // each wander zone with its weight (the strip standing in for a missing room is
@@ -102,8 +103,9 @@ func rosterPieces(s *Scene) []Placed {
 	l.meetingTrios(s.MeetingRooms)
 	l.pantry(s.Pantry)
 	if lo := s.Lounge; lo != nil {
-		// Facing the windows, its back to us.
-		l.add(loungeCouchEntry, lo.CouchCenter, art.North)
+		// Facing the windows, its back to us, sorting at its art's south row with
+		// its sitters over it.
+		l.add(loungeCouchEntry, lo.CouchCenter, art.North).SortSouth = true
 		l.add(CatalogName(LoungeSideTable), lo.SideTable, art.South)
 	}
 	l.stations(s)

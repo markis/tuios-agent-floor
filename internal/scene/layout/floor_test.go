@@ -184,6 +184,11 @@ func wrongFloors() []wrongFloor {
 		{"a desk placed as a piece", func(f *Floor) {
 			f.Pieces = append(f.Pieces, Placed{Piece: cat["desk"], At: Point{70, 62}, Facing: art.South})
 		}, []string{"piece 3 desk", "a desk is seated through Desks, not placed as a piece"}},
+		// One stands at the printer; nobody sits on it.
+		{"the printer sorting south of its sitters", func(f *Floor) { f.Pieces[1].SortSouth = true }, []string{
+			"piece 1 printer", "sorts at its art's south row under its sitters, and nobody sits on it",
+		}},
+		{"a plant sorting south of its sitters", func(f *Floor) { f.Pieces[2].SortSouth = true }, []string{"piece 2 plant", "nobody sits on it"}},
 	}
 }
 

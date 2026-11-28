@@ -240,6 +240,36 @@ func TestABuiltPieceOnTheWallStandsOnItsFoot(t *testing.T) {
 	}
 }
 
+// A couch facing the windows sorts at its sitters' row and hides them, its back
+// to us; one that sorts south sorts at its art's south row, as today's lounge
+// couch does, still flipped, with its sitters over it at a tie.
+func TestACouchSortingSouthSortsAtItsArtsSouthRow(t *testing.T) {
+	f := plainFloor(t)
+	couch := f.Pieces[0]
+	at, h := couch.At, couch.Piece.Visual.Y
+	if couch.Piece.Name != "lounge_couch" || couch.Facing != art.North {
+		t.Fatalf("premise: piece 0 is a couch facing north, not %s facing %s", couch.Piece.Name, facingName(couch.Facing))
+	}
+	plain := fixturesOf(mustBuild(t, f).Fixtures(), "lounge_couch")[0]
+	if plain.SortRow != SeatedSortRow(at) || plain.Tie != FixtureOver || !plain.Flipped {
+		t.Errorf("a couch facing north sorts at %d tie %d flipped %t, want its sitters' row %d, over them, flipped",
+			plain.SortRow, plain.Tie, plain.Flipped, SeatedSortRow(at))
+	}
+	f.Pieces[0].SortSouth = true
+	south := fixturesOf(mustBuild(t, f).Fixtures(), "lounge_couch")[0]
+	if row := SortRowAt(PivotCenter, at, h); south.SortRow != row || south.Tie != FigureOver || !south.Flipped {
+		t.Errorf("a couch sorting south sorts at %d tie %d flipped %t, want its art's south row %d, under its sitters, flipped",
+			south.SortRow, south.Tie, south.Flipped, row)
+	}
+	if south.SortRow == plain.SortRow {
+		t.Error("premise: the couch's south row is its sitters'")
+	}
+	south.SortRow, south.Tie = plain.SortRow, plain.Tie
+	if south != plain {
+		t.Errorf("sorting south changed more than the couch's row and tie:\n%+v\nwant\n%+v", south, plain)
+	}
+}
+
 func TestABuiltSofaFacingSouthShowsItsSitters(t *testing.T) {
 	sofa := fixturesOf(mustBuild(t, dressedFloor(t)).Fixtures(), "meeting_sofa")[0]
 	if row := SeatedSortRow(Point{80, 70}); sofa.SortRow != row || sofa.Tie != FigureOver || sofa.Flipped {
