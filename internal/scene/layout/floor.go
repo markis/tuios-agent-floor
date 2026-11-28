@@ -139,12 +139,11 @@ var (
 // pieces, piece by piece, every rule for one piece before the next (an entry, the
 // catalog's own, no desk, no seat placed alone, where it stands, its facing, a
 // sitter for it to sort south of, its rests' poses, its rests on the floor); the
-// regions, region by region, then
-// the lane; the walls, edge by edge; the finishes, finish by finish (an entry,
-// the catalog's own, an area, a box on the floor, a lead only where sorted and
-// none below 0); the
-// threshold, under the pieces, then the blocked boxes, then the desks; and last
-// two exclusive rests on one cell, piece by piece.
+// regions, region by region, then the lane; the walls, edge by edge; the
+// finishes, finish by finish (an entry, the catalog's own, an area, a box on
+// the floor, a lead only where sorted and none below 0); the threshold, under
+// the pieces, then the blocked boxes, then the desks; and last two exclusive
+// rests on one cell, piece by piece.
 func (f *Floor) Check() error {
 	if f == nil {
 		return errFloorNil
@@ -299,10 +298,10 @@ func (p Placed) checkFacing(i int) error {
 // row its art stands on, its south row, is the top margin or below. Its art may
 // reach up onto the apron above, as today's fish tank and floor lamp do.
 func (p Placed) checkStanding(i int, inner Bounds, topMargin int) error {
-	box := p.visualBox()
 	if p.OnBand {
 		return p.checkBand(i, inner, topMargin)
 	}
+	box := p.visualBox()
 	if p.OnWall {
 		if box.X < inner.X || box.Right() > inner.Right() {
 			return fmt.Errorf("piece %d %s at column %d: %w", i, p.Piece.Name, p.At.X, errFloorOutside)

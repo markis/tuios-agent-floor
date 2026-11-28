@@ -15,12 +15,12 @@ import (
 
 // layout.Differences compares a field of two fixtures only where the painter
 // reads it of either (layout.PainterReads). This holds that rule to the
-// painter: on floors 0 to 4 at two panes, every field the rule says it does not
-// read of a fixture, set to each of a few other values the rule also leaves
-// unread, paints that fixture to the same pixels. A field that changes a pixel
-// means the rule is wrong, not this test.
+// painter: on floors 0 to 4 at two panes, today's and the one Build makes of it
+// lifted, every field the rule says it does not read of a fixture, set to each
+// of a few other values the rule also leaves unread, paints that fixture to the
+// same pixels. A field that changes a pixel means the rule is wrong, not this
+// test.
 func TestAFieldThePainterDoesNotReadPaintsNothing(t *testing.T) {
-	fields := reflect.VisibleFields(reflect.TypeFor[layout.Fixture]())
 	tried := map[string]int{}
 	for _, wh := range [][2]int{{226, 150}, {100, 80}} {
 		for floor := range 5 {
@@ -28,45 +28,62 @@ func TestAFieldThePainterDoesNotReadPaintsNothing(t *testing.T) {
 			if !ok {
 				t.Fatalf("%dx%d floor %d must lay out", wh[0], wh[1], floor)
 			}
-			// Every other stop busy, at an instant the busy loops and the steam are
-			// under way, the door half open: a Waypoint read would show.
-			ctx := emptyOffice(t, s, normal(), atHour(9).Add(5678*time.Millisecond), sky.Clear)
-			ctx.Busy = make([]bool, len(s.Waypoints)+8)
-			for i := range ctx.Busy {
-				ctx.Busy[i] = i%2 == 0
+			built, err := layout.Build(layout.Lift(s))
+			if err != nil {
+				t.Fatalf("%dx%d floor %d lifted does not build: %v", wh[0], wh[1], floor, err)
 			}
-			ctx.Door = 1
-			blankBuf := pix.NewBuffer(s.BufW, s.BufH, blank)
-			want := pix.NewBuffer(s.BufW, s.BufH, blank)
-			got := pix.NewBuffer(s.BufW, s.BufH, blank)
-			for i, f := range s.Fixtures() {
-				copy(want.Pix(), blankBuf.Pix())
-				paintFixture(ctx, want, &f)
-				for _, field := range fields {
-					if !field.IsExported() || layout.PainterReads(&f, field.Name) {
-						continue
-					}
-					for _, other := range othersOf(t, &f, &field) {
-						g := f
-						reflect.ValueOf(&g).Elem().FieldByIndex(field.Index).Set(other)
-						if layout.PainterReads(&g, field.Name) {
-							continue // compared: another value the painter reads
-						}
-						copy(got.Pix(), blankBuf.Pix())
-						paintFixture(ctx, got, &g)
-						tried[field.Name]++
-						if !slices.Equal(got.Pix(), want.Pix()) {
-							expectEqual(t, fmt.Sprintf("%dx%d floor %d fixture %d %s with %s %v, not %v",
-								wh[0], wh[1], floor, i, nameOf(&f), field.Name, other, reflect.ValueOf(f).FieldByIndex(field.Index)), got, want)
-						}
-					}
-				}
-			}
+			name := fmt.Sprintf("%dx%d floor %d", wh[0], wh[1], floor)
+			unreadPaintsNothing(t, name, s, tried)
+			unreadPaintsNothing(t, name+" built", built, tried)
 		}
 	}
 	for _, name := range []string{"Station", "Room", "Item", "Seat", "FacesAway", "Kind", "Waypoint", "Facing", "Piece", "HasPiece", "At"} {
 		if tried[name] == 0 {
 			t.Errorf("no fixture's %s was changed: the rule leaves it unread of none, or this test skips it", name)
+		}
+	}
+}
+
+// unreadPaintsNothing fails t where a field of a fixture of s the painter does
+// not read, changed, changes a pixel of it, counting in tried each field it
+// changes.
+func unreadPaintsNothing(t *testing.T, name string, s *layout.Scene, tried map[string]int) {
+	t.Helper()
+	// Every other stop busy, at an instant the busy loops and the steam are under
+	// way, the door half open: a Waypoint read would show.
+	ctx := emptyOffice(t, s, normal(), atHour(9).Add(5678*time.Millisecond), sky.Clear)
+	ctx.Busy = make([]bool, len(s.Waypoints)+8)
+	for i := range ctx.Busy {
+		ctx.Busy[i] = i%2 == 0
+	}
+	ctx.Door = 1
+	fields := reflect.VisibleFields(reflect.TypeFor[layout.Fixture]())
+	blankBuf := pix.NewBuffer(s.BufW, s.BufH, blank)
+	want := pix.NewBuffer(s.BufW, s.BufH, blank)
+	got := pix.NewBuffer(s.BufW, s.BufH, blank)
+	fixtures := s.Fixtures()
+	for i := range fixtures {
+		f := &fixtures[i]
+		copy(want.Pix(), blankBuf.Pix())
+		paintFixture(ctx, want, f)
+		for _, field := range fields {
+			if !field.IsExported() || layout.PainterReads(f, field.Name) {
+				continue
+			}
+			for _, other := range othersOf(t, f, &field) {
+				g := *f
+				reflect.ValueOf(&g).Elem().FieldByIndex(field.Index).Set(other)
+				if layout.PainterReads(&g, field.Name) {
+					continue // compared: another value the painter reads
+				}
+				copy(got.Pix(), blankBuf.Pix())
+				paintFixture(ctx, got, &g)
+				tried[field.Name]++
+				if !slices.Equal(got.Pix(), want.Pix()) {
+					expectEqual(t, fmt.Sprintf("%s fixture %d %s with %s %v, not %v",
+						name, i, nameOf(f), field.Name, other, reflect.ValueOf(*f).FieldByIndex(field.Index)), got, want)
+				}
+			}
 		}
 	}
 }
