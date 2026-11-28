@@ -1,0 +1,302 @@
+# The office theme: today's office. Its pack is pack.toml and sprites/, its
+# colour variants are variants/, and this file holds the rest: the layout it
+# uses, the parts the painters draw, the agents' look and the live signals it
+# shows. internal/scene/world reads it.
+#
+# A part is a table under [parts]: kind names how it is computed, and the
+# kind's values sit beside it, every one required. Colours are "#rrggbb";
+# a share is a float from 0 to 1. Each value is today's, and the test
+# TestTheOfficeThemeHoldsTodaysValues in the package that owns it holds them
+# equal: the comment above each group names the code it came from.
+
+layout = "office"
+# The variants in picker order; the first is the default.
+variants = ["normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"]
+
+# The carpet: the tone at (x, y) is (x*mix[0] + y*mix[1]) ^ (x*mix[2]) ^
+# (y*mix[3]), modulo period; light_codes take the light tone, dark_codes the
+# dark, the rest the base (paint/background.go).
+[parts.floor]
+kind = "speckle"
+period = 17
+mix = [73, 151, 11, 37]
+light_codes = [0, 1]
+dark_codes = [2, 3]
+
+# The north wall: a flat band, posts between its windows, a trim row at its
+# foot, all from [room] and the variant.
+[parts.wall]
+kind = "band"
+
+# A window: framed on every side, a mullion down its middle, a transom across
+# it this far down (layout.transomPct; [room] transom_pct holds the same).
+[parts.window]
+kind = "frame"
+transom_pct = 70
+
+# The view through the windows: the sky and its washes (outside/sky.go,
+# sky/tones.go), the stars (outside/stars.go), the sun and the moon
+# (outside/disc.go), the city (skyline) and the clouds (clouds).
+[parts.view]
+kind = "city-sky"
+sky_bands = 4
+blaze_min = 0.05
+blaze_share = 0.35
+blaze = "#ffa03c"
+blaze_lean = [0.4, 0.25, 0.1]
+sun_tint = "#fff6e0"
+horizon_at = 0.7
+night_ground_dim = 0.45
+daylight_ground_lift = 0.22
+object_wash_share = 0.55
+star_min = 0.15
+ground_tint_share = 0.15
+# A star is one cell in star_sparsity; its twinkle cycle is base plus up to
+# span-1 beats, and it shines star_twinkle_shown of star_twinkle_phases phases.
+star_color = "#ffffff"
+star_alpha_max = 0.55
+star_sparsity = 47
+star_cycle_base_beats = 16
+star_cycle_span_beats = 24
+star_twinkle_shown = 7
+star_twinkle_phases = 10
+disc_radius = 5.0
+glow_radius = 3.0
+glow_alpha = 0.55
+horizon_frac = 0.55
+arc_rise_frac = 0.80
+min_disc_vis = 0.08
+horizon_fade = 0.1
+moon_shadow = "#1e2234"
+# The city's planes, far, mid and near.
+city_depths = [
+  { salt = 3, lift = 2, haze = 0.5, lit_night_pct = 40, band_pct = 30, altitude_pct = 0, gap = [0, 1] },
+  { salt = 41, lift = 1, haze = 0.25, lit_night_pct = 50, band_pct = 50, altitude_pct = 20, gap = [0, 2] },
+  { salt = 97, lift = 0, haze = 0.0, lit_night_pct = 55, band_pct = 65, altitude_pct = 45, gap = [2, 7] },
+]
+lit_day_pct = 4
+lit_day_glow = 0.25
+dark_glass_tone = 0.5
+blink_off_in = 12
+beacon_red = "#ff241c"
+beacon_in = 2
+block_w = [2, 5]
+block_h_pct = [40, 100]
+west_jitter = 4
+# The clouds' lit, body and shade tones by day, at sunset and by night, and the
+# city's glow on a night's shade.
+cloud_day = ["#fffbf2", "#e7ebf3", "#b0bdd6"]
+cloud_sunset = ["#ffc292", "#dea8a8", "#7a6492"]
+cloud_night = ["#b2bcd6", "#424a62", "#222638"]
+city_glow = "#684a3e"
+city_glow_step = 0.16
+glow_night = 0.5
+glow_grain = 9.0
+glow_share = 0.5
+
+# The cast each weather lends the ground (sky.weatherGroundTint).
+[parts.view.ground_tints]
+clear = "#fffcf0"
+rain = "#bec8dc"
+storm = "#8c91a5"
+snow = "#dce6fa"
+fog = "#e4e5e9"
+overcast = "#d2d2d7"
+windy = "#f8f8f5"
+smog = "#d7c8a5"
+
+# The neon sign: its tube and interior (paint/background.go), its halo and
+# moods (light/neon.go), and its fade and stutter (room/neon.go).
+[parts.sign]
+kind = "neon"
+tube_whiten = 0.38
+interior_tint = 0.07
+white = "#ffffff"
+black = "#000000"
+halo_radius = 7
+halo_brand = 0.44
+halo_alert = 0.58
+breath_ms = 6000
+breath_floor = 0.85
+alert_breath_ms = 3000
+alert_breath_floor = 0.62
+daylight_min = 0.5
+alert = { alert = 1.0, power = 1.0 }
+running = { alert = 0.0, power = 1.0 }
+calm = { alert = 0.0, power = 0.62 }
+vacant = { alert = 0.0, power = 0.16 }
+flash = { alert = 0.0, power = 0.9 }
+fade_ms = 1600
+stutter_ms = 5000
+stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]
+
+# The elevator door, drawn from the pack's door frames.
+[parts.door]
+kind = "elevator"
+sprite = "door"
+
+# The wall clock: R its rim, F its face, two hands from its middle
+# (paint/background.go).
+[parts.clock]
+kind = "dial"
+rows = [
+  "..RRR..",
+  ".RFFFR.",
+  "RFFFFFR",
+  "RFFFFFR",
+  "RFFFFFR",
+  ".RFFFR.",
+  "..RRR..",
+]
+hour_reach = 1
+minute_reach = 2
+diagonal_minute_reach = 1
+
+# The lamps, halos, spill and dither (light/lights.go, light/emitter.go,
+# light/dither.go, sky.spillSlantMax), the contact shadows (light/ground.go)
+# and how a vacant floor dims (room/vacancy.go).
+[parts.light]
+kind = "falloff"
+floor_lamp_radius = 11
+desk_lamp_radius = 5
+floor_lamp_gain = 0.55
+desk_lamp_max = 0.42
+screen_idle_max = 0.55
+monitor_halo_intensity = 0.8
+monitor_halo_w = 5
+monitor_halo_h = 2
+monitor_halo_share = 0.4
+spill_sill = 0.32
+spill_depth = 12
+spill_max_widen = 3
+spill_slant_max = 0.7
+bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+falloff_tones = 3
+seam = 0.3
+noon_shadow = 0.5
+night_shadow_loss = 0.3
+contact_reach = 1
+contact_flatten = 3
+contact_half_h_min = 2
+contact_half_h_max = 3
+vacancy_min_level = 0.10
+vacancy_debounce_ms = 5000
+vacancy_ease_tau_ms = 800.0
+
+# The room walls' glass (paint/drawable.go).
+[parts.glass]
+kind = "see-through"
+mullion_stride = 10
+glint_at = 5
+glint_gap = 2
+pane_lift = 3
+rim_lift = [125, 135, 124]
+post_lift = [18, 52, 86]
+
+# The furniture: the code-drawn pieces' fixed colours (paint/furniture.go,
+# paint/background.go, art.CoolerWater), the keys the pack's art is recoloured
+# by (art/lookup.go), and a desk's lit screen and its cup's steam
+# (paint/figures.go, paint/fixtures.go).
+[parts.furniture]
+kind = "recolour"
+bin_outer = "#46464e"
+bin_rim = "#64646c"
+bag_liner = "#c8c8d2"
+bag_fill = "#a0a0aa"
+meeting_fabric = "#4f6d77"
+meeting_fabric_lit = "#6a8e98"
+cooler_water = "#64b4e6"
+runner_lattice_stride = 10
+desk_bulb_key = "9"
+clock_face_key = "ц"
+cup_key = "V"
+cup_shade_key = "%"
+paper_key = "¤"
+paper_shade_key = "!"
+appliance_keys = { vending_body = "Б", vending_panel = "П", vending_drinks = ["Ч", "Ш", "Щ", "Э"], vending_trim = "Ф", vending_dark = "Ы", printer_body = "Ю", printer_top = "Я", printer_glass = "Ё", printer_paper = "Й", printer_tray = "Ц" }
+screen_casing_tint = 0.35
+screen_upper_lift = 0.4
+scanline_lift = 0.7
+steam_cycle_ms = 1800
+steam_puffs = 3
+steam_row_ms = 125
+steam_wiggle_ms = 250
+
+# The agents: one figure in every pose, its shirt, pants, hair and skin keys
+# recoloured by a stable hash of the agent's id and working directory
+# (figure/look.go).
+[figures]
+kind = "recolour"
+keys = { shirt = "B", pants = "P", hair = "H", skin = "S" }
+screen_share = 0.18
+outfits = [
+  # warm
+  { shirt = "#eee1c6", pants = "#4a2b3d" }, # cream and plum
+  { shirt = "#c97b5e", pants = "#6b573d" }, # terracotta and sand
+  { shirt = "#c9a24b", pants = "#4a5234" }, # mustard and olive
+  { shirt = "#8a2c36", pants = "#5a4e42" }, # burgundy and stone
+  { shirt = "#d77a61", pants = "#27334a" }, # coral and navy
+  { shirt = "#b89968", pants = "#3d2a1f" }, # camel and chocolate
+  { shirt = "#a54f2c", pants = "#cdc0a3" }, # rust and cream
+  { shirt = "#e0907c", pants = "#3a322e" }, # salmon and charcoal
+  # cool
+  { shirt = "#a4b595", pants = "#33363d" }, # sage and charcoal
+  { shirt = "#9bb5c8", pants = "#3c4452" }, # pale blue and slate
+  { shirt = "#a290b0", pants = "#3c2a1e" }, # lavender and espresso
+  { shirt = "#3f614c", pants = "#7a6748" }, # forest green and khaki
+  { shirt = "#3e7a85", pants = "#c7b696" }, # teal and cream
+  { shirt = "#3f4a75", pants = "#8a847a" }, # indigo and gray
+  { shirt = "#6b84a0", pants = "#2a334a" }, # dusty blue and navy
+  { shirt = "#47695a", pants = "#b8ae95" }, # pine and bone
+]
+hairs = [
+  "#140a06", # black
+  "#2a1a0e", # near black
+  "#523210", # dark brown
+  "#8a5a36", # light brown
+  "#c7a34a", # blond
+  "#d86832", # ginger
+  "#7a3210", # auburn
+  "#a8a8b0", # silver
+]
+skins = [
+  "#f4c79a", # light peach
+  "#e0a870", # medium
+  "#b88050", # tan
+  "#8a5a36", # deep brown
+  "#c89a64", # warm tan
+]
+# A subagent's cap, one ink for its whole team.
+cap_inks = [
+  "#ececec", # off-white
+  "#2f6fde", # blue
+  "#58d068", # green
+  "#f5e04a", # yellow
+  "#e060c8", # magenta
+]
+
+# The pack's piece that draws each pose.
+[figures.poses]
+seated = "seated"
+typing = "typing"
+standing = "standing"
+walking = "walking"
+walking_back = "walking_back"
+seated_sleeping = "seated_sleeping"
+seated_sleeping_alt = "seated_sleeping_alt"
+holding_coffee = "holding_coffee"
+back_couch = "back_couch"
+walking_coffee = "walking_coffee"
+side_seated = "side_seated"
+seated_back = "seated_back"
+typing_back = "typing_back"
+
+# The live signals; the office shows them all.
+[signals]
+monitor_glow = true
+idle_dim = true
+halo = true
+face_tint = true
+token_tower = true
+neon_alert = true
+neon_dim = true
