@@ -31,10 +31,11 @@ const (
 	dirApron    = "@apron"
 	dirPlace    = "@place"
 	dirExact    = "@exact"
+	dirPieces   = "@pieces"
 )
 
 // once is the directives a file gives once at most.
-var once = []string{dirLayout, dirLane, dirFallback, dirFrame, dirLegend, dirDesks, dirApron}
+var once = []string{dirLayout, dirLane, dirFallback, dirFrame, dirLegend, dirDesks, dirApron, dirPieces}
 
 // inPanel is the directives that belong to the open panel and leave it open.
 var inPanel = []string{dirCols, dirLayer, dirPlace}
@@ -43,7 +44,7 @@ var inPanel = []string{dirCols, dirLayer, dirPlace}
 var usage = map[string]string{
 	dirLayout:   "one name",
 	dirLegend:   "nothing",
-	dirLane:     "one region",
+	dirLane:     "one region, and maybe its share of the floor's height, <n>%",
 	dirFallback: "one layout's name",
 	dirWall:     "a region, a side and maybe door <percent>",
 	dirPanel:    "one name",
@@ -54,6 +55,7 @@ var usage = map[string]string{
 	dirApron:    "nothing",
 	dirPlace:    "a legend character, a column and a row",
 	dirExact:    "a floor box's <w>x<h> and a layout's name",
+	dirPieces:   piecesNumbered,
 }
 
 // The ways @desks numbers the desks: by where they stand, as the furniture is
@@ -79,10 +81,17 @@ const (
 	wordSortSouth = "sort-south"
 	wordSorted    = "sorted"
 	wordFrom      = "from"
+	wordUntil     = "until"
 )
 
+// piecesNumbered is the word of `@pieces numbered`.
+const piecesNumbered = "numbered"
+
+// pieceWordsUsage is the words a piece's meaning may give after its entry.
+const pieceWordsUsage = "a facing (north, south, east or west), optional <rank>, wall, band, sort-south, from <w>x<h> or until <w>x<h>"
+
 // pieceUsage is what a piece's meaning in the legend is.
-const pieceUsage = "<entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south] [from <w>x<h>]"
+const pieceUsage = "<entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south] [from <w>x<h>] [until <w>x<h>]"
 
 // maxLead is the most rows north of its top row a sorted finish sorts at.
 const maxLead = 99
@@ -127,20 +136,23 @@ var (
 	errHashChar      = fmt.Errorf("'#' starts a comment and can't be a legend character; %w", errLegendChar)
 	errCharTwice     = errors.New("is given twice")
 	errNoEntry       = errors.New("the catalog has no entry")
-	errFacing        = errors.New("is not a facing (north, south, east or west), optional <rank>, wall, band, sort-south or from <w>x<h>")
+	errFacing        = errors.New("is not " + pieceWordsUsage)
 	errPieceWords    = errors.New("a piece is " + pieceUsage + ", each once")
 	errFrom          = fmt.Errorf("from takes <w>x<h>, each from 0 to %d", maxSide)
 	errRank          = errors.New("optional takes a rank from 1 to 9")
 	errRegionWords   = errors.New("a region is region <name> [gather] [wander <share>]")
 	errControl       = errors.New("holds a control character")
 	errShare         = errors.New("wander takes a share from 1 to 1000")
-	errFinishWords   = errors.New("a finish is finish <entry> [sorted [<lead>]]")
+	errFinishWords   = errors.New("a finish is finish <entry> [sorted [<lead>]] [from <w>x<h>] [until <w>x<h>], each once")
 	errLead          = fmt.Errorf("sorted takes a lead from 0 to %d", maxLead)
 	errNotArea       = errors.New("has no area trait")
 	errRegionTwice   = errors.New("two regions are called")
 	errDeskFacing    = errors.New("a desk faces north or south")
 	errDeskMarks     = errors.New("a desk is not wall, band, optional or sort-south")
-	errDeskFrom      = errors.New("a desk takes no from: a desk is there where its tile is")
+	errDeskFrom      = errors.New("a desk takes no from or until: a desk is there where its tile is")
+	errUntil         = fmt.Errorf("until takes <w>x<h>, each from 0 to %d", maxSide)
+	errUntilNever    = errors.New("until 0x0 is never: every floor is at least that")
+	errNeverPlaced   = errors.New("so it is never placed")
 	errBareSeat      = errors.New("is a seat, placed through its body")
 	errAreaPiece     = errors.New("is an area, drawn over a box, so the legend gives it as finish <entry>")
 	errDecorFacing   = errors.New("faces south, or north too where its entry has flip_back: it has no seats and no dwell")
@@ -186,6 +198,15 @@ var (
 	errNoWeighted    = errors.New("@frame gives every panel a percent: one at least has a weight, to take what the percents leave")
 	errExactSize     = fmt.Errorf("@exact's floor box is <w>x<h>, each from 1 to %d", maxSide)
 	errExactTwice    = errors.New("one floor box has one drawing")
+	errLaneShare     = errors.New("@lane's share is a percent from 1 to 99: @lane <region> <n>%")
+	errLaneStacked   = errors.New("@lane's share grows the lane in panels side by side, and @frame stacks them")
+	errLaneRow       = errors.New("draws the lane, so with @lane's share it is fixed")
+	errPiecesWord    = errors.New("is not " + piecesNumbered)
+	errNumber        = fmt.Errorf("@place's number is from 1 to %d", maxPlaced)
+	errNumberNeeds   = errors.New("@place's number needs @pieces numbered")
+	errNumberMissing = errors.New("with @pieces numbered, a piece's @place line carries its number")
+	errDeskNumber    = errors.New("a desk's @place line takes no number: @desks numbers the desks")
+	errNumberTwice   = errors.New("is given twice")
 	errFrameTwice    = errors.New("twice")
 	errFrameNoPanel  = errors.New("which is no panel")
 	errFrameLeaves   = errors.New("@frame leaves out panel")
@@ -304,6 +325,8 @@ var readers = map[string]func(p *parser, n int, rest []string) error{
 	dirDesks:  (*parser).desks,
 	dirPlace:  (*parser).place,
 	dirExact:  (*parser).exact,
+	dirLane:   (*parser).lane,
+	dirPieces: (*parser).pieces,
 }
 
 // directive reads line n, a directive. Any but @cols, @layer and @place closes
@@ -324,8 +347,6 @@ func (p *parser) directive(n int, line string) error {
 	case dirLegend:
 		p.legend = true
 		return none(n, word, rest)
-	case dirLane:
-		return one(n, word, rest, &p.file.Lane)
 	case dirFallback:
 		return one(n, word, rest, &p.file.Fallback)
 	case dirCols:
@@ -576,7 +597,7 @@ func (p *parser) place(n int, rest []string) error {
 	if p.open.Cols == nil {
 		return atLine(p.open.line, fmt.Errorf("panel %s %w", p.open.Name, errNoCols))
 	}
-	if len(rest) != 3 || utf8.RuneCountInString(rest[0]) != 1 {
+	if (len(rest) != 3 && len(rest) != 4) || utf8.RuneCountInString(rest[0]) != 1 {
 		return args(n, dirPlace)
 	}
 	col, okCol := number(rest[1], 0, maxSide)
@@ -585,7 +606,46 @@ func (p *parser) place(n int, rest []string) error {
 		return args(n, dirPlace)
 	}
 	c, _ := utf8.DecodeRuneInString(rest[0])
-	p.open.Places = append(p.open.Places, Place{Char: c, Col: col, Row: row, After: len(p.open.Layers), Line: n + 1})
+	pl := Place{Char: c, Col: col, Row: row, After: len(p.open.Layers), Line: n + 1}
+	if len(rest) == 4 {
+		var ok bool
+		if pl.Number, ok = number(rest[3], 1, maxPlaced); !ok {
+			return atLine(n, errNumber)
+		}
+	}
+	p.open.Places = append(p.open.Places, pl)
+	return nil
+}
+
+// lane reads `@lane <region> [<n>%]`: the lane, and its height as a share of
+// the floor's. That the region exists, and that the lane can grow, is checked
+// once all is read.
+func (p *parser) lane(n int, rest []string) error {
+	if len(rest) != 1 && len(rest) != 2 {
+		return args(n, dirLane)
+	}
+	p.file.Lane = rest[0]
+	if len(rest) == 2 {
+		digits, isPercent := strings.CutSuffix(rest[1], "%")
+		share, ok := number(digits, 1, 99)
+		if !isPercent || !ok {
+			return atLine(n, errLaneShare)
+		}
+		p.file.LaneShare = share
+	}
+	return nil
+}
+
+// pieces reads `@pieces numbered`. That the @place lines are numbered as it
+// says is checked once all is read.
+func (p *parser) pieces(n int, rest []string) error {
+	if len(rest) != 1 {
+		return args(n, dirPieces)
+	}
+	if rest[0] != piecesNumbered {
+		return atLine(n, fmt.Errorf("@pieces %q %w", rest[0], errPiecesWord))
+	}
+	p.file.PiecesNumbered = true
 	return nil
 }
 
@@ -851,7 +911,7 @@ func regionOf(words []string) (Meaning, error) {
 
 // finishOf reads `<entry> [sorted [<lead>]]`, an entry with the area trait.
 func finishOf(words []string) (Meaning, error) {
-	if len(words) == 0 || len(words) > 3 || (len(words) > 1 && words[1] != wordSorted) {
+	if len(words) == 0 {
 		return Meaning{}, errFinishWords
 	}
 	e := art.BundledFurniture()[words[0]]
@@ -861,15 +921,61 @@ func finishOf(words []string) (Meaning, error) {
 	if !e.Has(art.TraitArea) {
 		return Meaning{}, fmt.Errorf("finish %s %w", e.Name, errNotArea)
 	}
-	m := Meaning{Kind: Finish, Entry: e, Sorted: len(words) > 1}
-	if len(words) == 3 {
-		lead, ok := number(words[2], 0, maxLead)
-		if !ok {
-			return Meaning{}, errLead
+	m := Meaning{Kind: Finish, Entry: e}
+	given := map[string]bool{}
+	for i := 1; i < len(words); i++ {
+		w := words[i]
+		if given[w] {
+			return Meaning{}, errFinishWords
 		}
-		m.Lead = lead
+		given[w] = true
+		var err error
+		switch w {
+		case wordSorted:
+			m.Sorted = true
+			if i+1 < len(words) && words[i+1] != wordFrom && words[i+1] != wordUntil {
+				m.Lead, err = valueAfter(words, &i, errLead, func(s string) (int, bool) { return number(s, 0, maxLead) })
+			}
+		case wordFrom, wordUntil:
+			err = readRange(&m, words, &i)
+		default:
+			return Meaning{}, errFinishWords
+		}
+		if err != nil {
+			return Meaning{}, err
+		}
+	}
+	if err := rangeFault(&m, given[wordUntil]); err != nil {
+		return Meaning{}, err
 	}
 	return m, nil
+}
+
+// readRange reads into m the size after words[*i], from or until, *i moved
+// onto it.
+func readRange(m *Meaning, words []string, i *int) error {
+	size := func(s string) (layout.Size, bool) { return sizeOf(s, 0, maxSide) }
+	var err error
+	if words[*i] == wordFrom {
+		m.From, err = valueAfter(words, i, errFrom, size)
+	} else {
+		m.Until, err = valueAfter(words, i, errUntil, size)
+	}
+	return err
+}
+
+// rangeFault is why m, a piece or a finish with from and until (where until
+// is given), could stand on no floor: until 0x0, or an until no further than
+// its from on either axis.
+func rangeFault(m *Meaning, until bool) error {
+	switch {
+	case !until:
+	case m.Until == layout.Size{}:
+		return errUntilNever
+	case m.Until.W <= m.From.W && m.Until.H <= m.From.H:
+		return fmt.Errorf("until %dx%d is not past from %dx%d, %w", m.Until.W, m.Until.H, m.From.W, m.From.H, errNeverPlaced)
+	}
+	return nil
 }
 
 // pieceOf reads `<entry> [north|south|east|west] [optional <rank>] [wall]
@@ -881,12 +987,15 @@ func pieceOf(words []string) (Meaning, error) {
 		return Meaning{}, fmt.Errorf("%w %q", errNoEntry, words[0])
 	}
 	m := Meaning{Kind: Piece, Entry: e, Facing: art.South, Desk: e.Has(art.TraitDesk)}
-	roomy, err := pieceWords(&m, words)
+	given, err := pieceWords(&m, words)
 	if err != nil {
 		return Meaning{}, err
 	}
-	if roomy && m.Desk {
+	if (given[wordFrom] || given[wordUntil]) && m.Desk {
 		return Meaning{}, errDeskFrom
+	}
+	if err := rangeFault(&m, given[wordUntil]); err != nil {
+		return Meaning{}, err
 	}
 	if err := pieceFault(&m); err != nil {
 		return Meaning{}, err
@@ -895,9 +1004,9 @@ func pieceOf(words []string) (Meaning, error) {
 }
 
 // pieceWords reads into m the words of a piece's meaning after its entry,
-// words[0], each once: a facing, optional <rank>, wall, band, sort-south and
-// from <w>x<h>. It reports whether from is among them.
-func pieceWords(m *Meaning, words []string) (bool, error) {
+// words[0], each once: a facing, optional <rank>, wall, band, sort-south,
+// from <w>x<h> and until <w>x<h>. It gives the words it read.
+func pieceWords(m *Meaning, words []string) (map[string]bool, error) {
 	const facing = " facing" // what every facing word is, as no word can be
 	flags := map[string]*bool{wordWall: &m.OnWall, wordBand: &m.OnBand, wordSortSouth: &m.SortSouth}
 	given := map[string]bool{}
@@ -907,7 +1016,7 @@ func pieceWords(m *Meaning, words []string) (bool, error) {
 			kind = facing
 		}
 		if given[kind] {
-			return false, errPieceWords
+			return nil, errPieceWords
 		}
 		given[kind] = true
 		var err error
@@ -916,18 +1025,18 @@ func pieceWords(m *Meaning, words []string) (bool, error) {
 			m.Facing = facings[w]
 		case w == wordOptional:
 			m.Optional, err = valueAfter(words, &i, errRank, func(s string) (int, bool) { return number(s, 1, 9) })
-		case w == wordFrom:
-			m.From, err = valueAfter(words, &i, errFrom, func(s string) (layout.Size, bool) { return sizeOf(s, 0, maxSide) })
+		case w == wordFrom || w == wordUntil:
+			err = readRange(m, words, &i)
 		case flags[w] != nil:
 			*flags[w] = true
 		default:
-			return false, fmt.Errorf("%q %w", w, errFacing)
+			return nil, fmt.Errorf("%q %w", w, errFacing)
 		}
 		if err != nil {
-			return false, err
+			return nil, err
 		}
 	}
-	return given[wordFrom], nil
+	return given, nil
 }
 
 // valueAfter is the word after words[*i] as read reads it, *i moved onto it;
@@ -1033,8 +1142,79 @@ func (p *parser) finish() (*File, error) {
 	if n, ok := p.seen[dirDesks]; ok && p.file.Desks == DesksByPod && !p.hasTile() {
 		return nil, atLine(n, errNoPods)
 	}
+	if err := p.checkLaneShare(); err != nil {
+		return nil, err
+	}
+	if err := p.checkNumbers(); err != nil {
+		return nil, err
+	}
 	f := p.file
 	return &f, nil
+}
+
+// checkLaneShare finds what stops a lane with a share growing: panels stacked,
+// or a row drawing the lane that is not fixed.
+func (p *parser) checkLaneShare() error {
+	if p.file.LaneShare == 0 {
+		return nil
+	}
+	if p.file.Frame.Rows && len(p.panels) > 1 {
+		return atLine(p.seen[dirLane], errLaneStacked)
+	}
+	lane := laneCharOf(&p.file)
+	for _, pn := range p.panels {
+		for r, m := range pn.Rows {
+			if m.Kind != Fixed && drawsRow(&pn.Panel, lane, r) {
+				return &LineError{Line: pn.Layers[0].Line + r, Err: fmt.Errorf("row %d of panel %s %w", r, pn.Name, errLaneRow)}
+			}
+		}
+	}
+	return nil
+}
+
+// laneCharOf is the legend character of the region f's lane names; 0 where
+// none is.
+func laneCharOf(f *File) rune {
+	for _, c := range f.Order {
+		if m := f.Legend[c]; m.Kind == Region && m.Region == f.Lane {
+			return c
+		}
+	}
+	return 0
+}
+
+// drawsRow reports whether a regions layer of pn draws c in row r.
+func drawsRow(pn *Panel, c rune, r int) bool {
+	return slices.ContainsFunc(pn.Layers, func(g Grid) bool {
+		return !g.Furniture && r < len(g.Cells) && slices.Contains(g.Cells[r], c)
+	})
+}
+
+// checkNumbers finds a @place line numbered as the file doesn't say: a number
+// with no @pieces numbered; with it, a piece's line with none, a desk's line
+// with one, or a number given twice.
+func (p *parser) checkNumbers() error {
+	seen := map[int]bool{}
+	for _, pn := range p.panels {
+		for _, pl := range pn.Places {
+			desk := p.file.Legend[pl.Char].Desk
+			switch {
+			case !p.file.PiecesNumbered && pl.Number > 0:
+				return &LineError{Line: pl.Line, Err: errNumberNeeds}
+			case !p.file.PiecesNumbered:
+			case desk && pl.Number > 0:
+				return &LineError{Line: pl.Line, Err: errDeskNumber}
+			case !desk && pl.Number == 0:
+				return &LineError{Line: pl.Line, Err: errNumberMissing}
+			case pl.Number > 0 && seen[pl.Number]:
+				return &LineError{Line: pl.Line, Err: fmt.Errorf("number %d %w", pl.Number, errNumberTwice)}
+			}
+			if pl.Number > 0 {
+				seen[pl.Number] = true
+			}
+		}
+	}
+	return nil
 }
 
 // hasTile reports whether a panel has a tile on either axis.

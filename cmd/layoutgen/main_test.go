@@ -57,6 +57,40 @@ func TestLayoutgenWritesTodaysOffice(t *testing.T) {
 	}
 }
 
+func TestLayoutgenWritesAPaneInPixels(t *testing.T) {
+	// --px writes today's office at a pane in pixels, an odd height among
+	// them, which --cols and --rows can't name.
+	out := filepath.Join(t.TempDir(), "floor-0-137x121px.layout")
+	printed, err := generate(t, out, "--floor", "0", "--px", "137x121")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := blueprint.Parse("floor-0-137x121px", string(src))
+	if err != nil {
+		t.Fatalf("the file, named by default, doesn't parse: %v", err)
+	}
+	v := layout.Full(137, 121)
+	fl, err := f.Resolve(v, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	built, err := layout.Build(fl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	today, _ := layout.Compute(v, nil, layout.FloorSeed(0))
+	if d := layout.Differences(today, built); len(d) > 0 {
+		t.Errorf("the file's office differs from today's: %s: want %s, got %s", d[0].Part, d[0].Want, d[0].Got)
+	}
+	if !strings.Contains(printed, "pane 137x121,") || !strings.Contains(string(src), "137 by 121 pixels") {
+		t.Errorf("printed %q; the file should name its pane in pixels", printed)
+	}
+}
+
 func TestLayoutgenTakesAName(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "small.layout")
 	if _, err := generate(t, out, "--floor", "3", "--cols", "100", "--rows", "40", "--name", "small"); err != nil {
@@ -87,6 +121,12 @@ func TestLayoutgenRefusesWhatItCannotWrite(t *testing.T) {
 		{"a path it can't write", nil, filepath.Join(dir, "missing", "out.layout"), "missing"},
 		{"no path", nil, "", "usage"},
 		{"an unknown flag", []string{"--floors", "2"}, out, "usage"},
+		{"--px and --cols", []string{"--px", "137x121", "--cols", "137"}, out, "--px or --cols and --rows"},
+		{"--px and --rows", []string{"--px", "137x121", "--rows", "61"}, out, "--px or --cols and --rows"},
+		{"--px of one number", []string{"--px", "137"}, out, "--px is <w>x<h>"},
+		{"--px of no number", []string{"--px", "x"}, out, "--px is <w>x<h>"},
+		{"--px of 0 wide", []string{"--px", "0x121"}, out, "--px is <w>x<h>"},
+		{"--px a pane today's office doesn't lay out on", []string{"--px", "30x24"}, out, "30x24"},
 	} {
 		args := c.args
 		if c.out != "" {

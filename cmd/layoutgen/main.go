@@ -5,9 +5,12 @@
 // deepen its last row.
 //
 //	layoutgen --floor 0 --cols 168 --rows 59 [--name floor-0-168x59] out.layout
+//	layoutgen --floor 0 --px 137x121 [--name floor-0-137x121px] out.layout
 //
-// The layout's name is the file's name without .layout, so name the output
-// path after it to load the file as a layout.
+// --px names the pane in pixels, a terminal column one pixel wide and a row
+// two tall, so it reaches the odd heights --rows can't; give it or --cols and
+// --rows, not both. The layout's name is the file's name without .layout, so
+// name the output path after it to load the file as a layout.
 package main
 
 import (
@@ -16,6 +19,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 
 	"tuios-office/internal/scene/blueprint"
@@ -26,9 +30,11 @@ import (
 const floors = 10
 
 var (
-	errUsage    = errors.New("usage: layoutgen [--floor N] [--cols C] [--rows R] [--name NAME] <out.layout>")
-	errFloor    = fmt.Errorf("--floor is outside 0..%d", floors-1)
-	errTooSmall = errors.New("is too small for an office")
+	errUsage     = errors.New("usage: layoutgen [--floor N] [--cols C --rows R | --px WxH] [--name NAME] <out.layout>")
+	errFloor     = fmt.Errorf("--floor is outside 0..%d", floors-1)
+	errTooSmall  = errors.New("is too small for an office")
+	errPaneTwice = errors.New("give --px or --cols and --rows, not both")
+	errPx        = errors.New("--px is <w>x<h>, a width and a height in pixels, each 1 or more")
 )
 
 func main() {
@@ -44,7 +50,8 @@ func run(args []string, stdout io.Writer) error {
 	floor := fs.Int("floor", 0, "the floor of today's office, 0 to 9")
 	cols := fs.Int("cols", 168, "terminal columns")
 	rows := fs.Int("rows", 59, "terminal rows, the footer's included")
-	name := fs.String("name", "", "the layout's name (default floor-N-CxR)")
+	px := fs.String("px", "", "the pane in pixels, <w>x<h>, in place of --cols and --rows")
+	name := fs.String("name", "", "the layout's name (default floor-N-CxR, or floor-N-WxHpx)")
 	if err := fs.Parse(args); err != nil {
 		return fmt.Errorf("%w: %w", errUsage, err)
 	}
@@ -54,18 +61,20 @@ func run(args []string, stdout io.Writer) error {
 	if *floor < 0 || *floor >= floors {
 		return fmt.Errorf("%w: %d", errFloor, *floor)
 	}
-	if *name == "" {
-		*name = fmt.Sprintf("floor-%d-%dx%d", *floor, *cols, *rows)
+	p, err := paneOf(fs, *cols, *rows, *px)
+	if err != nil {
+		return err
 	}
-	// Two scene pixels to a terminal row, and the footer takes the last row.
-	v := layout.Full(*cols, 2*(*rows-1))
-	s, ok := layout.Compute(v, nil, layout.FloorSeed(*floor))
+	if *name == "" {
+		*name = fmt.Sprintf("floor-%d-%s", *floor, p.name)
+	}
+	s, ok := layout.Compute(p.v, nil, layout.FloorSeed(*floor))
 	if !ok {
-		return fmt.Errorf("%dx%d %w", *cols, *rows, errTooSmall)
+		return fmt.Errorf("%s %w", p.size, errTooSmall)
 	}
 	// The heading is one of Write's comments, so its size cap and read-back
 	// cover it too.
-	heading := fmt.Sprintf("Today's office, floor %d, at %d by %d terminal cells: written by cmd/layoutgen.", *floor, *cols, *rows)
+	heading := fmt.Sprintf("Today's office, floor %d, at %s: written by cmd/layoutgen.", *floor, p.heading)
 	text, err := blueprint.Write(*name, layout.Lift(s), heading)
 	if err != nil {
 		return err
@@ -76,8 +85,38 @@ func run(args []string, stdout io.Writer) error {
 		return fmt.Errorf("writing the layout: %w", werr)
 	}
 	lines := strings.Count(text, "\n")
-	if _, err = fmt.Fprintf(stdout, "pane %dx%d, %d desks, %d lines: %s\n", v.Size.W, v.Size.H, len(s.HomeDesks), lines, out); err != nil {
+	if _, err = fmt.Fprintf(stdout, "pane %dx%d, %d desks, %d lines: %s\n", p.v.Size.W, p.v.Size.H, len(s.HomeDesks), lines, out); err != nil {
 		return fmt.Errorf("printing what was written: %w", err)
 	}
 	return nil
+}
+
+// pane is the pane layoutgen writes today's office at: its viewport, and how
+// the file's default name, its heading and an error name it.
+type pane struct {
+	v                   layout.Viewport
+	name, heading, size string
+}
+
+// paneOf is the pane the flags name: --px in pixels, or else --cols and
+// --rows in terminal cells, two pixels to a row and the footer's row not the
+// office's. It is an error to give --px and either of the others.
+func paneOf(fs *flag.FlagSet, cols, rows int, px string) (pane, error) {
+	cells := false
+	fs.Visit(func(f *flag.Flag) { cells = cells || f.Name == "cols" || f.Name == "rows" })
+	if px == "" {
+		size := fmt.Sprintf("%dx%d", cols, rows)
+		return pane{layout.Full(cols, 2*(rows-1)), size, fmt.Sprintf("%d by %d terminal cells", cols, rows), size}, nil
+	}
+	if cells {
+		return pane{}, errPaneTwice
+	}
+	ws, hs, _ := strings.Cut(px, "x")
+	w, errW := strconv.Atoi(ws)
+	h, errH := strconv.Atoi(hs)
+	if errW != nil || errH != nil || w < 1 || h < 1 {
+		return pane{}, fmt.Errorf("%w: %q", errPx, px)
+	}
+	size := fmt.Sprintf("%dx%d", w, h)
+	return pane{layout.Full(w, h), size + "px", fmt.Sprintf("%d by %d pixels", w, h), size}, nil
 }

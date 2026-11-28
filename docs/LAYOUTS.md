@@ -131,18 +131,18 @@ The meanings:
 
 - `floor`: walkable floor. In a furniture layer, or a second regions layer, it also means "nothing here".
 - `blocked`: floor that nobody walks on.
-- `<entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south] [from <w>x<h>]`: a piece of furniture from the catalog (see "Furniture"). The facing defaults to `south`. `optional` takes a rank from 1 to 9. `wall` hangs the piece on the north wall, and `band` higher, on the window band. `sort-south` changes how a piece agents sit on is drawn against them. `from` places the piece only on a floor at least that large (see "A piece that needs room"). Each word may be given once.
-- `<desk entry> north|south`: the catalog's `desk` is a desk. It takes only `north` or `south`, and none of `optional`, `wall`, `band`, `sort-south` or `from`.
+- `<entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south] [from <w>x<h>] [until <w>x<h>]`: a piece of furniture from the catalog (see "Furniture"). The facing defaults to `south`. `optional` takes a rank from 1 to 9. `wall` hangs the piece on the north wall, and `band` higher, on the window band. `sort-south` changes how a piece agents sit on is drawn against them. `from` and `until` place the piece only on floors of some sizes (see "A piece or a finish for some sizes of floor"). Each word may be given once.
+- `<desk entry> north|south`: the catalog's `desk` is a desk. It takes only `north` or `south`, and none of `optional`, `wall`, `band`, `sort-south`, `from` or `until`.
 - `region <name> [gather] [wander <share>]`: a named box of floor. `gather` makes it a gathering area, and `wander` gives it a share of the aimless strolling, from 1 to 1000. See "Regions".
-- `finish <entry> [sorted [<lead>]]`: a flat area painted under everything, such as a rug. The entry must be one of the catalog's area entries. `sorted` draws it among the pieces instead, and the lead, from 0 to 99, moves where it sorts that many rows north. Like a region, a finish must be drawn as one filled rectangle in each panel, so two rugs need two characters, even where their lines read the same. See "Furniture".
+- `finish <entry> [sorted [<lead>]] [from <w>x<h>] [until <w>x<h>]`: a flat area painted under everything, such as a rug. The entry must be one of the catalog's area entries. `sorted` draws it among the pieces instead, and the lead, from 0 to 99, moves where it sorts that many rows north. `from` and `until` lay it only on floors of some sizes, as they place a piece. Like a region, a finish must be drawn as one filled rectangle in each panel, so two rugs need two characters, even where their lines read the same. See "Furniture".
 
 Every character the legend gives must be drawn by some grid, or placed by a `@place` line. A legend line that nothing uses is an error, so that a typo in a grid doesn't leave a dead entry behind. Only `floor` and `blocked` are exempt, because a file may need neither.
 
 A comment line inside the legend is a comment, with one exception: a line that begins `#`, then a space, then `floor`, `blocked`, `region`, `finish` or the name of a catalog entry reads as a legend line for `#`, and is an error. Word such comments differently.
 
-### `@lane <region>`
+### `@lane <region> [<n>%]`
 
-Names the region that is the walking lane. It is required, and a file has one. The name must be a region in the legend.
+Names the region that is the walking lane. It is required, and a file has one. The name must be a region in the legend. A percent after it makes the lane that share of the floor's height, never fewer rows than drawn (see "A lane that grows with the floor").
 
 ### `@wall <region> <north|south|east|west> [door <percent>]`
 
@@ -213,11 +213,15 @@ Here is a small file that uses `@apron`, `@desks written` and `@place`:
 
 The fish tank's middle is on row 3, the apron's last row, so its foot stands on the floor. The desk at column 21 is desk 0, because it is placed first, though the desk at column 3 is further west. The file has no furniture layer: the `@place` lines place everything.
 
-### `@place <char> <col> <row>`
+### `@place <char> <col> <row> [<n>]`
 
-Places one piece or desk, as if its character stood in that cell of a furniture layer: column `<col>` and row `<row>` of the panel's grid, counted from 0. It moves, stretches and copies with its column and row exactly as a character in that cell would. It belongs to the panel above it, after the panel's `@cols`, and may come before, between or after its layers. The character must be a piece or a desk in the legend. A piece on the wall or the band is placed in row 0.
+Places one piece or desk, as if its character stood in that cell of a furniture layer: column `<col>` and row `<row>` of the panel's grid, counted from 0. Under `@pieces numbered`, a piece's line ends with its number, its place in the file's order of pieces (see "Pieces in an order of your own, across panels"); a line takes a number only then. It moves, stretches and copies with its column and row exactly as a character in that cell would. It belongs to the panel above it, after the panel's `@cols`, and may come before, between or after its layers. The character must be a piece or a desk in the legend. A piece on the wall or the band is placed in row 0.
 
 Each `@place` line is a block of its own in the furniture's order, as a furniture layer is (see "Furniture"). Use `@place` where two pieces share a cell, which one grid cannot draw; where pieces must come in an order of your own, since the order decides which stops agents visit in turn and which piece is drawn over which; and in a file a program writes.
+
+### `@pieces numbered`
+
+Orders the pieces placed by `@place` lines by the numbers their lines end with, across panels. A file has one at most. See "Pieces in an order of your own, across panels".
 
 ### `@fallback <layout>`
 
@@ -422,7 +426,7 @@ A seat cannot be placed on its own. The entries that are only a seat, `couch_sea
 
 **Desks.** Place the `desk` entry with `north` or `south`. Each desk character in a furniture layer is one desk, and a desk's 14 by 8 art must lie on the floor. Desks are numbered by their position once the file is stretched to the pane: top to bottom, then left to right, unless `@desks written` numbers them in the order the file writes them, or `@desks pods` tile copy by tile copy. The office draws a desk's own chair and filing cabinet.
 
-**How much room a desk takes.** A desk's art is 14 pixels wide and 8 tall, with its top-left at the cell. The agent sits on the desk's south side at a south-facing desk, with its feet 4 rows below the desk's top, so inside the desk's art, and a column within 2 of the desk's middle. At a north-facing desk the agent sits behind the desk, with its feet 12 rows below the desk's top, 4 rows below its bottom edge. The office adds more art of its own. Desks are numbered from 0, and it stands a filing cabinet, 4 wide and 6 tall, with its top level with the desk's and one clear column west of it, beside every even-numbered desk (0, 2, 4 and so on); a cabinet that would run past the floor's last row is left out. It also puts a task chair, 8 wide and 5 tall, behind every north-facing desk, from 6 rows below the desk's top to 10 rows. So leave at least 5 clear columns west of an even desk, and for a north-facing desk about 5 clear rows below its art for the chair and the agent, so that an agent can reach the seat. A desk placed closer than that to a wall, a piece or another desk can seal the floor. Other pieces come in the order the file writes them: each furniture layer and each `@place` line is a block, the blocks come in the order the file writes its panels and their layers and lines, and within a furniture layer the pieces come top to bottom, then left to right. That order decides which stops agents visit in turn and which pieces go first where two are tied for a place, so the same file at the same pane always gives the same office.
+**How much room a desk takes.** A desk's art is 14 pixels wide and 8 tall, with its top-left at the cell. The agent sits on the desk's south side at a south-facing desk, with its feet 4 rows below the desk's top, so inside the desk's art, and a column within 2 of the desk's middle. At a north-facing desk the agent sits behind the desk, with its feet 12 rows below the desk's top, 4 rows below its bottom edge. The office adds more art of its own. Desks are numbered from 0, and it stands a filing cabinet, 4 wide and 6 tall, with its top level with the desk's and one clear column west of it, beside every even-numbered desk (0, 2, 4 and so on); a cabinet that would run past the floor's last row is left out. It also puts a task chair, 8 wide and 5 tall, behind every north-facing desk, from 6 rows below the desk's top to 10 rows. So leave at least 5 clear columns west of an even desk, and for a north-facing desk about 5 clear rows below its art for the chair and the agent, so that an agent can reach the seat. A desk placed closer than that to a wall, a piece or another desk can seal the floor. Other pieces come in the order the file writes them: each furniture layer and each `@place` line is a block, the blocks come in the order the file writes its panels and their layers and lines, and within a furniture layer the pieces come top to bottom, then left to right. `@pieces numbered` orders them by number instead, across panels. That order decides which stops agents visit in turn and which pieces go first where two are tied for a place, so the same file at the same pane always gives the same office.
 
 **Optional pieces.** `optional <rank>` marks a piece that may be dropped. If the floor is sealed, so that a pocket of it is cut off from the elevator or an agent cannot reach a desk's seat, the office drops every piece of the lowest rank at once, and tries again with the next rank if it is still sealed. A dropped piece is gone entirely: its art, its footprint and its place to rest. If the floor is still sealed once every optional piece is gone, the file is refused at that pane size. A piece with no `optional` is never dropped. Plants are the usual candidates. A desk cannot be optional.
 
@@ -450,7 +454,7 @@ At a pane smaller than the file's drawn size, or where the floor is refused or c
 
 ## Following the pane as today's office does
 
-Five fixed words let a drawing follow rules of the built-in office that stretch and tile marks alone cannot say. Each says one thing and takes no formula, and a file that uses none of them reads exactly as before.
+These fixed words let a drawing follow rules of the built-in office that stretch and tile marks alone cannot say. Each says one thing and takes no formula, and a file that uses none of them reads exactly as before.
 
 ### A panel's share as a percent
 
@@ -488,19 +492,53 @@ pieces:  .p...qp...q...
 
 A tile may hold several cuts. A cut stands inside its run, not at its end, where a copy cut after it would be a whole one, and a tile written all in `T` is a plain tile. Rows take `T` as columns do, and a tile cut on both axes copies its corner as whole copies do.
 
-### A piece that needs room
+### A piece or a finish for some sizes of floor
 
-`from <w>x<h>` after a piece's entry in the legend places the piece only where the floor box is at least `w` wide and `h` tall, each from 0 to 1024: 0 is any. The floor box is the floor below the north wall, without the apron's rows: on a bare pane, the pane's width, and its height less the wall's. Elsewhere the piece, every copy of it, is left out before anything is built from it, so it leaves no art, no ground and no place to rest.
+`from <w>x<h>` after a piece's or a finish's entry in the legend places it only where the floor box is at least `w` wide and `h` tall, each from 0 to 1024: 0 is any. `until <w>x<h>` places it only where the floor box is narrower than `w` or shorter than `h`, a 0 never ending it: `until 108x0` is up to 107 wide on any height. So `from A until B` reads as a range, from a floor at least A until a floor at least B, and `until` must reach past `from` on one axis at least. The floor box is the floor below the north wall, without the apron's rows: on a bare pane, the pane's width, and its height less the wall's. Elsewhere the piece, every copy of it, is left out before anything is built from it, so it leaves no art, no ground and no place to rest; a finish outside its sizes is not laid, and the floor under it is what the other layers draw there.
 
-Use it for a piece that only fits, or only belongs, on a large enough floor. The built-in office shows its printer, its fish tank and its kitchen island each from a size of its own:
+Use them for a piece that only fits, or only belongs, on floors of some sizes. The built-in office shows its printer, its fish tank and its kitchen island each from a size of its own, its lounge rug from 69 wide, and on floor 0 the coat rack beside the meeting room's east chair from 75 wide until the trio's chairs arrive at 108, then again from 140, which takes two characters:
 
 ```
 @legend
   p  printer from 120x60
   F  fish_tank from 113x0
+  u  finish area_rug from 69x0
+  k  coat_rack from 75x0 until 108x0
+  K  coat_rack from 140x0
 ```
 
-A desk takes no `from`: a desk is there where its tile copies it.
+A desk takes neither: a desk is there where its tile copies it.
+
+### A lane that grows with the floor
+
+`@lane <region> <n>%` makes the lane `floor(H * n / 100)` rows tall on a floor `H` rows tall, `n` from 1 to 99, and never fewer rows than it is drawn. `H` is the floor box's height, the floor below the north wall without the apron's rows, as `from` measures it. The rows the lane gains are added to its first row, and come out of the rows above it: each panel that draws the lane stretches and tiles its other rows in what is left, so the band above the lane is shorter by as much, and whatever stands below the lane's first row keeps its place from the floor's foot.
+
+Use it where the lane should take a share of the floor as the pane grows taller, as the built-in office's lane is a tenth of the floor's height, never under 8 rows: draw it 8 rows tall, and say
+
+```
+@lane lane 10%
+```
+
+The lane's rows must be fixed, one run of them in each panel that draws it, and its panels side by side: a stacked frame gives the lane's panel its own share of the height, which the lane can't take from. A file's smallest pane is the least from which every panel keeps its other rows' drawn height as the lane grows.
+
+### Pieces in an order of your own, across panels
+
+The pieces come in the order the file writes them, panel by panel, so a panel's pieces all come before the next panel's. `@pieces numbered` orders the pieces placed by `@place` lines by a number each line ends with instead, from 1 to 16384, across panels: the piece numbered 1 first, then 2, and so on. The order decides which stops agents visit in turn, and which piece is drawn over which. Under it, every piece's `@place` line has a number, each number once in the file, and a desk's line has none, since `@desks` orders the desks. Pieces drawn in a furniture layer come after the numbered ones, in the order written.
+
+Use it where the pieces of two panels must interleave, as the built-in office's stops do from 128 pixels tall, its lounge couch in the desks band, then its pantry counter in the left column, then its printer in the band again:
+
+```
+@pieces numbered
+
+@panel east
+...
+@place C 30 14 1
+@place p 120 80 3
+
+@panel west
+...
+@place K 10 50 2
+```
 
 ### Desks numbered pod by pod
 
@@ -594,14 +632,20 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 **A directive used wrongly.**
 
 - `unknown directive "@door"`: check the spelling against the directives above.
-- `@lane comes once`, and the same for `@layout`, `@fallback`, `@frame`, `@legend`, `@desks` and `@apron`: keep one.
-- `@layout takes one name`, `@lane takes one region`, `@wall takes a region, a side and maybe door <percent>`, `@apron takes nothing`: the directive has the wrong number of words.
+- `@lane comes once`, and the same for `@layout`, `@fallback`, `@frame`, `@legend`, `@desks`, `@apron` and `@pieces`: keep one.
+- `@layout takes one name`, `@lane takes one region, and maybe its share of the floor's height, <n>%`, `@wall takes a region, a side and maybe door <percent>`, `@apron takes nothing`, `@pieces takes numbered`: the directive has the wrong number of words.
+- `@lane's share is a percent from 1 to 99: @lane <region> <n>%`: write the share as a whole number from 1 to 99 and `%`.
+- `@lane's share grows the lane in panels side by side, and @frame stacks them`: lay the panels side by side, or give the lane no share.
+- `row 35 of panel main draws the lane, so with @lane's share it is fixed`: mark the lane's rows `=`.
+- `@pieces "written" is not numbered`: the word is `numbered`.
 - `@desks takes drawn, written or pods`: give one of the three words.
 - `@desks "sideways" is not drawn, written or pods`: the word is one of those three.
 - `@desks pods numbers the desks tile copy by tile copy, and no panel has a tile`: give a panel a tile, or number the desks another way.
 - `@exact takes a floor box's <w>x<h> and a layout's name`, `"168x": @exact's floor box is <w>x<h>, each from 1 to 1024`: write the size as two whole numbers joined by `x`, then the layout's name.
 - `two @exact lines name 168x82: one floor box has one drawing`: keep one.
-- `@place takes a legend character, a column and a row`: give one character and two whole numbers, the column first.
+- `@place takes a legend character, a column and a row`: give one character and two whole numbers, the column first, and the piece's number after them under `@pieces numbered`.
+- `@place's number is from 1 to 16384`, `number 7 is given twice`: give each piece's line its own number.
+- `@place's number needs @pieces numbered`, `with @pieces numbered, a piece's @place line carries its number`, `a desk's @place line takes no number: @desks numbers the desks`: number every piece's line, and no desk's, under `@pieces numbered`, and none without it.
 - `@cols belongs to a @panel`, `@layer belongs to a @panel`, `@place belongs to a @panel`: move it below a `@panel` line.
 - `this line is not a directive, and no @legend or grid is open to hold it (a grid's rows run unbroken)`: a line stands where nothing can hold it. The usual cause is a blank or comment line in the middle of a grid, which ended it, so the next row has no grid.
 
@@ -612,16 +656,17 @@ The mistakes fall into groups. The messages below are the real wording. A messag
 - `'#' starts a comment and can't be a legend character`: `#` cannot stand for anything. See the comment rule under `@legend`.
 - `'D' is given twice`: each character has one meaning.
 - `the catalog has no entry "sofa_bed"`: check the name against the catalog table.
-- `"up" is not a facing (north, south, east or west), optional <rank>, wall, band, sort-south or from <w>x<h>`: a word after the entry is none of these.
-- `a piece is <entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south] [from <w>x<h>], each once`: a word is repeated.
-- `from takes <w>x<h>, each from 0 to 1024`: the size after `from` is missing or out of range.
+- `"up" is not a facing (north, south, east or west), optional <rank>, wall, band, sort-south, from <w>x<h> or until <w>x<h>`: a word after the entry is none of these.
+- `a piece is <entry> [north|south|east|west] [optional <rank>] [wall] [band] [sort-south] [from <w>x<h>] [until <w>x<h>], each once`: a word is repeated.
+- `from takes <w>x<h>, each from 0 to 1024`, `until takes <w>x<h>, each from 0 to 1024`: the size after `from` or `until` is missing or out of range.
+- `until 0x0 is never: every floor is at least that`, `until 75x0 is not past from 108x0, so it is never placed`: make `until` reach past `from` on one axis at least.
 - `optional takes a rank from 1 to 9`, `wander takes a share from 1 to 1000`, `sorted takes a lead from 0 to 99`: the number is missing or out of range.
-- `a region is region <name> [gather] [wander <share>]`, `a finish is finish <entry> [sorted [<lead>]]`: the words after `region` or `finish` are wrong.
+- `a region is region <name> [gather] [wander <share>]`, `a finish is finish <entry> [sorted [<lead>]] [from <w>x<h>] [until <w>x<h>], each once`: the words after `region` or `finish` are wrong.
 - `two regions are called "lounge"`: region names are unique.
 - `region "lob\x01by" holds a control character`: a region's name is printable characters only.
 - `'x' is in the legend and no grid draws it`: remove the line, or draw the character. (`floor` and `blocked` may go undrawn.)
 - `printer has no area trait`: `finish` takes only `area_rug`, `doormat` or `runner`.
-- `a desk faces north or south`, `a desk is not wall, band, optional or sort-south`, `a desk takes no from: a desk is there where its tile is`: a desk takes only `north` or `south`.
+- `a desk faces north or south`, `a desk is not wall, band, optional or sort-south`, `a desk takes no from or until: a desk is there where its tile is`: a desk takes only `north` or `south`.
 - `couch_seat is a seat, placed through its body`: place the body, here `lounge_couch`, instead.
 - `runner is an area, drawn over a box, so the legend gives it as finish <entry>`: write `finish runner`.
 - `plant faces south, or north too where its entry has flip_back: it has no seats and no dwell`: decor takes no other facing. Remove the facing word.
@@ -691,6 +736,12 @@ A file that parses can still be refused when it is stretched to a pane, for the 
 
 ```
 go run ./cmd/layoutgen --floor 0 --cols 168 --rows 59 floor-0-168x59.layout
+```
+
+`--px WxH` names the pane in pixels instead, a terminal column one pixel wide and a row two tall, and reaches the odd heights rows can't: give it, or `--cols` and `--rows`, not both. Its default name is `floor-N-WxHpx`. For floor 0 on a pane 137 by 121 pixels:
+
+```
+go run ./cmd/layoutgen --floor 0 --px 137x121 floor-0-137x121px.layout
 ```
 
 It prints one line with the pane size in pixels, the number of desks and the number of lines. The layout's name is the file's name without `.layout`, so name the file after the layout.

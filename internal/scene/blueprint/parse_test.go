@@ -653,8 +653,9 @@ var newSyntax = []string{"@apron", "@place", "@desks", " band", " sort-south", "
 
 // newSyntaxTexts is the never-panic tests' second corpus: today's floor 0 at
 // 168x116, lifted and written, which uses all of newSyntax (it fails t where
-// it does not); the guide's nook; and a file that uses each of the format's
-// five additions (additionsText).
+// it does not); the guide's nook; a file that uses each of the format's five
+// additions (additionsText); and one that uses each of the second round's
+// words (secondRoundText).
 func newSyntaxTexts(t *testing.T) []syntaxText {
 	t.Helper()
 	s, ok := layout.Compute(layout.Full(168, 116), nil, layout.FloorSeed(0))
@@ -670,7 +671,9 @@ func newSyntaxTexts(t *testing.T) []syntaxText {
 			t.Errorf("premise: the written floor uses no %q", w)
 		}
 	}
-	return []syntaxText{{"lifted", written}, {"nook", theGuidesFile(t, "nook")}, {"additions", additionsText(t)}}
+	return []syntaxText{
+		{"lifted", written}, {"nook", theGuidesFile(t, "nook")}, {"additions", additionsText(t)}, {"second-round", secondRoundText(t)},
+	}
 }
 
 // mustNotPanic parses src as the file called file, failing the test where

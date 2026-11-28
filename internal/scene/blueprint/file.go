@@ -46,9 +46,14 @@ type Meaning struct {
 	Wander    int
 	Sorted    bool // a Finish that sorts among the pieces, not under everything
 	Lead      int  // the rows north of its top row a sorted Finish sorts at
-	// From is the least floor box a Piece is placed on (`from <w>x<h>`): it is
-	// left out where the floor is narrower or shorter. 0 is any.
+	// From is the least floor box a Piece or a Finish is placed on (`from
+	// <w>x<h>`): it is left out where the floor is narrower or shorter. 0 is
+	// any.
 	From layout.Size
+	// Until is the floor box from which a Piece or a Finish is left out
+	// (`until <w>x<h>`): it stands only where the floor is narrower than W or
+	// shorter than H, a 0 never ending it. 0x0 is no until.
+	Until layout.Size
 }
 
 // MeaningKind is the kind of thing a legend character stands for.
@@ -87,6 +92,9 @@ type Place struct {
 	Col, Row int // the cell, counted from 0 in the panel's drawn grid
 	After    int // how many of the panel's Layers are written before it
 	Line     int // the file line, from 1, for errors
+	// Number is the piece's place in the file's piece order, under
+	// `@pieces numbered`: 1 or more; 0 where the line gives none.
+	Number int
 }
 
 // Wall is a walled edge of a region, with at most one door.
@@ -148,14 +156,18 @@ type Exact struct {
 
 // File is a parsed layout.
 type File struct {
-	Name     string
-	Legend   map[rune]Meaning
-	Order    []rune // every legend character, in the order the legend writes them
-	Lane     string
-	Fallback string
-	Walls    []Wall
-	Panels   []Panel
-	Frame    Frame // one panel, weight 1, where the file has no @frame
+	Name   string
+	Legend map[rune]Meaning
+	Order  []rune // every legend character, in the order the legend writes them
+	Lane   string
+	// LaneShare is the lane's height as a percent of the floor's, 1 to 99
+	// (`@lane <region> <n>%`): never fewer rows than drawn. 0 is its drawn
+	// height.
+	LaneShare int
+	Fallback  string
+	Walls     []Wall
+	Panels    []Panel
+	Frame     Frame // one panel, weight 1, where the file has no @frame
 	// Apron says the grids draw the carpet apron above the floor: their first
 	// apronRows rows are the apron's, the floor's first row after them.
 	Apron bool
@@ -164,6 +176,10 @@ type File struct {
 	Desks DeskOrder
 	// Exacts is the file's drawings for one pane each, in the order written.
 	Exacts []Exact
+	// PiecesNumbered orders the pieces placed by @place lines by the numbers
+	// the lines give, across panels (`@pieces numbered`); the pieces of
+	// furniture layers come after them, as written.
+	PiecesNumbered bool
 }
 
 // LineError is a line of a layout file that is wrong.
