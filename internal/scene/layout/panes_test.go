@@ -1,0 +1,28 @@
+package layout_test
+
+import (
+	"slices"
+	"testing"
+
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/layout/layouttest"
+)
+
+// layouttest cannot import this package's test files, so it restates the
+// sweep's panes; this holds the restatement to the sweep.
+func TestTheSweepPanesLayouttestExportsAreTheSweeps(t *testing.T) {
+	golden, sweep := layout.GoldenPanes(), layout.SweepPanes()
+	full := slices.Concat(golden, sweep)
+	if got := layouttest.FullPanes(); !slices.Equal(got, full) {
+		t.Errorf("layouttest.FullPanes has %d panes, the sweep's golden and sweep viewports %d, or they differ", len(got), len(full))
+	}
+	short := slices.Clone(golden)
+	for i, v := range sweep {
+		if i%5 == 0 {
+			short = append(short, v)
+		}
+	}
+	if got := layouttest.ShortPanes(); !slices.Equal(got, short) {
+		t.Errorf("layouttest.ShortPanes has %d panes, the lift sweep's short form %d, or they differ", len(got), len(short))
+	}
+}

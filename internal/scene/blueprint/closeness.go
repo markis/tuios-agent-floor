@@ -1,0 +1,233 @@
+package blueprint
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+
+	"tuios-office/internal/scene/layout"
+)
+
+// DeskDelta is how many desks a layout seats more (+) or fewer (-) than
+// today's office, over the floor-panes it built.
+type DeskDelta struct {
+	Mean  float64 // the mean of (layout's desks - today's)
+	Worst int     // the value furthest from 0 (the first, on a tie)
+}
+
+// Closeness is how one layout's office compares with today's over a set of
+// panes and floors. Every floor-pane where today's office lays out is one of
+// Panes; each is exactly one of Unbuilt, Identical, FurnitureOnly or counted
+// under one FirstPart kind, so those add up to Panes.
+type Closeness struct {
+	Layout        string
+	Floors        []int
+	Panes         int            // floor-panes compared: those where today's office lays out
+	Unbuilt       int            // of those, the layout gave no office
+	Identical     int            // layout.Differences found nothing
+	FurnitureOnly int            // differences, all of the furniture kinds (see firstPart)
+	FirstPart     map[string]int // the rest, by the kind of the first non-furniture difference
+	DeskDelta     DeskDelta      // over the built floor-panes
+	// WalkableAgree is, over the built floor-panes, the share of cells of the
+	// floor's box (layout.FloorBox: not the wall band, not the insets) that are
+	// walkable in both offices or in neither. A floor-pane whose two masks differ
+	// in size, or where either has none, agrees on none of its cells. Zero where
+	// no floor-pane was built.
+	WalkableAgree float64
+}
+
+// Measure compares the layout called name with layout.Compute for floors,
+// over panes, in one pass. A floor-pane is compared only where today's office
+// lays out; where the layout then gives none it is Unbuilt and nothing else.
+func Measure(name string, floors []int, panes []layout.Viewport) Closeness {
+	return measure(func(v layout.Viewport, floor int) (*layout.Scene, bool) {
+		return Scene(name, v, floor, nil)
+	}, name, floors, panes)
+}
+
+// measure is Measure with the layout's office given as a function, the seam
+// the tests use.
+func measure(scene func(v layout.Viewport, floor int) (*layout.Scene, bool), name string, floors []int, panes []layout.Viewport) Closeness {
+	c := Closeness{Layout: name, Floors: slices.Clone(floors), FirstPart: map[string]int{}}
+	var built, agree, cells, deskSum int
+	for _, floor := range floors {
+		for _, v := range panes {
+			today, ok := layout.Compute(v, nil, layout.FloorSeed(floor))
+			if !ok {
+				continue
+			}
+			c.Panes++
+			got, ok := scene(v, floor)
+			if !ok || got == nil {
+				c.Unbuilt++
+				continue
+			}
+			built++
+			delta := len(got.HomeDesks) - len(today.HomeDesks)
+			deskSum += delta
+			if abs(delta) > abs(c.DeskDelta.Worst) {
+				c.DeskDelta.Worst = delta
+			}
+			t := walkableAgreement(v, today, got)
+			agree += t.agree
+			cells += t.cells
+			diffs := layout.Differences(today, got)
+			switch kind, furniture := firstPart(diffs); {
+			case len(diffs) == 0:
+				c.Identical++
+			case furniture:
+				c.FurnitureOnly++
+			default:
+				c.FirstPart[kind]++
+			}
+		}
+	}
+	if built > 0 {
+		c.DeskDelta.Mean = float64(deskSum) / float64(built)
+	}
+	if cells > 0 {
+		c.WalkableAgree = float64(agree) / float64(cells)
+	}
+	return c
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
+
+// tally is a count of cells in agreement out of a count of cells.
+type tally struct{ agree, cells int }
+
+// walkableAgreement is how many of the cells of v's floor box are walkable in
+// both a and b or in neither, and how many cells the box has.
+func walkableAgreement(v layout.Viewport, a, b *layout.Scene) tally {
+	box, ok := layout.FloorBox(v)
+	if !ok {
+		return tally{}
+	}
+	cells := box.W * box.H
+	ma, mb := a.Walkable, b.Walkable
+	if ma == nil || mb == nil || ma.Width() != mb.Width() || ma.Height() != mb.Height() {
+		return tally{0, cells}
+	}
+	agree := 0
+	for y := max(box.Y, 0); y < min(box.Bottom(), ma.Height()); y++ {
+		for x := max(box.X, 0); x < min(box.Right(), ma.Width()); x++ {
+			if ma.Walkable(x, y) == mb.Walkable(x, y) {
+				agree++
+			}
+		}
+	}
+	return tally{agree, cells}
+}
+
+// The kinds of part that are furniture, as kindOf names them: what a layout
+// file may draw differently from today's office without moving a desk, the lane,
+// a zone, a wall or a lamp. Waypoints (Differences' "waypoint ..."), fixtures
+// ("fixture ...", "extra fixture ...", "fixtures", "paint order of fixtures ..."),
+// the mask, the reach set and the routing graph. A "more ..." line, which counts
+// what a section's cap held back, is of the section's kind.
+const (
+	kindWaypoint = "waypoint"
+	kindFixture  = "fixture"
+)
+
+var furnitureKinds = []string{kindWaypoint, kindFixture, "mask", "reach set", "routing graph"}
+
+// kindOf is the kind of part a Difference's Part names: its words without the
+// numbers, grouped by what they describe. "desk 3" and "desk 3 approach" are
+// "desk", but "desk count" is its own kind, as are "wander zone" (count or
+// one), "wall piece count", "lamp"; a scalar is its own name ("Lane").
+func kindOf(part string) string {
+	words := strings.Fields(part)
+	words = slices.DeleteFunc(words, func(w string) bool { return strings.Trim(w, "0123456789") == "" })
+	if len(words) > 0 && words[0] == "more" {
+		words = words[1:]
+	}
+	if len(words) == 0 {
+		return part
+	}
+	switch words[0] {
+	case "waypoint", "waypoints":
+		return kindWaypoint
+	case "fixture", "fixtures", "extra", "paint":
+		return kindFixture
+	case "desk", "desks":
+		if len(words) == 2 && words[1] == "count" {
+			return "desk count"
+		}
+		return "desk"
+	case "wander":
+		return "wander zone"
+	case "lamp", "lamps":
+		return "lamp"
+	}
+	return strings.Join(words, " ")
+}
+
+// firstPart is the kind of the first difference that is not furniture, and
+// whether there is none and every difference is of a furniture kind. With no
+// differences at all it is "" and false.
+func firstPart(diffs []layout.Difference) (string, bool) {
+	if len(diffs) == 0 {
+		return "", false
+	}
+	for _, d := range diffs {
+		if k := kindOf(d.Part); !slices.Contains(furnitureKinds, k) {
+			return k, false
+		}
+	}
+	return "", true
+}
+
+// Markdown is the report for several layouts: the method, as the caller
+// states it, then a table for each layout. Its output depends on nothing but
+// its arguments.
+func Markdown(cs []Closeness, method string) string {
+	var b strings.Builder
+	b.WriteString("# How close the office files are to today's office\n\n")
+	b.WriteString("## How it was measured\n\n")
+	b.WriteString(strings.TrimSpace(method))
+	b.WriteString("\n\n")
+	for _, c := range cs {
+		fmt.Fprintf(&b, "## %s\n\n", c.Layout)
+		fmt.Fprintf(&b, "Measured on floors %s. %d floor-panes were compared; the layout built no office on %d of them.\n\n",
+			floorList(c.Floors), c.Panes, c.Unbuilt)
+		b.WriteString("| Measure | Floor-panes | Share |\n|---|---:|---:|\n")
+		row := func(label string, n int) {
+			fmt.Fprintf(&b, "| %s | %d | %s |\n", label, n, share(n, c.Panes))
+		}
+		row("identical", c.Identical)
+		row("furniture only", c.FurnitureOnly)
+		row("no office built", c.Unbuilt)
+		for _, k := range slices.Sorted(maps.Keys(c.FirstPart)) {
+			row(k, c.FirstPart[k])
+		}
+		fmt.Fprintf(&b, "\nDesks against today's, over the floor-panes built: mean %+.2f, worst %+d.\n", c.DeskDelta.Mean, c.DeskDelta.Worst)
+		fmt.Fprintf(&b, "Walkable cells in agreement: %.1f%%.\n\n", 100*c.WalkableAgree)
+	}
+	return b.String()
+}
+
+func share(n, of int) string {
+	if of == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%.1f%%", 100*float64(n)/float64(of))
+}
+
+func floorList(floors []int) string {
+	if len(floors) == 0 {
+		return "(none)"
+	}
+	parts := make([]string, len(floors))
+	for i, f := range floors {
+		parts[i] = strconv.Itoa(f)
+	}
+	return strings.Join(parts, ", ")
+}
