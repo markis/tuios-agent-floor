@@ -3,6 +3,7 @@
 package scene
 
 import (
+	"cmp"
 	"image"
 	"maps"
 	"slices"
@@ -135,6 +136,17 @@ type Engine struct {
 	// chats are the office's conversations, each keyed by its venue, the venue's
 	// floor in the key (floor/mod.rs:534-536). One whose floor is left expires.
 	chats map[chitchat.Venue]*chitchat.Chat
+	// cast is the index each agent in the office was given, by id: in a theme
+	// whose figures are a cast, the character it wears plus the cast's length
+	// for each round of recolouring (figure.CharacterOf). A main agent takes
+	// the lowest index free as it arrives, in the order the office first saw
+	// it, and frees it when its slot is gone; a subagent takes none of its own,
+	// and holds its parent's (recast). It lives in memory: a new engine, as
+	// after a restart, starts with no one cast. castSeq is the Seq of the slot
+	// each index was given to, so that a slot made anew under an id is a new
+	// arrival.
+	cast    map[agent.ID]int
+	castSeq map[agent.ID]uint64
 }
 
 // layoutKey is what a cached layout is of: two layouts never share one. The
@@ -154,7 +166,10 @@ type cachedLayout struct {
 // NewEngine is an engine that draws with pack: the pack of the theme its frames
 // are drawn from (Input.World).
 func NewEngine(pack *art.Pack) *Engine {
-	return &Engine{pack: pack, looks: figure.NewCache(pack), coffee: figure.NewCoffee(), chats: map[chitchat.Venue]*chitchat.Chat{}}
+	return &Engine{
+		pack: pack, looks: figure.NewCache(pack), coffee: figure.NewCoffee(), chats: map[chitchat.Venue]*chitchat.Chat{},
+		cast: map[agent.ID]int{}, castSeq: map[agent.ID]uint64{},
+	}
 }
 
 // FigureBounds is the pixels of p's figure: its frame's size from its top-left pixel, in the
@@ -162,7 +177,7 @@ func NewEngine(pack *art.Pack) *Engine {
 //
 //nolint:gocritic // hugeParam: a Placement is passed by value, as the hit test takes its bounds
 func (e *Engine) FigureBounds(p figure.Placement) image.Rectangle {
-	fr := e.pack.Piece(p.Piece).FrameAt(p.Frame)
+	fr := e.looks.Art(p.ID, p.Piece).FrameAt(p.Frame)
 	return image.Rect(p.TopLeft.X, p.TopLeft.Y, p.TopLeft.X+fr.W(), p.TopLeft.Y+fr.H())
 }
 
@@ -293,7 +308,7 @@ func (e *Engine) figuresOf(in *Input, ctx *paint.Context, agents *agent.Scene) [
 	step := e.walksOf(in).Step(s, agents, now, motion)
 	placing := &figure.Input{
 		Scene: s, Pack: e.pack, Theme: in.Theme, Figures: &in.World.Figures, Signals: &in.World.Signals,
-		Agents: agents, Now: now, Beat: in.Timing.Beat, Motion: motion, Poses: step.Poses,
+		Agents: agents, Now: now, Beat: in.Timing.Beat, Motion: motion, Poses: step.Poses, Cast: e.cast,
 	}
 	chats := e.chats
 	if in.Settled {
@@ -354,14 +369,75 @@ func visitorsOf(s *layout.Scene, visits []figure.Visit) []chitchat.Visitor {
 // floorOf is the agents of in's floor; nil for nobody. The looks of all who are
 // in the office are kept, in its theme's figures, whichever floor they are on:
 // one floor's alone would have the others' made anew each time another is shown.
+// The cast is the whole office's too, brought in line with in's agents first.
 func (e *Engine) floorOf(in *Input) *agent.Scene {
+	e.recast(in.Agents)
 	e.looks.Wear(&in.World.Figures)
+	e.looks.Cast(e.cast)
 	if in.Agents == nil {
 		e.looks.Retain(nil)
 		return nil
 	}
 	e.looks.Retain(in.Agents.Agents)
 	return floor.Project(in.Agents, in.Floor)
+}
+
+// recast brings the cast in line with agents, the whole office's (nil for
+// nobody). It frees the index of each agent whose slot is gone, or was made
+// anew under its id. Then each main agent new to it takes the lowest index
+// free, in the order the office first saw them (agent.Slot.Seq, then id), so
+// that several arriving in one read take theirs in the order they were
+// listed. Then each new subagent takes its parent's index without holding
+// one: it wears its parent's character, with its team's cap, and does not
+// use up the cast. One whose parent is gone wears the first character's, index
+// 0. An agent keeps what it was given for as long as its slot lives, so that
+// its character never changes while it runs: a subagent whose parent leaves
+// keeps its parent's character until it leaves too, while the next to arrive
+// takes the index its parent freed. The cast is kept whatever the theme, as it
+// costs a walk of the agents; only a cast reads it.
+func (e *Engine) recast(agents *agent.Scene) {
+	var living map[agent.ID]*agent.Slot
+	if agents != nil {
+		living = agents.Agents
+	}
+	for id := range e.cast {
+		if s := living[id]; s == nil || s.Seq != e.castSeq[id] {
+			delete(e.cast, id)
+			delete(e.castSeq, id)
+		}
+	}
+	var mains, subs []*agent.Slot
+	for id, s := range living {
+		switch _, cast := e.cast[id]; {
+		case cast:
+		case s.ParentID == nil:
+			mains = append(mains, s)
+		default:
+			subs = append(subs, s)
+		}
+	}
+	if len(mains) > 0 {
+		taken := map[int]bool{}
+		for id, index := range e.cast {
+			if living[id].ParentID == nil {
+				taken[index] = true
+			}
+		}
+		slices.SortFunc(mains, func(a, b *agent.Slot) int {
+			return cmp.Or(cmp.Compare(a.Seq, b.Seq), cmp.Compare(a.ID, b.ID))
+		})
+		free := 0
+		for _, s := range mains {
+			for taken[free] {
+				free++
+			}
+			taken[free] = true
+			e.cast[s.ID], e.castSeq[s.ID] = free, s.Seq
+		}
+	}
+	for _, s := range subs {
+		e.cast[s.ID], e.castSeq[s.ID] = e.cast[*s.ParentID], s.Seq // 0 for a parent gone
+	}
 }
 
 // keepsWalks is whether in's frame is a live one of a floor of the building's, the

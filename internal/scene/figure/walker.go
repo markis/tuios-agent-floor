@@ -81,7 +81,7 @@ func walker(in *Input, s *agent.Slot, index int, seg physics.Segment, coffee boo
 		pose = poseWalkingCoffee
 	}
 	piece := in.piece(pose)
-	anim := in.Pack.Piece(piece)
+	anim := in.art(s, piece)
 	frame := WalkFrame(seg.Traveled(), anim)
 	room := in.Scene.Room()
 	top := walkerTopLeft(room, seg.At())

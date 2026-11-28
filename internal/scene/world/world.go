@@ -319,6 +319,41 @@ func (n *node) checkArt() error {
 			}
 		}
 	}
+	if c := n.w.Figures.Characters; c != nil {
+		return n.checkCast(c)
+	}
+	return nil
+}
+
+// walkPoses are the poses a walker is drawn in, whose frames step by the
+// ground it covers: their art needs a stride.
+var walkPoses = [...]string{"walking", "walking_back", "walking_coffee"}
+
+// checkCast refuses a cast whose character draws a pose with art the pack
+// does not draw, or walks in art with no stride; or a recolour of a key the
+// pack's palette lacks.
+func (n *node) checkCast(c *CharacterFigures) error {
+	p, d := n.w.Pack, n.from[topFigures]
+	at := d.lineOf(topFigures, "characters", d.headerOf(topFigures, 1))
+	for i, ch := range c.Characters {
+		line := d.itemOf(join(topFigures, "characters"), i, at)
+		for _, pose := range PoseNames {
+			name, _ := c.Draws(i, pose)
+			if !drawn(p, name) {
+				return d.errf(line, errArt, "[figures.characters] %q draws %s with %q, which is no piece or sprite of the pack",
+					ch.Name, pose, name)
+			}
+			if slices.Contains(walkPoses[:], pose) && p.Named(name).Stride() == 0 {
+				return d.errf(line, errArt, "[figures.characters] %q walks (%s) in %q, which has no stride", ch.Name, pose, name)
+			}
+		}
+	}
+	for _, k := range c.RecolourKeys {
+		if _, ok := p.Palette().IndexOf(k); !ok {
+			return d.errf(d.lineOf(topFigures, "recolour_keys", at), errArt,
+				"[figures] recolour_keys has %q, which is no key of the pack's palette", k)
+		}
+	}
 	return nil
 }
 

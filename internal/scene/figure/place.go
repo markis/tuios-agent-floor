@@ -38,6 +38,11 @@ type Input struct {
 	Poses map[agent.ID]walk.Pose
 	// Coffee is each agent's cup; nil, nobody has one.
 	Coffee *Coffee
+	// Cast is the index each agent was given, by id, where Figures are a cast
+	// (scene.Engine hands them out): it wears the character that index gives it
+	// (CharacterOf). An agent it lacks wears the first; figures that recolor
+	// read none of it.
+	Cast map[agent.ID]int
 }
 
 // Placement is where and how an agent is drawn this frame: mirrored only where it
@@ -48,8 +53,11 @@ type Placement struct {
 	// canvas's edge moves, or for a walker where it stands, a pixel's rise not to
 	// flip it past what stands by it.
 	SortRow int
-	Piece   art.Piece
-	Frame   int
+	// Piece is what the agent is drawn in: the piece its theme's figures draw
+	// its pose in, or in a cast the pose's own piece, which names the pose its
+	// character's art is for (Cache.Art).
+	Piece art.Piece
+	Frame int
 	// Flip is the art mirrored: a walker heading west.
 	Flip bool
 	// TopLeft is the pixel its frame's first is drawn at.
@@ -141,15 +149,16 @@ func deskOf(scene *layout.Scene, s *agent.Slot) (int, bool) {
 }
 
 // atHome is s seated at the desk of that index, its face lit by its screen's
-// work where the theme tints faces.
+// work where the theme tints faces and its figures name a skin to tint: a
+// cast's do not.
 func atHome(in *Input, s *agent.Slot, index int) Placement {
 	desk := in.Scene.HomeDesks[index]
 	pose, _ := deskSeat(in.Scene, desk).spriteFor(poseOf(s))
 	p := Placement{ID: s.ID, Desk: index, Piece: in.piece(pose)}
-	if in.Signals.FaceTint {
+	if in.Signals.FaceTint && in.Figures.Characters == nil {
 		p.Glow = WorkGlow(s, &in.Theme.ToolGlow)
 	}
-	sprite := in.Pack.Piece(p.Piece)
+	sprite := in.art(s, p.Piece)
 	if s.State.Kind == agent.ActivityRunning {
 		// of the art the seat resolved to, a back view's own loop included
 		p.Frame = typingFrame(s.StateStartedAt, in.Beat, sprite)

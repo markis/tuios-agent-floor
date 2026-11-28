@@ -185,15 +185,7 @@ func (k *Pack) DeskArtTop(facing Facing, y int) int { return max(y-k.DeskRise(fa
 
 // Head is where p's head is, in the pixels of the frame that index shows, and the
 // way it faces; false for a frame that marks none.
-func (k *Pack) Head(p Piece, frame int) (image.Point, HeadView, bool) {
-	s := k.pieces[p]
-	for _, m := range s.Marks(s.Wrap(frame)) {
-		if view, ok := strings.CutPrefix(m.Name, headMark); ok {
-			return image.Pt(m.X, m.Y), HeadView(view), true
-		}
-	}
-	return image.Point{}, "", false
-}
+func (k *Pack) Head(p Piece, frame int) (image.Point, HeadView, bool) { return k.pieces[p].Head(frame) }
 
 // LoadBundled loads the office theme's pack, embedded in the binary.
 func LoadBundled() (*Pack, error) { return LoadPack(assets.FS, officeDir) }
