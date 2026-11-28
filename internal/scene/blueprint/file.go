@@ -87,6 +87,7 @@ type Frame struct {
 type File struct {
 	Name     string
 	Legend   map[rune]Meaning
+	Order    []rune // every legend character, in the order the legend writes them
 	Lane     string
 	Fallback string
 	Walls    []Wall

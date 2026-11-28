@@ -80,6 +80,9 @@ func TestAPlainFileParses(t *testing.T) {
 	if !reflect.DeepEqual(f.Legend, want) {
 		t.Errorf("legend %+v,\nwant %+v", f.Legend, want)
 	}
+	if order := []rune(".xDdCλpvPBaflr"); !slices.Equal(f.Order, order) {
+		t.Errorf("legend order %q, want %q", string(f.Order), string(order))
+	}
 	if w := []Wall{{Region: "lounge", Side: art.East, Door: 50, HasDoor: true}}; !reflect.DeepEqual(f.Walls, w) {
 		t.Errorf("walls %+v, want %+v", f.Walls, w)
 	}
@@ -140,8 +143,8 @@ func TestCRLFIsRead(t *testing.T) {
 }
 
 // TestWhatALayoutFileIgnores edits plain.layout in ways that change nothing:
-// trailing spaces, comments, blank lines between blocks. A '#' starts a comment
-// wherever it stands, so it is never a legend character.
+// trailing spaces, comments, blank lines between blocks. A comment line in the
+// legend is still a comment, unless it reads as a legend line for '#'.
 func TestWhatALayoutFileIgnores(t *testing.T) {
 	src := plainText(t)
 	want, err := Parse("plain", src)
@@ -155,7 +158,8 @@ func TestWhatALayoutFileIgnores(t *testing.T) {
 	}{
 		{"trailing spaces", strings.ReplaceAll(src, "\n", "   \n"), false},
 		{"a comment after every line", strings.ReplaceAll(src, "\n", " # a note\n"), false},
-		{"a '#' where a legend character goes", strings.Replace(src, "@legend\n", "@legend\n  #  floor\n", 1), true},
+		{"a comment line in the legend", strings.Replace(src, "@legend\n", "@legend\n  # the desks come in facing pairs\n", 1), true},
+		{"a comment touching its '#' in the legend", strings.Replace(src, "@legend\n", "@legend\n  #floor is walkable\n", 1), true},
 		{"blank lines in the legend", strings.Replace(src, "@legend\n", "@legend\n\n\n", 1), true},
 		{"a blank line before a grid's first row", strings.Replace(src, "@layer furniture\n", "@layer furniture\n\n", 1), true},
 	} {
@@ -267,7 +271,10 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 	first := func([]string) int { return 1 }
 
 	side := []string{"@panel side", "@cols  1", "@layer regions", "1  .", "@layer furniture", "1  ."}
-	const lastLegend = "  r  finish runner"
+	const (
+		lastLegend = "  r  finish runner"
+		hashChar   = "'#' starts a comment and can't be a legend character"
+	)
 	colsLine := "@cols  " + plainCols
 
 	for _, c := range []struct {
@@ -301,6 +308,9 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"a character that is a space", put(lastLegend, "  \u3000  floor"), next(lastLegend, 1), "but a space"},
 		{"a character that is '@'", put(lastLegend, "  @  floor"), next(lastLegend, 1), "'@': a legend character"},
 		{"a character that is not printable", put(lastLegend, "  \u200b  floor"), next(lastLegend, 1), "printable"},
+		{"a character that is '#', standing for floor", put(lastLegend, "  #  floor"), next(lastLegend, 1), hashChar},
+		{"a character that is '#', standing for a region", put(lastLegend, "  #  region hall"), next(lastLegend, 1), hashChar},
+		{"a character that is '#', standing for an entry", put(lastLegend, "\t#\tprinter wall"), next(lastLegend, 1), hashChar},
 		{"floor with a word after it", put(lastLegend, "  z  floor wet"), on("  z"), "<char> <meaning>"},
 		{"an entry the catalog lacks", put(lastLegend, "  z  sofa_bed"), on("  z"), `no entry "sofa_bed"`},
 		{"a facing word it doesn't know", swap("  C", "  C  lounge_couch up"), on("  C"), `"up" is not a facing`},
@@ -328,6 +338,8 @@ func TestWhatIsWrongWithAFileNamesItsLine(t *testing.T) {
 		{"decor facing east", put(lastLegend, "  z  floor_lamp east"), on("  z"), "floor_lamp faces south"},
 		{"a stop on the wall", put(lastLegend, "  z  printer wall"), on("  z"), "printer is a stop or has seats"},
 		{"a body on the wall", put(lastLegend, "  z  lounge_couch wall"), on("  z"), "lounge_couch is a stop or has seats"},
+		{"an area as a piece", put(lastLegend, "  z  runner"), on("  z"), "runner is an area"},
+		{"a rug as a piece", put(lastLegend, "  z  area_rug"), on("  z"), "area_rug is an area"},
 
 		// @lane and @wall
 		{"no @lane", cut("@lane"), on("@layout"), "no @lane"},

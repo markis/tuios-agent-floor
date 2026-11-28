@@ -50,6 +50,16 @@ const (
 	layerFurniture = "furniture"
 )
 
+// The words a legend meaning starts with, where it is no catalog entry.
+const (
+	wordFloor   = "floor"
+	wordBlocked = "blocked"
+	wordRegion  = "region"
+	wordFinish  = "finish"
+)
+
+var meaningWords = []string{wordFloor, wordBlocked, wordRegion, wordFinish}
+
 // facings is each facing word's facing: a piece's in the legend, a wall's side.
 var facings = map[string]art.Facing{"north": art.North, "south": art.South, "east": art.East, "west": art.West}
 
@@ -70,6 +80,7 @@ var (
 	errOutsidePanel  = errors.New("belongs to a @panel")
 	errLegendLine    = errors.New("a legend line is <char> <meaning>")
 	errLegendChar    = errors.New("a legend character is a printable character but a space, '#' or '@'")
+	errHashChar      = fmt.Errorf("'#' starts a comment and can't be a legend character; %w", errLegendChar)
 	errCharTwice     = errors.New("is given twice")
 	errNoEntry       = errors.New("the catalog has no entry")
 	errFacing        = errors.New("is not a facing (north, south, east or west), optional <rank> or wall")
@@ -83,6 +94,7 @@ var (
 	errDeskFacing    = errors.New("a desk faces north or south")
 	errDeskMarks     = errors.New("a desk is neither wall nor optional")
 	errBareSeat      = errors.New("is a seat, placed through its body")
+	errAreaPiece     = errors.New("is an area, drawn over a box, so the legend gives it as finish <entry>")
 	errDecorFacing   = errors.New("faces south, or north too where its entry has flip_back: it has no seats and no dwell")
 	errWallStop      = errors.New("is a stop or has seats, so it can't hang on the wall: its rests would be above the floor")
 	errNoLane        = errors.New("the file has no @lane")
@@ -134,14 +146,15 @@ type grid struct {
 
 // parser reads a layout file line by line, then checks what the lines name.
 type parser struct {
-	name   string
-	file   File
-	seen   map[string]int // the line of each directive given once
-	walls  []int          // the line of each @wall
-	panels []*panel
-	open   *panel // the panel @cols and @layer belong to; nil outside one
-	grid   *grid  // the grid rows belong to; nil where none is open
-	legend bool   // legend lines belong to the @legend
+	name    string
+	file    File
+	regions map[string]bool // the legend's regions so far, by name
+	seen    map[string]int  // the line of each directive given once
+	walls   []int           // the line of each @wall
+	panels  []*panel
+	open    *panel // the panel @cols and @layer belong to; nil outside one
+	grid    *grid  // the grid rows belong to; nil where none is open
+	legend  bool   // legend lines belong to the @legend
 }
 
 // Parse reads a layout file's text. name is the file's name without its extension.
@@ -152,7 +165,7 @@ func Parse(name, src string) (*File, error) {
 	if !utf8.ValidString(src) {
 		return nil, atLine(invalidLine(src), errNotUTF8)
 	}
-	p := &parser{name: name, file: File{Legend: map[rune]Meaning{}}, seen: map[string]int{}}
+	p := &parser{name: name, file: File{Legend: map[rune]Meaning{}}, regions: map[string]bool{}, seen: map[string]int{}}
 	for n, raw := range strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n") {
 		if err := p.line(n, raw); err != nil {
 			return nil, err
@@ -183,6 +196,9 @@ func invalidLine(src string) int {
 // line reads line n. A blank line ends a grid that has rows, and is skipped
 // anywhere else.
 func (p *parser) line(n int, raw string) error {
+	if p.legend && readsAsHashChar(raw) {
+		return atLine(n, errHashChar)
+	}
 	content, _, _ := strings.Cut(raw, "#")
 	if strings.TrimSpace(content) == "" {
 		if p.grid != nil && len(p.grid.cells()) > 0 {
@@ -507,6 +523,18 @@ func layerName(g Grid) string {
 	return layerRegions
 }
 
+// readsAsHashChar reports whether raw, a line of an open legend, reads as a
+// legend line for '#': '#' first, whitespace, then a word a meaning starts
+// with or a catalog entry's name. Any other line starting '#' is a comment.
+func readsAsHashChar(raw string) bool {
+	s, ok := strings.CutPrefix(strings.TrimLeftFunc(raw, unicode.IsSpace), "#")
+	words := strings.Fields(s)
+	if r, _ := utf8.DecodeRuneInString(s); !ok || !unicode.IsSpace(r) || len(words) == 0 {
+		return false
+	}
+	return slices.Contains(meaningWords, words[0]) || art.BundledFurniture()[words[0]] != nil
+}
+
 // isLegendChar reports whether r can stand for something in the legend: any
 // printable character but a space, '#' (a comment) and '@' (a directive).
 func isLegendChar(r rune) bool {
@@ -533,37 +561,31 @@ func (p *parser) legendLine(n int, content string) error {
 	if err != nil {
 		return atLine(n, err)
 	}
-	if m.Kind == Region && p.hasRegion(m.Region) {
-		return atLine(n, fmt.Errorf("%w %q", errRegionTwice, m.Region))
+	if m.Kind == Region {
+		if p.regions[m.Region] {
+			return atLine(n, fmt.Errorf("%w %q", errRegionTwice, m.Region))
+		}
+		p.regions[m.Region] = true
 	}
 	p.file.Legend[c] = m
+	p.file.Order = append(p.file.Order, c)
 	return nil
-}
-
-// hasRegion reports whether the legend so far names a region called name.
-func (p *parser) hasRegion(name string) bool {
-	for _, m := range p.file.Legend {
-		if m.Kind == Region && m.Region == name {
-			return true
-		}
-	}
-	return false
 }
 
 // meaningOf is what a legend line's words, after its character, mean.
 func meaningOf(words []string) (Meaning, error) {
 	switch words[0] {
-	case "floor", "blocked":
+	case wordFloor, wordBlocked:
 		if len(words) != 1 {
 			return Meaning{}, errLegendLine
 		}
-		if words[0] == "blocked" {
+		if words[0] == wordBlocked {
 			return Meaning{Kind: Blocked}, nil
 		}
 		return Meaning{Kind: Floor}, nil
-	case "region":
+	case wordRegion:
 		return regionOf(words[1:])
-	case "finish":
+	case wordFinish:
 		return finishOf(words[1:])
 	}
 	return pieceOf(words)
@@ -648,9 +670,11 @@ func pieceOf(words []string) (Meaning, error) {
 }
 
 // pieceFault is why the floor could never place m, a piece, wherever it stood:
-// a desk facing east or west, or hung on the wall or optional; a seat placed
+// a desk facing east or west, or hung on the wall or optional; an area, which
+// placed as a piece has no box to draw over and shows nothing; a seat placed
 // apart from its body; decor facing a way it has no art for; a stop or a body
-// on the wall, its rests above the floor. Floor.Check refuses each.
+// on the wall, its rests above the floor. Floor.Check refuses each but the
+// area, which it lets stand as nothing.
 func pieceFault(m Meaning) error {
 	if m.Desk {
 		return deskFault(m)
@@ -659,6 +683,8 @@ func pieceFault(m Meaning) error {
 	dwells := e.DwellMS != [2]int{}
 	rests := dwells || len(e.Seats) > 0 // a stop or a body
 	switch {
+	case e.Has(art.TraitArea):
+		return fmt.Errorf("%s %w", e.Name, errAreaPiece)
 	case dwells && len(e.Seats) == 0 && !e.HasPiece && e.Painter == "":
 		return fmt.Errorf("%s %w", e.Name, errBareSeat)
 	case !rests && m.Facing != art.South && (m.Facing != art.North || !e.Has(art.TraitFlipBack)):
@@ -714,11 +740,11 @@ func (p *parser) checkLegendNames(whole int) error {
 	if !ok {
 		return atLine(whole, errNoLane)
 	}
-	if !p.hasRegion(p.file.Lane) {
+	if !p.regions[p.file.Lane] {
 		return atLine(n, fmt.Errorf("@lane %q %w", p.file.Lane, errNoRegion))
 	}
 	for i, w := range p.file.Walls {
-		if !p.hasRegion(w.Region) {
+		if !p.regions[w.Region] {
 			return atLine(p.walls[i], fmt.Errorf("@wall %q %w", w.Region, errNoRegion))
 		}
 	}
