@@ -1,6 +1,10 @@
 package layout
 
-import "slices"
+import (
+	"slices"
+
+	"tuios-office/internal/scene/art"
+)
 
 // Request-based room walls: each room DECLARES the edges it needs enclosed plus
 // the doors it wants in them; the resolver merges duplicate requests, unions
@@ -287,13 +291,14 @@ type wallRequest struct {
 // pantry is only its BOUNDS, nil without one: the wall pass runs before the
 // island is placed.
 func deriveRoomWalls(rooms []MeetingRoom, pantry *Bounds) ([]WallSegment, []Doorway) {
-	southOf := func(b Bounds) WallSegment { return WallSegment{Horizontal, b.Bottom(), b.X, b.Right()} }
-	northOf := func(b Bounds) WallSegment { return WallSegment{Horizontal, b.Y, b.X, b.Right()} }
+	southOf := func(b Bounds) WallSegment { run, _ := edgeOf(b, art.South); return run }
+	northOf := func(b Bounds) WallSegment { run, _ := edgeOf(b, art.North); return run }
 	var requests []wallRequest
 	for i, room := range rooms {
 		b := room.Bounds
+		east, _ := edgeOf(b, art.East)
 		requests = append(requests, wallRequest{
-			run:   WallSegment{Vertical, b.Right(), b.Y, b.Bottom()},
+			run:   east,
 			doors: []int{meetingDoorPct},
 		})
 		belowMeeting := i+1 < len(rooms) && stacked(b, rooms[i+1].Bounds)
@@ -316,6 +321,37 @@ func deriveRoomWalls(rooms []MeetingRoom, pantry *Bounds) ([]WallSegment, []Door
 		// No east wall request AT ALL: the counter is the pantry's boundary.
 	}
 	return resolveWalls(requests)
+}
+
+// edgeOf is the wall run along side of the box b: a north or south one on its
+// first row or the row past its last, a west or east one on its first column
+// or the column past its last; false for a side that is none of the four.
+func edgeOf(b Bounds, side art.Facing) (WallSegment, bool) {
+	switch side {
+	case art.North:
+		return WallSegment{Horizontal, b.Y, b.X, b.Right()}, true
+	case art.South:
+		return WallSegment{Horizontal, b.Bottom(), b.X, b.Right()}, true
+	case art.West:
+		return WallSegment{Vertical, b.X, b.Y, b.Bottom()}, true
+	case art.East:
+		return WallSegment{Vertical, b.Right(), b.Y, b.Bottom()}, true
+	}
+	return WallSegment{}, false
+}
+
+// reachCanvasEdge runs on to the canvas's edge each wall that runs to the
+// floor's south or west edge, inner's: the strips under the insets are floor
+// inside the rooms.
+func reachCanvasEdge(walls []WallSegment, inner Bounds, canvasH int) {
+	for i := range walls {
+		switch w := &walls[i]; {
+		case w.Axis == Vertical && w.End == inner.Bottom():
+			w.End = canvasH
+		case w.Axis == Horizontal && w.Start == inner.X:
+			w.Start = 0
+		}
+	}
 }
 
 // stacked reports whether below sits directly under above (same column, touching

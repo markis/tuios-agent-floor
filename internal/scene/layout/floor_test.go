@@ -52,13 +52,19 @@ func TestAPlainFloorChecksClean(t *testing.T) {
 	}
 }
 
-func TestWhatIsWrongWithAFloorNamesIt(t *testing.T) {
+// wrongFloor is one way to spoil plainFloor, and what Check's error must name.
+type wrongFloor struct {
+	name   string
+	mutate func(*Floor)
+	want   []string
+}
+
+// wrongFloors is every way to spoil plainFloor that a rule of Check finds.
+func wrongFloors() []wrongFloor {
 	cat := art.BundledFurniture()
-	tests := []struct {
-		name   string
-		mutate func(*Floor)
-		want   []string
-	}{
+	bench := *cat["lounge_couch"]
+	bench.Seat = "nope"
+	return []wrongFloor{
 		{"no desks", func(f *Floor) { f.Desks = nil }, []string{"desk"}},
 		{"a desk outside the floor", func(f *Floor) { f.Desks[0].At = Point{500, 500} }, []string{"desk 0"}},
 		{"a nil piece", func(f *Floor) { f.Pieces[2].Piece = nil }, []string{"piece 2"}},
@@ -92,8 +98,22 @@ func TestWhatIsWrongWithAFloorNamesIt(t *testing.T) {
 		{"a piece over the threshold", func(f *Floor) { f.Pieces[2].At = Point{107, 30} }, []string{"plant", "threshold"}},
 		{"a second couch on the first", func(f *Floor) { f.Pieces = append(f.Pieces, f.Pieces[0]) }, []string{"couch_seat"}},
 		{"a viewport 10x10", func(f *Floor) { f.Viewport = Full(10, 10) }, []string{"viewport"}},
+		{"a wall with two doors", func(f *Floor) {
+			f.Walls = []WallEdge{{Region: "lane", Side: art.North, Doors: []int{20, 70}}}
+		}, []string{"lane", "north", "2 doors", "one door a wall"}},
+		{"two walls that are one, with a door each", func(f *Floor) {
+			f.Regions = append(f.Regions, Region{Name: "upper", Bounds: Bounds{0, 66, 120, 12}})
+			f.Walls = []WallEdge{{Region: "upper", Side: art.South, Doors: []int{30}}, {Region: "lane", Side: art.North, Doors: []int{70}}}
+		}, []string{"upper", "lane", "2 doors", "one door a wall"}},
+		{"a wall on no side", func(f *Floor) {
+			f.Walls = []WallEdge{{Region: "lane", Side: art.Facing(7)}}
+		}, []string{"lane", "7", "north, south, east or west"}},
+		{"a seat entry the catalog lacks", func(f *Floor) { f.Pieces[0].Piece = &bench }, []string{"piece 0", "lounge_couch", "nope"}},
 	}
-	for _, tc := range tests {
+}
+
+func TestWhatIsWrongWithAFloorNamesIt(t *testing.T) {
+	for _, tc := range wrongFloors() {
 		t.Run(tc.name, func(t *testing.T) {
 			f := plainFloor(t)
 			tc.mutate(f)
@@ -120,8 +140,9 @@ func TestACouchNextDoorSharesNoSeat(t *testing.T) {
 	}
 }
 
-func TestCheckNeverPanics(t *testing.T) {
-	for name, f := range map[string]*Floor{
+// floorsThatAreNoOffice is floors far from plainFloor that seat no office.
+func floorsThatAreNoOffice() map[string]*Floor {
+	return map[string]*Floor{
 		"empty":         {},
 		"zero viewport": {Viewport: Full(0, 0), Desks: []HomeDesk{{}}, Pieces: []Placed{{}}},
 		"zero size":     {Viewport: Viewport{Size: Size{0, 90}}},
@@ -134,7 +155,11 @@ func TestCheckNeverPanics(t *testing.T) {
 			Finishes: []Finish{{Piece: art.BundledFurniture()["runner"], Bounds: Bounds{-1, -1, -1, -1}}},
 		},
 		"insets leave nothing": {Viewport: Viewport{Size: Size{120, 90}, Insets: Insets{Top: 100}}},
-	} {
+	}
+}
+
+func TestCheckNeverPanics(t *testing.T) {
+	for name, f := range floorsThatAreNoOffice() {
 		t.Run(name, func(t *testing.T) {
 			if err := f.Check(); err == nil {
 				t.Error("Check passed a floor that is no office")

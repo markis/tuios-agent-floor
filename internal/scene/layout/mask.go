@@ -78,45 +78,8 @@ type maskObstacles struct {
 }
 
 func buildWalkableMask(obs *maskObstacles) *Mask {
-	bufW, bufH, inner := obs.bufW, obs.bufH, obs.inner
-	mask := NewMaskBuilder(bufW, bufH, RoutedArea(inner, obs.topMargin))
-
-	// Nothing walks under an inset; the wall band below covers the north one.
-	east, south := inner.Right(), inner.Bottom()
-	mask.MarkBlocked(0, 0, inner.X, bufH, 0)
-	mask.MarkBlocked(east, 0, bufW-east, bufH, 0)
-	mask.MarkBlocked(0, south, bufW, bufH-south, 0)
-
-	// To the WALL VISUAL bottom, not the full top margin: the rows between are
-	// carpet apron, and blocking them pushed the walkable boundary south of the
-	// visible wall base.
-	mask.MarkBlocked(0, 0, bufW, WallBandH(obs.topMargin), 0)
-	mask.MarkBlocked(0, max(south-baseboardH, 0), bufW, baseboardH, 0)
-
-	// Both axes block their FULL footprint; only the router clearance is
-	// asymmetric: horizontal faces already fill a routing cell top to bottom,
-	// while vertical walls are thinner and take wallRoutingMarginX westward.
-	for _, piece := range obs.wallPieces {
-		fp := piece.footprint()
-		west, east := wallRoutingMarginX, 0
-		if piece.Axis == Horizontal {
-			// A post a door leaves at a run's end is as thin to the router as a bare
-			// vertical wall, so it widens to one, away from its door.
-			west, east = max(WallThickV-fp.Size.W, 0), 0
-			if piece.JambStart {
-				west, east = 0, west
-			}
-		}
-		x := max(fp.TL.X-west, 0)
-		mask.MarkBlocked(x, fp.TL.Y, fp.Size.W+(fp.TL.X-x)+east, fp.Size.H, 0)
-	}
-
-	// WALK-BEHIND: the footprint is a shallow south strip at the sprite base, so
-	// the monitor overhangs NORTH and a walker behind it is occluded by the desk's
-	// own y-sorted sprite. Stamped top-left: the desk's pos IS its NW corner.
-	for _, desk := range obs.homeDesks {
-		stampGround(mask, DeskFurnitureDef(), PivotTopLeft, desk)
-	}
+	mask := newFloorMask(obs.bufW, obs.bufH, obs.inner, obs.topMargin, obs.wallPieces)
+	stampDesks(mask, obs.homeDesks)
 
 	for _, room := range obs.meetingRooms {
 		if room.Trio == nil {
@@ -162,4 +125,52 @@ func buildWalkableMask(obs *maskObstacles) *Mask {
 	}
 
 	return mask.Freeze()
+}
+
+// newFloorMask is a canvas bufW by bufH whose routing grid tiles the floor of
+// inner below topMargin, stamped with what blocks every floor: the insets, the
+// north wall's band, the baseboard and each room wall.
+func newFloorMask(bufW, bufH int, inner Bounds, topMargin int, walls []WallPiece) *MaskBuilder {
+	mask := NewMaskBuilder(bufW, bufH, RoutedArea(inner, topMargin))
+
+	// Nothing walks under an inset; the wall band below covers the north one.
+	east, south := inner.Right(), inner.Bottom()
+	mask.MarkBlocked(0, 0, inner.X, bufH, 0)
+	mask.MarkBlocked(east, 0, bufW-east, bufH, 0)
+	mask.MarkBlocked(0, south, bufW, bufH-south, 0)
+
+	// To the WALL VISUAL bottom, not the full top margin: the rows between are
+	// carpet apron, and blocking them pushed the walkable boundary south of the
+	// visible wall base.
+	mask.MarkBlocked(0, 0, bufW, WallBandH(topMargin), 0)
+	mask.MarkBlocked(0, max(south-baseboardH, 0), bufW, baseboardH, 0)
+
+	// Both axes block their FULL footprint; only the router clearance is
+	// asymmetric: horizontal faces already fill a routing cell top to bottom,
+	// while vertical walls are thinner and take wallRoutingMarginX westward.
+	for _, piece := range walls {
+		fp := piece.footprint()
+		west, east := wallRoutingMarginX, 0
+		if piece.Axis == Horizontal {
+			// A post a door leaves at a run's end is as thin to the router as a bare
+			// vertical wall, so it widens to one, away from its door.
+			west, east = max(WallThickV-fp.Size.W, 0), 0
+			if piece.JambStart {
+				west, east = 0, west
+			}
+		}
+		x := max(fp.TL.X-west, 0)
+		mask.MarkBlocked(x, fp.TL.Y, fp.Size.W+(fp.TL.X-x)+east, fp.Size.H, 0)
+	}
+	return mask
+}
+
+// stampDesks stamps each home desk's ground. WALK-BEHIND: the footprint is a
+// shallow south strip at the sprite base, so the monitor overhangs NORTH and a
+// walker behind it is occluded by the desk's own y-sorted sprite. Stamped
+// top-left: the desk's pos IS its NW corner.
+func stampDesks(mask *MaskBuilder, desks []Point) {
+	for _, desk := range desks {
+		stampGround(mask, DeskFurnitureDef(), PivotTopLeft, desk)
+	}
 }

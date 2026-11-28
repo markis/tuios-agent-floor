@@ -34,7 +34,7 @@ type Region struct {
 type WallEdge struct {
 	Region string
 	Side   art.Facing // North, South, East or West
-	Doors  []int      // each a percent along the edge, 0..100
+	Doors  []int      // each a percent along the edge, 0..100; one a wall at most today
 }
 
 // Finish is a flat area drawn under everything: a rug, a mat, the runner.
@@ -69,7 +69,10 @@ var (
 	errFloorRegionBox  = errors.New("region box is empty")
 	errFloorNoRegion   = errors.New("names no region")
 	errFloorDoor       = errors.New("door is not a percent from 0 to 100")
+	errFloorDoors      = errors.New("one door a wall is all the office cuts today")
+	errFloorWallSide   = errors.New("is not north, south, east or west")
 	errFloorSideTwice  = errors.New("region has two walls on one side")
+	errFloorSeatEntry  = errors.New("names no catalog entry")
 	errFloorNotArea    = errors.New("finish piece has no area trait")
 	errFloorThreshold  = errors.New("covers the door's threshold")
 	errFloorSeatShared = errors.New("shares a seat cell")
@@ -106,7 +109,7 @@ func (f *Floor) Check() error {
 	if err := f.checkThreshold(dw.threshold); err != nil {
 		return err
 	}
-	return f.checkSeats()
+	return f.checkSeats(topMargin)
 }
 
 func (f *Floor) checkDesks(floor Bounds) error {
@@ -139,6 +142,9 @@ func (f *Floor) checkPieces(inner, floor Bounds) error {
 			!p.Piece.Has(art.TraitDesk) && !p.Piece.Has(art.TraitFlipBack) {
 			return fmt.Errorf("piece %d %s: facing %s; %w", i, p.Piece.Name, facingNames[p.Facing], errFloorFacing)
 		}
+		if len(p.Piece.Seats) > 0 && art.BundledFurniture()[p.Piece.Seat] == nil {
+			return fmt.Errorf("piece %d %s: seat %q %w", i, p.Piece.Name, p.Piece.Seat, errFloorSeatEntry)
+		}
 	}
 	return nil
 }
@@ -160,27 +166,62 @@ func (f *Floor) checkRegions(floor Bounds) error {
 	if !names[f.Lane] {
 		return fmt.Errorf("lane %q: %w", f.Lane, errFloorNoRegion)
 	}
+	return f.checkWalls()
+}
+
+// checkWalls finds a wall edge that names no region or side, a door off its
+// edge, and a wall that would cut more than its one door: an edge listing two,
+// or two edges that are one wall between them.
+func (f *Floor) checkWalls() error {
+	bounds := f.regionBounds()
 	type side struct {
 		region string
 		side   art.Facing
 	}
 	sides := map[side]bool{}
-	for _, w := range f.Walls {
-		if !names[w.Region] {
+	runs := map[WallSegment]int{} // the first edge on each run
+	for i, w := range f.Walls {
+		b, ok := bounds[w.Region]
+		if !ok {
 			return fmt.Errorf("wall on region %q: %w", w.Region, errFloorNoRegion)
+		}
+		run, ok := edgeOf(b, w.Side)
+		if !ok {
+			return fmt.Errorf("wall on region %q: side %d %w", w.Region, w.Side, errFloorWallSide)
 		}
 		for _, d := range w.Doors {
 			if d < 0 || d > 100 {
 				return fmt.Errorf("wall on region %q: door at %d: %w", w.Region, d, errFloorDoor)
 			}
 		}
+		if len(w.Doors) > 1 {
+			return fmt.Errorf("wall on region %q %s: %d doors; %w", w.Region, facingNames[w.Side], len(w.Doors), errFloorDoors)
+		}
 		k := side{w.Region, w.Side}
 		if sides[k] {
 			return fmt.Errorf("wall on region %q: %w", w.Region, errFloorSideTwice)
 		}
 		sides[k] = true
+		if j, shared := runs[run]; shared {
+			if doors := len(f.Walls[j].Doors) + len(w.Doors); doors > 1 {
+				o := f.Walls[j]
+				return fmt.Errorf("walls on regions %q %s and %q %s are one wall with %d doors; %w",
+					o.Region, facingNames[o.Side], w.Region, facingNames[w.Side], doors, errFloorDoors)
+			}
+			continue
+		}
+		runs[run] = i
 	}
 	return nil
+}
+
+// regionBounds is each region's box by its name.
+func (f *Floor) regionBounds() map[string]Bounds {
+	bounds := make(map[string]Bounds, len(f.Regions))
+	for _, r := range f.Regions {
+		bounds[r.Name] = r.Bounds
+	}
+	return bounds
 }
 
 func (f *Floor) checkFinishes(floor Bounds) error {
@@ -222,22 +263,23 @@ func (f *Floor) checkThreshold(threshold Point) error {
 	return nil
 }
 
-// checkSeats finds two exclusive seats on one cell.
-func (f *Floor) checkSeats() error {
+// checkSeats finds two exclusive seats on one cell. It runs after checkPieces,
+// so every seat's entry is in the catalog.
+func (f *Floor) checkSeats(topMargin int) error {
 	owner := map[Point]int{}
 	for i, p := range f.Pieces {
 		if p.Piece == nil {
 			continue
 		}
-		entry, cells := p.seatCells()
-		if entry == nil || !entry.Exclusive {
-			continue
-		}
-		for _, c := range cells {
+		for _, r := range p.rests(topMargin) {
+			if !r.Piece.Exclusive {
+				continue
+			}
+			c := r.Pos
 			if j, taken := owner[c]; taken && j == i {
-				return fmt.Errorf("piece %d has two seats on one cell: %w: %s at (%d,%d)", i, errFloorSeatShared, entry.Name, c.X, c.Y)
+				return fmt.Errorf("piece %d has two seats on one cell: %w: %s at (%d,%d)", i, errFloorSeatShared, r.Piece.Name, c.X, c.Y)
 			} else if taken {
-				return fmt.Errorf("pieces %d and %d: %w: %s at (%d,%d)", j, i, errFloorSeatShared, entry.Name, c.X, c.Y)
+				return fmt.Errorf("pieces %d and %d: %w: %s at (%d,%d)", j, i, errFloorSeatShared, r.Piece.Name, c.X, c.Y)
 			}
 			owner[c] = i
 		}
@@ -283,26 +325,42 @@ func (p Placed) paddedGround() (Bounds, bool) {
 	return padded(Bounds{g.TL.X, g.TL.Y, g.Size.W, g.Size.H}, def.Pad), true
 }
 
-// seatCells is the entry an agent rests at on the piece and the cells it does
-// so on: the piece's seats turned to its facing, or its own cell where it has no
-// seats but is a stop. Nil where nobody rests on it.
-func (p Placed) seatCells() (*art.Furniture, []Point) {
+// standsAt is where the piece's pivot stands on a floor whose first row is
+// topMargin: At, or for a piece on the wall At's column and the row that puts
+// its art's last row on the wall's, the row above the floor.
+func (p Placed) standsAt(topMargin int) Point {
+	if !p.OnWall {
+		return p.At
+	}
+	h := p.Piece.Visual.Y
+	y := topMargin - h
+	if pivotOf(p.Piece) == PivotCenter {
+		y += h / 2
+	}
+	return Point{p.At.X, y}
+}
+
+// rests is the waypoints an agent rests at on the piece, on a floor whose first
+// row is topMargin: one a seat, at the entry its seat key names, the seat's
+// offset and facing turned to the piece's; or, where it has no seats but is a
+// stop, one where it stands, facing as it does, at its own entry. None where
+// nobody rests on it. A seat whose entry the catalog lacks has a nil Piece,
+// which Check refuses.
+func (p Placed) rests(topMargin int) []Waypoint {
+	at := p.standsAt(topMargin)
 	if len(p.Piece.Seats) == 0 {
 		if p.Piece.DwellMS == [2]int{} {
-			return nil, nil
+			return nil
 		}
-		return p.Piece, []Point{p.At}
+		return []Waypoint{{Pos: at, Facing: p.Facing, Piece: p.Piece}}
 	}
 	entry := art.BundledFurniture()[p.Piece.Seat]
-	if entry == nil {
-		entry = p.Piece
-	}
-	cells := make([]Point, len(p.Piece.Seats))
+	rests := make([]Waypoint, len(p.Piece.Seats))
 	for i, s := range p.Piece.Seats {
 		t := turnSeat(s, p.Facing)
-		cells[i] = Point{p.At.X + t.DX, p.At.Y + t.DY}
+		rests[i] = Waypoint{Pos: Point{at.X + t.DX, at.Y + t.DY}, Facing: t.Facing, Piece: entry}
 	}
-	return entry, cells
+	return rests
 }
 
 // The way a seat faces once its body is turned: each map takes the facing the
