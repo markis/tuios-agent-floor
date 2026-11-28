@@ -22,7 +22,9 @@ tuios-office --layout NAME
 
 A layout file makes every floor alike. The `office` layout varies from floor to floor, with different furniture on each; a layout draws one office and every floor shows it, with only the agents differing.
 
-The flag wins over the config file. With neither, you get the layout `office`, the office the program used to draw by its own code, now drawn as files (see "The `office` layout"). The program has two other layouts built in, `open-floor` and `study-room`, described below, and the five files `office` is made of can be chosen too: `office-standard`, `office-senior`, `office-open-plan`, `office-lounge` and `office-dense` each put that one variant on every floor.
+The flag wins over the config file. With neither, you get the theme's own layout; the `office` theme's is the layout `office`, the office the program used to draw by its own code, now drawn as files (see "The `office` layout"). The program has two other layouts built in, `open-floor` and `study-room`, described below, and the five files `office` is made of can be chosen too: `office-standard`, `office-senior`, `office-open-plan`, `office-lounge` and `office-dense` each put that one variant on every floor.
+
+A layout is drawn in the chosen theme (see "Themes" in the README), and the theme's furniture catalog decides which pieces a layout can use. A layout that names a piece the theme's catalog lacks is refused as the office starts, before anything is drawn, with an error that names the layout, the piece and the theme: for a theme `attic` without the study room's chest, `layout study-room uses piece study_chest, which theme attic has no entry for`. The layouts a layout's `@exact` lines and its `@fallback` name are checked the same way. Every built-in layout uses only pieces the `office` theme has.
 
 A layout name the program doesn't have is not ignored quietly. In the config file, it gives a warning that names the value and lists the layouts there are, and the office is drawn as if the key were not there. On the command line, it is an error that lists the layouts, and `--layout ""` is an error too. To look at a layout without running the office, the snapshot tool takes the same flag and writes a picture:
 
@@ -570,7 +572,7 @@ The layout named is a leaf: it has no `@exact` or `@fallback` of its own. It mus
 
 ## The catalog
 
-A legend can name any entry in the table below. The size is the art's width by height in pixels. "Agents use it" says whether an agent can rest there: a stop (a place to stand or sit), a body (seats), or the desk an agent works at. The pivot is `center` or `top-left`, as above.
+The table below is the `office` theme's catalog, the `[furniture.<entry>]` tables of `assets/themes/office/pack.toml`. A theme's catalog decides which pieces a layout drawn in it can use (see "What a layout is, and how to choose one"). A legend can name any entry in the table below. The size is the art's width by height in pixels. "Agents use it" says whether an agent can rest there: a stop (a place to stand or sit), a body (seats), or the desk an agent works at. The pivot is `center` or `top-left`, as above.
 
 | Entry | What it is | Size | Pivot | Agents use it |
 |---|---|---|---|---|
