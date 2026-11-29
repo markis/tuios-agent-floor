@@ -327,7 +327,7 @@ func TestNamesParsesNoLayout(t *testing.T) {
 	// pack it lays out with (packOf).
 	parts := map[string]bool{}
 	for _, name := range s.names {
-		f, _ := Named(packOf(t, name), name)
+		f, _ := fileOf(t, name)
 		if f.Fallback != "" {
 			parts[f.Fallback] = true
 		}
