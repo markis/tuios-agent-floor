@@ -1,0 +1,27 @@
+# Annie Edison in the asylum costume, from Project Hawkthorne (annie/asylum.png), at half size and touched up by hand.
+# seated, 20x22, 1 frame: seated, facing us: the standing frame a row down, cut at the waist, the hands a row up, for the desk to hide below the hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 10 10
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . .
+. . . . . . ᐁ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᐁ . . . . . .
+. . . . . ᐁ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒉ ᒉ ᒊ ᒉ ᒉ ᒉ ᒉ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒉ ᒊ ᒊ ᒊ ᒉ ᒉ ᒉ ᒉ ᐁ . . . . .
+. . . . ᐁ ᒉ ᒉ ᒊ ᒉ ᒊ ᒊ ᒉ ᒉ ᒉ ᒉ ᐁ . . . .
+. . . . ᐁ ᒉ ᒉ ᒊ ᐁ ᒊ ᒊ ᐁ ᒊ ᒉ ᒉ ᐁ . . . .
+. . . . ᐁ ᒉ ᒉ ᒊ ᐁ ᒊ ᒊ ᐁ ᒊ ᒉ ᒉ ᐁ . . . .
+. . . . ᐁ ᒉ ᒋ ᒊ ᒊ ᒊ ᒊ ᒊ ᒊ ᒋ ᒉ ᐁ . . . .
+. . . . ᐁ ᒉ ᒋ ᒊ ᒊ በ በ ᒊ ᒊ ᒋ ᒉ ᐁ . . . .
+. . . . ᐁ ᒉ ᒉ ᒋ ᒋ ᒋ ᒋ ᒋ ᒋ ᒉ ᒉ ᐁ . . . .
+. . . . ᐁ ᒉ ቡ ቡ ቡ ቢ ቢ ቡ ቡ ቡ ᒉ ᐁ . . . .
+. . . . . ᐁ ᒊ ቡ ቡ ቢ ቢ ቡ ቡ ᒊ ᐁ . . . . .
+. . . . . ᐁ ቡ ቡ ቢ ቢ ቢ ቢ ቡ ቡ ᐁ . . . . .
