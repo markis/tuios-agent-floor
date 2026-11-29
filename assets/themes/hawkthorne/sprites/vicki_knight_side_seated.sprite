@@ -1,0 +1,27 @@
+# Vicki Cooper as the chess knight, from Project Hawkthorne (vicki/knight.png), at half size and touched up by hand; her face is her base costume's.
+# side_seated, 20x22, 1 frame: seated in profile, facing east (the game's profile, 11,2, her legs redrawn as a lap).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.side 10 6
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . ᐁ . . . . . . . . . . . . . .
+. . . . ᐁ ᗢ ᐁ . ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . .
+. . . . ᐁ ᗢ ᗢ ᐁ ᗢ ᗢ ᗢ ᗢ ᗢ ᐁ ᐁ . . . . .
+. . . . ᐁ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᐘ ᗢ ᗢ ᗢ ᐁ . . . .
+. . . ᐁ ᗤ ᗣ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᐁ . . .
+. . . ᐁ ᗤ ᗣ ᗣ ᗣ ᗣ ᗣ ᗣ ᗣ ᗣ ᐁ ᐁ ᐁ . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗑ ᗑ ᗑ ᐁ . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ e e ᗑ ᐁ . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗑ ᐁ ᗑ ᐁ . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗑ ᐁ ᗑ ᗑ ᐁ . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗑ ᗑ ᗑ ᐁ . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗑ ᗑ ᐁ . . . . .
+. . . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗒ ᗒ ᗒ ᐁ . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᐘ ᗒ ᗒ ᐁ . . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᐘ ᐁ . . . . .
+. . . . ᐁ ᗤ ᐘ ᗤ ᐘ ᗤ ᐘ ᗤ ᐘ ᗤ ᐁ . . . . .
+. . . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗑ ᗑ ᐁ . . . . .
+. . . . ᐁ ᐁ ᐁ ᐘ ᐘ ᐘ ᐘ ᐘ ᐘ ᐘ ᐘ ᐁ . . . .
