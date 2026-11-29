@@ -175,3 +175,83 @@ walking_coffee = "pierce_walking_coffee"
 side_seated = "pierce_side_seated"
 seated_back = "pierce_seated_back"
 typing_back = "pierce_typing_back"
+
+# Vaughn Miller, in his base costume: shirtless, denim shorts, bare feet, shaggy hair and a beard, and a
+# guitar slung on his back.
+[[figures.characters]]
+name = "vaughn"
+
+[figures.characters.poses]
+seated = "vaughn_seated"
+typing = "vaughn_typing"
+standing = "vaughn_standing"
+walking = "vaughn_walking"
+walking_back = "vaughn_walking_back"
+seated_sleeping = "vaughn_seated_sleeping"
+seated_sleeping_alt = "vaughn_seated_sleeping_alt"
+holding_coffee = "vaughn_holding_coffee"
+back_couch = "vaughn_back_couch"
+walking_coffee = "vaughn_walking_coffee"
+side_seated = "vaughn_side_seated"
+seated_back = "vaughn_seated_back"
+typing_back = "vaughn_typing_back"
+
+# Ian Duncan, in his base costume: a grey sweater vest over a purple shirt, dark trousers, brown shoes, a
+# mop of black hair, and glasses.
+[[figures.characters]]
+name = "duncan"
+
+[figures.characters.poses]
+seated = "duncan_seated"
+typing = "duncan_typing"
+standing = "duncan_standing"
+walking = "duncan_walking"
+walking_back = "duncan_walking_back"
+seated_sleeping = "duncan_seated_sleeping"
+seated_sleeping_alt = "duncan_seated_sleeping_alt"
+holding_coffee = "duncan_holding_coffee"
+back_couch = "duncan_back_couch"
+walking_coffee = "duncan_walking_coffee"
+side_seated = "duncan_side_seated"
+seated_back = "duncan_seated_back"
+typing_back = "duncan_typing_back"
+
+# Gilbert Lawson, in his base costume: an olive jacket over a white collar, grey trousers, black shoes,
+# close-cropped hair gone grey at the temples.
+[[figures.characters]]
+name = "gilbert"
+
+[figures.characters.poses]
+seated = "gilbert_seated"
+typing = "gilbert_typing"
+standing = "gilbert_standing"
+walking = "gilbert_walking"
+walking_back = "gilbert_walking_back"
+seated_sleeping = "gilbert_seated_sleeping"
+seated_sleeping_alt = "gilbert_seated_sleeping_alt"
+holding_coffee = "gilbert_holding_coffee"
+back_couch = "gilbert_back_couch"
+walking_coffee = "gilbert_walking_coffee"
+side_seated = "gilbert_side_seated"
+seated_back = "gilbert_seated_back"
+typing_back = "gilbert_typing_back"
+
+# Luis Guzman, in his base costume: a dark grey jacket open on a green tee, dark jeans, white sneakers,
+# black hair and a full beard.
+[[figures.characters]]
+name = "guzman"
+
+[figures.characters.poses]
+seated = "guzman_seated"
+typing = "guzman_typing"
+standing = "guzman_standing"
+walking = "guzman_walking"
+walking_back = "guzman_walking_back"
+seated_sleeping = "guzman_seated_sleeping"
+seated_sleeping_alt = "guzman_seated_sleeping_alt"
+holding_coffee = "guzman_holding_coffee"
+back_couch = "guzman_back_couch"
+walking_coffee = "guzman_walking_coffee"
+side_seated = "guzman_side_seated"
+seated_back = "guzman_seated_back"
+typing_back = "guzman_typing_back"

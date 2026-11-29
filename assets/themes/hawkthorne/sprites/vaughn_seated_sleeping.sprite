@@ -1,0 +1,27 @@
+# Vaughn Miller in his base costume, from Project Hawkthorne (vaughn/base.png), at half size and touched up by hand.
+# seated_sleeping, 20x22, 1 frame: asleep, the head bowed onto the chest, the beard on it, and the eyes shut (after the game's depressed, 7,1).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 10 9
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . .
+. . . . . . ᐁ ጘ ጘ ጘ ጘ ጘ ጘ ᐁ . . . . . .
+. . . . . ᐁ ጘ ጘ ጘ ጘ ጘ ጘ ጘ ጘ ᐁ . . . . .
+. . . . ᐁ ጘ ጘ ጘ ጘ ጘ ጘ ጘ ጘ ጘ ጘ ᐁ . . . .
+. . . . ᐁ ጘ ጘ ጙ ጘ ጘ ጙ ጘ ጙ ጘ ጘ ᐁ . . . .
+. . . . ᐁ ጘ ጙ ጚ ጙ ጚ ጚ ጙ ጚ ጙ ጘ ᐁ . . . .
+. . . . ᐁ ጘ ጚ ጙ ጙ ጚ ጚ ጙ ጙ ጚ ጘ ᐁ . . . .
+. . . . ᐁ ጘ ጚ ᐁ ᐁ ጚ ጚ ᐁ ᐁ ጚ ጘ ᐁ . . . .
+. . . . ᐁ ጙ ጚ ጚ ጚ ጙ ጙ ጚ ጚ ጚ ጙ ᐁ . . . .
+. . . . . ᐁ ጙ ጘ ጘ ጘ ጘ ጘ ጘ ጙ ᐁ . . . . .
+. . . . . ᐁ ጚ ጛ ጚ ጚ ጚ ጜ ጜ ጚ ᐁ . . . . .
+. . . . . ᐁ ጚ ጛ ጚ ጚ ጜ ጜ ጛ ጚ ᐁ . . . . .
+. . . . . ᐁ ጚ ጛ ጚ ጜ ጜ ጚ ጛ ጚ ᐁ . . . . .
+. . . . ᐁ ጚ ጚ ጛ ጜ ጜ ጚ ጚ ጛ ጚ ጚ ᐁ . . . .
+. . . . ᐁ ጛ ጛ ጜ ጜ ጚ ጚ ጚ ጚ ጛ ጛ ᐁ . . . .
