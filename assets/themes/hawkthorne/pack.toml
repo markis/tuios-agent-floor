@@ -475,6 +475,15 @@ frame_ms = 600
 frames   = ["hawk_coffee_table.sprite"]
 frame_ms = 600
 
+[sprites.hawk_console]
+frames   = ["hawk_console.sprite"]
+frame_ms = 600
+
+# The end chairs reuse the game's red desk chair's art.
+[sprites.hawk_end_chair]
+frames   = ["desk_chair.sprite"]
+frame_ms = 600
+
 [sprites.study_table_deep_end_west]
 frames   = ["study_table_deep_end_west.sprite"]
 frame_ms = 600
@@ -501,6 +510,10 @@ visual = [7, 30]
 footprint = [7, 24]
 pad = 0
 pivot = "top_left"
+seat = "hawk_side_seat"
+seats = [
+  { dx = 3, dy = 15, facing = "east" },
+]
 
 [furniture.study_table_deep_end_east]
 sprite = "study_table_deep_end_east"
@@ -508,6 +521,10 @@ visual = [3, 30]
 footprint = [3, 24]
 pad = 0
 pivot = "top_left"
+seat = "hawk_side_seat"
+seats = [
+  { dx = 1, dy = 15, facing = "west" },
+]
 
 [furniture.study_table_deep_span]
 sprite = "study_table_deep_span"
@@ -566,6 +583,20 @@ chat = "group"
 sprite = "hawk_coffee_table"
 visual = [3, 12]
 footprint = [3, 3]
+pivot = "top_left"
+
+# The map's chairs at the table's ends: the red chair's art, drawn over the
+# table's ends. Their sitters sit at the table's end pieces, whose seats are
+# below; the art carries no ground of its own.
+[furniture.hawk_end_chair]
+sprite = "hawk_end_chair"
+visual = [8, 5]
+pivot = "top_left"
+
+[furniture.hawk_console]
+sprite = "hawk_console"
+visual = [20, 6]
+footprint = [20, 2]
 pivot = "top_left"
 
 # The cast (theme.toml's [figures]): each character in the office figure's 13

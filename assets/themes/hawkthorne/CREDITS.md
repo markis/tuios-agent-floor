@@ -99,5 +99,9 @@ The room's art was changed too:
   outline; they face each other across a coffee table, one seat each in the
   middle cushion, the lounge on the room's left;
 - the room's **desk chairs** are the game's red chairs (`chairs.png`),
-  redrawn at the office's 8 by 5 chair;
+  redrawn at the office's 8 by 5 chair; the chairs at the study table's ends
+  reuse that art, over the table's end pieces, whose new seats hold their
+  sitters;
+- the **console** under the windows is original, drawn in the room's browns
+  after the long console the show's map puts along the back wall;
 - the room's light is **the study room's**, not the game's.
