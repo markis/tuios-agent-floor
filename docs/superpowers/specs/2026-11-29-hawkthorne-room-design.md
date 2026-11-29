@@ -112,6 +112,16 @@ The show's map puts a chair on every side of the table, a console along the back
 - **A console under the windows.** A 20-by-6 sideboard in the room's browns stands along the north wall, the map's back-wall console, behind the far sitters.
 - The lounge on the left, the east bookcases, the south pieces and the door are as before.
 
+## The show's room, as built (2026-11-29)
+
+The owner asked for the show's study room as it is described, not only as the map draws it. The description names, besides the table and its eight chairs, the counter of office supplies with a cork board of flyers above it behind Annie and Shirley, the unfinished encyclopedia set and the old desktop computer behind Pierce, the two chalkboards and the two doors, the plant, the clock, the corridor windows, the orange couch and chairs and the light-wood table. The room now takes the ones the office's one north wall can hold:
+
+- **The show's materials.** The room's furniture is the show's light oak, and the couch its burnt orange; the walls stay the fan game's and the show's blue (the description's "beige" is not the set's colour, as its stills and its set plan show), and the carpet the game's purple-blue. The desk chairs stay the game's red chairs (an owner's choice), not the show's pale green ones.
+- **The supply counter.** The console under the windows is now 28 by 12, with a globe, a stack of paper boxes, a stack of books and a pencil cup on it, after the counter behind the study table; the far sitters stand in front of it, as they do in the show.
+- **The cork board of flyers.** The quest board's art is replaced by `hawk_bulletin_board.sprite`, 12 by 9: a walnut frame around cork, pinned with a white notice, a yellow handbill, a blue and a green flyer and a red poster. It hangs on the band above the counter.
+- **The old desktop.** A 10-by-12 desk in the north-west corner, by the west end of the table (Pierce's side in the set plan): a beige CRT with a green screen, its keyboard on a tray, and a short stack of red encyclopedias. The show's unfinished encyclopedia set reads as the short stack.
+- **Kept from the earlier room:** the chalkboards and the banner on the band, the clock, the plant and the potted plant, the windows and their blinds, the door, the east bookcases, the chest, the lectern, the tea cart and the candelabras. The show's second door and its library double doors are not added: the office's room has one door, and the owner chose it from the reference.
+
 ## The rest of the game's furniture, sketched (not approved)
 
 A later plan can:

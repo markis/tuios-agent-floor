@@ -51,30 +51,30 @@ sun_core = "#fff0b8"
 moon_core = "#f4eedc"
 
 [furniture]
-wood_top = "#70584c"
-wood_trim = "#4a3428"
+wood_top = "#a8845c"       # the show's light oak
+wood_trim = "#5a4030"
 rug_field = "#6a3a4a"      # the game's maroon
 rug_trim = "#3f2a32"       # the rug's outer border, maroon shaded
 rug_accent = "#9e4b64"     # its lit edge, the game's book red
-magazine = "#4a6a9a"       # a book's cover where the office has magazines
+magazine = "#4a6a9a"
 magazine_trim = "#2f4a6a"
-chair_trim = "#3a2a22"
-coffee_cup = "#e8e6e0"     # a porcelain teacup
-coffee_cup_shadow = "#b8b6b0"
+chair_trim = "#5a4030"
+coffee_cup = "#f4ead0"
+coffee_cup_shadow = "#cbb070"
 tank_water = "#2e6f86"
 tank_water_line = "#9adbe8"
 tank_fish = "#e0862f"
 tank_fish_alt = "#d94f1f"
 tank_plant = "#3f8f3a"
-paper = "#e8e6e0"          # a sheet of paper
-paper_shade = "#b8b6b0"
+paper = "#f4e0c8"          # a sheet of paper
+paper_shade = "#cbb070"
 
 [effects]
 monitor_frame_lit = "#b4c8c8"
 monitor_idle = "#487091"
 sleep_z = "#8a7aa0"
 coffee_steam = "#e8e0d0"
-walking_dust = "#b8b6b0"
+walking_dust = "#c8beac"
 requires_action_bubble = "#ffd84a"
 
 [ui]

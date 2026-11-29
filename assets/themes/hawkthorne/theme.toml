@@ -4,9 +4,10 @@
 # are the study room's, and so is every piece of the pack this theme's
 # pack.toml does not name. Its own are the game's wallpaper, blinds, carpet,
 # door, plaque, clock, tall plant, potted plant and red chairs, a lounge of two
-# couches after its couch2, the study room's furniture recoloured in the game's
-# browns and greys, its characters, a deeper table and its layout, and two
-# colour variants. CREDITS.md says whose the art is and what was changed.
+# couches after its couch2, the show's supply counter with its flyer board and
+# old desktop, the study room's furniture in the show's light oak and burnt
+# orange, its characters, a deeper table and its layout, and two colour
+# variants. CREDITS.md says whose the art is and what was changed.
 # internal/scene/world reads it.
 
 base = "study-room"
@@ -18,8 +19,10 @@ variants = ["day", "night"]
 
 # The room's surfaces are the fan game's own study room's: its blue wallpaper,
 # its purple carpet, and its blinds, redrawn at half size for the office's
-# angle (CREDITS.md). The furniture, the sign, the clock and the light are the
-# study room's still.
+# angle (CREDITS.md). The furniture is the study room's in the show's light
+# oak and burnt orange; the show's supply counter, flyer board and old desktop
+# are the theme's own. The sign, the clock and the light are the study room's
+# still.
 
 # The game's purple carpet, a 12-pixel tile repeated both ways.
 [parts.floor]
