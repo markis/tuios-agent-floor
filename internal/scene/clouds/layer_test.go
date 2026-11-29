@@ -634,7 +634,7 @@ func TestNoonCloudsWearTheDaysTones(t *testing.T) {
 	}
 	var c Cache
 	l := settled(t, &c, wall, now, history(now.Now, 1))
-	tones := mixed(officeView().CitySky, 1, 0, 0).tones
+	tones := mixed(officeView().TheSky(), 1, 0, 0).tones
 	behind := pix.RGB{R: 90, G: 140, B: 220}
 	worn := map[pix.RGB]bool{}
 	for p, got := range changed(painted(l, wall, behind, never), behind) {

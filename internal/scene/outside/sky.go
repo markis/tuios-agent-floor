@@ -14,7 +14,7 @@ import (
 )
 
 // The most bands and halo tones a frame's sky holds: the most a theme's view
-// and light may set (world.CitySky.SkyBands, world.Falloff.FalloffTones), so
+// and light may set (world.Sky.SkyBands, world.Falloff.FalloffTones), so
 // a frame's sky resolves without an allocation.
 const (
 	maxSkyBands  = 16

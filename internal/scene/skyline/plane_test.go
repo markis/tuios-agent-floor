@@ -30,3 +30,14 @@ func TestClearRowsAreWhatNoPlaneReaches(t *testing.T) {
 		}
 	}
 }
+
+// A sky with no city leaves the whole glass clear for the clouds.
+func TestASkyWithNoCityLeavesTheWholeGlassClear(t *testing.T) {
+	view := *officeView()
+	view.Sky, view.CitySky = officeView().TheSky(), nil
+	for _, glassH := range []int{1, 12, 38, 60} {
+		if got := ClearRows(&view, glassH); got != glassH {
+			t.Errorf("a sky's ClearRows(%d) = %d, want the whole glass", glassH, got)
+		}
+	}
+}

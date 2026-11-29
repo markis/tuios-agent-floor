@@ -95,7 +95,7 @@ type cell struct{ x, y int }
 // frame: columns about its x, rows 0 <= row < GlassH() from the glass's top.
 func cellsOf(wall outside.Wall, s busy.Slice) map[cell]bool {
 	glassH := wall.GlassH()
-	light := mixed(officeView().CitySky, 1, 0, 0)
+	light := mixed(officeView().TheSky(), 1, 0, 0)
 	cells := map[cell]bool{}
 	masses := massesOf(s, geometryOf(officeView(), wall.Axis(), glassH), 1)
 	for i := range masses {

@@ -53,8 +53,11 @@ func (p Plane) Band(view *world.View, glassH int, altitude float32) int {
 }
 
 // ClearRows is the glass rows no plane of view's city reaches, at altitude 0
-// (skyline.rs:217).
+// (skyline.rs:217). A sky with no city leaves the whole glass clear.
 func ClearRows(view *world.View, glassH int) int {
+	if view.CitySky == nil {
+		return glassH
+	}
 	tallest := 0
 	for _, p := range Planes {
 		tallest = max(tallest, p.Band(view, glassH, 0))

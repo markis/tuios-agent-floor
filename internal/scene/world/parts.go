@@ -127,11 +127,10 @@ func (v *View) TheSky() *Sky {
 	return v.Sky
 }
 
-// CitySky is today's view: a dithered sky with its stars, sun and moon, a
-// city in three planes, and the clouds, each moving with the hour. Its
-// fields are the colors and measures the outside, sky, skyline and clouds
-// packages draw it with; the sky's own clock (when the sun rises, the moon's
-// month) stays in sky. Its sky's keys sit beside its city's in theme.toml.
+// CitySky is today's view: a sky with a city in three planes before it. Its
+// fields are the colors and measures the outside and skyline packages draw it
+// with; the sky's own clock (when the sun rises, the moon's month) stays in
+// sky. Its sky's keys sit beside its city's in theme.toml.
 type CitySky struct {
 	Sky
 
@@ -151,24 +150,11 @@ type CitySky struct {
 
 	// How far each of a building's materials sits from its facade.
 	MaterialStops MaterialStops
-
-	// The clouds: each light's lit, body and shade tones, and the city's glow
-	// on a night's shade.
-	CloudDay     [3]pix.RGB // a cloud's lit, body and shade tones by day
-	CloudSunset  [3]pix.RGB // a cloud's lit, body and shade tones at sunset
-	CloudNight   [3]pix.RGB // a cloud's lit, body and shade tones at night
-	CityGlow     pix.RGB    // the city's warm light on a night's shade
-	CityGlowStep float32    // how far a glowing shade is taken toward CityGlow
-	GlowNight    float32    // how far into the night a shade must be to glow
-	GlowGrain    float32    `range:"0.01,1024"` // how many cells across a patch of the glow is
-	GlowShare    float32    // the noise a patch must pass to glow: the higher, the fewer patches glow
-	CloudSkyMix  [3]float32 // how far a far, mid and near cloud leans to the sky behind it
 }
 
-// Sky is today's sky with no city before it and no clouds in it: the
-// dithered sky, its stars, its sun and its moon, moving with the hour, and
-// what it casts on the room. It is a city-sky's values less the city's and
-// the clouds'.
+// Sky is today's sky: the dithered sky, its stars, its sun and its moon,
+// moving with the hour, the clouds that cross it, and what it casts on the
+// room. It is a city-sky's values less the city's.
 type Sky struct {
 	// The sky. SkyBands is the flat bands the glass's sky steps through,
 	// zenith first: at most the 16 the sky holds a tone for (outside's
@@ -212,6 +198,20 @@ type Sky struct {
 	MinDiscVis  float32 // the visibility below which no disc is drawn
 	HorizonFade float32 `range:"0.001,1"` // the altitude over which a rising disc fades in
 	MoonShadow  pix.RGB // the moon's unlit side
+
+	// The clouds: each light's lit, body and shade tones, and the city's glow
+	// on a night's shade, for a view whose city glows. A sky with no city
+	// shows the same clouds and sets GlowShare to 0: there is no city to
+	// light them.
+	CloudDay     [3]pix.RGB // a cloud's lit, body and shade tones by day
+	CloudSunset  [3]pix.RGB // a cloud's lit, body and shade tones at sunset
+	CloudNight   [3]pix.RGB // a cloud's lit, body and shade tones at night
+	CityGlow     pix.RGB    // the city's warm light on a night's shade
+	CityGlowStep float32    // how far a glowing shade is taken toward CityGlow
+	GlowNight    float32    // how far into the night a shade must be to glow
+	GlowGrain    float32    `range:"0.01,1024"` // how many cells across a patch of the glow is
+	GlowShare    float32    // the noise a patch must pass to glow: the higher, the fewer patches glow
+	CloudSkyMix  [3]float32 // how far a far, mid and near cloud leans to the sky behind it
 }
 
 // check refuses a twinkle that shines more phases than it has.
