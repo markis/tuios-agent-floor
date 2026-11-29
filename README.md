@@ -2,7 +2,7 @@
 
 An animated pixel office for a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle.
 
-The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtuoid (MIT, see `LICENSE`), without pixoffice's Claude feed.
+The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtuoid (MIT, see `LICENSE`), without pixoffice's Claude feed. The `hawkthorne` theme's art, under `assets/themes/hawkthorne/`, is not MIT: it is the fan game's, licensed CC BY-NC 4.0, as its `CREDITS.md` says.
 
 ## Usage
 
@@ -31,7 +31,7 @@ A theme is the whole look of the office: its layout, its room and furniture, how
 
 - `office`: the office as it has always been drawn. Its variants are `normal`, `cyberpunk`, `dracula`, `tokyo-night`, `catppuccin` and `gruvbox`, and `normal` is its first.
 - `study-room`: a library's study room around one long wooden table, with a plank floor, a wainscoted wall, arched windows onto a sky with no city, a carved sign and a brass clock. Its variants are `day` and `night`, and `day` is its first. It is built on `office` and takes from it what it doesn't draw anew, and its layout is the built-in `study-room`.
-- `hawkthorne`: the study room with the characters of the fan game Journey to the Center of Hawkthorne as its agents, Jeff, Britta, Abed and the rest, cut from the game's sprites at half size, twice as tall as the study room's figures. Its variants are `day` and `night`, and `day` is its first. It is built on `study-room`, with a taller door and a deeper table, and it is made for its own layout, the built-in `hawkthorne`, whose table is deep enough for characters that tall. The art is the game's, licensed CC BY-NC 4.0, and is for non-commercial use only: `assets/themes/hawkthorne/CREDITS.md` credits Project Hawkthorne, links the license and says what was changed.
+- `hawkthorne`: the study room with the characters of the fan game Journey to the Center of Hawkthorne as its agents, Jeff, Britta, Abed and the rest, cut from the game's sprites at half size, twice as tall as the study room's figures. Its variants are `day` and `night`, and `day` is its first. It is built on `study-room`, with a taller door and a deeper table, and it is made for its own layout, the built-in `hawkthorne`, whose table is deep enough for characters that tall. The art is the game's, licensed CC BY-NC 4.0, and is for non-commercial use only: `assets/themes/hawkthorne/CREDITS.md` credits Project Hawkthorne, links the license and says what was changed. It needs a pane of at least 64 columns by 40 rows: a smaller one, such as 63x40, 64x39 or 80x24, reads "too small", where `study-room` and `office` still draw.
 
 Choose a theme and a variant with `theme = "office/dracula"` in the config file or `--theme office/dracula` on the command line, or `theme = "study-room"` and `"study-room/night"` for the study room, and `theme = "hawkthorne"` and `"hawkthorne/night"` for the fan game's cast. A theme's name alone, `office`, `study-room` or `hawkthorne`, draws its first variant. A variant's name alone, `theme = "dracula"`, is that variant of `office`, so a config written before there were themes keeps working. A theme or variant the office doesn't have gives a warning in the config file and falls back to `office`; on the command line it is an error that lists every `theme/variant` pair, as `tuios-office --help` does.
 
@@ -45,7 +45,7 @@ With no layout chosen the office is the layout `office`: the office the program 
 
 `study-room` is another built-in layout: a library's study room around one long wooden table, its agents seated on both sides of it, with bookcases, a chalkboard and a few fantasy touches in a warm storybook palette of its own sprites. The table grows longer with the pane (8 seats at 100x40 cells, 16 at 168x59, 22 at 226x75), and smaller panes, down to the smallest an office fits, get smaller drawings of the room. The guide's "The `study-room` layout" section describes it.
 
-`hawkthorne` is the `hawkthorne` theme's layout: the study room with a deeper table, for characters twice as tall (4 seats at 100x40 cells, 12 at 168x59, 18 at 226x75). Its table's pieces are that theme's own, so it lays out under that theme only. The guide's "The `hawkthorne` layout" section describes it.
+`hawkthorne` is the `hawkthorne` theme's layout: the study room with a deeper table, for characters twice as tall (4 seats at 100x40 cells, 12 at 168x59, 18 at 226x75). Its table's pieces are that theme's own, so it lays out under that theme only. It needs a pane at least 64 columns wide and 40 rows tall; a smaller one reads "too small". The guide's "The `hawkthorne` layout" section describes it.
 
 A layout is a text file you draw as a grid of characters. `docs/LAYOUTS.md` is the guide to writing one.
 

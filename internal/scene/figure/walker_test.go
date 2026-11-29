@@ -13,6 +13,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/physics"
 	"tuios-office/internal/scene/walk"
+	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
 
@@ -152,37 +153,112 @@ func sameFigureRow(y, hips, ground, w int, got, rest []int) string {
 	return ""
 }
 
-// pose/pure/tests.rs:383 a_walker_s_dust_rises_under_its_planted_foot.
+// pose/pure/tests.rs:383 a_walker_s_dust_rises_under_its_planted_foot, for
+// every walker the office draws: the office's and the study room's walks, and
+// each of the hawkthorne cast's, among them the skirts and dresses, whose hem
+// is wider than their shoes.
+//
+// The planted foot (PlantedFoot) is the one a walker bears its weight on in
+// that frame, so it stands on the ground: the frame's bottom row. Its dust,
+// read back in the art's own columns (unmirrored when the figure is drawn
+// mirrored), is on that row's shoe on the planted foot's side: every column
+// from the row's westmost opaque one to the dust's is opaque for the art's
+// west foot, and every column from the dust's to the row's eastmost opaque one
+// for its east foot. That holds drawn as the art is and mirrored. And the walks
+// pass a foot: somewhere the dust of the other, lifted foot would land on a
+// bare column of the bottom row, which shows the check tells the feet apart.
 func TestAWalkersDustRisesUnderItsPlantedFoot(t *testing.T) {
-	pack := packOf(t)
+	walks := []art.Piece{art.Walking, art.WalkingBack, art.WalkingCoffee}
+	study, err := world.Load("study-room")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, theme := range []struct {
+		name string
+		pack *art.Pack
+	}{{"office", packOf(t)}, {"study-room", study.Pack}} {
+		passing := 0
+		for _, piece := range walks {
+			passing += checkDustUnderPlantedFoot(t, fmt.Sprintf("%s %v", theme.name, piece), theme.pack.Piece(piece))
+		}
+		if passing == 0 {
+			t.Errorf("%s: the walks never pass a foot", theme.name)
+		}
+	}
+	w, err := world.Load("hawkthorne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := w.Figures.Characters
 	passing := 0
-	for _, piece := range []art.Piece{art.Walking, art.WalkingBack, art.WalkingCoffee} {
-		frames := pack.Piece(piece).Frames()
-		for i, f := range frames {
-			for _, flip := range []bool{false, true} {
-				onGround := func(foot uint64) bool {
-					e := Effect{Kind: WalkingDust, Phase: foot}
-					e.sized(f)
-					x := e.Cells()[0].At.X
-					if flip {
-						x = f.W() - 1 - x
-					}
-					p, _ := f.Get(x, f.H()-1)
-					return p.Opaque
-				}
-				foot := uint64(PlantedFoot(i, len(frames), flip))
-				if !onGround(foot) {
-					t.Errorf("%v %d (flip %v): dust under a lifted foot", piece, i, flip)
-				}
-				if !onGround(1 - foot) {
-					passing++
-				}
+	for i, ch := range c.Characters {
+		for _, piece := range walks {
+			name, ok := c.Draws(i, piece.Name())
+			if !ok || w.Pack.Named(name) == nil {
+				t.Fatalf("hawkthorne %s draws no %v", ch.Name, piece)
 			}
+			passing += checkDustUnderPlantedFoot(t, "hawkthorne "+name, w.Pack.Named(name))
 		}
 	}
 	if passing == 0 {
-		t.Error("the walks never pass a foot")
+		t.Error("hawkthorne: the walks never pass a foot")
 	}
+}
+
+// checkDustUnderPlantedFoot is that the dust of each frame of anim, drawn as
+// the art is and mirrored, is on the bottom row's shoe of the planted foot
+// (TestAWalkersDustRisesUnderItsPlantedFoot); it is how many of them the
+// lifted foot's dust would land on a bare column of the bottom row.
+func checkDustUnderPlantedFoot(t *testing.T, where string, anim *art.Sprite) int {
+	t.Helper()
+	frames, passing := anim.Frames(), 0
+	for i, f := range frames {
+		ground := opaqueCols(f, f.H()-1)
+		if len(ground) == 0 {
+			t.Errorf("%s %d: nothing on the ground", where, i)
+			continue
+		}
+		// artCol is the column of f, in the art's own columns, a dust under foot
+		// rises at, the figure drawn mirrored or not.
+		artCol := func(foot uint64, flip bool) int {
+			e := Effect{Kind: WalkingDust, Phase: foot, Flip: flip}
+			x := e.sized(f).Cells()[0].At.X
+			if flip {
+				x = f.W() - 1 - x
+			}
+			return x
+		}
+		// onShoe is whether every column of the bottom row from x out to its
+		// westmost opaque one, for the west foot, or its eastmost, for the
+		// east, is opaque.
+		onShoe := func(x int, west bool) bool {
+			from, to := ground[0], x
+			if !west {
+				from, to = x, ground[len(ground)-1]
+			}
+			if from > to {
+				return false
+			}
+			for c := from; c <= to; c++ {
+				if !slices.Contains(ground, c) {
+					return false
+				}
+			}
+			return true
+		}
+		west := PlantedFoot(i, len(frames), false) == 1
+		for _, flip := range []bool{false, true} {
+			foot := uint64(PlantedFoot(i, len(frames), flip))
+			if x := artCol(foot, flip); !onShoe(x, west) {
+				t.Errorf("%s %d (flip %v): the dust at column %d is not under the planted %s foot's shoe on the ground, %v",
+					where, i, flip, x, map[bool]string{true: "west", false: "east"}[west], ground)
+			}
+			if !slices.Contains(ground, artCol(1-foot, flip)) {
+				passing++
+			}
+		}
+	}
+	return passing
 }
 
 // pose/pure/tests.rs:416 the_planted_foot_changes_at_the_halfway_strike.

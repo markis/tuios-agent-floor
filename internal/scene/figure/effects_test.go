@@ -453,6 +453,12 @@ func TestTheDustRisesUnderAPaddedFiguresFeet(t *testing.T) {
 		"...######.",
 		"..#.....#.",
 	)
+	// a hem over 4 to 15, wider than the shoes under it at 6 to 8 and 11 to 14
+	skirted := paddedFrame(t,
+		"..################..",
+		"....############....",
+		"......###..####.....",
+	)
 	for _, c := range []struct {
 		name       string
 		f          *art.Frame
@@ -463,6 +469,8 @@ func TestTheDustRisesUnderAPaddedFiguresFeet(t *testing.T) {
 		{"padded mirrored", symmetric, true, 4, 15},
 		{"lopsided", lopsided, false, 3, 8},
 		{"lopsided mirrored", lopsided, true, 1, 6},
+		{"skirted", skirted, false, 6, 14},
+		{"skirted mirrored", skirted, true, 5, 13},
 	} {
 		for phase, want := range []int{c.east, c.west} {
 			e := Effect{Kind: WalkingDust, At: at, Phase: uint64(phase), Flip: c.flip}
@@ -501,9 +509,6 @@ func TestTheSleepingZRisesFromAPaddedFigure(t *testing.T) {
 // cellsOf is the cells of e over a figure drawn in f.
 func cellsOf(e *Effect, f *art.Frame) []Cell { return e.sized(f).Cells() }
 
-// Every pose frame of the office and the study room is 8 wide and has at most
-// keptPad blank rows on top, so the dust, the question mark and the z land where
-// the constants of 6, 1, +2, -5, +5 and -3 put them.
 // checkTodaysDust is that a walker's dust rises at columns 6 and 1 of f; a dust
 // rides on walkers alone.
 func checkTodaysDust(t *testing.T, where string, piece art.Piece, f *art.Frame, at layout.Point) {
@@ -519,6 +524,9 @@ func checkTodaysDust(t *testing.T, where string, piece art.Piece, f *art.Frame, 
 	}
 }
 
+// Every pose frame of the office and the study room is 8 wide and has at most
+// keptPad blank rows on top, so the dust, the question mark and the z land where
+// the constants of 6, 1, +2, -5, +5 and -3 put them.
 func TestTodaysEffectsDoNotMove(t *testing.T) {
 	study, err := world.Load("study-room")
 	if err != nil {

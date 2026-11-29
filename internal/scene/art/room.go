@@ -62,8 +62,8 @@ type Room struct {
 	SeatedZOff          int // how far south of their seat a sitter on seated furniture sorts
 	ScreenGlassColStart int // the first column of the north desk's screen glass, on its art
 	ScreenGlassColEnd   int // the last column of that glass
-	CharacterSpriteW    int // a character's sprite, where no frame of the pack is at hand
-	CharacterSpriteH    int
+	CharacterSpriteW    int // a character's sprite, where no frame of the pack is at hand, and the widest the loader lets a figure's frame be
+	CharacterSpriteH    int // its height, the same way: the tallest the loader lets a figure's frame be
 	DeskW               int // a desk's body width in slot units, the pods' pitch
 
 	// Layout spacings.

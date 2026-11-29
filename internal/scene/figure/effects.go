@@ -34,20 +34,24 @@ type Effect struct {
 	// At is the point its cells are drawn from: a cap's brow, a dust's DustAt, or
 	// else the top-left of its figure.
 	At layout.Point
-	// Phase is the ms a z is into its rise, or which foot a dust is under: 0 the
-	// art's east, 1 its west; 0 for the others, which are still.
+	// Phase is the ms a z is into its rise, or which foot a dust is under, as
+	// its figure is drawn: 0 the east, 1 the west (PlantedFoot); 0 for the
+	// others, which are still.
 	Phase uint64
 	Ink   pix.RGB
 	// Line is the color around a cap, and View how the head it sits on is seen.
 	Line pix.RGB
 	View art.HeadView
-	// Flip mirrors a cap's cells about its brow, on a mirrored figure.
+	// Flip is whether its figure is drawn mirrored: a cap's cells then mirror
+	// about its brow, and a dust's West and East across the frame's width W.
 	Flip bool
 	// W is the width of the frame its figure is drawn in, and Top the row of it
-	// its figure starts at (see figureTop): a dust, a z and a question mark are placed by them.
+	// its figure starts at (see figureTop): a z and a question mark are placed
+	// by them, and a mirrored dust's feet are mirrored across W.
 	W, Top int
 	// West and East are the columns of its frame a dust rises under: the
-	// leftmost and rightmost opaque columns of the legs (see setFeet).
+	// legs' outer columns, each kept over the shoe on the ground on its side
+	// (see setFeet).
 	West, East int
 }
 
@@ -76,23 +80,25 @@ const (
 	// still reads against the line.
 	capShadeLevel = -1
 
-	// dustAlpha is how faint a speck of dust is (effects/look.rs:239-256), and
-	// dustWestCol the column of the west foot it rises under, from the frame's
-	// left, on the row under it; the east foot's is dustEastInset in from the
-	// frame's east edge (6 at 8 wide).
-	dustAlpha     = 0.45
+	// dustAlpha is how faint a speck of dust is (effects/look.rs:239-256).
+	dustAlpha = 0.45
+	// dustWestCol is the column of the west foot a dust rises under, from the
+	// frame's left, and dustEastInset how far in from the frame's east edge the
+	// east foot's is (6 at 8 wide), for a frame with no opaque pixel on its last
+	// two rows; any other frame's feet are its own (setFeet).
 	dustEastInset = 2
 	dustWestCol   = 1
 	// zEastInset is how far in from the frame's east edge a z's left column is
-	// (5 at 8 wide), and markRise how many rows over the figure's top the
-	// question mark's first row is.
+	// (5 at 8 wide).
 	zEastInset = 3
+	// markRise is how many rows over the figure's top the question mark's
+	// first row is.
+	markRise = 5
 	// keptPad is how many blank rows over a figure an effect still counts as
 	// part of its frame, as they always have over the office's sleeping frames,
 	// which keep one or two over the head; a frame padded by more is padded
 	// around the figure, and its effects follow the figure.
-	keptPad  = 2
-	markRise = 5
+	keptPad = 2
 )
 
 // figureTop is the row of f the effects over its figure count from: the topmost
@@ -112,31 +118,59 @@ func figureTop(f *art.Frame) int {
 	return 0
 }
 
-// setFeet sets e's West and East to the columns of f a dust rises under: the leftmost and rightmost
-// opaque columns of the row over its bottom row, the legs over the shoes, which
-// a lifted foot leaves be (1 and W-2 in the office's 8-wide walking frames).
-// With no opaque pixel there it is the bottom row's, and with none there,
-// those two.
+// setFeet sets e's West and East to the columns of f a dust rises under: the
+// leftmost and rightmost opaque columns of the row over its bottom row, the
+// legs over the shoes, which a lifted foot leaves be (1 and W-2 in the office's
+// 8-wide walking frames). Each is then kept over the shoe in its half of the
+// bottom row: moved in to the shoe's outer column where a skirt's or a dress's
+// hem on the legs' row is wider than the shoes, never out past the legs. A side
+// whose half of the bottom row is bare, its foot lifted, keeps the legs'
+// column. With no opaque pixel on the legs' row it is the bottom row's
+// extremes, and with none there either, dustWestCol and W-dustEastInset.
 func (e *Effect) setFeet(f *art.Frame) {
-	for _, y := range []int{f.H() - 2, f.H() - 1} {
-		if y < 0 {
-			continue
-		}
-		first, last := -1, -1
-		for x := range f.W() {
-			if p, _ := f.Get(x, y); p.Opaque {
-				if first < 0 {
-					first = x
-				}
-				last = x
+	w, bottom := f.W(), f.H()-1
+	legs, ground := opaqueExtent(f, bottom-1, 0, w), opaqueExtent(f, bottom, 0, w)
+	switch {
+	case legs.found:
+		e.West, e.East = legs.west, legs.east
+	case ground.found:
+		e.West, e.East = ground.west, ground.east
+	default:
+		e.West, e.East = dustWestCol, w-dustEastInset
+		return
+	}
+	half := w / 2
+	if shoe := opaqueExtent(f, bottom, 0, half); shoe.found {
+		e.West = max(e.West, shoe.west)
+	}
+	if shoe := opaqueExtent(f, bottom, w-half, w); shoe.found {
+		e.East = min(e.East, shoe.east)
+	}
+}
+
+// extent is the leftmost and rightmost opaque columns of some of a row;
+// found is whether any is opaque.
+type extent struct {
+	west, east int
+	found      bool
+}
+
+// opaqueExtent is the extent of row y of f over its columns from up to, not
+// including, to; none for a row outside f.
+func opaqueExtent(f *art.Frame, y, from, to int) extent {
+	out := extent{}
+	if y < 0 || y >= f.H() {
+		return out
+	}
+	for x := from; x < to; x++ {
+		if p, _ := f.Get(x, y); p.Opaque {
+			if !out.found {
+				out.west, out.found = x, true
 			}
-		}
-		if first >= 0 {
-			e.West, e.East = first, last
-			return
+			out.east = x
 		}
 	}
-	e.West, e.East = dustWestCol, f.W()-dustEastInset
+	return out
 }
 
 // sized is e placed by f, the frame its figure is drawn in.

@@ -774,10 +774,11 @@ Two rules of the floor shaped it. A walkway beside the table's ends is kept clea
 
 The table is deeper. Its facing desks stand twelve rows apart, not six, so a sitter facing us shows over the far side, and one with their back to us rests their head on the near side without covering the far desks. The table is made of pieces only the theme's pack has: `study_table_deep_end_west`, `study_table_deep_end_east`, and `study_table_deep_span`, a span west of every facing pair, whose art reaches under the pair and whose candle lights the room. So the desks along the table stand 20 columns apart, a figure's width, and no two sitters overlap. Two desk columns, each with its span, tile, with a cut after the first: a wider pane makes the table longer by two seats a desk column. The floor under the table is blocked, so nobody walks across or under it. Because of those pieces it lays out under the `hawkthorne` theme only (see "What a layout is, and how to choose one").
 
-It falls back to `hawkthorne-2`, which the list of layouts you can choose leaves out: the same table, one desk column tiling, its far side three rows from the floor's top, on panes too narrow or too short for `hawkthorne`. Smaller panes still read "too small": the theme's door, taller than its characters, makes the wall at least 32 rows deep, and the table and its seats need 46 rows of floor below the wall. It seats, counted by building it at each size:
+It falls back to `hawkthorne-2`, which the list of layouts you can choose leaves out: the same table, one desk column tiling, its far side three rows from the floor's top, on panes too narrow or too short for `hawkthorne`. The smallest pane it fits is 64 by 78 pixels, 64 terminal columns by 40 rows: the theme's door, taller than its characters, makes the wall at least 32 rows deep, and the table and its seats need 46 rows of floor below the wall. Smaller panes, such as 63 by 40, 64 by 39 or 80 by 24 cells, read "too small", where `study-room` and `office` still draw. It seats, counted by building it at each size:
 
 | Pane in pixels | Terminal columns by rows | File | Desks |
 |---|---|---|---|
+| 64 by 78 | 64 by 40 | `hawkthorne-2` | 2 |
 | 100 by 78 | 100 by 40 | `hawkthorne-2` | 4 |
 | 168 by 116 | 168 by 59 | `hawkthorne` | 12 |
 | 226 by 148 | 226 by 75 | `hawkthorne` | 18 |

@@ -1,6 +1,6 @@
 # The Hawkthorne theme: the fan game's characters as the agents
 
-Status: draft, for the owner's approval. A reviewer read it as a builder would on 2026-11-28; the owner answered its two open questions (the table, and a look at the art first) the same day.
+Status: approved by the owner on 2026-11-28, and built on 2026-11-28 and 2026-11-29 (see "As built"). A reviewer read it as a builder would on 2026-11-28; the owner answered its two open questions (the table, and a look at the art first) the same day.
 
 ## Intent
 
@@ -125,6 +125,8 @@ Built on 2026-11-28 and 2026-11-29 by the plan `docs/superpowers/plans/2026-11-2
 **Palette indices are 16-bit** (`art.PaletteCapacity` is 65,536). The new keys came from U+1401 onward and then the Ethiopic U+1200 onward, as planned.
 
 **A light piece may name its light point with a sprite mark,** `@mark light`. The deep table's candles use it. Their halo is painted on the floor, under the table, so they show as a glow north of it (a follow-up).
+
+**The effects follow the frame, not the head mark.** The z and the question mark are placed from the frame's topmost opaque row, with up to two blank rows over it counted as frame (`keptPad = 2`, `figureTop` in `figure/effects.go`), not from the head mark: the question mark is centred on the frame's width, and the z starts three columns in from its east edge. The walking dust rises at the outer columns of the legs, the row over the feet, not at columns taken from the frame's width, each kept over the shoe on the ground in its half of the frame: under a skirt or a dress, whose hem is wider than the shoes (`shirley`, `shirley_space`, `annie_asylum`), it moves in to the shoe's outer column, and a lifted foot's side keeps the legs' column (`setFeet`). The office's and the study room's 8-wide frames get the same pixels as before.
 
 **The theme draws on other layouts too.** Under `--layout office` it draws the cast at the office's desks, and nothing refuses it, as the design has it.
 
