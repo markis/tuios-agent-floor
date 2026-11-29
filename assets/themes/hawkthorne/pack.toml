@@ -88,6 +88,30 @@
 "ᔍ" = "#383737"   # Pierce: charcoal trousers
 "ᔎ" = "#eebbbb"   # Pierce: skin, shaded: the west cheek, the ear
 "ᔏ" = "#542f00"   # Pierce: brown shoes
+# --- Jeff as an astronaut (jeff/astronaut.png)
+# His head and hands are his base costume's keys; the badge on the collar is his navy, ᐇ.
+"ዘ" = "#f2f2f2"   # Jeff as an astronaut: the white suit
+"ዙ" = "#bebebe"   # Jeff as an astronaut: the suit, shaded: the collar ring, the seams
+"ዚ" = "#1e1d1d"   # Jeff as an astronaut: black boots
+# --- Britta in paintball gear (britta/paintball.png)
+# Her head and hands are her base costume's keys; the chest panel is her grey, ᐗ.
+"ዛ" = "#303030"   # Britta in paintball gear: the black top, trousers and shoes
+"ዜ" = "#202020"   # Britta in paintball gear: the top, shaded: the sleeves, the collar, the chest panel's frame
+# --- Abed in camouflage (abed/camo.png)
+# His head, hands and jeans are his base costume's keys.
+"ዝ" = "#6a880f"   # Abed in camouflage: the green shirt
+"ዞ" = "#4e640b"   # Abed in camouflage: dark green: the shoulders, blotches
+"ዟ" = "#802900"   # Abed in camouflage: brown blotches
+"ዠ" = "#ff3778"   # Abed in camouflage: the bandolier's pink paintballs
+"ዡ" = "#fb480d"   # Abed in camouflage: the bandolier's orange paintballs
+"ዢ" = "#00a2e8"   # Abed in camouflage: the bandolier's blue paintballs
+"ዣ" = "#b80e16"   # Abed in camouflage: the goggles' red lenses
+"ዤ" = "#7f7f7f"   # Abed in camouflage: the goggles' grey frames
+# --- Troy in paintball gear (troy/paintball.png)
+# His head, hands, jeans and sneakers are his base costume's keys; the goggles are his hood's grey, ᒄ, and his white,
+# ᒂ, which is the jersey's too.
+"ዥ" = "#3e5272"   # Troy in paintball gear: the blue vest
+"ዦ" = "#2f364e"   # Troy in paintball gear: the vest, shaded: its seams, its hem
 # --- Annie (annie/asylum.png)
 "በ" = "#7a0026"   # Annie, asylum: red lips
 "ቡ" = "#ffc1d6"   # Annie, asylum: pink puffed sleeves and bodice
@@ -561,6 +585,226 @@ frame_ms = 600
 
 [sprites.pierce_typing_back]
 frames   = ["pierce_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.jeff_astronaut_seated]
+frames   = ["jeff_astronaut_seated.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_typing]
+frames   = ["jeff_astronaut_typing.sprite"]
+frame_ms = 125
+
+[sprites.jeff_astronaut_standing]
+frames   = ["jeff_astronaut_standing.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_walking]
+frames   = ["jeff_astronaut_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jeff_astronaut_walking_back]
+frames   = ["jeff_astronaut_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jeff_astronaut_seated_sleeping]
+frames   = ["jeff_astronaut_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_seated_sleeping_alt]
+frames   = ["jeff_astronaut_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_holding_coffee]
+frames   = ["jeff_astronaut_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_back_couch]
+frames   = ["jeff_astronaut_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_walking_coffee]
+frames   = ["jeff_astronaut_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jeff_astronaut_side_seated]
+frames   = ["jeff_astronaut_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_seated_back]
+frames   = ["jeff_astronaut_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.jeff_astronaut_typing_back]
+frames   = ["jeff_astronaut_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.britta_paintball_seated]
+frames   = ["britta_paintball_seated.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_typing]
+frames   = ["britta_paintball_typing.sprite"]
+frame_ms = 125
+
+[sprites.britta_paintball_standing]
+frames   = ["britta_paintball_standing.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_walking]
+frames   = ["britta_paintball_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.britta_paintball_walking_back]
+frames   = ["britta_paintball_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.britta_paintball_seated_sleeping]
+frames   = ["britta_paintball_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_seated_sleeping_alt]
+frames   = ["britta_paintball_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_holding_coffee]
+frames   = ["britta_paintball_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_back_couch]
+frames   = ["britta_paintball_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_walking_coffee]
+frames   = ["britta_paintball_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.britta_paintball_side_seated]
+frames   = ["britta_paintball_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_seated_back]
+frames   = ["britta_paintball_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.britta_paintball_typing_back]
+frames   = ["britta_paintball_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.abed_camo_seated]
+frames   = ["abed_camo_seated.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_typing]
+frames   = ["abed_camo_typing.sprite"]
+frame_ms = 125
+
+[sprites.abed_camo_standing]
+frames   = ["abed_camo_standing.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_walking]
+frames   = ["abed_camo_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.abed_camo_walking_back]
+frames   = ["abed_camo_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.abed_camo_seated_sleeping]
+frames   = ["abed_camo_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_seated_sleeping_alt]
+frames   = ["abed_camo_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_holding_coffee]
+frames   = ["abed_camo_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_back_couch]
+frames   = ["abed_camo_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_walking_coffee]
+frames   = ["abed_camo_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.abed_camo_side_seated]
+frames   = ["abed_camo_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_seated_back]
+frames   = ["abed_camo_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.abed_camo_typing_back]
+frames   = ["abed_camo_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.troy_paintball_seated]
+frames   = ["troy_paintball_seated.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_typing]
+frames   = ["troy_paintball_typing.sprite"]
+frame_ms = 125
+
+[sprites.troy_paintball_standing]
+frames   = ["troy_paintball_standing.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_walking]
+frames   = ["troy_paintball_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.troy_paintball_walking_back]
+frames   = ["troy_paintball_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.troy_paintball_seated_sleeping]
+frames   = ["troy_paintball_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_seated_sleeping_alt]
+frames   = ["troy_paintball_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_holding_coffee]
+frames   = ["troy_paintball_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_back_couch]
+frames   = ["troy_paintball_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_walking_coffee]
+frames   = ["troy_paintball_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.troy_paintball_side_seated]
+frames   = ["troy_paintball_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_seated_back]
+frames   = ["troy_paintball_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.troy_paintball_typing_back]
+frames   = ["troy_paintball_typing_back.sprite"]
 frame_ms = 125
 
 [sprites.annie_asylum_seated]
