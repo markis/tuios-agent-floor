@@ -1,6 +1,6 @@
 // Package physics is the kinematics of a walk: how long a leg takes, how far
 // along it a walker is at a given time, and the octile geometry that measures
-// the leg. It ports pixtuoid's pixtuoid-scene physics.rs.
+// the leg. It ports the reference's physics module.
 //
 // The kinematics are float32 throughout and bit-for-bit with the reference:
 // every product that feeds an add or subtract sits in its own float32(...), so

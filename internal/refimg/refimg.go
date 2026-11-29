@@ -1,4 +1,4 @@
-// Package refimg loads pixtuoid's reference snapshots and compares painted
+// Package refimg loads the reference snapshots and compares painted
 // buffers against them, and rebuilds the sample cast its snapshot tool seats in
 // some of them.
 package refimg

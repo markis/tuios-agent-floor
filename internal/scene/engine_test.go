@@ -35,7 +35,7 @@ func testEngine(tb testing.TB) *Engine {
 	return NewEngine(p)
 }
 
-// reference is one image made by pixtuoid's snapshot tool (scripts/reference.sh),
+// reference is one image made by the snapshot tool (scripts/reference.sh),
 // which draws at hour (plus sec seconds) on 2026-01-02 UTC with the default
 // motion, Full: loops step every 125 ms.
 type reference struct {
@@ -165,7 +165,7 @@ func rendered(t *testing.T, e *Engine, r reference) (Frame, *pix.Buffer) {
 }
 
 // referenceMask is what the comparison leaves out of in's frame: the sky the
-// windows show, which the snapshots draw with pixtuoid's own weather and clouds,
+// windows show, which the snapshots draw with their own weather and clouds,
 // and the board's interior, the floor
 // indicator and the badges, which the terminal writes its text over. The windows' frames are
 // compared, and so is every glass pixel something opaque hangs in front of: the

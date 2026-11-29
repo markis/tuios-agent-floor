@@ -1,12 +1,12 @@
 #!/bin/sh
-# Regenerates the reference images in internal/refimg/testdata with pixtuoid's
-# snapshot example.
+# Regenerates the reference images in internal/refimg/testdata with the
+# reference snapshot example.
 #
-# Build the tool once, in a throwaway folder, from pixtuoid at d2b74bb1 with Rust
-# 1.100.0:
-#   cargo build --locked --release -p pixtuoid --example snapshot --no-default-features --features portable
+# Build the tool once, in a throwaway folder, from the reference source at d2b74bb1
+# with Rust 1.100.0:
+#   cargo build --locked --release -p <package> --example snapshot --no-default-features --features portable
 # then run:
-#   SNAPSHOT=<pixtuoid>/target/release/examples/snapshot scripts/reference.sh [outdir]
+#   SNAPSHOT=<source>/target/release/examples/snapshot scripts/reference.sh [outdir]
 #
 # --now-hour N means hour N on 2026-01-02; TZ=UTC keeps it independent of the host.
 set -eu

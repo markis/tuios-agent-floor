@@ -1,14 +1,13 @@
 # Movement part B: notes from the reference
 
-What pixtuoid does for the idle wander, the snap-back, coffee, chitchat and the
+What the reference does for the idle wander, the snap-back, coffee, chitchat and the
 figures away from their desks, with file and line for every value, rule and test
 the plan's tasks port. Implementers take values from here and never re-derive
 them.
 
-Reference: `/home/markis/src/pixtuoid` at d2b74bb1. Paths are under
-`crates/pixtuoid-scene/src/` unless they start `core:` (for
-`crates/pixtuoid-core/src/`). Reading only: never build or run any of it. Go paths
-are tuios-office's own, at c323b91. Part A's notes
+Reference: the original source at d2b74bb1. Paths are under its scene crate
+unless they start `core:` (for its core crate). Reading only: never build or run
+any of it. Go paths are tuios-office's own, at c323b91. Part A's notes
 (`2026-11-26-movement-a-notes.md`) hold the physics, legs, entry, exit and door;
 this file cites them as "A §N".
 
@@ -269,7 +268,7 @@ Go today: `text.Layer` holds `Badges` and `Signs` (`internal/scene/text/span.go:
 | walks (and so the wander) per floor; a new layout relays every walk to default | floor/mod.rs:144-176, 236-268; walk/mod.rs:241-249 |
 | coffee and chitchat per office | floor/mod.rs:534-536, 307-313 |
 | the stale resume exists for "its floor was off-screen ... or `now` was frozen (pause)"; the bootstrap "ALWAYS (re)start[s] the phase clock cleanly in Seated at `now`" | walk/mod.rs:294-321 |
-| the snapshot tool renders one frame of a fresh session; its meeting staging relies on the bootstrap sitting every agent out its full seated dwell | crates/pixtuoid/examples/snapshot/scenes.rs:385-391 |
+| the snapshot tool renders one frame of a fresh session; its meeting staging relies on the bootstrap sitting every agent out its full seated dwell | examples/snapshot/scenes.rs:385-391 |
 
 Go: the Engine drops a left floor's `walk.Floor` (`internal/scene/engine.go:229-238`,
 `show`) and steps a fresh one for a still (`:240-251`, `walksOf`). The refimg agents-* samples use the

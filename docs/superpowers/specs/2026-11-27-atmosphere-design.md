@@ -38,7 +38,7 @@ whether it still is.
   end. The busier the CPU was at a moment, the more cloud that moment's stretch
   of sky holds. The clouds drift left as time passes, so a busy spell rolls
   across the windows and off the west end.
-- **Separate clouds.** The clouds are pixtuoid's puffy cumulus, not a
+- **Separate clouds.** The clouds are the reference's puffy cumulus, not a
   continuous bank (owner's pick, approach B below).
 
 ## Non-goals
@@ -47,7 +47,7 @@ whether it still is.
   lightning, and rain or snow on the glass. The clock's 10-minute weather cycle
   goes, and so does the `--weather` option (my call: with no weather left, the
   option would do nothing).
-- **The rest of pixtuoid's atmosphere stage,** each a later slice (my call;
+- **The rest of the reference's atmosphere stage,** each a later slice (my call;
   proposed to the owner, who went ahead without objecting): fireworks, pets and
   creatures, holiday decorations.
 - **Any other machine's CPU,** including the laptop the owner connects from,
@@ -70,23 +70,23 @@ whether it still is.
   read fails, the sky shows no clouds (it is never a crash or an error banner).
   The failure is logged once.
 - **Never clouds in front of the city.** The city stands in front of the
-  clouds, as in pixtuoid.
+  clouds, as in the reference.
 
 ## Constraints
 
-- **References are read-only.** Port from pixtuoid (`/home/markis/src/pixtuoid`
-  at d2b74bb1): `crates/pixtuoid-scene/src/skyline.rs` (the city),
-  `outside.rs` (what a window shows: sky, clouds, city, and how a bay's panes
-  see one strip), `celestial.rs` (sun, moon, stars), and `clouds.rs` (cloud
-  masses, lobes, lighting and the deck far to near). Read the Rust only. Never
-  build or run it, or any part of pixtuoid. pixoffice is read-only too.
+- **References are read-only.** Port from the reference (at d2b74bb1): its
+  `skyline.rs` (the city), `outside.rs` (what a window shows: sky, clouds,
+  city, and how a bay's panes see one strip), `celestial.rs` (sun, moon, stars),
+  and `clouds.rs` (cloud masses, lobes, lighting and the deck far to near). Read
+  the Rust only. Never build or run it, or any part of the reference. The
+  earlier office is read-only too.
 - **The art is already here.** The bundled art already has the city's pieces:
   `assets/building_*.sprite` and the `pack.toml` entries. Check what else the
   city needs (materials, planes) against `skyline.rs` and the pack loader in
   `internal/scene/art`.
 - **The sky model is already here.** `internal/scene/sky` holds the hour,
   sun and moon timing, and the tones (`Resolve`, `Moment`, `Tones`). It is a
-  port of pixtuoid's `sky` and `atmosphere.rs`. Weather leaves it pinned to
+  port of the reference's `sky` and `atmosphere.rs`. Weather leaves it pinned to
   clear. The builder decides whether the remaining weather and lightning code
   is removed or left pinned, as long as nothing reachable shows weather.
 - **More than Linux** (owner, 2026-11-27: "add gopsutil so that it supports
@@ -112,10 +112,10 @@ whether it still is.
   `[]cpu.TimesStat`), so tests feed it fake counters. No assertion depends on
   the real machine's CPU.
 - **Reference snapshots.** The engine tests in `internal/scene` compare against
-  pixtuoid's snapshots in `internal/refimg/testdata`, and they mask the window
-  glass today. pixtuoid's snapshots show its own weather's clouds. Cloud pixels
+  the reference's snapshots in `internal/refimg/testdata`, and they mask the window
+  glass today. The reference's snapshots show its own weather's clouds. Cloud pixels
   therefore stay masked. The builder may unmask the city and the sky where the
-  port matches pixtuoid pixel for pixel, which would be a fidelity check. The
+  port matches the reference pixel for pixel, which would be a fidelity check. The
   PNGs themselves never change.
 
 ## Approaches (for the clouds)
@@ -132,7 +132,7 @@ The owner picked one of two, on 2026-11-27:
   busy and quiet spells from how crowded the sky is, not exact values. It looks
   most like a real sky, which is what "still look good" asks for.
 
-The skyline and the sky's bodies had one sensible approach: port pixtuoid's.
+The skyline and the sky's bodies had one sensible approach: port the reference's.
 Its buildings are already in the bundled art, and every placement is a hash of
 position. So the city never changes, and a wider pane shows more of the same
 city.
@@ -174,7 +174,7 @@ city.
   time. A higher floor sees the nearer planes lower; its altitude counts its
   floor against the highest an office can have (floor 10), not against the
   floors in use, so a floor's city holds as the building grows over it or
-  shrinks back. Here the port leaves pixtuoid, which counts from its building's
+  shrinks back. Here the port leaves the reference, which counts from its building's
   top floor.
 - **Tests.** The city doesn't change across frames, agent changes or a pause.
   Two panes of one window show one continuous strip.
@@ -200,7 +200,7 @@ city.
   would be negative, which happens under a pause when the frame's instant is
   frozen. It isn't clamped to the east end.
 - **Per-slice clouds.** Each closed slice puts clouds in its own stretch of the
-  axis, centred on its moment. They're shaped by pixtuoid's cloud masses (lobes
+  axis, centred on its moment. They're shaped by the reference's cloud masses (lobes
   over a flat base, lit by the sun or moon through the existing tones).
 - **Stable shapes.** A slice's clouds are seeded by the slice's start time, so
   a cloud keeps its shape as it drifts and doesn't reshape between frames.
@@ -244,8 +244,8 @@ city.
 - The amount-of-cloud table within the limits above. Pin it with tests
   (idle gives no cloud pixels; a busier slice gives no fewer cloud pixels; full
   load stays above the city).
-- How much of pixtuoid's `clouds.rs` deck and lighting carries over. The look
-  must stay pixtuoid's cumulus.
+- How much of the reference's `clouds.rs` deck and lighting carries over. The look
+  must stay the reference's cumulus.
 - Narrow panes: at `Need()` (55 columns) the run is short and slices are a
   pixel or two apart. Clouds may overlap or scale down there, as long as they
   still read as clouds.

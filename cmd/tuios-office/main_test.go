@@ -346,7 +346,7 @@ func TestWithNoStateDirectoryNothingIsWritten(t *testing.T) {
 	}
 }
 
-// A flag that was pixoffice's is no flag here: the source is found by the environment alone.
+// A flag that named a source is no flag here: the source is found by the environment alone.
 func TestFlagsAreGone(t *testing.T) {
 	ownLogs(t)
 	for _, args := range [][]string{{"--socket", "x"}, {"--claude-dir", "x"}, {"-socket=x"}, {"--weather", "rain"}} {

@@ -403,7 +403,7 @@ func ellipsized(s string, cells int) string {
 }
 
 // shortFolder is cwd where its span is at most cardFolderCells, else an ellipsis and
-// the longest whole-cluster tail of it that leaves room for one (pixtuoid's short_cwd).
+// the longest whole-cluster tail of it that leaves room for one (the reference's short_cwd).
 func shortFolder(cwd string) string {
 	if span(cwd) <= cardFolderCells {
 		return cwd

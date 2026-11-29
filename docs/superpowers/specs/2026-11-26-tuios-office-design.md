@@ -1,20 +1,19 @@
 # tuios-office: design
 
 Date: 2026-11-26. Project: `/home/markis/src/tuios-office`, a new repo. Its
-code is copied from pixoffice's `main` at fb7c9f5. pixoffice itself is left as
-it is.
+code is copied from the earlier office's `main` at fb7c9f5. That project itself
+is left as it is.
 
 ## Why
 
 The owner now works in tuios (github.com/Gaurav-Gosain/tuios), a terminal
 multiplexer and window manager that already tracks coding agents: their state,
-an Inbox, mail between agents, fleets. pixoffice, the owner's Go port of
-pixtuoid's office, was going to grow its own zoom into an agent and a way to
-type into its terminal. tuios already does the multiplexing and the terminal
+an Inbox, mail between agents, fleets. The earlier office, the owner's Go office,
+was going to grow its own zoom into an agent and a way to type into its terminal. tuios already does the multiplexing and the terminal
 management. What it lacks is the office: the owner's agents drawn as people
 working at desks.
 
-So a new project, tuios-office, takes pixoffice's office and runs it in a tuios
+So a new project, tuios-office, takes that office and runs it in a tuios
 pane. It shows the animated office of every agent tuios tracks. A click on an
 agent takes the owner to that agent's real pane in tuios.
 
@@ -24,7 +23,7 @@ The owner's words:
 - "when you click/zoom on the agents, it sends you to their terminal."
 - "tuios replaces it, drop the standalone mode."
 - Approach A (below): "go with A".
-- "Leave the pixoffice directory as is, create another project and copy in what
+- "Leave the earlier office directory as is, create another project and copy in what
   you need from it, let's call this new plugin tuios-office".
 - On being a tuios plugin: "Use 2, eventually this will be a plugin, whichever
   is easier for you to develop." Option 2 was: the config key while developing,
@@ -43,17 +42,17 @@ The owner's words:
 4. A click on an agent moves tuios's focus to that agent's pane, switching
    session and workspace as needed. The keyboard does the same. The office
    stays open where it was.
-5. Everything pixoffice draws today carries over unchanged: the typing loops,
+5. Everything the earlier office draws today carries over unchanged: the typing loops,
    the falling sheets, badges, the board, floors and the move back downstairs,
    weather, themes, motion levels, the config, crash safety.
 
 ## Non-goals for this slice
 
-- Running outside tuios. pixoffice's Claude feed isn't copied (see What is
+- Running outside tuios. The earlier office's Claude feed isn't copied (see What is
   copied).
-- Any change to pixoffice. Its repo, branches and working tree stay as they are.
+- Any change to the earlier office. Its repo, branches and working tree stay as they are.
 - Walking, the side panels and atmosphere. These were stages 4, 5 and 6 of the
-  pixoffice roadmap. They follow this slice, in that order, each with its own
+  earlier office's roadmap. They follow this slice, in that order, each with its own
   design.
 - Agents on other machines (`tuios hosts`).
 - Any change to tuios itself.
@@ -72,22 +71,22 @@ These would make the work a failure even if it ran.
 - Polling tuios on a timer when the event stream can say what changed.
 - Showing agent text unsanitized. tuios marks activity text as untrusted. The
   office passes anything it shows through `agent.StripUnsafe` and
-  `agent.DisplaySafe`, as pixoffice does.
+  `agent.DisplaySafe`, as the earlier office does.
 
 ## Constraints
 
-- pixoffice at `/home/markis/src/pixoffice` is read-only. Copy from its `main`
-  at fb7c9f5 with `git -C /home/markis/src/pixoffice archive fb7c9f5 <paths>`,
+- The earlier office's repo is read-only. Copy from its `main`
+  at fb7c9f5 with `git -C <earlier-office> archive fb7c9f5 <paths>`,
   which reads git's objects and never its working tree or `HEAD`. A zoom run
   may be working in that tree.
 - The Go module is `tuios-office` and the binary is `tuios-office`. Its config
   is `~/.config/tuios-office/config.toml` and its log and crash file live in a
-  `tuios-office` state folder, so it never shares a file with pixoffice.
-- `.golangci.yml` is copied from pixoffice unchanged. It belongs to the owner.
+  `tuios-office` state folder, so it never shares a file with the earlier office.
+- `.golangci.yml` is copied from the earlier office unchanged. It belongs to the owner.
   Never edit it. All code passes it with 0 issues.
-- `LICENSE` is copied unchanged (MIT, pixtuoid's author), since the art and
-  much of the code come from pixtuoid by way of pixoffice.
-- No Rust. The owner allowed only building pixtuoid's `snapshot` example in a
+- `LICENSE` is copied unchanged (MIT, the original author's), since the art and
+  much of the code come from the reference by way of the earlier office.
+- No Rust. The owner allowed only building the reference's `snapshot` example in a
   throwaway folder, to make reference images. Put this rule in every
   subagent's instructions, reviewers included.
 - Tests never touch the owner's live tuios daemon, Claude files, sockets or
@@ -130,8 +129,8 @@ These would make the work a failure even if it ran.
   a plugin's pane holds no more than the plugin, so packaging it that way needs
   an `admin` plugin. The owner chose a key in their tuios config for
   development, and a plugin manifest added once the office works (option 2).
-  A was then to be built inside the pixoffice repo. The owner chose a new project
-  instead, so pixoffice stays as it is.
+  A was then to be built inside the earlier office's repo. The owner chose a new project
+  instead, so that project stays as it is.
 - **B. Built into tuios.** Rejected. Porting the scene into tuios's window
   manager would let the office draw anywhere in tuios's chrome. But it means
   carrying a permanent fork of a repo with daily upstream commits, under tuios's
@@ -166,7 +165,7 @@ is free with `tuios keybinds doctor` after adding it. Running `tuios-office` by
 hand in any tuios pane works the same.
 
 The binary goes to `~/.local/bin/tuios-office`, which comes first on the
-owner's `PATH`. Its own name means `~/.local/bin/pixoffice` is never touched.
+owner's `PATH`. Its own name means the earlier binary is never touched.
 
 **Once it works: a plugin.** The owner said it will be a plugin eventually, and
 left the timing to the builder. The repo gets a `tuios-plugin.toml` at its root
@@ -232,17 +231,17 @@ connections: one for requests and one for the event stream.
    rebuilds the scene from them.
 4. If the daemon goes away, the office keeps drawing the last scene. The
    footer warns that tuios is gone, and the client retries with a backoff.
-   This replaces pixoffice's warning about dead sources.
+   This replaces the earlier office's warning about dead sources.
 
 The source builds the `agent.Scene` itself. tuios has already merged hooks,
 screen rules and process checks into one state per pane, so the office takes
-that state as given. pixoffice's reducer isn't copied.
+that state as given. The earlier office's reducer isn't copied.
 
-The office's main, `cmd/tuios-office`, is written from pixoffice's
-`cmd/pixoffice/main.go`. That file defines a `live` interface with `Scene`,
+The office's main, `cmd/tuios-office`, is written from the earlier office's
+`cmd/main.go`. That file defines a `live` interface with `Scene`,
 `Deaths`, `SetCapacities`, `Release`, `Retake`, `Failed` and `Done`, and
 `tui.Live` takes `Scene`, `Dead` and `Seats`. `Release` and `Retake` existed
-only to lend pixoffice's hook socket out during Ctrl+Z, so they don't come
+only to lend the earlier office's hook socket out during Ctrl+Z, so they don't come
 over. The "tuios gone" warning takes the place of `Deaths`.
 
 #### Mapping tuios to the scene
@@ -255,7 +254,7 @@ The state a tuios pane reports maps to `agent.Activity` like this.
 | `needs_input` | `RequiresAction`, with `Reason` taken from `blocked_by` and `message`, sanitized. |
 | `errored` | `RequiresAction` with the reason "errored". tuios counts it as needing the person (`needs_you`). My call. |
 | `idle`, `done`, `unknown`, `limit_reached` | `Idle`. Giving `done` or `limit_reached` its own look can come later. |
-| `none`, or gone from the list | Set `ExitingAt`, so the exit animation plays as it does in pixoffice, then drop the slot. |
+| `none`, or gone from the list | Set `ExitingAt`, so the exit animation plays as it does in the earlier office, then drop the slot. |
 
 Subagents come from the pane's `subagent_list` in `list-agents`. The
 `subagent_start` and `subagent_stop` entries in `agent-activity` carry no id,
@@ -273,7 +272,7 @@ The slot's fields:
   `custom_name`, as a `Renamed` label), else the prefix plus the folder name of
   `cwd` (`CwdDerived`).
 - The pane's address (session and window id) is kept by the source beside the
-  scene. It's what a click needs. pixoffice's `PID`, `Tmux` and `SessionID`
+  scene. It's what a click needs. The earlier office's `PID`, `Tmux` and `SessionID`
   fields don't come over.
 - `StateStartedAt`: from `agent_state_at`. `CreatedAt`: when the office first
   saw the pane.
@@ -287,12 +286,12 @@ lower floor has a free desk. The source holds the scene and seats it when the
 office reports new capacities.
 
 `Scene.Today` stays nil, so the board shows no count for the day. My call: the
-count lived in pixoffice's `today.json`, and tuios gives nothing that matches
+count lived in the earlier office's `today.json`, and tuios gives nothing that matches
 it. A count built from tuios can come later.
 
 ### Going to an agent
 
-- **Mouse.** tcell mouse events are already on (pixoffice
+- **Mouse.** tcell mouse events are already on (the earlier office's
   `internal/tui/term.go:516`), and tuios passes clicks to a pane program that
   asks for them. A left click is tested against the last frame's
   `Frame.Placements`. Each placement covers its `TopLeft` plus its frame's
@@ -314,7 +313,7 @@ it. A count built from tuios can come later.
 
 ### What is copied
 
-From pixoffice's `main` at fb7c9f5:
+From the earlier office's `main` at fb7c9f5:
 
 - `assets/`, `internal/scene/...`, `internal/tui`, `internal/config`,
   `internal/ending`, `internal/logfile`, `internal/panics`, `internal/refimg`,
@@ -326,7 +325,7 @@ From pixoffice's `main` at fb7c9f5:
   (keeping `LabelPrefix`), and `Slot`'s `SessionID`, `PID` and `Tmux`.
 - `decode.ClaudeDeriveLabel`'s cwd rule, which becomes `agent.DeriveLabel`.
   `refimg` and the badge tests use it.
-- `cmd/pixoffice`'s terminal handling, crash safety, signals, config warnings
+- The earlier office's terminal handling, crash safety, signals, config warnings
   and their tests, as `cmd/tuios-office`, without the feed.
 
 The program's own name changes everywhere it's said. The config and state
@@ -335,12 +334,12 @@ board's brand says `tuios-office` if the narrowest board shows it whole.
 
 Not copied: `internal/agent/feed`, `reduce`, `claude`, `decode`, `hook`, `proc`
 and `transcript`; `cmd/feed`; the `--socket` and `--claude-dir` flags; the hook
-socket shared with pixtuoid; `today.json`; pixoffice's `docs/superpowers/`
+socket shared with the reference; `today.json`; the earlier office's `docs/superpowers/`
 history; anything from the `zoom` branch (the emulator, the tmux client, the
 split view). Ctrl+Z still suspends the office in its pane, without the feed's
 hooks.
 
-The deferred items in the owner's pixoffice notes about the scene, the TUI and
+The deferred items in the owner's earlier office notes about the scene, the TUI and
 tests carry over to tuios-office. Those about the feed, hooks, transcripts or
 tmux don't.
 

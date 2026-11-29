@@ -1,7 +1,7 @@
 # Movement, part A: design
 
 Date: 2026-11-26. Project: `/home/markis/src/tuios-office`, branch `movement`
-(from `main` at b49f8fc). Reference: pixtuoid at d2b74bb1, read only. Every value
+(from `main` at b49f8fc). Reference: the original source at d2b74bb1, read only. Every value
 and rule cited here as "from the reference" has its file and line in
 `docs/superpowers/plans/2026-11-26-movement-a-notes.md` (the notes).
 
@@ -12,10 +12,10 @@ does not fit; "from the reference" points at the notes' section.
 ## Intent
 
 Today a figure is drawn at its desk from its first frame, and a leaver vanishes
-the frame its pane closes (`figure/place.go:76-81`). pixtuoid walks them: in from
+the frame its pane closes (`figure/place.go:76-81`). The reference walks them: in from
 the elevator to their desk, and out to the elevator when they go. Part A ports
 that: the entry walk, the exit walk, the walk in on another floor after a move
-downstairs, the pathfinding they ride, and the walking figures, as pixtuoid draws
+downstairs, the pathfinding they ride, and the walking figures, as the reference draws
 them.
 
 ## Goals
@@ -149,7 +149,7 @@ every figure drawn, walkers included, for the hit test.
     would replay. Port the reference's rule: a held exit leg on a staying agent is
     dropped and the agent re-enters (from the reference, §8).
 12. **The elevator door** opens and closes for arrivals and leavers whose legs take
-    time (from the reference, §12): "as pixtuoid draws it" includes the door.
+    time (from the reference, §12): "as the reference draws it" includes the door.
 13. **Walking figures.** A placement may be mirrored (`Placement.Flip`). Dust
     rises under the planted foot, beneath the sprite; a subagent's cap mirrors
     with it; a walker has no breath, no z and no mark; a desk's screen glows only

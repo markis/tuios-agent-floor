@@ -55,7 +55,7 @@ func TestAFrameThatDiffersOnlyInTextReachesTheScreen(t *testing.T) {
 		want   string
 	}{
 		{"a badge", func() { f.Text.Badges[0].Name.Text = "cd" }, 3, "\u25cfcd"},
-		{"a board column", func() { f.Text.Signs[0].Spans[0].Text = "pixofficE" }, 0, "pixofficE"},
+		{"a board column", func() { f.Text.Signs[0].Spans[0].Text = "boardE" }, 0, "boardE"},
 		{"the footer", func() { f.Footer[0].Text = " 4 " }, 5, " 4 [q]uit"},
 	} {
 		tc.change()

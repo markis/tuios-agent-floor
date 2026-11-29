@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Idle agents wander as pixtuoid's do (out to a waypoint or an aimless spot, a dwell, back to the chair), hurry back when work calls, carry coffee to a cup on the desk, and chat in bubbles where two share a spot.
+**Goal:** Idle agents wander as the reference's do (out to a waypoint or an aimless spot, a dwell, back to the chair), hurry back when work calls, carry coffee to a cup on the desk, and chat in bubbles where two share a spot.
 
 **Architecture:** The wander lives in `walk` beside part A's legs: pure picks (`target.go`), the cycle machine (`wander.go`), its poses (`pose.go`) and the snap-back (`snapback.go`). `figure` draws dwellers, amblers and coffee walkers from the poses with a port of the reference's seat model, and keeps the office's cups. A new `chitchat` package turns who is at which venue into bubbles, which the text layer hangs over badges. The `Engine` holds the cups and the conversations for the whole office.
 
@@ -12,13 +12,13 @@
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`, branch `movement-b`. pixoffice at `/home/markis/src/pixoffice` is read-only (only `git show fb7c9f5:<path>`). pixtuoid at `/home/markis/src/pixtuoid` is read-only reference source.
+- The project is `/home/markis/src/tuios-office`, branch `movement-b`. The earlier office's repo is read-only (only `git show fb7c9f5:<path>`). The original source is read-only reference source.
 - `.golangci.yml` belongs to the owner and is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report.
-- Never build, install or run Rust, cargo, or any part of pixtuoid. Put this line in every subagent's instructions, reviewers' included.
+- Never build, install or run Rust, cargo, or any part of the original source. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent connects to the owner's live tuios daemon (anything under `/run/user/1000/tuios` or the session's `$TUIOS_SOCKET`), reads their Claude files, or touches their tmux.
 - Nothing under `internal/scene` imports tcell or calls `time.Now`; every time arrives as an argument. `internal/agent` imports neither `internal/scene`, `internal/tui` nor `internal/tuios`.
 - No cgo, Linux only, local git only. Before each commit: `gofmt -l .` prints nothing, and `go vet ./...`, `go test -race ./...`, `go mod tidy -diff` and `golangci-lint run ./...` pass. Commit subjects in the repo's style (`feat:`/`fix:`/`refactor:`/`test:`/`docs:`) with the two trailer lines `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_01KKmoJtJ6wM75fCnBQ7q5fi` (or the ones the executing session gives). Kill only processes you started, by pid.
-- Existing behaviour stays: still images in `internal/refimg` (its testdata is never touched: reference images come only from pixtuoid's snapshot tool, which is not rebuilt), the footer, badges, click/Tab picking (`internal/tui`), the tuios source, part A's walks.
+- Existing behaviour stays: still images in `internal/refimg` (its testdata is never touched: reference images come only from the reference's snapshot tool, which is not rebuilt), the footer, badges, click/Tab picking (`internal/tui`), the tuios source, part A's walks.
 - Slice-specific: imports run one way. `physics` imports only `agent`, `layout` and `rng`; `route` imports `layout` and `physics`; `walk` imports `agent`, `clock`, `layout`, `physics`, `route` and `rng`; `chitchat` imports only `agent`, `layout` and `rng`, and only package `scene` imports it; `figure` may import `walk` and `physics`; nothing those import may import `figure` or `paint`.
 - Slice-specific: every ported test carries a comment naming its reference test (`// walk/tests.rs:259 seated_transitions_to_walking_out_on_trip_cycle`), and every constant names its reference line. Values come from the notes, never from memory.
 - Slice-specific (controller rulings that still bind): identifiers spelled `Traveled`; the owner's misspell linter rejects British spellings, so none in identifiers or comments ("neighbour", "behaviour", "colour", "centre", "travelled", "favour", "grey"); route ties stay broken by insertion order; physics may import rng; the walk kinematics stay as part A pinned them.
@@ -93,7 +93,7 @@
 - [ ] **Step 2: Run `go test ./internal/scene/walk/ -run 'Personality|TakesTrip|WaypointIndex|Dwell|Stale|AimlessSeed|Pantry|WaypointChoice|Aimless|BoxedIn|NamedTarget|ClaimedSeat|Routable'`.** Expected: FAIL (undefined: personalityFor).
 - [ ] **Step 3: Implement `target.go`** from notes §2-§3, keeping the low 16 bits as notes §14 says (`int(uint16(x))` before each `%`).
 - [ ] **Step 4: Run `go test -race ./internal/scene/walk/`.** Expected: PASS, part A's tests included.
-- [ ] **Step 5: Gate and commit** `feat: where an idle agent wanders to, ported from pixtuoid`.
+- [ ] **Step 5: Gate and commit** `feat: where an idle agent wanders to, ported from the reference`.
 
 ### Task 2: The wander cycle
 
@@ -138,7 +138,7 @@
 - [ ] **Step 2: Run `go test ./internal/scene/walk/ -run 'Wander|Trip|Seated|WalkOut|Dwell|WalkBack|Pause|Repeat|Bootstrap|Stale|Jitter|Back|PantryDest|SpotClaims|ZeroState|Still|Without|Backward'`.** Expected: FAIL (undefined: wanderState).
 - [ ] **Step 3: Implement `wander.go` and `routedProfile`** from notes §4.
 - [ ] **Step 4: Run `go test -race ./internal/scene/walk/`.** Expected: PASS.
-- [ ] **Step 5: Gate and commit** `feat: the idle wander's cycle, ported from pixtuoid`.
+- [ ] **Step 5: Gate and commit** `feat: the idle wander's cycle, ported from the reference`.
 
 ### Task 3: Wandering poses
 
@@ -372,7 +372,7 @@
 - [ ] **Step 4: Write the owner's check list into the task report** (no file), for the controller to hand on. In a tuios pane with the office open (after `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`, the owner's step):
   1. Leave an idle agent (a pane at its prompt): within about 15-30 s it may get up and walk around the desks to a spot (coffee counter, couch, a meeting-room seat, printer, vending machine, snack shelf, phone booth, standing desk, or an aimless spot by the window), stay seconds to under a minute, walk back and sit. Not every cycle: some agents mostly stay put.
   2. With several idle agents: two at one spot (the couch, a meeting room, the counter) show bubbles over their badges, taking turns, for about 6 s.
-  3. One coming back from the counter carries a cup and the cup then stands on its desk, steaming for two minutes (it appears as the walk back starts, as pixtuoid draws it).
+  3. One coming back from the counter carries a cup and the cup then stands on its desk, steaming for two minutes (it appears as the walk back starts, as the reference draws it).
   4. A printer or vending machine plays its little animation while someone stands at it.
   5. Type into an away agent's pane: it hurries back from where it is, never jumping, and starts typing. A pane that starts asking for you does the same and sits up. Say if one ever pops straight to its desk.
   6. Close an away agent's pane: it walks to the elevator from where it is, cup in hand if it fetched one.

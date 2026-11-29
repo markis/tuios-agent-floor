@@ -7,7 +7,7 @@ package sky
 
 // Weather is the weather a room is lit under: its transmission, its night
 // bounce and its ground tint. The office is always under Clear; the rest are
-// the presets pixtuoid's reference snapshots were drawn in.
+// the presets the reference snapshots were drawn in.
 type Weather uint8
 
 const (

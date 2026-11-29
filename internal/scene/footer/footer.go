@@ -1,6 +1,6 @@
 // Package footer is the office's status line, the terminal's last row: what the
 // agents of the floor shown are doing, or the one warning that outranks them, then
-// the key hints, right-flushed to the row's width. It ports pixtuoid's footer
+// the key hints, right-flushed to the row's width. It ports the reference's footer
 // model. Nothing here draws, and nothing here reads a scene: its Inputs are
 // counted elsewhere.
 package footer
@@ -203,7 +203,7 @@ func least(count string, c *tally.Counts, th *theme.Theme) []text.Span {
 }
 
 // fit is the first of tiers that fits width with the first of tails it fits with after
-// it, the longest tail first: the widest counts go first, so a footer that shows pixoffice's
+// it, the longest tail first: the widest counts go first, so a footer that shows the reference's
 // counts shows them whatever tail fits beside them, and the longer keys only where they fit. With
 // none, the first tail that fits alone, else alertKeys, else alertKeys cut: a tail goes
 // whole before it is cut.

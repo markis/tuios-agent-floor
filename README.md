@@ -2,7 +2,7 @@
 
 An animated pixel office for a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle.
 
-The office is copied from pixoffice at commit fb7c9f5, itself a Go port of pixtuoid (MIT, see `LICENSE`), without pixoffice's Claude feed. The `hawkthorne` theme's art, under `assets/themes/hawkthorne/`, is not MIT: it is the fan game's, licensed CC BY-NC 4.0, as its `CREDITS.md` says.
+The office is based on an earlier MIT-licensed office project (see `LICENSE`), without its Claude feed. The `hawkthorne` theme's art, under `assets/themes/hawkthorne/`, is not MIT: it is the fan game's, licensed CC BY-NC 4.0, as its `CREDITS.md` says.
 
 ## Usage
 
@@ -85,7 +85,7 @@ Agents on machines you linked with `tuios hosts` work in the same office and tak
 
 The office needs the pane's `admin` grant to list every session and to move tuios's focus. A pane you open from a key binding holds `admin` under tuios's open default, so nothing needs approving.
 
-The config lives at `~/.config/tuios-office/config.toml`. pixoffice's `config.toml` can be copied there, since the keys are the same.
+The config lives at `~/.config/tuios-office/config.toml`. A `config.toml` from the earlier office can be copied there, since the keys are the same.
 
 The furniture is described in `assets/themes/office/pack.toml`, one `[furniture.NAME]` table per piece. A table's numbers set the piece's size, the ground it blocks, where agents stand and sit at it and how long they stay; change one and the office follows. Its art comes from its sprite, or from its built-in painter.
 

@@ -205,7 +205,7 @@ func TestAnAnimationNeedsItsFramesAndPiece(t *testing.T) {
 // packFiles are frame files' texts by name.
 type packFiles map[string]string
 
-// fillerPalette and fillerCityTable are pixtuoid's filler city: seven opaque
+// fillerPalette and fillerCityTable are the reference's filler city: seven opaque
 // keys, one for each material (notes §6.3). fillerCity is both.
 const (
 	fillerPalette = `"^"="#000002"

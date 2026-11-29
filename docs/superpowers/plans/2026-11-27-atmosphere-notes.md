@@ -1,15 +1,15 @@
 # Atmosphere: notes from the references
 
-What pixtuoid's city, sky bodies and clouds do, what the pack holds, what
+What the reference's city, sky bodies and clouds do, what the pack holds, what
 gopsutil gives, and the Go names the plan's tasks build on, with file and line
 for each. Implementers take values from here and never re-derive them.
 
-Revisions: pixtuoid `/home/markis/src/pixtuoid` at d2b74bb1, paths under
-`crates/pixtuoid-scene/src/` unless named (read only; never build or run it).
+Revisions: the original source at d2b74bb1, paths relative to its scene crate
+unless named (read only; never build or run it).
 gopsutil v4.26.10 (module cache, `go doc`). tuios-office at 7a564a2 (branch
 `atmosphere`).
 
-pixtuoid draws on a grid of `d` cells to the layout unit; tuios-office's
+The reference draws on a grid of `d` cells to the layout unit; tuios-office's
 painter is its classic one, `d = 1`. At `d = 1`: `layout_point(c) = c` (a cell's
 point is its own coordinate, display/pen.rs:22), `Density::ONE` has no building
 variant, and every `* d`, `/ d` drops out. Rust `f32` is Go `float32`, `u32`
@@ -297,7 +297,7 @@ curtain, dome, low, setback, sign, slab, walkup; the near kit curtain, setback,
 slab, spire, twin. `0` shares its color with `б` (the water cooler), which is
 why windows are found by palette index, never by color.
 
-Rules, pixtuoid's pack/load.rs:107-185 and 352-438: every `[city]` key names a
+Rules, the reference's pack/load.rs:107-185 and 352-438: every `[city]` key names a
 material (`facade shade roof glass mullion detail sign`); each material is there;
 each value one character, opaque in `[palette]`; no two materials share a key;
 a base building has a non-empty `planes`, each `mid` or `near`; its sprite is
@@ -383,7 +383,7 @@ The stars (217-243), verbatim; `px`, `py` are absolute buffer cells:
 fn star_exists(px: u16, py: u16) -> bool {
     let mut h = u64::from(px).wrapping_mul(crate::GOLDEN_GAMMA);       // 0x9e37_79b9_7f4a_7c15
     h ^= u64::from(py).wrapping_mul(crate::MURMUR64A_M);               // 0xc6a4_a793_5bd1_e995
-    h = (h ^ (h >> 17)).wrapping_mul(pixtuoid_core::id::SPLITMIX64_M2); // 0x94d0_49bb_1331_11eb
+    h = (h ^ (h >> 17)).wrapping_mul(crate::SPLITMIX64_M2); // 0x94d0_49bb_1331_11eb
     h.is_multiple_of(STAR_SPARSITY)
 }
 fn star_seed(px: u16, py: u16) -> u64 { u64::from(px).wrapping_mul(131) ^ u64::from(py).wrapping_mul(521) }
@@ -445,7 +445,7 @@ a_moon_shows_only_when_up_and_fades_in_after_dusk :570,
 the_window_sky_lights_stars_only_when_the_night_is_clear :718,
 a_window_shows_its_pane_s_sky_under_the_blaze :727,
 the_window_sky_paints_only_its_resolved_tones :755, the_sky_is_flat_at_its_ends
-:800. pixtuoid's helper days (`localclock::on_day`) are Go sky's test helpers:
+:800. the reference's helper days (`localclock::on_day`) are Go sky's test helpers:
 zone `+5:45`, day 0 = 2026-01-02 (internal/scene/sky/helpers_test.go:10-21);
 copy them into `outside`'s tests.
 
@@ -531,7 +531,7 @@ fn cauliflower(lobes: Vec<Lobe>, seed: u64) -> Vec<Lobe> {     // :391
 }
 ```
 
-pixtuoid's `Rng` (lib.rs:134-160) is Go's `rng.Stream` exactly: `u()` is `U()`,
+the reference's `Rng` (lib.rs:134-160) is Go's `rng.Stream` exactly: `u()` is `U()`,
 `between(a, b)` is `Between(a, b)`, `draw()` is `Draw()`; `splitmix_draw` is
 `rng.Draw`. Draws happen in the order written; keep it.
 
@@ -555,7 +555,7 @@ pixtuoid's `Rng` (lib.rs:134-160) is Go's `rng.Stream` exactly: `u()` is `U()`,
 | `FULL_DAY_ALTITUDE` | 0.3 | 1557 |
 | layer `sky_mix` | far 0.55, mid 0.25, near 0.0 | 55-61 |
 
-pixtuoid's scattered (clear) deck, for scale (447-448): far masses 5-8 units wide,
+the reference's scattered (clear) deck, for scale (447-448): far masses 5-8 units wide,
 2.5-3.5 tall, base at 0.20 of the glass; near 11-16 wide, 5-7 tall, base 0.36.
 
 ### 6.2 The light (512-681, 878-896)
@@ -714,7 +714,7 @@ never the literals, as an OKLab round trip may move a channel by one.
 | `clock.Motion` (`Full`, `Calm`, `Still`), `Beat.MS`, `IsRest`, `Motion`, `WallMS`, `FullTick(MS)`, `CalmTick(MS)`, `Timing{Now, Beat}`, `FlashSchedule` | clock/motion.go | FlashSchedule goes in Task 1 |
 | `light.Nearest`, `Step`, `FalloffTones = 3`, `Period = 4`, `DitheredOf`, `MapDithered` | light/dither.go:19-112 | |
 | `pix.RGB.Mix` (OKLab, t clamped), `Ramp(int)`, `pix.Blend` (rounds half away, saturates), `Buffer` | pix/oklab.go:103-205, blend.go | |
-| `rng.GoldenGamma`, `SplitMix64`, `Draw(seed, n)`, `NewStream`, `Stream.Draw/U/Between` | rng/rng.go | = pixtuoid's `splitmix_draw`, `Rng` |
+| `rng.GoldenGamma`, `SplitMix64`, `Draw(seed, n)`, `NewStream`, `Stream.Draw/U/Between` | rng/rng.go | = the reference's `splitmix_draw`, `Rng` |
 | `layout.WindowBay{X, W, Idx}`, `Span()`, `Panes()`, `GlassBox(rows)`; `WindowRun`, `WindowRows`, `GlassRows`, `WindowFrame`, `WindowPosts`, `Pct`, `Span{Start, End}`, `Len`, `Bounds`, `Size` | layout/windows.go:46-206, geometry.go | |
 | `Scene.WallBandH`, `WallSpan`, `WindowBays`, `WindowPanes`, `TextArea` | layout/scene.go:159-168, chrome.go:50-81 | |
 | `paint.wall{span, bandH, bays}`, `wallOf`, `paintGroundAndWalls`, `paintWindows`, `carpetOf`, `fill` | paint/background.go:25-110 | |

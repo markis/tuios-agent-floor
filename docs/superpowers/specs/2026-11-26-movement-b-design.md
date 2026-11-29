@@ -1,7 +1,7 @@
 # Movement, part B: design
 
 Date: 2026-11-26. Project: `/home/markis/src/tuios-office`, branch `movement-b`
-(from `main` at c323b91). Reference: pixtuoid at d2b74bb1, read only. Every value
+(from `main` at c323b91). Reference: the original source at d2b74bb1, read only. Every value
 and rule cited here as "from the reference" has its file and line in
 `docs/superpowers/plans/2026-11-26-movement-b-notes.md` (the notes).
 
@@ -12,7 +12,7 @@ answer or does not fit; "from the reference" points at the notes' section.
 ## Intent
 
 Part A walks agents in from the elevator, out to it, and down to free desks. Once
-seated they stay there. pixtuoid's idle agents do not: they get up, walk to the
+seated they stay there. The reference's idle agents do not: they get up, walk to the
 coffee counter, the couch, a meeting room, the printer, or just amble, stay a
 while, and come back; two at one spot chat in speech bubbles; one coming back
 from the pantry carries a coffee and leaves the cup on the desk; one whose work
@@ -20,7 +20,7 @@ starts while it is away hurries back. Part B ports that.
 
 ## Goals
 
-1. An idle agent at rest runs pixtuoid's wander cycle: seated for its desk dwell,
+1. An idle agent at rest runs the reference's wander cycle: seated for its desk dwell,
    then on some cycles out to a waypoint or an aimless spot, a dwell there (seated
    on a couch, sofa or meeting chair, standing at an appliance, the island or the
    counter), and back to its chair. Two agents never take one single-occupancy
@@ -31,7 +31,7 @@ starts while it is away hurries back. Part B ports that.
    desk, steaming for two minutes.
 4. Agents dwelling at one venue chat: a bubble over the speaker's badge, the
    speaker turning round-robin.
-5. Dwellers and walkers are drawn as pixtuoid draws them, keep their badges, are
+5. Dwellers and walkers are drawn as the reference draws them, keep their badges, are
    picked by Tab and clicked to their panes; a printer or vending machine plays
    its busy loop while someone stands at it.
 6. Under `--motion still` nobody sets off; under `calm` the wander is Full's.
@@ -96,14 +96,14 @@ carriers.
    longer than 7-13 s. Not re-derived mid-trip by wall time: a phase depends on
    routed leg lengths and claims taken in frames never drawn, and the reference
    chose the restart to avoid a teleport. The cost: flip away and back within a
-   few seconds and a wanderer is back at its desk where pixtuoid would still show
+   few seconds and a wanderer is back at its desk where the reference would still show
    it out. The shown floor ports the stale resume too, for a long `p` or a
    suspended laptop.
 5. **Stills stay as they are.** A `Settled` frame steps a fresh floor, and a fresh
    floor's first step seats every idle agent (§4). The refimg samples' agents
    all arrived 6 s or more before the picture, so none walks in or wanders: the
    images need no change. A still shows no cups and no bubbles and records none,
-   as pixtuoid's snapshot tool renders one frame of a fresh session (planner's
+   as the reference's snapshot tool renders one frame of a fresh session (planner's
    call; examples/snapshot/scenes.rs:385-391).
 6. **The snap-back** arms only within 900 ms of the state change and 8 px or more
    from the chair, from where the agent was last drawn, and runs to its end by
@@ -142,7 +142,7 @@ carriers.
 | Item | Disposition |
 |---|---|
 | a floor shown again after an arrival's first 4 s seats it; an exit restarts from the chair | not part B: an entry and exit rule that needs the owner's word against the 4 s resize rule; part B's wander follows the same restart (Decision 4) |
-| a large backward clock step parks arrivals at the elevator | not part B: entry behaviour, pixtuoid's; a wander under a backward clock holds still, as pixtuoid's |
+| a large backward clock step parks arrivals at the elevator | not part B: entry behaviour, the reference's; a wander under a backward clock holds still, as the reference's |
 | the route cache clears past 512 routes | not part B: wander legs add a few routes per trip, far from the cap |
 | double path copy per walker per frame | Task 3: `routeWalkingPose` builds the path once; wanderers make it hot |
 | door clamp order unpinned by a test | not part B: wander legs never touch the door |

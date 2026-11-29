@@ -15,7 +15,7 @@
 - `.golangci.yml` belongs to the owner. Never edit it. `golangci-lint run ./...` reports 0 issues after every task.
 - No Rust, in any form. This applies to reviewers too.
 - Tests never touch the owner's live tuios daemon, sockets or tmux. Run `go test -short ./...`; it skips the scratch-daemon test.
-- pixoffice (`/home/markis/src/pixoffice`) is untouched.
+- The earlier office is untouched.
 - **No pixel changes.** `go test -short ./internal/scene/...` passes after every task, including the reference-image tests in `internal/scene/engine_test.go`, with no change to any file in `internal/refimg/testdata`.
 - No existing test is deleted or weakened, except a test that asserts the Go table's literal values, which is changed to assert the same values from the catalog.
 - The catalog is the one place a footprint, a seat offset or a dwell time is written. After Task 3, no Go file restates a number the catalog holds.

@@ -17,7 +17,7 @@ What this plan leaves to stage 4, because it exists to match today's office: par
 - `.golangci.yml` belongs to the owner. Never edit it. `golangci-lint run ./...` reports 0 issues after every task.
 - No Rust, in any form. This applies to reviewers too.
 - Tests never touch the owner's live tuios daemon, sockets or tmux. Run `go test -short ./...`.
-- pixoffice (`/home/markis/src/pixoffice`) is untouched.
+- The earlier office is untouched.
 - **Today's office does not change.** With no layout chosen, every floor is `layout.Compute`'s. After every task: `go test -short ./...` passes, nothing under `internal/refimg/testdata` changes, and both golden files under `internal/scene/layout/testdata` are unchanged except where Task 1 adds lines. Never run a test with `-update` except where a task says to.
 - **A layout file can't crash the office.** Parsing returns an error naming the line. Resolving and building return an error; a size a layout doesn't fit falls back or reports "too small". No input makes any of it panic or hang.
 - Bundled layout files are loaded by a test, so a broken one fails `go test`.

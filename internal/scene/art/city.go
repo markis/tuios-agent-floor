@@ -134,7 +134,7 @@ func (k *Pack) buildCity(base *Pack, city map[string]string, buildings map[strin
 			}
 		}
 	}
-	// by name, as pixtuoid's BTreeMap: the planes' kits are in this order
+	// by name, as the reference's BTreeMap: the planes' kits are in this order
 	for _, name := range sortedKeys(buildings) {
 		if _, density, cut := strings.CutLast(name, "@"); cut {
 			if !isDensity(density) {

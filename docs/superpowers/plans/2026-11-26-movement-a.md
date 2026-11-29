@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Agents walk: in from the elevator to their desk when they take one (a new pane, startup, a move downstairs), and out to the elevator when their pane closes, along A* routes, drawn with the walking art, as pixtuoid draws them.
+**Goal:** Agents walk: in from the elevator to their desk when they take one (a new pane, startup, a move downstairs), and out to the elevator when their pane closes, along A* routes, drawn with the walking art, as the reference draws them.
 
 **Architecture:** Three new packages under `internal/scene`, each a port of one reference module: `physics` (walk kinematics and octile geometry), `route` (A* over the layout's coarse grid, with its cache and smoothing) and `walk` (legs, one floor's walk state, the per-frame poses, the elevator door). `figure` places walkers from their poses, `paint` mirrors them and draws their dust and the door, and the `Engine` keeps a `walk.Floor` per floor beside its room light and steps the shown one each live frame. `agent.ExitGrace` is the one exit window the source and the walk share.
 
@@ -12,9 +12,9 @@
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`, branch `movement`. pixoffice at `/home/markis/src/pixoffice` is read-only (only `git show fb7c9f5:<path>`). pixtuoid at `/home/markis/src/pixtuoid` is read-only reference source.
+- The project is `/home/markis/src/tuios-office`, branch `movement`. The earlier office's repo is read-only (only `git show fb7c9f5:<path>`). The original source is read-only reference source.
 - `.golangci.yml` belongs to the owner and is never edited (its module lines already say tuios-office). `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report.
-- Never build, install or run Rust, cargo, or any part of pixtuoid. Put this line in every subagent's instructions, reviewers' included.
+- Never build, install or run Rust, cargo, or any part of the original source. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent connects to the owner's live tuios daemon (anything under `/run/user/1000/tuios` or the session's `$TUIOS_SOCKET`), reads their Claude files, or touches their tmux.
 - Nothing under `internal/scene` imports tcell or calls `time.Now`; every time arrives as an argument. `internal/agent` imports neither `internal/scene`, `internal/tui` nor `internal/tuios`.
 - No cgo, Linux only, local git only. Before each commit: `gofmt -l .` prints nothing, and `go vet ./...`, `go test -race ./...`, `go mod tidy -diff` and `golangci-lint run ./...` pass. Commit subjects in the repo's style (`feat:`/`fix:`/`refactor:`/`test:`/`docs:`) with the two trailer lines `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_01KKmoJtJ6wM75fCnBQ7q5fi` (or the ones the executing session gives). Kill only processes you started, by pid.
@@ -96,7 +96,7 @@
 - [ ] **Step 2: Run `go test ./internal/scene/physics/`.** Expected: FAIL (package missing).
 - [ ] **Step 3: Implement** the two files from notes §2-§3. `LegOf` multiplies with `bits.Mul64` and divides with `bits.Div64`. `SegmentPixels` yields lazily, so `route` can stop at the first blocked pixel. Keep the f32 parity rule of the Global Constraints.
 - [ ] **Step 4: Run `go test -race ./internal/scene/physics/`.** Expected: PASS, both digests included.
-- [ ] **Step 5: Gate and commit** `feat: walk physics, ported from pixtuoid`.
+- [ ] **Step 5: Gate and commit** `feat: walk physics, ported from the reference`.
 
 ### Task 2: A* routes over the coarse grid
 

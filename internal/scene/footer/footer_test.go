@@ -103,7 +103,7 @@ func TestFullTierFillsTheWidthInColumnsWithMultibyteGlyphs(t *testing.T) {
 // At 40 columns the warning's body is cut, and the alarm stays whole after it.
 func TestWarningTierPinsTheRequiresActionAlarmThroughTheNarrowestWidth(t *testing.T) {
 	s := office(requiresAction("wait"))
-	warn := "transport pixoffice-hook died: connection refused after 3 retries"
+	warn := "transport pixel-hook died: connection refused after 3 retries"
 	got := lineOf(Of(inputsOf(s, nil, warn), 40, normal))
 	if want := " ⚠ transport pix… · ▲1 need you  [q]uit "; got != want {
 		t.Errorf("footer\n%q, want\n%q", got, want)
@@ -280,18 +280,18 @@ func TestTheCountsKeepToTheShortKeysBeforeTheLongOnesGo(t *testing.T) {
 	}
 }
 
-// Wherever pixoffice's footer showed its counts, so does this one with the same row: the pick
-// hints show only where they fit beside the counts it chose. Pixoffice has one tail and it is
+// Wherever the reference's footer showed its counts, so does this one with the same row: the pick
+// hints show only where they fit beside the counts it chose. The reference has one tail and it is
 // the short keys here, so its footer is this one without the long keys; the parity runs from
 // its narrowest counted width up to the first width the long keys fit beside its counts.
-func TestTheFooterIsPixofficesWhereThePickHintsDoNotFit(t *testing.T) {
+func TestTheFooterCountsWhereThePickHintsDoNotFit(t *testing.T) {
 	const long = " [tab]pick [enter]go [p]ause [q]uit "
 	cases := map[string]*agent.Scene{
 		"idle":    office(slot("a", agent.IdleActivity())),
 		"working": office(slot("a", agent.RunningActivity(nil)), slot("b", agent.IdleActivity())),
 	}
 	for name, s := range cases {
-		counted := 0 // the narrowest width at which pixoffice's footer shows counts
+		counted := 0 // the narrowest width at which the reference's footer shows counts
 		for w := 1; w < 80 && counted == 0; w++ {
 			if !strings.HasPrefix(lineOf(Of(inputsOf(s, nil, ""), w, normal)), "  ") {
 				counted = w
@@ -306,15 +306,15 @@ func TestTheFooterIsPixofficesWhereThePickHintsDoNotFit(t *testing.T) {
 			ours.Keys, ours.ShortKeys = long, keys
 			want, got := lineOf(Of(inputsOf(s, nil, ""), w, normal)), lineOf(Of(ours, w, normal))
 			if counts, ok := strings.CutSuffix(got, long); ok {
-				// The long keys fit: beside the very counts pixoffice showed.
+				// The long keys fit: beside the very counts the reference showed.
 				wantCounts, _ := strings.CutSuffix(want, keys)
 				if g, wnt := strings.TrimRight(counts, " "), strings.TrimRight(wantCounts, " "); g != wnt {
-					t.Errorf("%s at %d: counts %q beside the long keys, pixoffice's %q", name, w, g, wnt)
+					t.Errorf("%s at %d: counts %q beside the long keys, the reference's %q", name, w, g, wnt)
 				}
 				break
 			}
 			if got != want {
-				t.Errorf("%s at %d: %q, want pixoffice's %q", name, w, got, want)
+				t.Errorf("%s at %d: %q, want the reference's %q", name, w, got, want)
 			}
 			checked++
 		}
