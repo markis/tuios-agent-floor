@@ -453,6 +453,12 @@ func TestTheDustRisesUnderAPaddedFiguresFeet(t *testing.T) {
 		"...######.",
 		"..#.....#.",
 	)
+	// a hem over 4 to 15, wider than the shoes under it at 6 to 8 and 11 to 14
+	skirted := paddedFrame(t,
+		"..################..",
+		"....############....",
+		"......###..####.....",
+	)
 	for _, c := range []struct {
 		name       string
 		f          *art.Frame
@@ -463,6 +469,8 @@ func TestTheDustRisesUnderAPaddedFiguresFeet(t *testing.T) {
 		{"padded mirrored", symmetric, true, 4, 15},
 		{"lopsided", lopsided, false, 3, 8},
 		{"lopsided mirrored", lopsided, true, 1, 6},
+		{"skirted", skirted, false, 6, 14},
+		{"skirted mirrored", skirted, true, 5, 13},
 	} {
 		for phase, want := range []int{c.east, c.west} {
 			e := Effect{Kind: WalkingDust, At: at, Phase: uint64(phase), Flip: c.flip}
