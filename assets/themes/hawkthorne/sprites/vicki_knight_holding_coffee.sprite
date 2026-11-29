@@ -1,0 +1,29 @@
+# Vicki Cooper as the chess knight, from Project Hawkthorne (vicki/knight.png), at half size and touched up by hand; her face is her base costume's.
+# holding_coffee, 20x24, 1 frame: standing with a cup held in both hands (the standing frame, the cup drawn by hand).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 10 5
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . ᐁ . . . . . . ᐁ . . . . . .
+. . . . . ᐁ ᗢ ᐁ . ᐁ ᐁ . ᐁ ᗢ ᐁ . . . . .
+. . . . . ᐁ ᗢ ᗢ ᐁ ᗣ ᗣ ᐁ ᗢ ᗢ ᐁ . . . . .
+. . . . . ᐁ ᗢ ᐘ ᗣ ᗢ ᗢ ᗣ ᐘ ᗢ ᐁ . . . . .
+. . . . . ᐁ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᗢ ᐁ . . . . .
+. . . . ᐁ ᗤ ᗣ ᐘ ᗥ ᐘ ᐘ ᗥ ᐘ ᗣ ᗤ ᐁ . . . .
+. . . . ᐁ ᗤ ᗤ ᗒ ᗑ ᗑ ᗑ ᗑ ᗒ ᗤ ᗤ ᐁ . . . .
+. . . . ᐁ ᗤ ᗑ e e ᗑ ᗑ e e ᗑ ᗤ ᐁ . . . .
+. . . ᐁ ᗤ ᗤ ᗑ ᗑ ᐁ ᗑ ᗑ ᐁ ᗑ ᗑ ᗤ ᗤ ᐁ . . .
+. . . ᐁ ᗤ ᗤ ᗑ ᗑ ᐁ ᗑ ᗑ ᐁ ᗑ ᗑ ᗤ ᗤ ᐁ . . .
+. . . ᐁ ᗤ ᗤ ᗑ ᗒ ᗑ ᗑ ᗑ ᗑ ᗒ ᗑ ᗤ ᗤ ᐁ . . .
+. . . ᐁ ᗤ ᗤ ᗑ ᗑ ᗑ ᐁ ᐁ ᗑ ᗑ ᗑ ᗤ ᗤ ᐁ . . .
+. . . ᐁ ᗤ ᗤ ᗒ ᗒ ᗑ ᗑ ᗑ ᗑ ᗒ ᗒ ᗤ ᗤ ᐁ . . .
+. . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᗤ ᐁ . . .
+. . . ᐁ ᐘ ᗤ ᗤ ᗤ ᗑ w w w ᗑ ᗤ ᗤ ᐘ ᐁ . . .
+. . . ᐁ ᗥ ᗤ ᐘ ᗤ ᗒ V V % ᗒ ᗤ ᐘ ᗥ ᐁ . . .
+. . . ᐁ ᗤ ᗤ ᗤ ᗤ ᗤ V V % ᗤ ᗤ ᗤ ᗤ ᐁ . . .
+. . . ᐁ ᗤ ᗤ ᐘ ᐘ ᐘ ᐘ ᐘ ᐘ ᐘ ᐘ ᗤ ᗤ ᐁ . . .
+. . . . ᐁ ᐁ ᗥ ᐘ ᐘ ᐘ ᐘ ᐘ ᐘ ᗥ ᐁ ᐁ . . . .
+. . . . . ᐁ ᗤ ᗤ ᗤ ᐁ ᐁ ᗤ ᗤ ᗤ ᐁ . . . . .
+. . . . . ᐁ ᐁ ᐁ ᐁ . . ᐁ ᐁ ᐁ ᐁ . . . . .

@@ -1,0 +1,27 @@
+# Garrett Lambert in his base costume, from Project Hawkthorne (garrett/base.png), at half size and touched up by hand.
+# seated_sleeping, 20x22, 1 frame: asleep, the head bowed into the collar, the glasses seen from above (after the game's depressed, 7,1).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 10 7
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . ᐁ ᐁ ᐁ ᐁ . . . . . . . .
+. . . . . . ᐁ ᐁ ᗚ ᗚ ᗚ ᗚ ᐁ ᐁ . . . . . .
+. . . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗛ ᐁ . . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗛ ᐁ . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗛ ᐁ . . . .
+. . . . ᐁ ᗚ ᗜ ᗜ ᗜ ᗜ ᗜ ᗜ ᗜ ᗜ ᗚ ᐁ . . . .
+. . . . ᐁ ᗜ ᐁ ᐁ ᐁ ᗜ ᗜ ᐁ ᐁ ᐁ ᗜ ᐁ . . . .
+. . . ᐁ ᗜ ᐁ ᔇ ᔇ ᔇ ᐁ ᐁ ᔇ ᔇ ᔇ ᐁ ᗜ ᐁ . . .
+. . . ᐁ ᗝ ᗜ ᐁ ᐁ ᐁ ᗝ ᗝ ᐁ ᐁ ᐁ ᗜ ᗝ ᐁ . . .
+. . . . ᐁ ᗝ ᗜ ᗜ ᗜ ᗜ ᗜ ᗜ ᗜ ᗜ ᗝ ᐁ . . . .
+. . . . ᐁ ᐁ ᗞ ᗞ ᗞ ᗞ ᗞ ᗞ ᗞ ᗞ ᐁ ᐁ . . . .
+. . . ᐁ ᗟ ᗞ ᗟ ᗟ ᗞ ᗞ ᗞ ᗞ ᗟ ᗟ ᗞ ᗟ ᐁ . . .
+. . . ᐁ ᗟ ᗞ ᗟ ᗟ ᗟ ᗟ ᗞ ᗟ ᗟ ᗟ ᗞ ᗟ ᐁ . . .
+. . . ᐁ ᗟ ᗞ ᗟ ᗟ ᗟ ᗟ ᗞ ᗟ ᗟ ᗟ ᗞ ᗟ ᐁ . . .
+. . . ᐁ ᗟ ᗞ ᗟ ᗟ ᗟ ᗟ ᗞ ᗟ ᗟ ᗟ ᗞ ᗟ ᐁ . . .
+. . . ᐁ ᗜ ᗜ ᗟ ᗟ ᗟ ᗟ ᗞ ᗟ ᗟ ᗟ ᗜ ᗜ ᐁ . . .
+. . . ᐁ ᗝ ᗝ ᗟ ᗟ ᗟ ᗟ ᗞ ᗟ ᗟ ᗟ ᗝ ᗝ ᐁ . . .

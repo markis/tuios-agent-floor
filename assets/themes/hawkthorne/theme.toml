@@ -215,6 +215,44 @@ side_seated = "chang_side_seated"
 seated_back = "chang_seated_back"
 typing_back = "chang_typing_back"
 
+# Vicki Cooper, in her base costume: a yellow top under a blue backpack, a dark skirt, red shoes, black hair with a yellow clip and red-brown ends.
+[[figures.characters]]
+name = "vicki"
+
+[figures.characters.poses]
+seated = "vicki_seated"
+typing = "vicki_typing"
+standing = "vicki_standing"
+walking = "vicki_walking"
+walking_back = "vicki_walking_back"
+seated_sleeping = "vicki_seated_sleeping"
+seated_sleeping_alt = "vicki_seated_sleeping_alt"
+holding_coffee = "vicki_holding_coffee"
+back_couch = "vicki_back_couch"
+walking_coffee = "vicki_walking_coffee"
+side_seated = "vicki_side_seated"
+seated_back = "vicki_seated_back"
+typing_back = "vicki_typing_back"
+
+# Garrett Lambert, in his base costume: a blue shirt, grey trousers, brown shoes, brown hair, big round glasses.
+[[figures.characters]]
+name = "garrett"
+
+[figures.characters.poses]
+seated = "garrett_seated"
+typing = "garrett_typing"
+standing = "garrett_standing"
+walking = "garrett_walking"
+walking_back = "garrett_walking_back"
+seated_sleeping = "garrett_seated_sleeping"
+seated_sleeping_alt = "garrett_seated_sleeping_alt"
+holding_coffee = "garrett_holding_coffee"
+back_couch = "garrett_back_couch"
+walking_coffee = "garrett_walking_coffee"
+side_seated = "garrett_side_seated"
+seated_back = "garrett_seated_back"
+typing_back = "garrett_typing_back"
+
 # Leonard Rodriguez, in his base costume: a pale blue windbreaker and a red backpack, jeans, white
 # sneakers, white stubble round a bald head.
 [[figures.characters]]
@@ -508,6 +546,44 @@ walking_coffee = "chang_safety_walking_coffee"
 side_seated = "chang_safety_side_seated"
 seated_back = "chang_safety_seated_back"
 typing_back = "chang_safety_typing_back"
+
+# Vicki Cooper as the chess knight (s3e19): a horse's head worn as a hood, a black costume with a checked band, a white base.
+[[figures.characters]]
+name = "vicki_knight"
+
+[figures.characters.poses]
+seated = "vicki_knight_seated"
+typing = "vicki_knight_typing"
+standing = "vicki_knight_standing"
+walking = "vicki_knight_walking"
+walking_back = "vicki_knight_walking_back"
+seated_sleeping = "vicki_knight_seated_sleeping"
+seated_sleeping_alt = "vicki_knight_seated_sleeping_alt"
+holding_coffee = "vicki_knight_holding_coffee"
+back_couch = "vicki_knight_back_couch"
+walking_coffee = "vicki_knight_walking_coffee"
+side_seated = "vicki_knight_side_seated"
+seated_back = "vicki_knight_seated_back"
+typing_back = "vicki_knight_typing_back"
+
+# Garrett Lambert as the creepy alien (s1e5): two antennae, a third eye, pointed ears, a long grey-brown robe.
+[[figures.characters]]
+name = "garrett_alien"
+
+[figures.characters.poses]
+seated = "garrett_alien_seated"
+typing = "garrett_alien_typing"
+standing = "garrett_alien_standing"
+walking = "garrett_alien_walking"
+walking_back = "garrett_alien_walking_back"
+seated_sleeping = "garrett_alien_seated_sleeping"
+seated_sleeping_alt = "garrett_alien_seated_sleeping_alt"
+holding_coffee = "garrett_alien_holding_coffee"
+back_couch = "garrett_alien_back_couch"
+walking_coffee = "garrett_alien_walking_coffee"
+side_seated = "garrett_alien_side_seated"
+seated_back = "garrett_alien_seated_back"
+typing_back = "garrett_alien_typing_back"
 
 # Leonard Rodriguez, in the asylum costume (s3e19): a hospital gown printed in blue, open at the
 # back, and bare feet.
