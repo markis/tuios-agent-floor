@@ -1,0 +1,48 @@
+# Credits: the hawkthorne theme
+
+The characters of this theme are the sprites of **Journey to the Center of
+Hawkthorne**, a fan game made by **Project Hawkthorne** and its contributors
+(https://projecthawkthorne.com/). The game's source, its art and the list of
+its contributors are at https://github.com/hawkthorne/hawkthorne-journey (the
+contributors are named in its `CONTRIBUTORS` file). The sheets were read from
+the repository at commit `158021f53198dbbb0b7363970ab198057a982229`.
+
+## License
+
+The game's original creative assets are licensed under the Creative Commons
+Attribution-NonCommercial 4.0 International license, **CC BY-NC 4.0**
+(https://creativecommons.org/licenses/by-nc/4.0/), as its `LICENSING.md`
+says; its README gives the artwork as CC BY-NC 3.0
+(https://creativecommons.org/licenses/by-nc/3.0/). The art in this theme is
+adapted from that art and is shared under the same terms: credit to Project
+Hawkthorne, a link to the license, a statement of the changes (below), and
+**non-commercial use only**. It may not be sold or used for commercial
+purposes.
+
+The characters themselves are those of the television series Community. This
+theme is fan work, made for personal, non-commercial use, and is not endorsed
+by the series' owners or by Project Hawkthorne.
+
+## What was changed
+
+The art here is not the game's sheets as they are. From each character's
+sheet (`src/images/characters/<name>/<costume>.png`, cells of 48 by 48
+pixels):
+
+- the cells the office's poses need were cut out and **halved**, to half size,
+  by `cmd/png2sprite`, which merges near-duplicate colours and takes each 2 by
+  2 block's most common colour;
+- they were **cut to the office's poses**: each frame cropped to one box with
+  the figure centred, the seated poses cut at the waist and lowered onto the
+  chair, and a cell of the game reused where the office has a pose the game
+  does not;
+- they were **re-paletted into `.sprite` text**, one character a colour, the
+  colours named in this theme's `pack.toml`;
+- the faces, hair, hands and legs were **touched up by hand** where halving
+  lost a feature (two eyes, a clear hairline), and some poses were **drawn by
+  hand** in the game's colours: the seated and typing hands, the coffee cup,
+  the sleeping heads, and the lap of the side view.
+
+The pose each sprite was cut from is named in the sprite file's header. The
+recipe, cell by cell, is in
+`docs/superpowers/plans/2026-11-28-hawkthorne-theme-notes.md`.

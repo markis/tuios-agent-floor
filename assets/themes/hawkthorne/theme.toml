@@ -1,0 +1,53 @@
+# The hawkthorne theme: the study room, with the characters of the fan game
+# Journey to the Center of Hawkthorne (Project Hawkthorne) at its desks, cut
+# from the game's sprite sheets at half size. It builds on the study-room
+# theme: the room, its parts, its light and its signals are the study room's,
+# and so is every piece of the pack this theme's pack.toml does not name. Its
+# own are the characters and two colour variants, copies of the study room's.
+# CREDITS.md says whose the characters are and what was changed.
+# internal/scene/world reads it.
+
+base = "study-room"
+layout = "study-room"
+# The variants in picker order; the first is the default.
+variants = ["day", "night"]
+
+# The agents: the game's characters, handed out in the order the agents arrive,
+# the first agent the first character. A subagent wears its parent's
+# character, with its team's cap. Past the last, the agents wear the
+# characters again from the first: there are no recolour sets, and a second
+# costume is a character of its own.
+[figures]
+kind = "characters"
+aliases = {}
+recolour_keys = []
+recolour_sets = []
+# A subagent's cap, one ink for its whole team. The inks stand off every
+# character's hair and headwear, which a cap sits on: the ginger, blond, brown,
+# black and white hair, the bald heads, the devil's red horns and the knight's
+# brown horse's head; so no white, yellow, red or brown.
+cap_inks = [
+  "#3ad0e0", # cyan
+  "#f060b0", # pink
+  "#b4e03c", # lime
+  "#9a5cf0", # violet
+]
+
+# Jeff Winger, in his base costume: a navy shirt, grey trousers, brown shoes, a ginger quiff.
+[[figures.characters]]
+name = "jeff"
+
+[figures.characters.poses]
+seated = "jeff_seated"
+typing = "jeff_typing"
+standing = "jeff_standing"
+walking = "jeff_walking"
+walking_back = "jeff_walking_back"
+seated_sleeping = "jeff_seated_sleeping"
+seated_sleeping_alt = "jeff_seated_sleeping_alt"
+holding_coffee = "jeff_holding_coffee"
+back_couch = "jeff_back_couch"
+walking_coffee = "jeff_walking_coffee"
+side_seated = "jeff_side_seated"
+seated_back = "jeff_seated_back"
+typing_back = "jeff_typing_back"

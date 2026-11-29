@@ -1,0 +1,107 @@
+# The hawkthorne theme's pack, built on the study room's (art.LoadPackOver),
+# which is built on the office's: every piece, sprite, catalog entry and room
+# key it does not name here is theirs. Its frame files are in sprites/.
+#
+# It adds the cast's colours and figures. The figures are the characters of
+# the fan game Journey to the Center of Hawkthorne (Project Hawkthorne), cut
+# from its sprite sheets at half size by cmd/png2sprite and touched up by hand;
+# CREDITS.md says whose they are, under what license, and what was changed.
+# Their keys come from the Canadian syllabics (U+1401 on), then the Ethiopic
+# (U+1200 on), which no base uses. The cups the characters carry are drawn in
+# the office's own off-white w, beige V and shaded beige %.
+
+[palette]
+# --- Jeff (jeff/base.png)
+"ᐁ" = "#000000"   # the game's outline, every character's
+"ᐂ" = "#d59c7f"   # Jeff: hair, lit
+"ᐃ" = "#c5784a"   # Jeff: hair
+"ᐄ" = "#f5dec2"   # Jeff: skin
+"ᐅ" = "#e5b461"   # Jeff: skin in shadow: the chin, the neck, the hands
+"ᐆ" = "#343e52"   # Jeff: shirt, shaded: the collar, the seams
+"ᐇ" = "#4b5980"   # Jeff: navy shirt
+"ᐈ" = "#626266"   # Jeff: grey trousers
+"ᐉ" = "#64433c"   # Jeff: brown shoes
+"ᐊ" = "#ca8b67"   # Jeff: hair from behind, lit
+"ᐋ" = "#b8653a"   # Jeff: hair from behind, and the brows
+"ᐌ" = "#f3d8b6"   # Jeff: an ear from behind
+"ᐍ" = "#dea74f"   # Jeff: the neck and hands from behind, in shadow
+"ᐎ" = "#504f53"   # Jeff: trousers from behind
+"ᐏ" = "#51332e"   # Jeff: shoes, shaded
+
+# The figures' size and how they stand and sit. A character's frames are cut to
+# one box, character_sprite_w by character_sprite_h, the figure centred across
+# it: the largest box png2sprite --measure gives over the cells every cast
+# entry's poses are cut from (the Vice Dean's 20 columns, Jeff's 24 rows).
+# Standing and walking frames are the box's height with the feet on its last
+# row; seated frames are two rows shorter, the legs cut, as the office's are
+# (10 rows under 12). The keys that measure the figure's height are the
+# office's plus twelve rows; those that measure the desk or the couch are the
+# office's. The desks' spacing and chairs are still the study room's, made for
+# figures half as tall: sitters at close desks overlap, and a north-facing
+# desk's chair (chair_back_top_dy) crosses its sitter's head.
+[room]
+character_sprite_w = 20
+character_sprite_h = 24
+walking_y_off = 24         # a walker's sprite top, north of where it stands: the standing frame's height
+seat_render_y_off = 19     # a sitter's sprite top on seated furniture, north of its seat: the office's 7, plus 12
+desk_walk_y_off = 4        # a south-facing seat's row, south of its desk's top-left, as the office's
+desk_walk_y_off_back = 24  # a north-facing seat's: never above walking_y_off, the office's 12 plus 12
+seated_z_off = 2           # how far south of their seat a sitter on a couch, sofa or meeting chair sorts, as the office's
+
+# The cast (theme.toml's [figures]): each character in the office figure's 13
+# poses, one file a pose, named <character>_<pose>.sprite, with all its frames.
+# A second costume's character is <character>_<costume>.
+[sprites.jeff_seated]
+frames   = ["jeff_seated.sprite"]
+frame_ms = 600
+
+[sprites.jeff_typing]
+frames   = ["jeff_typing.sprite"]
+frame_ms = 125
+
+[sprites.jeff_standing]
+frames   = ["jeff_standing.sprite"]
+frame_ms = 600
+
+[sprites.jeff_walking]
+frames   = ["jeff_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jeff_walking_back]
+frames   = ["jeff_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jeff_seated_sleeping]
+frames   = ["jeff_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.jeff_seated_sleeping_alt]
+frames   = ["jeff_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.jeff_holding_coffee]
+frames   = ["jeff_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.jeff_back_couch]
+frames   = ["jeff_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.jeff_walking_coffee]
+frames   = ["jeff_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.jeff_side_seated]
+frames   = ["jeff_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.jeff_seated_back]
+frames   = ["jeff_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.jeff_typing_back]
+frames   = ["jeff_typing_back.sprite"]
+frame_ms = 125
