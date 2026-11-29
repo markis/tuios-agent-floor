@@ -105,3 +105,27 @@ The study-room layout exists because the owner wanted the study room from the TV
 - Which slumped frame reads best asleep, and which poses need drawing by hand.
 - Each character's second costume, within the rule above.
 - The `hawkthorne` layout's spacing, within the sizes the figures need.
+
+## As built
+
+Built on 2026-11-28 and 2026-11-29 by the plan `docs/superpowers/plans/2026-11-28-hawkthorne-theme.md`; its notes file holds the recipe and each task's findings. What came out differently from the design above, and why:
+
+**The figure box is 20 by 24, not about 10 by 21.** The design measured the body only. Measured over every cell the poses use, the Vice Dean's slumped cells set the width, and Jeff's back walk, Pierce and the alien set the height. The Vice Dean's sleepers were then drawn with the recipe's bowed head, so no frame now reaches the box's outer columns. The box stays, since its padding is transparent.
+
+**The walk faces us.** It is the game's own front walk (cells 10,1 8,1 9,1 8,1). The three-quarter side walk was drawn and set aside: the front walk is what the pose table asks for, shows the face on the walks to and from the desks, and shares one front head with the standing, seated and coffee poses. The game's cells 1–4,1, which the plan first took for idle and walk, are also its `warp` in the game's map, and are side views.
+
+**Every character is redrawn by hand over the draft.** Halving lets the outline's dark colour win, so a figure's inner lines come out black and the eyes merge into them. Each view is redrawn over `png2sprite`'s draft by the recipe in the notes file: the outline kept, no black inside it but the eyes and the mouth, no black hairline. The owner approved the study group's seven at the checkpoint unchanged ("I like the characters, they look perfect").
+
+**The deeper table is a layout of the theme's own,** `hawkthorne`, falling back to `hawkthorne-2`. Its facing desks stand twelve rows apart, and a span piece west of each facing pair joins the two desks across the table. The table's pieces are in the theme's pack only, so the layout lays out under this theme only, and `blueprint.Check` refuses it under `office` and `study-room`. The door is a taller oak door.
+
+**The second round** is the notes file's table of 14 costumes, chosen by the rule above. The study group's second costumes are drawn on their base frames with new clothes.
+
+**The 27 later entries** were drawn by seven groups in parallel, each with its own range of palette keys, and merged block by block in cast order.
+
+**Palette indices are 16-bit** (`art.PaletteCapacity` is 65,536). The new keys came from U+1401 onward and then the Ethiopic U+1200 onward, as planned.
+
+**A light piece may name its light point with a sprite mark,** `@mark light`. The deep table's candles use it. Their halo is painted on the floor, under the table, so they show as a glow north of it (a follow-up).
+
+**The theme draws on other layouts too.** Under `--layout office` it draws the cast at the office's desks, and nothing refuses it, as the design has it.
+
+**A frame net** holds the theme's pixels: `TestTheHawkthorneThemeDrawsItsFrames`, 30 frames in `internal/scene/testdata/hawkthorne-frames.golden`, recorded once with `-update-hawkthorne-frames`. `office` and `study-room` draw as before: their nets and goldens did not change.
