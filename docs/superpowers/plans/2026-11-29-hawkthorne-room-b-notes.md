@@ -24,6 +24,11 @@ and 57 the bottom halves, 48 by 48 pixels together. Stage B:
 instead of leaving two columns of wall each side; `elevator_h` stays 26. The
 old oak door, its sprite and its `[sprites]` entry are gone.
 
+Changed 2026-11-29: the owner's reference replaced this door with a single
+light-grey leaf with a tall blue window and a lever handle, hinged on its east
+side; the recipe above is the double door the stage first built. Its window's
+two blues are `ᚽ` and `ᚾ`.
+
 ## The plaque and the clock
 
 The plaque is 30 by 8, the neon panel's size: `ᚮ` (the game's pale panel) on

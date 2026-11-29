@@ -80,6 +80,9 @@ between a row's first and last opaque cells. `@mark stretch_x 10 1` widens the
 window at a slat column; `@mark stretch_y 1 1` adds a headrail above a window
 taller than the art.
 
+Changed 2026-11-29: the blinds use a four-row period from row 1, a lit slat,
+a shaded slat and two rows of glass, for more open windows.
+
 ## Findings
 
 **`fit` repeats one row, not the art.** A window taller than the sprite
