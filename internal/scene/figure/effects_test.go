@@ -403,7 +403,14 @@ func opaqueFrame(w, h, top int) *art.Frame {
 
 func TestTheDustRisesUnderATallFiguresFeet(t *testing.T) {
 	at := layout.Point{X: 20, Y: 40}
-	f := opaqueFrame(10, 21, 0)
+	// legs from the second column to the second from the last, over the shoes
+	px := make([]art.Pixel, 10*21)
+	for i := range px {
+		if x := i % 10; x >= 1 && x <= 8 {
+			px[i] = art.Pixel{C: pix.RGB{R: 9}, Opaque: true}
+		}
+	}
+	f := art.NewFrame(10, 21, px)
 	for phase, want := range []int{8, 1} {
 		e := Effect{Kind: WalkingDust, At: at, Phase: uint64(phase)}
 		e.sized(f)
@@ -413,6 +420,56 @@ func TestTheDustRisesUnderATallFiguresFeet(t *testing.T) {
 		e.Flip = true
 		if cells := e.Cells(); len(cells) != 1 || cells[0].At.X != at.X+want {
 			t.Errorf("mirrored foot %d: %+v", phase, cells)
+		}
+	}
+}
+
+// paddedFrame is rows drawn at the bottom of a frame 24 rows high.
+func paddedFrame(t *testing.T, rows ...string) *art.Frame {
+	t.Helper()
+	w := len(rows[0])
+	px := make([]art.Pixel, w*24)
+	for y, row := range rows {
+		for x, c := range row {
+			if c == '#' {
+				px[(24-len(rows)+y)*w+x] = art.Pixel{C: pix.RGB{R: 9}, Opaque: true}
+			}
+		}
+	}
+	return art.NewFrame(w, 24, px)
+}
+
+func TestTheDustRisesUnderAPaddedFiguresFeet(t *testing.T) {
+	at := layout.Point{X: 20, Y: 40}
+	symmetric := paddedFrame(t,
+		".....##########.....",
+		"......########......",
+		"....############....",
+		"....#####..#####....",
+	)
+	// legs over 3 to 8, a shoe out at 2 and 9 below them
+	lopsided := paddedFrame(t,
+		"..........",
+		"...######.",
+		"..#.....#.",
+	)
+	for _, c := range []struct {
+		name       string
+		f          *art.Frame
+		flip       bool
+		west, east int
+	}{
+		{"padded", symmetric, false, 4, 15},
+		{"padded mirrored", symmetric, true, 4, 15},
+		{"lopsided", lopsided, false, 3, 8},
+		{"lopsided mirrored", lopsided, true, 1, 6},
+	} {
+		for phase, want := range []int{c.east, c.west} {
+			e := Effect{Kind: WalkingDust, At: at, Phase: uint64(phase), Flip: c.flip}
+			e.sized(c.f)
+			if cells := e.Cells(); len(cells) != 1 || cells[0].At != (layout.Point{X: at.X + want, Y: at.Y}) {
+				t.Errorf("%s foot %d: %+v, want column %d", c.name, phase, cells, want)
+			}
 		}
 	}
 }
@@ -447,6 +504,21 @@ func cellsOf(e *Effect, f *art.Frame) []Cell { return e.sized(f).Cells() }
 // Every pose frame of the office and the study room is 8 wide and has at most
 // keptPad blank rows on top, so the dust, the question mark and the z land where
 // the constants of 6, 1, +2, -5, +5 and -3 put them.
+// checkTodaysDust is that a walker's dust rises at columns 6 and 1 of f; a dust
+// rides on walkers alone.
+func checkTodaysDust(t *testing.T, where string, piece art.Piece, f *art.Frame, at layout.Point) {
+	t.Helper()
+	if piece != art.Walking && piece != art.WalkingBack && piece != art.WalkingCoffee {
+		return
+	}
+	for foot, col := range []int{6, 1} {
+		cells := cellsOf(&Effect{Kind: WalkingDust, At: at, Phase: uint64(foot)}, f)
+		if len(cells) != 1 || cells[0].At != (layout.Point{X: at.X + col, Y: at.Y}) {
+			t.Errorf("%s: dust %+v", where, cells)
+		}
+	}
+}
+
 func TestTodaysEffectsDoNotMove(t *testing.T) {
 	study, err := world.Load("study-room")
 	if err != nil {
@@ -461,12 +533,7 @@ func TestTodaysEffectsDoNotMove(t *testing.T) {
 		for _, piece := range poses {
 			for i, f := range pack.Piece(piece).Frames() {
 				where := fmt.Sprintf("%s %v frame %d", name, piece, i)
-				for foot, col := range []int{6, 1} {
-					cells := cellsOf(&Effect{Kind: WalkingDust, At: at, Phase: uint64(foot)}, f)
-					if len(cells) != 1 || cells[0].At != (layout.Point{X: at.X + col, Y: at.Y}) {
-						t.Errorf("%s: dust %+v", where, cells)
-					}
-				}
+				checkTodaysDust(t, where, piece, f, at)
 				mark := cellsOf(&Effect{Kind: RequiresActionMark, At: at}, f)
 				wantMark := layout.Point{X: at.X + 2, Y: max(at.Y-5, 0) &^ 1}
 				if len(mark) == 0 || mark[0].At != wantMark {
