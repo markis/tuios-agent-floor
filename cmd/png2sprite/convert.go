@@ -142,6 +142,15 @@ func near(a, b RGB, tol int) bool {
 
 func darkness(c RGB) int { return int(c[0]) + int(c[1]) + int(c[2]) }
 
+// darker is whether a is darker than b, equal darkness broken by comparing the
+// channels, so a tie does not depend on map order.
+func darker(a, b RGB) bool {
+	if da, db := darkness(a), darkness(b); da != db {
+		return da < db
+	}
+	return slices.Compare(a[:], b[:]) < 0
+}
+
 // Halve is g at half size: each 2 by 2 block is the block's most common opaque
 // color, the darkest of those tied (so a one-pixel outline stays closed), and
 // transparent where the block has no opaque pixel. An odd last row or column
@@ -158,7 +167,7 @@ func Halve(g *Grid) *Grid {
 			}
 			best, n := RGB{}, 0
 			for c, k := range count {
-				if k > n || (k == n && darkness(c) < darkness(best)) {
+				if k > n || (k == n && darker(c, best)) {
 					best, n = c, k
 				}
 			}

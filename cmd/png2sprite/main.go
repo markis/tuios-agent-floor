@@ -21,6 +21,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -30,6 +31,7 @@ var (
 	errNoFrames = errors.New("--frames names no cell")
 	errNoSheet  = errors.New("--sheet and --frames are required")
 	errNoOutput = errors.New("--name and -o are required")
+	errHead     = errors.New("is not a view: use front, back, side or crown")
 	errBlank    = errors.New("the cells have no opaque pixel")
 )
 
@@ -156,6 +158,9 @@ func run(args []string, stdout io.Writer) error {
 	}
 	if o.name == "" || o.out == "" {
 		return errNoOutput
+	}
+	if !slices.Contains([]string{"front", "back", "side", "crown"}, o.head) {
+		return fmt.Errorf("--head %q %w", o.head, errHead)
 	}
 	return write(o, grids, stdout)
 }

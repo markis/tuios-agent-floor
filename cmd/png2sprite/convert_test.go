@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"image"
+	"image/color"
 	"io/fs"
 	"strings"
 	"testing"
@@ -81,6 +83,46 @@ func TestTheDarkestColourWinsATieAndTheMostCommonWinsOtherwise(t *testing.T) {
 	}
 	if empty := Halve(grid(cs, "..", "..")); empty.At(0, 0).Opaque {
 		t.Error("a block of no opaque pixel became opaque")
+	}
+}
+
+func TestCutCountsColumnThenRowFromOne(t *testing.T) {
+	cols := [2][2]color.NRGBA{
+		{{R: 10, A: 255}, {R: 20, A: 255}}, // row 1: columns 1, 2
+		{{R: 30, A: 255}, {R: 40, A: 255}}, // row 2
+	}
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+	for y := range 8 {
+		for x := range 8 {
+			img.SetNRGBA(x, y, cols[y/4][x/4])
+		}
+	}
+	for _, tc := range []struct {
+		col, row int
+		red      uint8
+	}{{1, 1, 10}, {2, 1, 20}, {1, 2, 30}, {2, 2, 40}} {
+		g, err := Cut(img, 4, 4, tc.col, tc.row)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if g.W != 4 || g.H != 4 || g.At(0, 0).C[0] != tc.red || g.At(3, 3).C[0] != tc.red {
+			t.Errorf("cell %d,%d has red %d, want %d", tc.col, tc.row, g.At(0, 0).C[0], tc.red)
+		}
+	}
+	for _, bad := range [][2]int{{0, 1}, {1, 0}, {3, 1}, {1, 3}} {
+		if _, err := Cut(img, 4, 4, bad[0], bad[1]); err == nil {
+			t.Errorf("cell %d,%d was accepted", bad[0], bad[1])
+		}
+	}
+}
+
+func TestATieOfEqualDarknessDoesNotDependOnMapOrder(t *testing.T) {
+	a, b := RGB{10, 20, 30}, RGB{30, 20, 10}
+	cs := map[byte]RGB{'a': a, 'b': b}
+	for range 50 {
+		if got := Halve(grid(cs, "ab", "..")).At(0, 0).C; got != a {
+			t.Fatalf("tie gave %v, want the lesser %v", got, a)
+		}
 	}
 }
 
