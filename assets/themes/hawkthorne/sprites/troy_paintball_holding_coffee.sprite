@@ -1,0 +1,29 @@
+# Troy Barnes in his paintball gear (the game's Paintball, s1e23), from Project Hawkthorne (troy/paintball.png), at half size and touched up by hand.
+# holding_coffee, 20x24, 1 frame: standing with a cup held in both hands (the standing frame, the cup drawn by hand).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 10 8
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . .
+. . . . . ᐁ ᐁ ᒂ ᒂ ᒄ ᒄ ᒂ ᒂ ᐁ ᐁ . . . . .
+. . . . ᐁ ᒄ ᒄ ᒂ ᒂ ᒄ ᒄ ᒂ ᒂ ᒄ ᒄ ᐁ . . . .
+. . . ᐁ ᒀ ᒀ ᒁ ᒁ ᒁ ᒁ ᒁ ᒁ ᒁ ᒁ ᒀ ᒀ ᐁ . . .
+. . . ᐁ ᒀ ᒀ ᒁ ᒁ ᒁ ᒁ ᒁ ᒁ ᒁ ᒁ ᒀ ᒀ ᐁ . . .
+. . . ᐁ ᒀ ᒀ ᒁ ᒀ ᒀ ᒁ ᒁ ᒀ ᒀ ᒁ ᒀ ᒀ ᐁ . . .
+. . . ᐁ ᒀ ᒀ ᒁ ᐁ ᒁ ᒁ ᒁ ᒁ ᐁ ᒁ ᒀ ᒀ ᐁ . . .
+. . . ᐁ ᒀ ᒁ ᒁ ᐁ ᒁ ᒁ ᒁ ᒁ ᐁ ᒁ ᒁ ᒀ ᐁ . . .
+. . . . ᐁ ᒃ ᒁ ᒁ ᐁ ᒂ ᒂ ᐁ ᒁ ᒁ ᒃ ᐁ . . . .
+. . . ᐁ ᒂ ᒃ ᒃ ᒁ ᒁ ᒁ ᒁ ᒁ ᒁ ᒃ ᒃ ᒂ ᐁ . . .
+. . . . ᐁ ᒂ ᒂ ᒂ ᒃ ᒃ ᒃ ᒃ ᒂ ᒂ ᒂ ᐁ . . . .
+. . . ᐁ ዥ ዦ ዥ ᒂ ᒁ w w w ᒁ ዥ ዦ ዥ ᐁ . . .
+. . . ᐁ ዥ ዦ ዥ ዥ ᒃ V V % ᒃ ዥ ዦ ዥ ᐁ . . .
+. . . ᐁ ዥ ዦ ዦ ዦ ዦ V V % ዦ ዦ ዦ ዦ ᐁ . . .
+. . . . ᐁ ᐁ ᒈ ᒈ ᒈ ᒈ ᒈ ᒈ ᒈ ᒈ ᐁ ᐁ . . . .
+. . . . ᐁ ᐁ ᒈ ᒈ ᒈ ᐁ ᐁ ᒈ ᒈ ᒈ ᐁ ᐁ . . . .
+. . . ᐁ ᒂ ᒂ ᒂ ᒂ ᒈ ᐁ ᐁ ᒈ ᒂ ᒂ ᒂ ᒂ ᐁ . . .
+. . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . .

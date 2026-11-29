@@ -1,0 +1,27 @@
+# Britta Perry in her paintball gear (the game's Modern Warfare, s1e23), from Project Hawkthorne (britta/paintball.png), at half size and touched up by hand.
+# side_seated, 20x22, 1 frame: seated in profile, facing east (the game's profile, 11,2, its legs redrawn as a lap).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.side 10 9
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . .
+. . . . . . ᐁ ᐐ ᐐ ᐐ ᐐ ᐑ ᐑ ᐑ ᐁ . . . . .
+. . . . . ᐁ ᐐ ᐐ ᐐ ᐐ ᐐ ᐒ ᐒ ᐒ ᐁ . . . . .
+. . . . . ᐁ ᐐ ᐐ ᐐ ᐐ ᐐ ᐒ ᐒ ᐒ ᐁ . . . . .
+. . . . ᐁ ᐐ ᐐ ᐐ ᐐ ᐐ ᐐ ᐒ ᐑ ᐒ ᐁ . . . . .
+. . . . ᐁ ᐓ ᐓ ᐐ ᐐ ᐐ ᐐ ᐒ ᐁ ᐒ ᐁ . . . . .
+. . . . ᐁ ᐑ ᐑ ᐐ ᐐ ᐐ ᐐ ᐒ ᐁ ᐒ ᐒ ᐁ . . . .
+. . . . ᐁ ᐑ ᐑ ᐑ ᐐ ᐐ ᐐ ᐒ ᐒ ᐒ ᐁ . . . . .
+. . . . ᐁ ᐐ ᐑ ᐑ ᐐ ᐐ ᐐ ᐒ ᐒ ᐁ . . . . . .
+. . . . ᐁ ᐐ ᐐ ᐐ ᐐ ᐐ ᐐ ᐔ ᐒ ᐒ ᐁ . . . . .
+. . . . ᐁ ᐐ ᐐ ᐐ ዜ ዛ ᐔ ᐔ ዛ ᐁ . . . . . .
+. . . . ᐁ ᐐ ᐐ ᐑ ዜ ዜ ዛ ዛ ዛ ᐁ . . . . . .
+. . . . ᐁ ᐐ ᐑ ᐑ ዜ ዜ ዛ ዛ ዛ ᐁ . . . . . .
+. . . . . ᐁ ᐁ ᐁ ዜ ዛ ዛ ᐔ ᐒ ᐁ . . . . . .
+. . . . . . . ᐁ ዛ ዛ ዛ ዛ ዛ ዛ ᐁ . . . . .
