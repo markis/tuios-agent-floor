@@ -1,6 +1,6 @@
 # The Hawkthorne room: the fan game's study room
 
-Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stages A (the room's surfaces), B (its doors, plaque, clock and furniture colours) and C (the game's plants and red chairs) are built; the game's table, couch and chair row are left, as they need a room the layout does not have. The owner has not read this document yet.
+Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stages A (the room's surfaces), B (its door, plaque, clock and furniture colours) and C (the game's plants and red chairs) are built; the game's table, couch and chair row are left, as they need a room the layout does not have. The owner has not read this document yet.
 
 ## Intent
 
@@ -52,7 +52,7 @@ The office looks at the room from a fixed front view with a receding floor; the 
 - **Three sprites**, in `assets/themes/hawkthorne/sprites/`:
   - `greendale_wall.sprite`, 12 by 16, seamless along the wall. Rows 0-11 are the game's blue diamond lattice at half size: the diamonds six pixels apart, their lines one pixel wide. Rows 12-15 are the skirting, from the game's wall-foot tile (tile 28): its lit top edge, its grey field and its shadow. `@mark repeat_y 0 11` repeats the lattice upward for a taller band; the last row sits on the band's foot.
   - `greendale_carpet.sprite`, 12 by 12, seamless both ways: the game's purple carpet (tile 15), each 2 by 2 block's most common colour, so its weave is a shade darker than its ground.
-  - `blinds.sprite`, 22 by 80, the narrowest window wide. The game's blinds are shut; here a three-row period hangs them open: a lit slat, a shaded slat, a row of glass. The frame is the game's dark grey, one pixel on every side; the glass rows keep their side frames opaque so the view shows between them. `@mark stretch_x 10 1` widens a window at a slat column; `@mark stretch_y 1 1` adds a headrail above a window taller than the art.
+  - `blinds.sprite`, 22 by 80, the narrowest window wide. The game's blinds are shut; here a four-row period hangs them half open: a lit slat and a shaded slat, then two rows of glass. The frame is the game's dark grey, one pixel on every side; the glass rows keep their side frames opaque so the view shows between them. `@mark stretch_x 10 1` widens a window at a slat column; `@mark stretch_y 1 1` adds a headrail above a window taller than the art.
 - **Nine palette keys**, U+16A0 to U+16A8 (Runic), which no base uses: the wallpaper's two colours, the blinds' four greys, the carpet's two purples and the skirting's shadow. The pack's `[palette]` names them under a "the room" heading.
 - **The theme's parts** name the sprites: `floor` and `wall` stay `tiles` with the new sprites, and `window` stays `sprite` with `blinds`. The office's window geometry is unchanged, so the wall band, the window slots, the door's slot and the sign's place are as they were.
 - **The variants** take the room's colours where a variant still fills a surface flat or computes a piece: `surface.wall`, `wall_trim`, `carpet_base`, `carpet_light`, `carpet_dark`, `window_frame`, `bg_fallback`, the office's room trim and the shadow. Their light stays the theme's own (honey by day, candlelit blue at night).
@@ -61,7 +61,7 @@ The office looks at the room from a fixed front view with a receding floor; the 
 
 ## What is left to the builder
 
-- Whether the blinds' three-row period reads best at 1, 2 or 3 rows of glass; the snapshots decide.
+- The blinds' period: a four-row period, two slats and two rows of glass, was the owner's choice on 2026-11-29 for more open windows; the snapshots show it.
 - Whether the wallpaper's six-pixel lattice is too busy at a small pane; a 12-pixel lattice at 2px lines is the fallback.
 - Stage C's order and art: the furniture's shapes. The candelabras, lectern, tea cart and chest have no counterpart in the game's room; whether they stay or go is the owner's call.
 
@@ -78,7 +78,7 @@ Stage A is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room.md`; the
 
 Stage B is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room-b.md`. What came out:
 
-- **The doors are the game's, 22 by 26.** The game's double doors are 48 by 48 pixels; halved, cropped to 22 wide and given two rows of threshold, they fit the door's slot, which is 22 wide. `elevator_w` is 22, so the door fills its slot rather than leaving 2 columns of wall each side; the leaves slide apart into the wall for the half-open and open frames. The theme's old oak door and its sprite are gone.
+- **The door is the owner's reference, 22 by 26.** A single light-grey leaf with a tall blue window and a lever handle, drawn in the theme's greys and blues; `elevator_w` is 22, so it fills its slot. It swings inward on its east hinges: the half-open and open frames show the dark passage widening on the west. The theme's old oak door and its sprite are gone; the game's double doors that stood here in Stage B are gone too, replaced by this reference.
 - **The plaque and clock are the game's greys.** The plaque is the game's grey bevel around a field of the room's darkest blue (the brand is terminal text, so the snapshots do not show it); the clock's rim, face and pin are the game's pale panel and greys, with the variant's hands.
 - **The furniture is the study room's, recoloured.** Its shape is Stage C's. Its walnut and desk woods are the game's brown ramp, its metals the game's greys, its gold trim the game's pale panel, its reds the game's maroon; the area rug and runner are maroon, the paper and cups cool white. The desks, chairs, bookcases, boards, banner, candelabra, lectern, tea cart, fern and chest are recoloured copies in the theme's sprites; the deep table's own sprites are recoloured in place.
 - **The variants differ from the study room's in more.** Besides the surfaces, their furniture group, their runner and the day's walking dust are the room's; the load test sets those aside too.

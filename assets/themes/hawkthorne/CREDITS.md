@@ -9,11 +9,13 @@ the repository at commit `158021f53198dbbb0b7363970ab198057a982229`.
 
 The room's wallpaper, blinds and carpet are the game's study room's too, from
 the same repository and commit: `src/images/tilesets/greendale-interior.png`,
-the tileset of its map `src/maps/studyroom.tmx`. Its double doors, plaque and
-clock are the game's as well, and its tall plant, potted plant and red chairs
-come from `src/images/sprites/greendale/` (`tallplant.png`, `plant.png`,
-`chairs.png`). The rest of the furniture is the study room theme's own,
-recoloured in the game's colours; its light is the study room's.
+the tileset of its map `src/maps/studyroom.tmx`. Its plaque and clock are the
+game's as well; its door follows the reference the owner supplied, a single
+light-grey door with a tall blue window and a lever handle. Its tall plant,
+potted plant and red chairs come from `src/images/sprites/greendale/`
+(`tallplant.png`, `plant.png`, `chairs.png`). The rest of the furniture is the
+study room theme's own, recoloured in the game's colours; its light is the
+study room's.
 
 ## License
 
@@ -77,12 +79,14 @@ The room's art was changed too:
   wallpaper's one-pixel diamond lattice and the blinds' one-pixel slats would
   be lost by halving, so both were **redrawn at half size**, the lattice six
   pixels apart and the slats one pixel thick, from the game's colours;
-- the blinds, which the game draws shut, are **drawn open enough to show the
-  office's sky** between their slats: a lit slat, a shaded slat, then a row of
-  glass;
-- the game's **double doors** (its door tiles), its **grey clock** and its
-  wall panel's grey-blue as the **plaque** were cut or redrawn at half size;
-  the doors' leaves are drawn apart for the theme's three frames;
+- the blinds, which the game draws shut, are **drawn half open to show the
+  office's sky** between their slats: a lit slat and a shaded slat over two
+  rows of glass;
+- the **door** is the owner's reference, a single light-grey door with a tall
+  blue window and a lever handle, drawn in the theme's greys; it swings inward
+  on its east hinges for the theme's three frames; the game's **grey clock**
+  and its wall panel's grey-blue as the **plaque** were cut or redrawn at half
+  size;
 - the room's furniture is **the study room's**, recoloured: its walnut and
   desk woods in the game's browns, its metals in the game's greys, its gold
   trim in the game's pale panel and its reds in the game's maroon;

@@ -15,7 +15,7 @@ Work the owner has asked for that is not started. Newest first.
 
 ## The rest of the game's room for the hawkthorne theme (Stages A, B and C built 2026-11-29)
 
-Stages A, B and C are built: the theme's wall, windows and floor are the fan game's study room's — its blue diamond wallpaper over a grey skirting, its blinds, its purple carpet; its double doors, grey clock, grey-blue plaque, tall plant, potted plant and red chairs are the game's; the study room's furniture is recoloured in the game's browns and greys, and the layout gives the west wall to the tall plant (`docs/superpowers/specs/2026-11-29-hawkthorne-room-design.md`). What remains is the game's table, couch and chair row, and the choices below:
+Stages A, B and C are built: the theme's wall, windows and floor are the fan game's study room's — its blue diamond wallpaper over a grey skirting, its blinds, its purple carpet; its grey clock, grey-blue plaque, tall plant, potted plant and red chairs are the game's, and its door follows the owner's reference; the study room's furniture is recoloured in the game's browns and greys, and the layout gives the west wall to the tall plant (`docs/superpowers/specs/2026-11-29-hawkthorne-room-design.md`). What remains is the game's table, couch and chair row, and the choices below:
 
 - **A lounge for the game's table, couch and chair row.** At half size they are 37 by 27, 35 by 12 and 60 by 12; the room's south strip is 16 rows, with the north-facing sitters' frames in it. They need a layout with room for a lounge, not a piece dropped into the current one. The owner's long table stays.
 - **The candelabras, lectern, tea cart and chest** are the study room's; the game's room has none. Whether they stay, recoloured as now, or go is the owner's call.

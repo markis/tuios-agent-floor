@@ -335,6 +335,8 @@
 "ᚴ" = "#8e8e90"   # the door's grey
 "ᚵ" = "#9f9f9f"   # the door's face
 "ᚶ" = "#b0b0b0"   # the door's light
+"ᚽ" = "#86baca"   # the door's window, its light
+"ᚾ" = "#70acc1"   # the door's window, its body
 "ᚷ" = "#1a1a1c"   # the passage beyond an open door
 "ᚸ" = "#1e2630"   # the sign's field: the room's darkest blue
 "ᚹ" = "#557a6a"   # the game's plant: sage in shadow
@@ -362,7 +364,7 @@ desk_walk_y_off_back = 24  # a north-facing seat's: never above walking_y_off, t
 seated_z_off = 2           # how far south of their seat a sitter on a couch, sofa or meeting chair sorts, as the office's
 chair_back_top_dy = 18     # rows from a north-facing desk's top down to its chair's backrest top: across its sitter's lower back, as the office's 6 is, and under the deep table's near edge
 seat_nudge_px = 0          # half the span of a desk's seeded seat nudge: none, so sitters at desks a frame's width apart (the layout's) never overlap
-elevator_w = 22            # the door, greendale_door.sprite's size: the window's own width, so the double door fills its slot
+elevator_w = 22            # the door, greendale_door.sprite's size: the window's own width, so the single door fills its slot
 elevator_h = 26            # and taller than character_sprite_h, so an agent coming in never stands taller than the door
 
 # The door and the deep table (assets/layouts/hawkthorne.layout), drawn in the
@@ -443,7 +445,7 @@ frame_ms = 600
 frames   = ["greendale_tall_plant.sprite"]
 frame_ms = 600
 
-# The game's double doors, its plaque and its clock.
+# The door, its plaque and its clock.
 [sprites.greendale_door]
 frames   = ["greendale_door.sprite"]
 frame_ms = 999999

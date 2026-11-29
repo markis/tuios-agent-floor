@@ -3,7 +3,7 @@
 # at its desks. It builds on the study-room theme: the light and the signals
 # are the study room's, and so is every piece of the pack this theme's
 # pack.toml does not name. Its own are the game's wallpaper, blinds, carpet,
-# double doors, plaque, clock, tall plant, potted plant and red chairs, the
+# door, plaque, clock, tall plant, potted plant and red chairs, the
 # study room's furniture recoloured in the game's browns and greys, its
 # characters, a deeper table and its layout, and two colour variants.
 # CREDITS.md says whose the art is and what was changed.
@@ -32,14 +32,16 @@ sprite = "greendale_carpet"
 kind = "tiles"
 sprite = "greendale_wall"
 
-# The game's blinds over each window, stretched to fit it: a slat, a shaded
-# slat and a row of glass, so the office's sky shows between them.
+# The game's blinds over each window, stretched to fit it: a lit slat and a
+# shaded slat over two rows of glass, so the office's sky shows in wide bands
+# between them.
 [parts.window]
 kind = "sprite"
 sprite = "blinds"
 
-# The game's double doors, taller than the characters who come in by them
-# (pack.toml's [room] elevator_w and elevator_h). Their leaves slide apart.
+# The owner's door, taller than the characters who come in by it (pack.toml's
+# [room] elevator_w and elevator_h): a single grey leaf with a tall blue window
+# and a lever handle, hinged on its east side. It swings inward.
 [parts.door]
 kind = "elevator"
 sprite = "greendale_door"
