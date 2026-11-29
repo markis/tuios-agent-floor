@@ -88,6 +88,46 @@
 "ᔍ" = "#383737"   # Pierce: charcoal trousers
 "ᔎ" = "#eebbbb"   # Pierce: skin, shaded: the west cheek, the ear
 "ᔏ" = "#542f00"   # Pierce: brown shoes
+# --- Vaughn (vaughn/base.png)
+# His teeth are Troy's white (ᒂ).
+"ጘ" = "#cfa15a"   # Vaughn: hair and beard, lit
+"ጙ" = "#92692b"   # Vaughn: hair and beard, shaded; the brows
+"ጚ" = "#fcca93"   # Vaughn: skin (he goes shirtless)
+"ጛ" = "#d2a572"   # Vaughn: skin in shadow: the line between arm and body, the hands, the feet
+"ጜ" = "#885a19"   # Vaughn: the guitar's strap
+"ጝ" = "#6899fd"   # Vaughn: denim shorts
+"ጞ" = "#c0d5fe"   # Vaughn: denim shorts, lit
+"ጠ" = "#994f20"   # Vaughn: the guitar's neck, sound hole and bridge
+"ጡ" = "#e88a00"   # Vaughn: the guitar on his back
+# --- Duncan (duncan/base.png)
+"ጣ" = "#f6e6d1"   # Duncan: skin
+"ጤ" = "#303030"   # Duncan: the glasses' rims, and his hair's shade
+"ጥ" = "#e3d6c6"   # Duncan: skin in shadow: the cheeks, the chin
+"ጦ" = "#cabeae"   # Duncan: skin in deeper shadow: the neck, the jaw's edge, the ear, the hands' lower edge
+"ጧ" = "#616161"   # Duncan: grey sweater vest
+"ጨ" = "#74538b"   # Duncan: purple shirt: the sleeves
+"ጩ" = "#826299"   # Duncan: purple shirt, lit: the collar
+"ጪ" = "#4a3956"   # Duncan: purple shirt, shaded: the knot, the cuffs
+"ጫ" = "#434343"   # Duncan: black hair, in the game's grey sheen; dark grey trousers
+"ጬ" = "#705943"   # Duncan: brown shoes
+"ጭ" = "#e2d0b7"   # Duncan: the hands
+# --- Gilbert (gilbert/base.png)
+# The whites of his eyes and his collar are Britta's white (ᐘ); his black crown and shoes, Annie's
+# near-black (ᒐ).
+"ጮ" = "#60522e"   # Gilbert: skin
+"ጯ" = "#515053"   # Gilbert: grey hair at the temples and the back; grey trousers
+"ጰ" = "#382b14"   # Gilbert: skin in shadow: the brows, the nose, the hands
+"ጱ" = "#546741"   # Gilbert: olive jacket
+"ጲ" = "#3a4828"   # Gilbert: olive jacket, shaded: the collar, the lapels, the seams
+# --- Guzman (guzman/base.png)
+# His black hair, brows and beard and his jacket's seams are Annie's near-black (ᒐ); his sneakers,
+# Troy's white (ᒂ).
+"ጴ" = "#aa7c3b"   # Guzman: skin
+"ጵ" = "#7d551c"   # Guzman: skin in shadow: the nose, the ears, the hands
+"ጶ" = "#3e3e3e"   # Guzman: dark grey jacket
+"ጷ" = "#495c2c"   # Guzman: green tee
+"ጸ" = "#2c361b"   # Guzman: green tee, shaded
+"ጹ" = "#002e48"   # Guzman: dark jeans
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -550,4 +590,224 @@ frame_ms = 600
 
 [sprites.pierce_typing_back]
 frames   = ["pierce_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.vaughn_seated]
+frames   = ["vaughn_seated.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_typing]
+frames   = ["vaughn_typing.sprite"]
+frame_ms = 125
+
+[sprites.vaughn_standing]
+frames   = ["vaughn_standing.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_walking]
+frames   = ["vaughn_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vaughn_walking_back]
+frames   = ["vaughn_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vaughn_seated_sleeping]
+frames   = ["vaughn_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_seated_sleeping_alt]
+frames   = ["vaughn_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_holding_coffee]
+frames   = ["vaughn_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_back_couch]
+frames   = ["vaughn_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_walking_coffee]
+frames   = ["vaughn_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vaughn_side_seated]
+frames   = ["vaughn_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_seated_back]
+frames   = ["vaughn_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.vaughn_typing_back]
+frames   = ["vaughn_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.duncan_seated]
+frames   = ["duncan_seated.sprite"]
+frame_ms = 600
+
+[sprites.duncan_typing]
+frames   = ["duncan_typing.sprite"]
+frame_ms = 125
+
+[sprites.duncan_standing]
+frames   = ["duncan_standing.sprite"]
+frame_ms = 600
+
+[sprites.duncan_walking]
+frames   = ["duncan_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.duncan_walking_back]
+frames   = ["duncan_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.duncan_seated_sleeping]
+frames   = ["duncan_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.duncan_seated_sleeping_alt]
+frames   = ["duncan_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.duncan_holding_coffee]
+frames   = ["duncan_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.duncan_back_couch]
+frames   = ["duncan_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.duncan_walking_coffee]
+frames   = ["duncan_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.duncan_side_seated]
+frames   = ["duncan_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.duncan_seated_back]
+frames   = ["duncan_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.duncan_typing_back]
+frames   = ["duncan_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.gilbert_seated]
+frames   = ["gilbert_seated.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_typing]
+frames   = ["gilbert_typing.sprite"]
+frame_ms = 125
+
+[sprites.gilbert_standing]
+frames   = ["gilbert_standing.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_walking]
+frames   = ["gilbert_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.gilbert_walking_back]
+frames   = ["gilbert_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.gilbert_seated_sleeping]
+frames   = ["gilbert_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_seated_sleeping_alt]
+frames   = ["gilbert_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_holding_coffee]
+frames   = ["gilbert_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_back_couch]
+frames   = ["gilbert_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_walking_coffee]
+frames   = ["gilbert_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.gilbert_side_seated]
+frames   = ["gilbert_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_seated_back]
+frames   = ["gilbert_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.gilbert_typing_back]
+frames   = ["gilbert_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.guzman_seated]
+frames   = ["guzman_seated.sprite"]
+frame_ms = 600
+
+[sprites.guzman_typing]
+frames   = ["guzman_typing.sprite"]
+frame_ms = 125
+
+[sprites.guzman_standing]
+frames   = ["guzman_standing.sprite"]
+frame_ms = 600
+
+[sprites.guzman_walking]
+frames   = ["guzman_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.guzman_walking_back]
+frames   = ["guzman_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.guzman_seated_sleeping]
+frames   = ["guzman_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.guzman_seated_sleeping_alt]
+frames   = ["guzman_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.guzman_holding_coffee]
+frames   = ["guzman_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.guzman_back_couch]
+frames   = ["guzman_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.guzman_walking_coffee]
+frames   = ["guzman_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.guzman_side_seated]
+frames   = ["guzman_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.guzman_seated_back]
+frames   = ["guzman_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.guzman_typing_back]
+frames   = ["guzman_typing_back.sprite"]
 frame_ms = 125
