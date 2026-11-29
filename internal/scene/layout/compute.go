@@ -790,8 +790,8 @@ func computeWaypoints(plan *floorPlan, podDecor []PodDecorItem, lounge *Lounge, 
 		}
 		// The offsets must MIRROR: the table blocks a span symmetric about its center,
 		// and an asymmetric pair puts one chair closer to the wood.
-		seat(table.X-meetingChairTableDX, table.Y, chair, art.East)
-		seat(table.X+meetingChairTableDX, table.Y, chair, art.West)
+		seat(table.X-pack.Room().MeetingChairTableDX, table.Y, chair, art.East)
+		seat(table.X+pack.Room().MeetingChairTableDX, table.Y, chair, art.West)
 	}
 	return waypoints
 }

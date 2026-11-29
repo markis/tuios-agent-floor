@@ -332,6 +332,12 @@ func TestEveryMistakeInAnOverlayNamesItsFileAndLine(t *testing.T) {
 			name: "a base's seat at an entry it replaced", manifest: "# no dwell\n\n[furniture.couch_seat]\nsprite = \"desk\"\nvisual = [1, 1]\n",
 			line: 3,
 		},
+		{
+			name: "a meeting sofa of two seats",
+			manifest: "\n[furniture.meeting_sofa]\nsprite = \"desk\"\nvisual = [1, 1]\nseat = \"meeting_sofa_seat\"\n" +
+				"seats = [\n  { dx = -3, dy = 0, facing = \"south\" },\n  { dx = 3, dy = 0, facing = \"south\" },\n]\n",
+			line: 6,
+		},
 	} {
 		fsys := officePackFS(t)
 		fsys[keepsake] = &fstest.MapFile{Data: []byte("@frame 0\nQQ\n")}
@@ -353,5 +359,25 @@ func TestEveryMistakeInAnOverlayNamesItsFileAndLine(t *testing.T) {
 		case !strings.HasPrefix(err.Error(), want):
 			t.Errorf("%s: got %q, want it to start %q", c.name, err, want)
 		}
+	}
+}
+
+// The layout seats three across from the meeting sofa's seats and panics on any
+// other count, so the pack refuses one at load, and names the entry's seats.
+func TestAMeetingSofaWithoutThreeSeatsIsALoadError(t *testing.T) {
+	fsys := officePackFS(t)
+	base, err := LoadPack(fsys, officeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fsys["t/"+manifestName] = &fstest.MapFile{Data: []byte("[furniture.meeting_sofa]\nsprite = \"desk\"\nvisual = [1, 1]\n" +
+		"seat = \"meeting_sofa_seat\"\nseats = [{ dx = 0, dy = 0, facing = \"south\" }, { dx = 4, dy = 0, facing = \"south\" }]\n")}
+	pack, err := LoadPackOver(base, fsys, "t")
+	if err == nil || pack != nil {
+		t.Fatalf("loaded: %v", err)
+	}
+	const want = "t/" + manifestName + ":5: [furniture.meeting_sofa] is the meeting sofa and must have 3 seats, not 2"
+	if err.Error() != want {
+		t.Errorf("got %q, want %q", err, want)
 	}
 }

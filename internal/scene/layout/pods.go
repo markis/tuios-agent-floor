@@ -201,11 +201,6 @@ func decorForSlot(floorSeed uint64, slotIdx int) PodDecor {
 	return bag[slotIdx%n]
 }
 
-// podDecorBaseDY is the rows from an aisle slot's center down to the row every
-// piece in it stands on, so a taller piece grows north rather than out of its
-// aisle.
-const podDecorBaseDY = 4
-
 // computePodDecor places decor items in the aisles between desk pods, clear of
 // every rect in deskArt.
 func computePodDecor(pack *art.Pack, grid podGrid, floorSeed uint64, deskArt []Rect) []PodDecorItem {
@@ -226,7 +221,7 @@ func computePodDecor(pack *art.Pack, grid podGrid, floorSeed uint64, deskArt []R
 		kind := decorForSlot(floorSeed, slotIdx)
 		slotIdx++
 		vis := Def(pack, kind.Kind()).Visual
-		center := Point{x, CentreYStandingOn(slotY+podDecorBaseDY, vis.H)}
+		center := Point{x, CentreYStandingOn(slotY+pack.Room().PodDecorBaseDY, vis.H)}
 		reach := across.X*InterPodAisleX/2 + across.Y*InterPodAisleY/2
 		at, ok := nearestClear(center, across, reach, vis, deskArt)
 		if !ok {
@@ -313,13 +308,12 @@ func deskBoxes(pack *art.Pack, desks []Point, floorEnd int) []Bounds {
 func deskChairBox(pack *art.Pack, desk HomeDesk, inner Bounds) (Bounds, bool) {
 	// The backrest crosses the occupant's lower torso deliberately: clearing the
 	// sprite would leave a detached slab at their feet.
-	const chairBackTopDY = 6
 	if desk.Facing != art.North {
 		return Bounds{}, false
 	}
 	chair := Def(pack, DeskChair).Visual
 	seat := DeskWalkAnchorFacing(pack, desk.At, desk.Facing, inner)
-	return boxed(Point{max(seat.X-chair.W/2, 0), desk.At.Y + chairBackTopDY}, chair), true
+	return boxed(Point{max(seat.X-chair.W/2, 0), desk.At.Y + pack.Room().ChairBackTopDY}, chair), true
 }
 
 // podDecorBox is the box a pod decor item's art covers.
