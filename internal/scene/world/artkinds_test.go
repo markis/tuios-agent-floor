@@ -77,6 +77,15 @@ arc_rise_frac = 0.80
 min_disc_vis = 0.08
 horizon_fade = 0.1
 moon_shadow = "#1e2234"
+cloud_day = ["#fffbf2", "#e7ebf3", "#b0bdd6"]
+cloud_sunset = ["#ffc292", "#dea8a8", "#7a6492"]
+cloud_night = ["#b2bcd6", "#424a62", "#222638"]
+city_glow = "#684a3e"
+city_glow_step = 0.16
+glow_night = 0.5
+glow_grain = 9.0
+glow_share = 0.5
+cloud_sky_mix = [0.55, 0.25, 0.0]
 
 [parts.view.ground_tints]
 clear = "#fffcf0"

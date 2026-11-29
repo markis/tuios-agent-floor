@@ -50,7 +50,7 @@ const epsilon32 float32 = 0x1p-23
 
 // mixed is day, sunset and night mixed by their weights, in the view v's tones
 // (clouds.rs:662).
-func mixed(v *world.CitySky, dayW, sunsetW, nightW float32) lighting {
+func mixed(v *world.Sky, dayW, sunsetW, nightW float32) lighting {
 	total := max(dayW+sunsetW+nightW, epsilon32)
 	sw, nw := sunsetW/total, nightW/total
 	lerp := func(d, s, n float32) float32 { return d + (s-d)*sw + (n-d)*nw }
@@ -103,7 +103,7 @@ func (k lightKey) nightShare() float32 { return float32(k.night) / lightSteps }
 
 // lighting is the light k stands for, in the view v's tones (clouds.rs:909-912
 // plan).
-func (k lightKey) lighting(v *world.CitySky) lighting {
+func (k lightKey) lighting(v *world.Sky) lighting {
 	n := k.nightShare()
 	s := float32(k.sunset) / lightSteps
 	return mixed(v, max(1-n-s, 0), s, n)

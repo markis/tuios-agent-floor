@@ -46,7 +46,6 @@ The hawkthorne cast's frames were drawn by hand over the converter's drafts (the
 
 The themes stages' notes files hold the reviewers' minor findings: `docs/superpowers/plans/2026-11-28-themes-1-office-notes.md` and `docs/superpowers/plans/2026-11-28-themes-2-study-room-notes.md`. These are the larger items left:
 
-- **No clouds through the study room's windows.** The `sky` view kind draws the sky, stars, sun and moon but no city and no CPU clouds; the engine skips both for it (`internal/scene/engine.go`, where `view.CitySky == nil`). Clouds there need the cloud values in the `sky` kind and `skyline.ClearRows` to give the whole glass when there is no city.
 - **The sign and the door can overlap on narrow floors.** On floors narrower than the sign plus the door's slot (55 in the office), the door is drawn over the sign, as it always was. A gate in `Build` was tried in stage 1 and dropped, because it changes how narrow user-written layouts are sized (six resolve tests and the guide's 40-wide examples).
 - **A theme with a deeper wall apron leaves four office variants unable to lay out.** With an apron of 5 rows, `office-standard`, `office-senior`, `office-open-plan` and `office-dense` pass `Check` but lay out at no pane, because their desk region starts on the floor's first row. A parse-time rule could set them aside instead.
 - **The study room's light settings are a full copy of the office's,** to change one value (`screen_idle_max = 0`). Later changes to the office's light won't reach it. Per-key inheritance of parts would fix it.

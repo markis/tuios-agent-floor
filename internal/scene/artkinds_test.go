@@ -2,6 +2,7 @@ package scene
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -71,8 +72,9 @@ func artWorld(tb testing.TB) *world.World {
 }
 
 // An office drawn from art kinds draws, by day and by night, with agents and a
-// busy CPU: through its windows a sky with no city and no clouds, and on its
-// sign the board's brand in the sign's ink, its alert ink while someone waits.
+// busy CPU: through its windows a sky with no city and the CPU's clouds, and
+// on its sign the board's brand in the sign's ink, its alert ink while someone
+// waits.
 func TestAnOfficeOfArtKindsDraws(t *testing.T) {
 	w := artWorld(t)
 	e := NewEngine(w.Pack)
@@ -92,8 +94,8 @@ func TestAnOfficeOfArtKindsDraws(t *testing.T) {
 			if !ok {
 				t.Fatal("too small")
 			}
-			if o := e.outsideOf(in, ctx.Scene, &ctx.Moment); o.City != nil || o.Clouds != nil {
-				t.Errorf("at %d:00 a sky with no city shows a city (%v) or clouds (%v)", h, o.City != nil, o.Clouds != nil)
+			if o := e.outsideOf(in, ctx.Scene, &ctx.Moment); o.City != nil || o.Clouds == nil {
+				t.Errorf("at %d:00 a sky with no city shows a city (%v) or no clouds (%v)", h, o.City != nil, o.Clouds == nil)
 			}
 			f, ok := e.Render(in)
 			if !ok {
@@ -110,5 +112,28 @@ func TestAnOfficeOfArtKindsDraws(t *testing.T) {
 	}
 	if !waited {
 		t.Error("nobody waited in any frame")
+	}
+}
+
+// A sky with no city shows the CPU's clouds too: a busy machine draws them
+// over the whole glass, and an idle one leaves the sky clear.
+func TestASkyShowsTheCPUsClouds(t *testing.T) {
+	w := artWorld(t)
+	e := NewEngine(w.Pack)
+	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	busy := atmosphereInput(140, 84, now, cpuAt(now, 1))
+	busy.World = w
+	full := pixelsOf(t, e, busy)
+	idle := atmosphereInput(140, 84, now, nil)
+	idle.World = w
+	if none := pixelsOf(t, e, idle); slices.Equal(full.Pix(), none.Pix()) {
+		t.Fatal("a sky with no city draws no cloud for a busy CPU")
+	}
+	ctx, _, ok := e.contextOf(busy)
+	if !ok {
+		t.Fatal("too small")
+	}
+	if o := e.outsideOf(busy, ctx.Scene, &ctx.Moment); o.City != nil {
+		t.Errorf("a sky with no city shows a city")
 	}
 }

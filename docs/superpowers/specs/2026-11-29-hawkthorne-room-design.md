@@ -13,7 +13,7 @@ The office looks at the room from a fixed front view with a receding floor; the 
 1. The theme's north wall, windows and floor are the game's: its wallpaper lattice over its skirting, its blinds, its carpet.
 2. They are at half size, as the cast is: one office pixel for two game pixels. A 24-pixel game tile becomes 12 office pixels; the game's 12-pixel wallpaper diamonds become 6.
 3. The tiles are seamless: the wall repeats along the band, the carpet both ways.
-4. The office's sky still shows: the blinds hang open enough that the view (the hour's light, stars, sun and moon) reads between the slats.
+4. The office's sky still shows: the blinds hang open enough that the view (the hour's light, stars, sun and moon, and the CPU's clouds) reads between the slats.
 5. `office` and `study-room` draw exactly as before; their frame nets, goldens and reference images do not change.
 6. The credits say what was taken from the game and what was redrawn.
 

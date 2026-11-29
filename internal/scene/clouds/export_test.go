@@ -2,8 +2,9 @@ package clouds
 
 import "tuios-office/internal/scene/pix"
 
-// Today's clouds, as the code held them before the theme's view did: the office
-// theme's view must hold each value (clouds.rs:55, 412, 525-593, 631-641).
+// Today's clouds, as the code held them before the theme's view did: the
+// office's city-sky holds each value, and a sky holds them but for the glow it
+// gives up with no city (clouds.rs:55, 412, 525-593, 631-641).
 const (
 	CityGlowStep float32 = 0.16
 	GlowNight    float32 = 0.5

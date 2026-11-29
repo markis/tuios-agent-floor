@@ -553,23 +553,21 @@ func (e *Engine) layoutFor(name string, v layout.Viewport, index int) (*layout.S
 func (e *Engine) Pack() *art.Pack { return e.pack }
 
 // outsideOf is what the windows of s show at moment, the view of in's theme: the
-// sky, the clouds of in's CPU over it and the city before them; a view with no
-// city, a sky, shows neither. A nil pointer is left out, as it would be no nil
-// interface.
+// sky, the clouds of in's CPU over it and, for a view with a city, the city
+// before them. A nil pointer is left out, as it would be no nil interface.
 func (e *Engine) outsideOf(in *Input, s *layout.Scene, moment *sky.Moment) *outside.Input {
 	wall := outside.WallOf(s)
 	view := &in.World.Parts.View
 	out := &outside.Input{
 		Moment: moment, Wall: wall, Theme: in.Theme, View: view, Light: &in.World.Parts.Light, Window: &in.World.Parts.Window,
 	}
-	if view.CitySky == nil {
-		return out
-	}
-	if strip := e.city.Strip(&skyline.Input{
-		Pack: e.pack, RunW: wall.Run().Len(), GlassH: wall.GlassH(),
-		Altitude: moment.Altitude, Tones: &moment.Tones, Theme: in.Theme, View: view,
-	}); strip != nil {
-		out.City = strip
+	if view.CitySky != nil {
+		if strip := e.city.Strip(&skyline.Input{
+			Pack: e.pack, RunW: wall.Run().Len(), GlassH: wall.GlassH(),
+			Altitude: moment.Altitude, Tones: &moment.Tones, Theme: in.Theme, View: view,
+		}); strip != nil {
+			out.City = strip
+		}
 	}
 	if layer := e.clouds.Layer(&clouds.Input{Moment: moment, Wall: wall, CPU: in.CPU, Whole: in.Settled, View: view}); layer != nil {
 		out.Clouds = layer

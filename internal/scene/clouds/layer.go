@@ -73,7 +73,7 @@ type Layer struct {
 	axisStart int
 	// view is the theme's view, whose city glows on a night's shade and whose
 	// clouds lean to the sky behind them by their depth.
-	view *world.CitySky
+	view *world.Sky
 	// tones are the frame's light's, by band, and night its share of night.
 	tones [3]pix.RGB
 	night float32
@@ -110,9 +110,9 @@ func (c *Cache) Layer(in *Input) *Layer {
 	now := axisOf(in.CPU, in.Moment.Timing)
 	drawn := drawnOf(in.CPU, in.Moment.Timing, now)
 	key := keyOf(in.Moment.Sky)
-	light := key.lighting(in.View.CitySky)
+	light := key.lighting(in.View.TheSky())
 	c.refresh(drawn, &framing{at: in.Moment.Timing, whole: in.Whole, view: in.View, axis: axis, glassH: glassH, key: key, light: &light})
-	return c.layerOf(in.View.CitySky, drawn, axis, now, key, &light)
+	return c.layerOf(in.View.TheSky(), drawn, axis, now, key, &light)
 }
 
 // framing is what a frame draws its slices at, on and under, and whether it is a
@@ -226,7 +226,7 @@ func (e *entry) drawWhere(f *framing, n int, want func(k int) bool) int {
 
 // layerOf is drawn's masses whose rasters c holds, each at its slice's column
 // along axis at now, under the light of key, in the view v.
-func (c *Cache) layerOf(v *world.CitySky, drawn []busy.Slice, axis layout.Span, now time.Time, key lightKey, light *lighting) *Layer {
+func (c *Cache) layerOf(v *world.Sky, drawn []busy.Slice, axis layout.Span, now time.Time, key lightKey, light *lighting) *Layer {
 	l := &Layer{axisStart: axis.Start, view: v, tones: light.tones, night: key.nightShare()}
 	for _, d := range depths {
 		for _, s := range drawn {

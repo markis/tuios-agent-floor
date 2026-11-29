@@ -198,7 +198,7 @@ Stage 2 is on the branch `themes-2` (plan: `docs/superpowers/plans/2026-11-28-th
 
 **Rulings and departures.**
 
-- **The `sky` view has no city and no clouds.** The engine skips both for it. Themes may drop live signals, and keeping the clouds would need changes in `clouds`, `skyline` and the engine.
+- **The `sky` view has no city, and the clouds are the CPU's too.** Originally the engine skipped both for it; on 2026-11-29 the cloud values moved into the `sky` kind and the engine draws them for every view, with `skyline.ClearRows` giving the whole glass where no city stands.
 - **Stage 1's "no overlay" is changed:** the pack overlay is in.
 - **The art kinds take the hours' wash.** The tiled wall dims at night, and so do an art sign, an art clock face and an art window frame. Only a neon sign and a dial, which light themselves, are spared.
 - **`sprite-hands` carries the hands' three reaches** (`Hands`, shared with `Dial`), because a theme's values live in the theme.

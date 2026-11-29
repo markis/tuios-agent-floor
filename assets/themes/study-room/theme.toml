@@ -36,8 +36,8 @@ kind = "sprite"
 sprite = "arched_window"
 
 # The view through the windows: the office's sky, its washes, stars, sun and
-# moon, with no city and no clouds (outside/sky.go, sky/tones.go,
-# outside/stars.go, outside/disc.go).
+# moon, with no city before it, and the CPU's clouds over it (outside/sky.go,
+# sky/tones.go, outside/stars.go, outside/disc.go, clouds).
 [parts.view]
 kind = "sky"
 sky_bands = 4
@@ -70,6 +70,20 @@ arc_rise_frac = 0.80
 min_disc_vis = 0.08
 horizon_fade = 0.1
 moon_shadow = "#1e2234"
+
+# The clouds' lit, body and shade tones by day, at sunset and by night, and how
+# far a far, mid and near cloud leans to the sky behind it. There is no city
+# before this sky, so its shade takes no city glow (glow_share = 0); the tones
+# and the glow's other measures are the office's.
+cloud_day = ["#fffbf2", "#e7ebf3", "#b0bdd6"]
+cloud_sunset = ["#ffc292", "#dea8a8", "#7a6492"]
+cloud_night = ["#b2bcd6", "#424a62", "#222638"]
+city_glow = "#684a3e"
+city_glow_step = 0.16
+glow_night = 0.5
+glow_grain = 9.0
+glow_share = 0.0
+cloud_sky_mix = [0.55, 0.25, 0.0]
 
 [parts.view.ground_tints]
 clear = "#fffcf0"
