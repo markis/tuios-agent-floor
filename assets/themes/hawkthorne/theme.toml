@@ -3,14 +3,23 @@
 # from the game's sprite sheets at half size. It builds on the study-room
 # theme: the room, its parts, its light and its signals are the study room's,
 # and so is every piece of the pack this theme's pack.toml does not name. Its
-# own are the characters and two colour variants, copies of the study room's.
-# CREDITS.md says whose the characters are and what was changed.
+# own are the characters, a taller door, a deeper table and its layout, and two
+# colour variants, copies of the study room's. CREDITS.md says whose the
+# characters are and what was changed.
 # internal/scene/world reads it.
 
 base = "study-room"
-layout = "study-room"
+# The study room spaced for characters twice as tall as the study room's, at a
+# deeper table (assets/layouts/hawkthorne.layout).
+layout = "hawkthorne"
 # The variants in picker order; the first is the default.
 variants = ["day", "night"]
+
+# The study room's oak door, made taller than the characters who come in by it
+# (pack.toml's [room] elevator_w and elevator_h).
+[parts.door]
+kind = "elevator"
+sprite = "tall_oak_door"
 
 # The agents: the game's characters, handed out in the order the agents arrive,
 # the first agent the first character. A subagent wears its parent's
