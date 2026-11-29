@@ -1,0 +1,27 @@
+# Pierce Hawthorne as an astronaut, from Project Hawkthorne (pierce/astronaut.png), at half size and touched up by hand.
+# seated_sleeping, 20x22, 1 frame: asleep, the head bowed into the collar and the eyes shut behind the glasses (after the game's depressed, 7,1).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 10 7
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . ᐁ . . ᐁ . . . . . . . .
+. . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . .
+. . . . . . ᐁ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᐁ . . . . . .
+. . . . . ᐁ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᐁ . . . . .
+. . . . ᐁ ᔇ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᔇ ᐁ . . . .
+. . . . ᐁ ᔇ ᐁ ᐁ ᐁ ᔎ ᔎ ᐁ ᐁ ᐁ ᔇ ᐁ . . . .
+. . . . ᐁ ᔈ ᐁ ᔇ ᔇ ᐁ ᐁ ᔇ ᔇ ᐁ ᔈ ᐁ . . . .
+. . . . ᐁ ᔆ ᔆ ᐁ ᐁ ᔆ ᔆ ᐁ ᐁ ᔆ ᔆ ᐁ . . . .
+. . . . . ᐁ ᔎ ᔆ ᔆ ᔆ ᔆ ᔆ ᔆ ᔉ ᐁ . . . . .
+. . . . ᐁ ᐁ ቧ ቧ ቧ ቧ ቧ ቧ ቧ ᔍ ᐁ ᐁ . . . .
+. . . ᐁ ᔇ ᔇ ᔇ ᔇ ᔇ ᔇ ቧ ᔇ ᔇ ᔍ ᔍ ᔍ ᐁ . . .
+. . . ᐁ ᔇ ቧ ᔇ ᔇ ᔇ ᔇ ቧ ᔇ ᔇ ᔍ ᔍ ᔍ ᐁ . . .
+. . . ᐁ ᔇ ቧ ᔇ ᔇ ᔇ ᔇ ቧ ᔇ ᔇ ᔇ ቧ ᔇ ᐁ . . .
+. . . ᐁ ᔇ ቧ ᔇ ᔇ ᔇ ᔇ ቧ ᔇ ᔇ ᔇ ቧ ᔇ ᐁ . . .
+. . . ᐁ ᔆ ᔆ ᔇ ᔇ ᔇ ᔇ ቧ ᔇ ᔇ ᔇ ᔆ ᔆ ᐁ . . .
+. . . ᐁ ᔉ ᔉ ᔇ ᔇ ᔇ ᔇ ቧ ᔇ ᔇ ᔇ ᔉ ᔉ ᐁ . . .
+. . . ᐁ ᐁ ᐁ ᔇ ᔇ ᔇ ᔇ ᔇ ᔇ ᔇ ᔇ ᐁ ᐁ ᐁ . . .
