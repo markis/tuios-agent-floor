@@ -89,6 +89,11 @@ type Furniture struct {
 	Seats        []Seat
 	Seat         string // the entry an agent resting at one of Seats rests at; "" where Seats is empty
 	Traits       []Trait
+	// LightAt is where a light piece's light comes from, in its art's pixels,
+	// where HasLightAt: its sprite's `light` mark. A piece with none throws it
+	// from its base row.
+	LightAt    image.Point
+	HasLightAt bool
 }
 
 // Has reports whether f carries trait t.
@@ -229,6 +234,9 @@ func buildCatalogOver(base Catalog, entries map[string]furnitureToml, undecoded 
 		e := entries[n]
 		_, sprite := sprites[e.Sprite]
 		f, err := e.build(n, sprite)
+		if err == nil && sprite {
+			err = readLightMark(f, sprites[e.Sprite])
+		}
 		if err != nil {
 			return nil, entryError(n, err)
 		}
@@ -243,6 +251,46 @@ func buildCatalogOver(base Catalog, entries map[string]furnitureToml, undecoded 
 		return nil, entryError(meetingSofaEntry, fmt.Errorf("%w, not %d", errFurnitureSofa, len(sofa.Seats)))
 	}
 	return out, nil
+}
+
+// lightMark is the name of the mark a light piece's art puts on its flame.
+const lightMark = "light"
+
+var errLightMark = errors.New("light mark must be in every frame, at one place, inside the visual")
+
+// readLightMark reads a light piece's `light` mark off its art: where its light
+// comes from. The mark is in every frame, at one place, inside the visual. A
+// piece without the trait or the mark has none.
+func readLightMark(f *Furniture, s *Sprite) error {
+	if s == nil || !f.Has(TraitLight) {
+		return nil
+	}
+	var marks []image.Point
+	for i := range s.Frames() {
+		for _, m := range s.Marks(i) {
+			if m.Name == lightMark {
+				marks = append(marks, image.Pt(m.X, m.Y))
+				break
+			}
+		}
+	}
+	if len(marks) == 0 {
+		return nil
+	}
+	at := marks[0]
+	if len(marks) != len(s.Frames()) {
+		return fmt.Errorf("%w: %d of %d frames have one", errLightMark, len(marks), len(s.Frames()))
+	}
+	for i, m := range marks {
+		if m != at {
+			return fmt.Errorf("%w: frame %d's is at %v, frame 0's at %v", errLightMark, i, m, at)
+		}
+	}
+	if at.X >= f.Visual.X || at.Y >= f.Visual.Y {
+		return fmt.Errorf("%w: %v is outside the %dx%d visual", errLightMark, at, f.Visual.X, f.Visual.Y)
+	}
+	f.LightAt, f.HasLightAt = at, true
+	return nil
 }
 
 // meetingSofaEntry is the catalog entry the layout seats a 3-across sofa from

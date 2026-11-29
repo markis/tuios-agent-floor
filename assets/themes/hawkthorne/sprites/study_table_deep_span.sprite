@@ -12,8 +12,10 @@
 # north desk's far edge repeat that desk's books, bookends and lamp shade
 # (study-room desk_north.sprite, rows 0 to 2) on its own wood. It covers
 # the filing cabinet west of an even-numbered desk. Two frames: the flame
-# flickers.
+# flickers; each frame marks the flame's middle, where the candle's light
+# comes from.
 @frame 0
+@mark light 3 1
 . . . Ê . . . . . . . . . . . . . . . .
 . . . Ë . . . . . . . . . . . . . . . .
 . . . Í . . . . . . . . . . . . . . . .
@@ -48,6 +50,7 @@ D D D D D D D D D D D D D D D D D D D D
 . . d ψ . . . . . . . . . . . . . . . .
 . . d ψ . . . . . . . . . . . . . . . .
 @frame 1
+@mark light 3 1
 . . . . . . . . . . . . . . . . . . . .
 . . . Ê . . . . . . . . . . . . . . . .
 . . . Í . . . . . . . . . . . . . . . .
