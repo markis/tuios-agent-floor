@@ -175,3 +175,82 @@ walking_coffee = "pierce_walking_coffee"
 side_seated = "pierce_side_seated"
 seated_back = "pierce_seated_back"
 typing_back = "pierce_typing_back"
+
+# Leonard Rodriguez, in his base costume: a pale blue windbreaker and a red backpack, jeans, white
+# sneakers, white stubble round a bald head.
+[[figures.characters]]
+name = "leonard"
+
+[figures.characters.poses]
+seated = "leonard_seated"
+typing = "leonard_typing"
+standing = "leonard_standing"
+walking = "leonard_walking"
+walking_back = "leonard_walking_back"
+seated_sleeping = "leonard_seated_sleeping"
+seated_sleeping_alt = "leonard_seated_sleeping_alt"
+holding_coffee = "leonard_holding_coffee"
+back_couch = "leonard_back_couch"
+walking_coffee = "leonard_walking_coffee"
+side_seated = "leonard_side_seated"
+seated_back = "leonard_seated_back"
+typing_back = "leonard_typing_back"
+
+# Fat Neil, in his base costume: a grey T-shirt under an open black jacket, jeans, black shoes, long
+# brown hair.
+[[figures.characters]]
+name = "fatneil"
+
+[figures.characters.poses]
+seated = "fatneil_seated"
+typing = "fatneil_typing"
+standing = "fatneil_standing"
+walking = "fatneil_walking"
+walking_back = "fatneil_walking_back"
+seated_sleeping = "fatneil_seated_sleeping"
+seated_sleeping_alt = "fatneil_seated_sleeping_alt"
+holding_coffee = "fatneil_holding_coffee"
+back_couch = "fatneil_back_couch"
+walking_coffee = "fatneil_walking_coffee"
+side_seated = "fatneil_side_seated"
+seated_back = "fatneil_seated_back"
+typing_back = "fatneil_typing_back"
+
+# Leonard Rodriguez, in the asylum costume (s3e19): a hospital gown printed in blue, open at the
+# back, and bare feet.
+[[figures.characters]]
+name = "leonard_asylum"
+
+[figures.characters.poses]
+seated = "leonard_asylum_seated"
+typing = "leonard_asylum_typing"
+standing = "leonard_asylum_standing"
+walking = "leonard_asylum_walking"
+walking_back = "leonard_asylum_walking_back"
+seated_sleeping = "leonard_asylum_seated_sleeping"
+seated_sleeping_alt = "leonard_asylum_seated_sleeping_alt"
+holding_coffee = "leonard_asylum_holding_coffee"
+back_couch = "leonard_asylum_back_couch"
+walking_coffee = "leonard_asylum_walking_coffee"
+side_seated = "leonard_asylum_side_seated"
+seated_back = "leonard_asylum_seated_back"
+typing_back = "leonard_asylum_typing_back"
+
+# Fat Neil, in the coach costume (s4e7): a white polo with a whistle and a badge, black trousers.
+[[figures.characters]]
+name = "fatneil_coach"
+
+[figures.characters.poses]
+seated = "fatneil_coach_seated"
+typing = "fatneil_coach_typing"
+standing = "fatneil_coach_standing"
+walking = "fatneil_coach_walking"
+walking_back = "fatneil_coach_walking_back"
+seated_sleeping = "fatneil_coach_seated_sleeping"
+seated_sleeping_alt = "fatneil_coach_seated_sleeping_alt"
+holding_coffee = "fatneil_coach_holding_coffee"
+back_couch = "fatneil_coach_back_couch"
+walking_coffee = "fatneil_coach_walking_coffee"
+side_seated = "fatneil_coach_side_seated"
+seated_back = "fatneil_coach_seated_back"
+typing_back = "fatneil_coach_typing_back"

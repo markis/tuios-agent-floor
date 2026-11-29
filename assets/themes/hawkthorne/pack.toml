@@ -88,6 +88,33 @@
 "ᔍ" = "#383737"   # Pierce: charcoal trousers
 "ᔎ" = "#eebbbb"   # Pierce: skin, shaded: the west cheek, the ear
 "ᔏ" = "#542f00"   # Pierce: brown shoes
+# --- Leonard (leonard/base.png); his white stubble, straps and sneakers are Britta's ᐘ
+"ᘞ" = "#ffdbae"   # Leonard: skin, and the bald head
+"ᘟ" = "#d6ab47"   # Leonard: skin in shadow: the brows, the chin, the ear, the crease, the hands' undersides
+"ᘠ" = "#fdc49b"   # Leonard: the cheeks
+"ᘡ" = "#bbe3e3"   # Leonard: pale blue windbreaker
+"ᘢ" = "#3e6b82"   # Leonard: jeans, and the windbreaker's zip and the arm's seam
+"ᘣ" = "#fd535f"   # Leonard: red backpack
+"ᘤ" = "#8080ff"   # Leonard: the backpack's purple straps and foot
+# --- Fat Neil (fatneil/base.png)
+"ᘥ" = "#341e12"   # Fat Neil: hair in shadow, and the brows
+"ᘦ" = "#54301d"   # Fat Neil: brown hair
+"ᘧ" = "#ddb7a4"   # Fat Neil: skin
+"ᘨ" = "#c98b6d"   # Fat Neil: skin in shadow: the cheeks, the chin, the neck, the hands
+"ᘩ" = "#2e2e2e"   # Fat Neil: black jacket, and the shoes
+"ᘪ" = "#1e1e1e"   # Fat Neil: the jacket's collar from behind
+"ᘫ" = "#7f7f7f"   # Fat Neil: grey T-shirt
+"ᘬ" = "#646464"   # Fat Neil: the T-shirt's shade: its neck, the arm's seam
+"ᘭ" = "#3a5881"   # Fat Neil: jeans
+# --- Leonard, asylum (leonard/asylum.png); his head is his base costume's
+"ᘮ" = "#e4f7fa"   # Leonard: the hospital gown
+"ᘯ" = "#3f48cc"   # Leonard: the gown's blue print
+# --- Fat Neil, coach (fatneil/coach.png); his head is his base costume's
+"ᘰ" = "#f9f9f9"   # Fat Neil: white polo shirt
+"ᘱ" = "#989898"   # Fat Neil: the whistle
+"ᘲ" = "#23337c"   # Fat Neil: the badge on the polo
+"ᘳ" = "#e0e0e0"   # Fat Neil: the polo's collar
+"ᘴ" = "#141414"   # Fat Neil: black trousers
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -550,4 +577,224 @@ frame_ms = 600
 
 [sprites.pierce_typing_back]
 frames   = ["pierce_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.leonard_seated]
+frames   = ["leonard_seated.sprite"]
+frame_ms = 600
+
+[sprites.leonard_typing]
+frames   = ["leonard_typing.sprite"]
+frame_ms = 125
+
+[sprites.leonard_standing]
+frames   = ["leonard_standing.sprite"]
+frame_ms = 600
+
+[sprites.leonard_walking]
+frames   = ["leonard_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.leonard_walking_back]
+frames   = ["leonard_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.leonard_seated_sleeping]
+frames   = ["leonard_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.leonard_seated_sleeping_alt]
+frames   = ["leonard_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.leonard_holding_coffee]
+frames   = ["leonard_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.leonard_back_couch]
+frames   = ["leonard_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.leonard_walking_coffee]
+frames   = ["leonard_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.leonard_side_seated]
+frames   = ["leonard_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.leonard_seated_back]
+frames   = ["leonard_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.leonard_typing_back]
+frames   = ["leonard_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.fatneil_seated]
+frames   = ["fatneil_seated.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_typing]
+frames   = ["fatneil_typing.sprite"]
+frame_ms = 125
+
+[sprites.fatneil_standing]
+frames   = ["fatneil_standing.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_walking]
+frames   = ["fatneil_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.fatneil_walking_back]
+frames   = ["fatneil_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.fatneil_seated_sleeping]
+frames   = ["fatneil_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_seated_sleeping_alt]
+frames   = ["fatneil_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_holding_coffee]
+frames   = ["fatneil_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_back_couch]
+frames   = ["fatneil_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_walking_coffee]
+frames   = ["fatneil_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.fatneil_side_seated]
+frames   = ["fatneil_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_seated_back]
+frames   = ["fatneil_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_typing_back]
+frames   = ["fatneil_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.leonard_asylum_seated]
+frames   = ["leonard_asylum_seated.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_typing]
+frames   = ["leonard_asylum_typing.sprite"]
+frame_ms = 125
+
+[sprites.leonard_asylum_standing]
+frames   = ["leonard_asylum_standing.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_walking]
+frames   = ["leonard_asylum_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.leonard_asylum_walking_back]
+frames   = ["leonard_asylum_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.leonard_asylum_seated_sleeping]
+frames   = ["leonard_asylum_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_seated_sleeping_alt]
+frames   = ["leonard_asylum_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_holding_coffee]
+frames   = ["leonard_asylum_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_back_couch]
+frames   = ["leonard_asylum_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_walking_coffee]
+frames   = ["leonard_asylum_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.leonard_asylum_side_seated]
+frames   = ["leonard_asylum_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_seated_back]
+frames   = ["leonard_asylum_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.leonard_asylum_typing_back]
+frames   = ["leonard_asylum_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.fatneil_coach_seated]
+frames   = ["fatneil_coach_seated.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_typing]
+frames   = ["fatneil_coach_typing.sprite"]
+frame_ms = 125
+
+[sprites.fatneil_coach_standing]
+frames   = ["fatneil_coach_standing.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_walking]
+frames   = ["fatneil_coach_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.fatneil_coach_walking_back]
+frames   = ["fatneil_coach_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.fatneil_coach_seated_sleeping]
+frames   = ["fatneil_coach_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_seated_sleeping_alt]
+frames   = ["fatneil_coach_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_holding_coffee]
+frames   = ["fatneil_coach_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_back_couch]
+frames   = ["fatneil_coach_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_walking_coffee]
+frames   = ["fatneil_coach_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.fatneil_coach_side_seated]
+frames   = ["fatneil_coach_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_seated_back]
+frames   = ["fatneil_coach_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.fatneil_coach_typing_back]
+frames   = ["fatneil_coach_typing_back.sprite"]
 frame_ms = 125
