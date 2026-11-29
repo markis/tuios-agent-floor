@@ -439,3 +439,36 @@ func TestSeatedFootCell(t *testing.T) {
 		t.Errorf("seated sort row %d", got)
 	}
 }
+
+func TestTheOfficeRoomHoldsTodaysLayoutSpacings(t *testing.T) {
+	room := officeRoom()
+	for _, c := range []struct {
+		name      string
+		got, want int
+	}{
+		{"SeatNudgePx", room.SeatNudgePx, 2},
+		{"ChairBackTopDY", room.ChairBackTopDY, 6},
+		{"MeetingChairTableDX", room.MeetingChairTableDX, 9},
+		{"PodDecorBaseDY", room.PodDecorBaseDY, 4},
+	} {
+		if c.got != c.want {
+			t.Errorf("Room.%s is %d, want %d", c.name, c.got, c.want)
+		}
+	}
+}
+
+// The nudge's reach is the room's: with none, a seat is its desk's middle.
+func TestTheSeatNudgeComesFromTheRoom(t *testing.T) {
+	pack, err := officePackWhere(t, "seat_nudge_px = 2 ", "seat_nudge_px = 0 ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inner := Bounds{X: 4, Y: 0, W: 200, H: 100}
+	for seed := range 50 {
+		desk := Point{4 + seed*3, 10 + seed*7}
+		want := desk.X + Def(pack, Desk).Visual.W/2
+		if got := seatCenterX(pack, desk, inner); got != want {
+			t.Fatalf("desk %v: seat at %d, want the un-nudged %d", desk, got, want)
+		}
+	}
+}

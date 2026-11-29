@@ -1405,3 +1405,9 @@ screen_glass_col_end = 9
 character_sprite_w = 8       # a character's sprite, where no frame of the pack is at hand
 character_sprite_h = 12
 desk_w = 10                  # a desk's body width in slot units, the pods' pitch; its badge, 4 cells wider, stays under an agent name's 80 chars
+
+# Layout spacings.
+seat_nudge_px = 2            # half the span of a desk's seeded seat nudge; the chair is a character's width on a wider desk, so +-2 keeps a pixel of desk under each edge
+chair_back_top_dy = 6        # rows from a north-facing desk's top down to its task chair's backrest top; it crosses the sitter's lower torso on purpose
+meeting_chair_table_dx = 9   # columns from a meeting table's center to each head-of-table chair, mirrored
+pod_decor_base_dy = 4        # rows from an aisle slot's center down to the row every piece in it stands on

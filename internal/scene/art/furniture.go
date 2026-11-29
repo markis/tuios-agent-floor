@@ -155,6 +155,7 @@ var (
 	errFurnitureSeat     = errors.New("sets seat and needs seats")
 	errFurnitureSeatNone = errors.New("seat names no entry")
 	errFurnitureSeatIdle = errors.New("seat names an entry with no dwell_ms")
+	errFurnitureSofa     = errors.New("is the meeting sofa and must have 3 seats")
 	errFurnitureSeatBody = errors.New("seat names an entry that has seats")
 )
 
@@ -238,8 +239,19 @@ func buildCatalogOver(base Catalog, entries map[string]furnitureToml, undecoded 
 			return nil, seatError(n, out[n].Seat, entries, err)
 		}
 	}
+	if sofa, ok := out[meetingSofaEntry]; ok && len(sofa.Seats) != meetingSofaSeats {
+		return nil, entryError(meetingSofaEntry, fmt.Errorf("%w, not %d", errFurnitureSofa, len(sofa.Seats)))
+	}
 	return out, nil
 }
+
+// meetingSofaEntry is the catalog entry the layout seats a 3-across sofa from
+// (the meeting sofas and the lounge couch), and meetingSofaSeats the seats it
+// must have.
+const (
+	meetingSofaEntry = "meeting_sofa"
+	meetingSofaSeats = 3
+)
 
 // seatError is err, a mistake in the seat of the entry called name, which
 // seats at the entry seat: where the entry is a base's, sound in its own
@@ -275,7 +287,7 @@ var entryKeys = []struct {
 	{"pose", []error{errFurniturePose}},
 	{"chat", []error{errFurnitureChat}},
 	{"traits", []error{errFurnitureTrait}},
-	{"seats", []error{errFurnitureFacing, errFurnitureSeats}},
+	{"seats", []error{errFurnitureFacing, errFurnitureSeats, errFurnitureSofa}},
 	{"seat", []error{errFurnitureSeat, errFurnitureSeatNone, errFurnitureSeatIdle, errFurnitureSeatBody}},
 }
 
