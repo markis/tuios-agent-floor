@@ -1,5 +1,5 @@
 # Jeff Winger in his base costume, from Project Hawkthorne (jeff/base.png), at half size and touched up by hand.
-# walking_back, 20x24, 4 frames: walking away from us (the game's 9,2, 8,2, 10,2, 8,2), a row up on each stride.
+# walking_back, 20x24, 4 frames: walking away from us (the game's 10,2, 8,2, 9,2, 8,2), a row up on each stride: 0 the east foot planted, 2 the west.
 # Its keys are in ../pack.toml.
 @frame 0
 @mark head.back 10 2
@@ -24,9 +24,9 @@
 . . . . ᐁ ᐍ ᐍ ᐇ ᐇ ᐇ ᐇ ᐇ ᐇ ᐍ ᐍ ᐁ . . . .
 . . . . . ᐁ ᐁ ᐎ ᐎ ᐎ ᐎ ᐎ ᐎ ᐁ ᐁ . . . . .
 . . . . . ᐁ ᐁ ᐎ ᐎ ᐎ ᐎ ᐎ ᐎ ᐁ ᐁ . . . . .
-. . . . . . ᐁ ᐎ ᐎ ᐁ ᐁ ᐏ ᐏ ᐉ ᐉ ᐁ . . . .
-. . . . ᐁ ᐏ ᐏ ᐏ ᐉ ᐁ . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
-. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . . . . . .
+. . . . ᐁ ᐉ ᐉ ᐏ ᐏ ᐁ ᐁ ᐎ ᐎ ᐁ . . . . . .
+. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . ᐁ ᐉ ᐏ ᐏ ᐏ ᐁ . . . .
+. . . . . . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
 @frame 1
 @mark head.back 10 3
 . . . . . . . . . . . . . . . . . . . .
@@ -76,9 +76,9 @@
 . . . . ᐁ ᐍ ᐍ ᐇ ᐇ ᐇ ᐇ ᐇ ᐇ ᐍ ᐍ ᐁ . . . .
 . . . . . ᐁ ᐁ ᐎ ᐎ ᐎ ᐎ ᐎ ᐎ ᐁ ᐁ . . . . .
 . . . . . ᐁ ᐁ ᐎ ᐎ ᐎ ᐎ ᐎ ᐎ ᐁ ᐁ . . . . .
-. . . . ᐁ ᐉ ᐉ ᐏ ᐏ ᐁ ᐁ ᐎ ᐎ ᐁ . . . . . .
-. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . ᐁ ᐉ ᐏ ᐏ ᐏ ᐁ . . . .
-. . . . . . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
+. . . . . . ᐁ ᐎ ᐎ ᐁ ᐁ ᐏ ᐏ ᐉ ᐉ ᐁ . . . .
+. . . . ᐁ ᐏ ᐏ ᐏ ᐉ ᐁ . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
+. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . . . . . .
 @frame 3
 @mark head.back 10 3
 . . . . . . . . . . . . . . . . . . . .
