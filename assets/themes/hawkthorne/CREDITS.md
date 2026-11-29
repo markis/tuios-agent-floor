@@ -9,8 +9,9 @@ the repository at commit `158021f53198dbbb0b7363970ab198057a982229`.
 
 The room's wallpaper, blinds and carpet are the game's study room's too, from
 the same repository and commit: `src/images/tilesets/greendale-interior.png`,
-the tileset of its map `src/maps/studyroom.tmx`. The room's furniture, its
-sign, its clock and its light are the study room theme's own, not the game's.
+the tileset of its map `src/maps/studyroom.tmx`. Its double doors, plaque and
+clock are the game's as well. The room's furniture is the study room theme's
+own, recoloured in the game's colours; its light is the study room's.
 
 ## License
 
@@ -77,5 +78,10 @@ The room's art was changed too:
 - the blinds, which the game draws shut, are **drawn open enough to show the
   office's sky** between their slats: a lit slat, a shaded slat, then a row of
   glass;
-- the room's furniture, door, sign, clock and light are **the study room's**,
-  not the game's.
+- the game's **double doors** (its door tiles), its **grey clock** and its
+  wall panel's grey-blue as the **plaque** were cut or redrawn at half size;
+  the doors' leaves are drawn apart for the theme's three frames;
+- the room's furniture is **the study room's**, recoloured: its walnut and
+  desk woods in the game's browns, its metals in the game's greys, its gold
+  trim in the game's pale panel and its reds in the game's maroon;
+- the room's light is **the study room's**, not the game's.

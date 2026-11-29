@@ -1,6 +1,6 @@
 # The Hawkthorne room: the fan game's study room
 
-Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stage A is built; Stage B is left for a later plan. The owner has not read this document yet.
+Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stage A (the room's surfaces) and Stage B (its doors, plaque, clock and furniture colours) are built; Stage C, the furniture's shapes, is left. The owner has not read this document yet.
 
 ## Intent
 
@@ -17,9 +17,9 @@ The office looks at the room from a fixed front view with a receding floor; the 
 5. `office` and `study-room` draw exactly as before; their frame nets, goldens and reference images do not change.
 6. The credits say what was taken from the game and what was redrawn.
 
-## Non-goals (left for Stage B)
+## Non-goals (Stage C, the furniture's shapes)
 
-- The game's furniture: its round table, couch, chairs, bookcase, plants and door. The theme keeps the study room's long table and chairs (the owner's choice, 2026-11-28), the walnut bookcases, boards, rugs, candelabras, the oak door, the carved sign and the brass clock. Stage B redraws them in the game's materials.
+- The game's furniture **shapes**: its round table, couch, chairs, tall bookcase and plants. Stage B recoloured the study room's furniture in the game's materials; their shapes are the study room's. The theme keeps the owner's long table (2026-11-28). Stage C redraws the pieces from the game's sheets.
 - The game's side walls (grey stone with black diamonds). The office's room is one north wall; it has no side walls to hang them on.
 - The game's objects: its players, doors, vents, the room's own map.
 - Reading PNGs at run time. The game's PNGs stay uncommitted; the theme keeps `.sprite` text.
@@ -62,9 +62,9 @@ The office looks at the room from a fixed front view with a receding floor; the 
 
 - Whether the blinds' three-row period reads best at 1, 2 or 3 rows of glass; the snapshots decide.
 - Whether the wallpaper's six-pixel lattice is too busy at a small pane; a 12-pixel lattice at 2px lines is the fallback.
-- Stage B's order and art: the door, the sign, the clock, then the furniture.
+- Stage C's order and art: the furniture's shapes. The candelabras, lectern, tea cart and chest have no counterpart in the game's room; whether they stay or go is the owner's call.
 
-## As built (2026-11-29)
+## Stage A, as built (2026-11-29)
 
 Stage A is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room.md`; the notes file holds the recipe and each finding. What came out differently from the design:
 
@@ -73,11 +73,19 @@ Stage A is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room.md`; the
 - **The load test was split in three.** It held that the variants were copies of the study room's and every part but the door was the study room's. Now the variants differ in the room's colours and the parts in the room's sprites, so the test checks the theme's name and variants, the variants' colours, and the parts one by one.
 - **The room's furniture is untouched.** The blue room with the study room's walnut table, crimson runner and candlelight is what Stage A looks like; Stage B is the owner's to start.
 
-## Stage B, sketched (not approved)
+## Stage B, as built (2026-11-29)
+
+Stage B is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room-b.md`. What came out:
+
+- **The doors are the game's, 22 by 26.** The game's double doors are 48 by 48 pixels; halved, cropped to 22 wide and given two rows of threshold, they fit the door's slot, which is 22 wide. `elevator_w` is 22, so the door fills its slot rather than leaving 2 columns of wall each side; the leaves slide apart into the wall for the half-open and open frames. The theme's old oak door and its sprite are gone.
+- **The plaque and clock are the game's greys.** The plaque is the game's grey bevel around a field of the room's darkest blue (the brand is terminal text, so the snapshots do not show it); the clock's rim, face and pin are the game's pale panel and greys, with the variant's hands.
+- **The furniture is the study room's, recoloured.** Its shape is Stage C's. Its walnut and desk woods are the game's brown ramp, its metals the game's greys, its gold trim the game's pale panel, its reds the game's maroon; the area rug and runner are maroon, the paper and cups cool white. The desks, chairs, bookcases, boards, banner, candelabra, lectern, tea cart, fern and chest are recoloured copies in the theme's sprites; the deep table's own sprites are recoloured in place.
+- **The variants differ from the study room's in more.** Besides the surfaces, their furniture group, their runner and the day's walking dust are the room's; the load test sets those aside too.
+
+## Stage C, sketched (not approved)
 
 A later plan can, in some order:
 
-- **The game's double doors** (tiles 45-46 and 56-57, the grey doors with diamond windows) in the door's 18 by 26 slot, three frames as the oak door has.
-- **The wall speaker** (tile 24) or a Greendale plaque as the sign, if the sign's brand text can be written on it; the clock in the game's grey and blue.
-- **The furniture** redrawn in the game's materials and from its sheets: the round table (`images/sprites/greendale/table.png`), the couch and chairs (`couch.png`, `chairs.png`), the tall bookcase (tiles 10-11 and 21-22 and their rows), the plants (`plant.png`, `tallplant.png`), the pot (tile 39). The office's long table stays, redrawn in the game's brown wood and grey iron.
+- **The furniture redrawn in the game's materials and from its sheets**: the round table (`images/sprites/greendale/table.png`), the couch and chairs (`couch.png`, `chairs.png`), the tall bookcase (tiles 10-11 and 21-22 and their rows), the plants (`plant.png`, `tallplant.png`), the pot (tile 39). The office's long table stays, redrawn in the game's brown wood and grey iron.
 - **The layout** takes the game's furniture where the room has space for it, without losing the deep table the theme's figures need.
+- **The study room's remaining pieces** — the candelabras, lectern, tea cart and chest — stay or go, as the owner chooses; the game's room has none.

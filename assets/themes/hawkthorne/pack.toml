@@ -316,6 +316,28 @@
 "ᚧ" = "#4b4b4e"   # the skirting's shadow
 "ᚨ" = "#565a63"   # the skirting's top edge
 
+# --- the room's furniture, recoloured in the game's materials
+# The study room's furniture, kept (its shapes) but drawn in the fan game's
+# browns and greys: the walnut and the desks' wood in the bookcase's brown
+# ramp, the metals in its door's greys, the gold trim in its pale panel and
+# the reds in its book's maroon.
+"ᚩ" = "#2f2220"   # the darkest wood: an outline, a joint
+"ᚪ" = "#4a3428"   # wood in shadow
+"ᚫ" = "#70584c"   # the game's brown: wood's face
+"ᚬ" = "#8a6a55"   # wood, lit
+"ᚭ" = "#a88468"   # wood's highlight
+"ᚮ" = "#c4c3c6"   # the game's pale panel: metal's light, a paper's white, gold's place
+"ᚯ" = "#9e4b64"   # the game's maroon: a book's spine, a banner
+"ᚰ" = "#6a3a4a"   # maroon in shadow
+"ᚱ" = "#262528"   # the door's glass, and its outline
+"ᚲ" = "#3a3a40"   # the door's dark grey
+"ᚳ" = "#676765"   # the door's middle grey
+"ᚴ" = "#8e8e90"   # the door's grey
+"ᚵ" = "#9f9f9f"   # the door's face
+"ᚶ" = "#b0b0b0"   # the door's light
+"ᚷ" = "#1a1a1c"   # the passage beyond an open door
+"ᚸ" = "#1e2630"   # the sign's field: the room's darkest blue
+
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
 # it: the largest box png2sprite --measure gives over the cells every cast
@@ -336,7 +358,7 @@ desk_walk_y_off_back = 24  # a north-facing seat's: never above walking_y_off, t
 seated_z_off = 2           # how far south of their seat a sitter on a couch, sofa or meeting chair sorts, as the office's
 chair_back_top_dy = 18     # rows from a north-facing desk's top down to its chair's backrest top: across its sitter's lower back, as the office's 6 is, and under the deep table's near edge
 seat_nudge_px = 0          # half the span of a desk's seeded seat nudge: none, so sitters at desks a frame's width apart (the layout's) never overlap
-elevator_w = 18            # the door, tall_oak_door.sprite's size: wider than the study room's 16 for these broader figures
+elevator_w = 22            # the door, greendale_door.sprite's size: the window's own width, so the double door fills its slot
 elevator_h = 26            # and taller than character_sprite_h, so an agent coming in never stands taller than the door
 
 # The door and the deep table (assets/layouts/hawkthorne.layout), drawn in the
@@ -357,11 +379,73 @@ frame_ms = 600
 frames   = ["blinds.sprite"]
 frame_ms = 600
 
-# The door, closed, half open and open, picked by the walkers as the study
-# room's are.
-[sprites.tall_oak_door]
-frames   = ["tall_oak_door.sprite"]
+# The room's furniture, recoloured (the files are above the theme's own
+# sprites/): the study room's desk, chair and pieces in the game's browns and
+# greys. The desks keep the office's sizes and marks.
+[animations.desk]
+frames   = ["desk.sprite"]
+frame_ms = 600
+
+[animations.desk_north]
+frames   = ["desk_north.sprite"]
+frame_ms = 600
+
+[animations.desk_front]
+frames   = ["desk_front.sprite"]
+frame_ms = 600
+
+[animations.desk_chair]
+frames   = ["desk_chair.sprite"]
+frame_ms = 600
+
+[sprites.study_bookcase]
+frames   = ["study_bookcase.sprite"]
+frame_ms = 600
+
+[sprites.study_chalkboard]
+frames   = ["study_chalkboard.sprite"]
+frame_ms = 600
+
+[sprites.study_quest_board]
+frames   = ["study_quest_board.sprite"]
+frame_ms = 600
+
+[sprites.study_banner]
+frames   = ["study_banner.sprite"]
+frame_ms = 600
+
+[sprites.study_candelabra]
+frames   = ["study_candelabra.sprite"]
+frame_ms = 400
+
+[sprites.study_lectern]
+frames   = ["study_lectern.sprite"]
+frame_ms = 1500
+
+[sprites.study_tea_cart]
+frames   = ["study_tea_cart.sprite"]
+frame_ms = 600
+
+[sprites.study_fern]
+frames   = ["study_fern.sprite"]
+frame_ms = 600
+
+[sprites.study_chest]
+frames   = ["study_chest.sprite"]
+frame_ms = 600
+
+# The game's double doors, its plaque and its clock.
+[sprites.greendale_door]
+frames   = ["greendale_door.sprite"]
 frame_ms = 999999
+
+[sprites.greendale_sign]
+frames   = ["greendale_sign.sprite"]
+frame_ms = 600
+
+[sprites.greendale_clock]
+frames   = ["greendale_clock.sprite"]
+frame_ms = 600
 
 [sprites.study_table_deep_end_west]
 frames   = ["study_table_deep_end_west.sprite"]
