@@ -1,11 +1,18 @@
-# The hawkthorne room's console, 20x6, along the north wall under the windows:
-# a lit wooden top over a drawer front and a dark base, in the room's browns,
-# after the long console the show's map draws along the back wall.
+# The hawkthorne room's supply counter, 28x12, along the north wall under the
+# windows, after the counter behind the study table in the show's room: a lit
+# oak top over a drawer front and a dark base, and on it the room's supplies,
+# a globe, boxes of paper, a stack of books and a cup of pencils.
 
 @frame 0
-ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ
-ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚫ ᚫ ᚫ ᚬ ᚫ ᚫ ᚩ ᚫ ᚫ ᚬ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚬ ᚫ ᚫ ᚫ
-ᚫ ᚫ ᚫ ᚬ ᚫ ᚫ ᚩ ᚫ ᚫ ᚬ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚬ ᚫ ᚫ ᚫ
-ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ
-ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ
+. . . b b b . . . . . . . . . . . . . . . . . . y . . .
+. . b l b b b . . . w w w w . . . w w w w . . b y . . .
+. . b b b l b . . . w x x w . . . y y y y . . b b . . .
+. . . b b b . . . . w w w w . . . r r r r . . b b . . .
+. . . . z . . . . . w y b w . . . . . . . . . . . . . .
+ᚭ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚭ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚭ ᚬ ᚬ ᚬ ᚬ ᚬ
+ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ
+ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+ᚩ ᚫ ᚫ ᚬ ᚬ ᚫ ᚫ ᚩ ᚫ ᚫ ᚬ ᚬ ᚫ ᚫ ᚩ ᚫ ᚫ ᚬ ᚬ ᚫ ᚫ ᚩ ᚫ ᚫ ᚬ ᚬ ᚫ ᚩ
+ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ ᚫ ᚫ ᚫ ᚩ
+ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ ᚪ
+ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ ᚩ

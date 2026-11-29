@@ -1,0 +1,15 @@
+# The hawkthorne room's bulletin board, 12x9, after the cork board of flyers
+# above the supply counter in the show's study room: a walnut frame around cork
+# pinned with a white notice, a yellow handbill, a blue club flyer and a green
+# one, and a red poster. It replaces the study room's quest board's art.
+
+@frame 0
+D D D D D D D D D D D D
+D x x k x x k x x k x D
+D x w w w x y y x b b D
+D x w q w x y y x b b D
+D x w w w x x x x b q D
+D x x k x x k x x k x D
+D x r r x w w w x y y D
+D x r r x w q w x y y D
+D D D D D D D D D D D D

@@ -15,7 +15,9 @@ light-grey door with a tall blue window and a lever handle. Its tall plant,
 potted plant, red chairs and lounge couch come from
 `src/images/sprites/greendale/` (`tallplant.png`, `plant.png`, `chairs.png`,
 `couch2.png`). The rest of the furniture is the study room theme's own,
-recoloured in the game's colours; its light is the study room's.
+recoloured in the show's light oak and burnt orange; its supply counter, flyer
+board and old desktop are original, after the show's study room. Its light is
+the study room's.
 
 ## License
 
@@ -88,8 +90,9 @@ The room's art was changed too:
   and its wall panel's grey-blue as the **plaque** were cut or redrawn at half
   size;
 - the room's furniture is **the study room's**, recoloured: its walnut and
-  desk woods in the game's browns, its metals in the game's greys, its gold
-  trim in the game's pale panel and its reds in the game's maroon;
+  desk woods in the show's light oak, its couch in the show's burnt orange,
+  its metals in the game's greys, its gold trim in the game's pale panel and
+  its reds in the game's maroon;
 - the game's **tall plant** (`tallplant.png`) and **potted plant**
   (`plant.png`) were **halved** and quantised to the theme's four sages and
   three browns; the study room's fern became the potted plant, and the tall
@@ -102,6 +105,13 @@ The room's art was changed too:
   redrawn at the office's 8 by 5 chair; the chairs at the study table's ends
   reuse that art, over the table's end pieces, whose new seats hold their
   sitters;
-- the **console** under the windows is original, drawn in the room's browns
-  after the long console the show's map puts along the back wall;
+- the **supply counter** under the windows is original, 28 by 12 in the room's
+  oak, with a globe, paper boxes, books and a pencil cup on top, after the
+  counter behind the study table in the show's room;
+- the **bulletin board of flyers** (`study_quest_board`'s art for this theme)
+  is original, 12 by 9: a walnut frame around cork, pinned with a white notice,
+  a yellow handbill, blue and green club flyers and a red poster;
+- the **old desktop** is original, 10 by 12: a beige CRT with a green screen
+  on an oak desk, its keyboard on a tray, and a short stack of red
+  encyclopedias, after the computer behind Pierce in the show's room;
 - the room's light is **the study room's**, not the game's.
