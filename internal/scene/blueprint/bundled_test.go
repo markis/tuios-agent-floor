@@ -10,11 +10,14 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"tuios-office/assets"
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
 
@@ -22,8 +25,9 @@ func TestEveryBuiltInLayoutLoads(t *testing.T) {
 	if err := Load(worldtest.Office().Pack); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	// Against the office pack no file is set aside: each parses, and its
-	// @exact drawings fit their floor boxes.
+	// Against the office pack no file is set aside but a theme's own, of pieces
+	// only its theme's pack has: each other parses, and its @exact drawings fit
+	// their floor boxes. A theme's own loads against its theme's pack.
 	s, err := bundled(worldtest.Office().Pack)
 	if err != nil {
 		t.Fatal(err)
@@ -32,13 +36,19 @@ func TestEveryBuiltInLayoutLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(s.files) != len(texts) {
-		t.Errorf("%d of the %d built-in layouts load against the office pack; want all", len(s.files), len(texts))
-	}
+	own := 0
 	for name := range texts {
-		if _, ok := Named(worldtest.Office().Pack, name); !ok {
-			t.Errorf("Named(%s) is no layout of the office pack: %v", name, Check(worldtest.Office().Pack, name))
+		pack := packOf(t, name)
+		if pack != worldtest.Office().Pack {
+			own++
 		}
+		if _, ok := Named(pack, name); !ok {
+			t.Errorf("Named(%s) is no layout of theme %s's pack: %v", name, pack.Theme(), Check(pack, name))
+		}
+	}
+	if len(s.files)+own != len(texts) {
+		t.Errorf("%d of the %d built-in layouts load against the office pack and %d are a theme's own; want all",
+			len(s.files), len(texts), own)
 	}
 	if !slices.Contains(Names(), "open-floor") {
 		t.Errorf("Names() = %v; want it to hold open-floor", Names())
@@ -167,11 +177,12 @@ func TestEveryBuiltInLayoutBuildsAtEverySize(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	for _, name := range bundledNames(t) {
-		f, _ := Named(worldtest.Office().Pack, name)
+		pack := packOf(t, name)
+		f, _ := Named(pack, name)
 		least := f.MinSize()
 		fits := 0
 		for _, v := range builtInViewports() {
-			box, ok := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v)
+			box, ok := layout.FloorBoxIn(pack.Room(), v)
 			if !ok {
 				continue
 			}
@@ -506,19 +517,20 @@ func TestALayoutsMinSizeIsTheSmallestPaneItLaysOutOn(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	for _, name := range bundledNames(t) {
-		if f, _ := Named(worldtest.Office().Pack, name); f.Fallback != "" {
+		pack := packOf(t, name)
+		if f, _ := Named(pack, name); f.Fallback != "" {
 			continue
 		}
-		pane, ok := MinSize(worldtest.Office().Pack, name)
+		pane, ok := MinSize(pack, name)
 		if !ok {
 			t.Errorf("MinSize(%s) is none", name)
 		}
 		least := pane.Size
-		if _, ok := Scene(worldtest.Office().Pack, name, pane, 0, nil); !ok {
+		if _, ok := Scene(pack, name, pane, 0, nil); !ok {
 			t.Errorf("%s does not lay out at its MinSize %v", name, least)
 		}
 		for _, short := range []layout.Size{{W: least.W - 1, H: least.H}, {W: least.W, H: least.H - 1}} {
-			if _, ok := Scene(worldtest.Office().Pack, name, layout.Full(short.W, short.H), 0, nil); ok {
+			if _, ok := Scene(pack, name, layout.Full(short.W, short.H), 0, nil); ok {
 				t.Errorf("%s lays out at %v, under its MinSize %v", name, short, least)
 			}
 		}
@@ -626,6 +638,53 @@ func bundledNames(t *testing.T) []string {
 	return s.names
 }
 
+// themePacks is the pack of every built-in theme but the office, which
+// worldtest holds, in world.Names' order: loaded once, as the program loads a
+// theme once.
+var themePacks = sync.OnceValues(func() ([]*art.Pack, error) {
+	var packs []*art.Pack
+	for _, name := range world.Names() {
+		if name == worldtest.Office().Name {
+			continue
+		}
+		w, err := world.Load(name)
+		if err != nil {
+			return nil, fmt.Errorf("theme %s: %w", name, err)
+		}
+		packs = append(packs, w.Pack)
+	}
+	return packs, nil
+})
+
+// allPacks is the office theme's pack, then every other built-in theme's.
+func allPacks(t *testing.T) []*art.Pack {
+	t.Helper()
+	packs, err := themePacks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append([]*art.Pack{worldtest.Office().Pack}, packs...)
+}
+
+// packOf is the pack the built-in layout called name is checked against
+// wherever a test sweeps every layout file: the office theme's, which every
+// layout lays out with but a theme's own; and for a layout of pieces only its
+// theme's pack has, which the office's sets aside, that theme's, the first
+// built-in theme's it lays out with. "" and "office" are the office's.
+func packOf(t *testing.T, name string) *art.Pack {
+	t.Helper()
+	if name == "" || name == Office {
+		return worldtest.Office().Pack
+	}
+	for _, p := range allPacks(t) {
+		if _, ok := Named(p, name); ok {
+			return p
+		}
+	}
+	t.Fatalf("layout %s lays out with no built-in theme's pack: %v", name, Check(worldtest.Office().Pack, name))
+	return nil
+}
+
 // aligned is the alignment each catalog ground word names: where a footprint
 // sits inside its art's box on one axis.
 var aligned = map[string]layout.GroundAlign{"start": layout.GroundStart, "center": layout.GroundCenter, "end": layout.GroundEnd}
@@ -646,7 +705,7 @@ func groundsOf(s *layout.Scene) []standing {
 	fixtures := s.Fixtures()
 	for i := range fixtures {
 		f := &fixtures[i]
-		e := worldtest.Office().Pack.Catalog()[f.Furniture]
+		e := s.Pack().Catalog()[f.Furniture]
 		if e == nil || !e.HasFootprint || f.Visual.Bottom() < s.TopMargin {
 			continue
 		}
@@ -702,17 +761,19 @@ func TestAnOptionalPieceGivesWayToThePrinterItWouldStandOn(t *testing.T) {
 // short sweep: where a file draws an optional piece on another's footprint,
 // Build drops it, and no file draws two pieces with no rank on one ground. The
 // office reads the floor; the other layouts lay out every floor alike, so
-// floor 0 is all of them.
+// floor 0 is all of them. A theme's own layout is laid out with its theme's
+// pack (packOf).
 func TestNoTwoPiecesOfABuiltInLayoutShareGround(t *testing.T) {
 	built := 0
 	for _, name := range Names() {
+		pack := packOf(t, name)
 		floors := 1
 		if name == Office {
 			floors = 5
 		}
 		for _, v := range layouttest.ShortPanes() {
 			for floor := range floors {
-				s, ok := Scene(worldtest.Office().Pack, name, v, floor, nil)
+				s, ok := Scene(pack, name, v, floor, nil)
 				if !ok {
 					continue
 				}
