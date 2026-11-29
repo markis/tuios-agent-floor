@@ -175,3 +175,83 @@ walking_coffee = "pierce_walking_coffee"
 side_seated = "pierce_side_seated"
 seated_back = "pierce_seated_back"
 typing_back = "pierce_typing_back"
+
+# Buddy, in his base costume: a yellow tee under an open blue shirt, jeans, a purple backpack, long dark
+# hair and a goatee.
+[[figures.characters]]
+name = "buddy"
+
+[figures.characters.poses]
+seated = "buddy_seated"
+typing = "buddy_typing"
+standing = "buddy_standing"
+walking = "buddy_walking"
+walking_back = "buddy_walking_back"
+seated_sleeping = "buddy_seated_sleeping"
+seated_sleeping_alt = "buddy_seated_sleeping_alt"
+holding_coffee = "buddy_holding_coffee"
+back_couch = "buddy_back_couch"
+walking_coffee = "buddy_walking_coffee"
+side_seated = "buddy_side_seated"
+seated_back = "buddy_seated_back"
+typing_back = "buddy_typing_back"
+
+# Dr. Rich Stephenson, in his base costume: a charcoal sweater over a white collar, navy jeans, brown
+# shoes, brown hair and a grin.
+[[figures.characters]]
+name = "rich"
+
+[figures.characters.poses]
+seated = "rich_seated"
+typing = "rich_typing"
+standing = "rich_standing"
+walking = "rich_walking"
+walking_back = "rich_walking_back"
+seated_sleeping = "rich_seated_sleeping"
+seated_sleeping_alt = "rich_seated_sleeping_alt"
+holding_coffee = "rich_holding_coffee"
+back_couch = "rich_back_couch"
+walking_coffee = "rich_walking_coffee"
+side_seated = "rich_side_seated"
+seated_back = "rich_seated_back"
+typing_back = "rich_typing_back"
+
+# Vice Dean Laybourne, in his base costume: a black suit, a white shirt and a black tie, taupe hair
+# combed over.
+[[figures.characters]]
+name = "vicedean"
+
+[figures.characters.poses]
+seated = "vicedean_seated"
+typing = "vicedean_typing"
+standing = "vicedean_standing"
+walking = "vicedean_walking"
+walking_back = "vicedean_walking_back"
+seated_sleeping = "vicedean_seated_sleeping"
+seated_sleeping_alt = "vicedean_seated_sleeping_alt"
+holding_coffee = "vicedean_holding_coffee"
+back_couch = "vicedean_back_couch"
+walking_coffee = "vicedean_walking_coffee"
+side_seated = "vicedean_side_seated"
+seated_back = "vicedean_seated_back"
+typing_back = "vicedean_typing_back"
+
+# Vice Dean Laybourne as a ghost (the game's "Ghost", s3e22): his base drawing in the ghost's
+# blues, the mouth open.
+[[figures.characters]]
+name = "vicedean_ghost"
+
+[figures.characters.poses]
+seated = "vicedean_ghost_seated"
+typing = "vicedean_ghost_typing"
+standing = "vicedean_ghost_standing"
+walking = "vicedean_ghost_walking"
+walking_back = "vicedean_ghost_walking_back"
+seated_sleeping = "vicedean_ghost_seated_sleeping"
+seated_sleeping_alt = "vicedean_ghost_seated_sleeping_alt"
+holding_coffee = "vicedean_ghost_holding_coffee"
+back_couch = "vicedean_ghost_back_couch"
+walking_coffee = "vicedean_ghost_walking_coffee"
+side_seated = "vicedean_ghost_side_seated"
+seated_back = "vicedean_ghost_seated_back"
+typing_back = "vicedean_ghost_typing_back"

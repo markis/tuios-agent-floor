@@ -1,0 +1,27 @@
+# Vice Dean Laybourne as a ghost, from Project Hawkthorne (vicedean/ghost.png, "Ghost", s3e22), at half size and touched up by hand: the base drawing in the ghost's blues, the mouth open.
+# seated_sleeping_alt, 20x22, 1 frame: asleep, slumped to the east (after the game's depressed, 7,2).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 11 8
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . ሙ ሙ ሙ ሙ . . . . . . .
+. . . . . . . ሙ ሙ ማ ማ ማ ማ ሙ ሙ . . . . .
+. . . . . . ሙ ማ ማ ሚ ሚ ሚ ሚ ማ ማ ሙ . . . .
+. . . . . ሙ ማ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ማ ሙ . . .
+. . . . . ሙ ማ ሚ ሜ ሜ ሜ ሜ ሜ ሜ ሚ ማ ሙ . . .
+. . . . . ሙ ማ ሜ ሜ ሜ ሜ ሜ ሜ ሜ ሜ ማ ሙ . . .
+. . . . . ሙ ማ ሜ ሚ ሚ ሜ ሜ ሚ ሚ ሜ ማ ሙ . . .
+. . . . . ሙ ም ሜ ሙ ሙ ሜ ሜ ሜ ሜ ሜ ም ሙ . . .
+. . . . . ሙ ም ሜ ሜ ሜ ሜ ሜ ሙ ሙ ሜ ም ሙ . . .
+. . ሙ ሙ ሙ ሙ ም ም ሜ ሜ ሜ ሜ ሜ ሜ ም ም ሙ ሙ . .
+. . ሙ ሞ ሞ ሞ ሙ ም ም ሜ ሜ ሜ ሜ ም ም ሙ ሞ ሙ . .
+. . ሙ ሞ ሞ ሢ ሞ ሞ ሟ ሠ ሠ ሟ ሞ ሞ ሢ ሞ ሞ ሙ . .
+. . ሙ ሞ ሞ ሢ ሞ ሞ ሡ ሠ ሠ ሡ ሞ ሞ ሢ ሞ ሞ ሙ . .
+. ሙ ሞ ሞ ሞ ሢ ሞ ሞ ሡ ሠ ሠ ሡ ሞ ሞ ሢ ሞ ሞ ሞ ሙ .
+. ሙ ም ም ሙ ሞ ሞ ሞ ሡ ሠ ሠ ሡ ሞ ሞ ሞ ሙ ም ም ሙ .
+. ሙ ም ሜ ሙ ሞ ሞ ሞ ሡ ሠ ሠ ሡ ሞ ሞ ሞ ሙ ሜ ም ሙ .
