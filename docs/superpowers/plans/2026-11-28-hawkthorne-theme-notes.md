@@ -130,6 +130,16 @@ Every frame carries a head mark (`TestEveryHawkthorneFrameHasAHeadMark`), where 
 
 In the plan's workspace, `.superpowers/sdd/2026-11-28-hawkthorne-theme/tools/`: `ref.py` (a full-size cell with a half-size grid), `sprite2ascii.py` (a draft's frames as ASCII in the box), `ascii2sprite.py` (ASCII frames to `.sprite`), `render.py` (sprite files to a PNG; `--cap` draws the subagent's cap on every frame), `extent.py` (the measure above). `jeff-build.py` there is Jeff's frames as ASCII, the worked example. They are aids; the committed `.sprite` files are the record.
 
+## Task 8: Shirley and Pierce
+
+Both by the recipe, keys from U+1500 (Shirley's six, then Pierce's ten). Their frames as ASCII are `shirley-build.py` and `pierce-build.py` in the workspace's `snaps/task8c/tools/`, beside `half2.py`, a second halving that keeps a 2x2 block black only when three of its four pixels are: it keeps the eyes and the thin lines png2sprite's draft blackens, a better guide to draw over.
+
+- **Shirley is short**: the game draws her hair's top on row 7 of the box, so every mark is six rows lower than Jeff's (`head.front` and `head.back 10 9`, seated `10 11`; `head.side 10 11`; `head.crown 10 13`, slumped `11 14`). Her seated frames follow the rule unchanged (standing rows 0 to 19, two rows down), so at a desk her head and shawl show and little else, as a short sitter would.
+- **A one-colour hair is lit with another of the character's colours**: her hair has one grey in the game; the dress's lighter grey lights its crown and the side hair. Her brows, in the hair's grey, sit over the game's lid lines and lean out: her eyes are close-set (columns 8 and 11), and brows leaning in would meet.
+- **Feet under a long skirt**: hers are a black row under a black hem, so a lifted foot vanishes into the hem: the walks show one foot, then both. Her back walk does not bob: the game's 9,2 and 10,2 do not.
+- **Glasses**: the game's Pierce has blank white lenses. At half size each lens is 2 by 2 in a black frame, with the eye one black pixel in its inner lower corner, so the face reads; asleep, the lenses are blank. The profile shows one lens column with the eye and the frame round it. His frown (a 4-pixel line with turned-down corners) read as a moustache at half size: the mouth is the recipe's two pixels.
+- **A draft colour another character owns**: the game paints Pierce's profile in a skin (`#f5dec3`) a step off Jeff's; it is redrawn in Pierce's pink and the key dropped.
+
 ### Left for Task 7
 
 - `chair_back_top_dy` (above), and the desks' spacing: at the study room's paired desks the sitters overlap, and two neighbours at 226x75 touch.
