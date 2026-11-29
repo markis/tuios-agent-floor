@@ -27,6 +27,24 @@
 "ᐍ" = "#dea74f"   # Jeff: the neck and hands from behind, in shadow
 "ᐎ" = "#504f53"   # Jeff: trousers from behind
 "ᐏ" = "#51332e"   # Jeff: shoes, shaded
+# --- Shirley (shirley/base.png)
+"ᔀ" = "#3d3c41"   # Shirley: hair, and the brows; the dress's seams
+"ᔁ" = "#9a6e31"   # Shirley: skin
+"ᔂ" = "#644113"   # Shirley: skin in shadow: the cheeks, the neck, the hands
+"ᔃ" = "#8f2882"   # Shirley: purple shawl
+"ᔄ" = "#6c155e"   # Shirley: purple shawl, shaded: the collar, the lapels
+"ᔅ" = "#4a484c"   # Shirley: grey dress, and her hair, lit
+# --- Pierce (pierce/base.png)
+"ᔆ" = "#fcd6d6"   # Pierce: skin, and the bald crown
+"ᔇ" = "#fffeff"   # Pierce: white hair, and the glasses' lenses
+"ᔈ" = "#8d8c90"   # Pierce: grey hair, under the white
+"ᔉ" = "#dcb1b0"   # Pierce: skin in shadow: the jowls, the neck, the hands
+"ᔊ" = "#7c1717"   # Pierce: maroon jacket
+"ᔋ" = "#5b1111"   # Pierce: maroon jacket, shaded: the collar, the seams
+"ᔌ" = "#f3e2dd"   # Pierce: the hands
+"ᔍ" = "#383737"   # Pierce: charcoal trousers
+"ᔎ" = "#eebbbb"   # Pierce: skin, shaded: the west cheek, the ear
+"ᔏ" = "#542f00"   # Pierce: brown shoes
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -104,4 +122,114 @@ frame_ms = 600
 
 [sprites.jeff_typing_back]
 frames   = ["jeff_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.shirley_seated]
+frames   = ["shirley_seated.sprite"]
+frame_ms = 600
+
+[sprites.shirley_typing]
+frames   = ["shirley_typing.sprite"]
+frame_ms = 125
+
+[sprites.shirley_standing]
+frames   = ["shirley_standing.sprite"]
+frame_ms = 600
+
+[sprites.shirley_walking]
+frames   = ["shirley_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.shirley_walking_back]
+frames   = ["shirley_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.shirley_seated_sleeping]
+frames   = ["shirley_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.shirley_seated_sleeping_alt]
+frames   = ["shirley_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.shirley_holding_coffee]
+frames   = ["shirley_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.shirley_back_couch]
+frames   = ["shirley_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.shirley_walking_coffee]
+frames   = ["shirley_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.shirley_side_seated]
+frames   = ["shirley_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.shirley_seated_back]
+frames   = ["shirley_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.shirley_typing_back]
+frames   = ["shirley_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.pierce_seated]
+frames   = ["pierce_seated.sprite"]
+frame_ms = 600
+
+[sprites.pierce_typing]
+frames   = ["pierce_typing.sprite"]
+frame_ms = 125
+
+[sprites.pierce_standing]
+frames   = ["pierce_standing.sprite"]
+frame_ms = 600
+
+[sprites.pierce_walking]
+frames   = ["pierce_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pierce_walking_back]
+frames   = ["pierce_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pierce_seated_sleeping]
+frames   = ["pierce_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.pierce_seated_sleeping_alt]
+frames   = ["pierce_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.pierce_holding_coffee]
+frames   = ["pierce_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.pierce_back_couch]
+frames   = ["pierce_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.pierce_walking_coffee]
+frames   = ["pierce_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pierce_side_seated]
+frames   = ["pierce_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.pierce_seated_back]
+frames   = ["pierce_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.pierce_typing_back]
+frames   = ["pierce_typing_back.sprite"]
 frame_ms = 125
