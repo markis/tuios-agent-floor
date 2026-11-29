@@ -51,3 +51,41 @@ walking_coffee = "jeff_walking_coffee"
 side_seated = "jeff_side_seated"
 seated_back = "jeff_seated_back"
 typing_back = "jeff_typing_back"
+
+# Britta Perry, in her base costume: a purple top, grey trousers, black and white shoes, long blond hair.
+[[figures.characters]]
+name = "britta"
+
+[figures.characters.poses]
+seated = "britta_seated"
+typing = "britta_typing"
+standing = "britta_standing"
+walking = "britta_walking"
+walking_back = "britta_walking_back"
+seated_sleeping = "britta_seated_sleeping"
+seated_sleeping_alt = "britta_seated_sleeping_alt"
+holding_coffee = "britta_holding_coffee"
+back_couch = "britta_back_couch"
+walking_coffee = "britta_walking_coffee"
+side_seated = "britta_side_seated"
+seated_back = "britta_seated_back"
+typing_back = "britta_typing_back"
+
+# Abed Nadir, in his base costume: a teal jacket over a grey shirt, navy jeans, red sneakers, short black hair.
+[[figures.characters]]
+name = "abed"
+
+[figures.characters.poses]
+seated = "abed_seated"
+typing = "abed_typing"
+standing = "abed_standing"
+walking = "abed_walking"
+walking_back = "abed_walking_back"
+seated_sleeping = "abed_seated_sleeping"
+seated_sleeping_alt = "abed_seated_sleeping_alt"
+holding_coffee = "abed_holding_coffee"
+back_couch = "abed_back_couch"
+walking_coffee = "abed_walking_coffee"
+side_seated = "abed_side_seated"
+seated_back = "abed_seated_back"
+typing_back = "abed_typing_back"

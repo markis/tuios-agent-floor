@@ -27,6 +27,30 @@
 "ᐍ" = "#dea74f"   # Jeff: the neck and hands from behind, in shadow
 "ᐎ" = "#504f53"   # Jeff: trousers from behind
 "ᐏ" = "#51332e"   # Jeff: shoes, shaded
+# --- Britta (britta/base.png)
+"ᐐ" = "#fbd282"   # Britta: blond hair
+"ᐑ" = "#efb74a"   # Britta: hair in shadow: the fringe, the brows, the ends
+"ᐒ" = "#ffc6c6"   # Britta: skin
+"ᐓ" = "#fffef4"   # Britta: the shine on her hair
+"ᐔ" = "#ffa3a3"   # Britta: skin in shadow: the chin, the neck, the hands
+"ᐕ" = "#600180"   # Britta: purple top, shaded: the sleeves, the collar
+"ᐖ" = "#870396"   # Britta: purple top
+"ᐗ" = "#717171"   # Britta: grey trousers
+"ᐘ" = "#ffffff"   # Britta: the white of her shoes; Abed's too
+# --- Abed (abed/base.png)
+"ᐙ" = "#3e404d"   # Abed: black hair, and the brows
+"ᐚ" = "#d38a03"   # Abed: skin
+"ᐛ" = "#af6102"   # Abed: skin in shadow: the nose, the ears, the jaw, the neck, the hands
+"ᐜ" = "#016b70"   # Abed: teal jacket, shaded: the collar, the lapels, the seams
+"ᐞ" = "#535054"   # Abed: grey shirt
+"ᐟ" = "#049699"   # Abed: teal jacket
+"ᐠ" = "#2d3851"   # Abed: navy jeans
+"ᐢ" = "#b53234"   # Abed: red sneakers
+"ᐣ" = "#a05d0a"   # Abed: the neck and hands from behind, in shadow
+"ᐤ" = "#08786b"   # Abed: the jacket from behind, shaded
+"ᐥ" = "#14a190"   # Abed: the jacket from behind
+"ᐦ" = "#c9880a"   # Abed: the neck, ears and hands from behind
+"ᐧ" = "#9e2d3e"   # Abed: the sneakers from behind
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -104,4 +128,114 @@ frame_ms = 600
 
 [sprites.jeff_typing_back]
 frames   = ["jeff_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.britta_seated]
+frames   = ["britta_seated.sprite"]
+frame_ms = 600
+
+[sprites.britta_typing]
+frames   = ["britta_typing.sprite"]
+frame_ms = 125
+
+[sprites.britta_standing]
+frames   = ["britta_standing.sprite"]
+frame_ms = 600
+
+[sprites.britta_walking]
+frames   = ["britta_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.britta_walking_back]
+frames   = ["britta_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.britta_seated_sleeping]
+frames   = ["britta_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.britta_seated_sleeping_alt]
+frames   = ["britta_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.britta_holding_coffee]
+frames   = ["britta_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.britta_back_couch]
+frames   = ["britta_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.britta_walking_coffee]
+frames   = ["britta_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.britta_side_seated]
+frames   = ["britta_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.britta_seated_back]
+frames   = ["britta_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.britta_typing_back]
+frames   = ["britta_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.abed_seated]
+frames   = ["abed_seated.sprite"]
+frame_ms = 600
+
+[sprites.abed_typing]
+frames   = ["abed_typing.sprite"]
+frame_ms = 125
+
+[sprites.abed_standing]
+frames   = ["abed_standing.sprite"]
+frame_ms = 600
+
+[sprites.abed_walking]
+frames   = ["abed_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.abed_walking_back]
+frames   = ["abed_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.abed_seated_sleeping]
+frames   = ["abed_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.abed_seated_sleeping_alt]
+frames   = ["abed_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.abed_holding_coffee]
+frames   = ["abed_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.abed_back_couch]
+frames   = ["abed_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.abed_walking_coffee]
+frames   = ["abed_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.abed_side_seated]
+frames   = ["abed_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.abed_seated_back]
+frames   = ["abed_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.abed_typing_back]
+frames   = ["abed_typing_back.sprite"]
 frame_ms = 125
