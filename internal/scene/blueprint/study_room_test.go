@@ -133,7 +133,7 @@ func TestTheStudyRoomSeatsItsDesksAtTheReferencePanes(t *testing.T) {
 func TestEverySpritesEntryIsPlacedByABuiltInLayout(t *testing.T) {
 	placed := map[string]bool{}
 	for _, name := range bundledNames(t) {
-		f, _ := Named(packOf(t, name), name)
+		f, _ := fileOf(t, name)
 		for _, m := range f.Legend {
 			if m.Entry != nil {
 				placed[m.Entry.Name] = true
