@@ -7,10 +7,12 @@ import (
 	"tuios-office/internal/scene/layout"
 )
 
-// The deep table's candle lights the table round its flame, not the floor in
-// front of the table: each span's lamp is on its joint columns, within two
-// rows of its flame, and not on its base row.
-func TestTheDeepTablesCandleLightsTheTable(t *testing.T) {
+// Each span of the deep table has its lamp at its candle: the lamp is on the
+// span's joint columns, at its flame's column and within two rows of its
+// flame, and not on its base row. It checks where the lamp is, not what its
+// light paints: the halo is painted on the floor, where the table covers it
+// (docs/FOLLOW-UPS.md).
+func TestTheDeepTablesLampIsAtItsCandle(t *testing.T) {
 	const (
 		span      = "study_table_deep_span"
 		flameCol  = 3 // the span's `light` mark, in both frames
