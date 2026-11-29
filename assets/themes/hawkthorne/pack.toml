@@ -36,17 +36,72 @@
 # row; seated frames are two rows shorter, the legs cut, as the office's are
 # (10 rows under 12). The keys that measure the figure's height are the
 # office's plus twelve rows; those that measure the desk or the couch are the
-# office's. The desks' spacing and chairs are still the study room's, made for
-# figures half as tall: sitters at close desks overlap, and a north-facing
-# desk's chair (chair_back_top_dy) crosses its sitter's head.
+# office's. The theme's layout, hawkthorne, spaces the desks for these figures
+# (assets/layouts/hawkthorne.layout says how), and the door is as much taller.
 [room]
 character_sprite_w = 20
 character_sprite_h = 24
 walking_y_off = 24         # a walker's sprite top, north of where it stands: the standing frame's height
 seat_render_y_off = 19     # a sitter's sprite top on seated furniture, north of its seat: the office's 7, plus 12
-desk_walk_y_off = 4        # a south-facing seat's row, south of its desk's top-left, as the office's
-desk_walk_y_off_back = 24  # a north-facing seat's: never above walking_y_off, the office's 12 plus 12
+desk_walk_y_off = 4        # a south-facing seat's row, south of its desk's top-left, as the office's: its hands under the desk's top edge
+desk_walk_y_off_back = 24  # a north-facing seat's: never above walking_y_off, the office's 12 plus 12; its sitter's head rests over the near board
 seated_z_off = 2           # how far south of their seat a sitter on a couch, sofa or meeting chair sorts, as the office's
+chair_back_top_dy = 18     # rows from a north-facing desk's top down to its chair's backrest top: across its sitter's lower back, as the office's 6 is, and under the deep table's near edge
+seat_nudge_px = 0          # half the span of a desk's seeded seat nudge: none, so sitters at desks a frame's width apart (the layout's) never overlap
+elevator_w = 18            # the door, tall_oak_door.sprite's size: wider than the study room's 16 for these broader figures
+elevator_h = 26            # and taller than character_sprite_h, so an agent coming in never stands taller than the door
+
+# The door and the deep table (assets/layouts/hawkthorne.layout), drawn in the
+# study room's wood, walnut and iron, with no colour of their own.
+
+# The door, closed, half open and open, picked by the walkers as the study
+# room's are.
+[sprites.tall_oak_door]
+frames   = ["tall_oak_door.sprite"]
+frame_ms = 999999
+
+[sprites.study_table_deep_end_west]
+frames   = ["study_table_deep_end_west.sprite"]
+frame_ms = 600
+
+[sprites.study_table_deep_end_east]
+frames   = ["study_table_deep_end_east.sprite"]
+frame_ms = 600
+
+[sprites.study_table_deep_span]
+frames   = ["study_table_deep_span.sprite"]
+frame_ms = 450
+
+# The deep table's ends, and the span west of each facing pair of desks. Each
+# is pinned on the top row of the south desks beside it (the span three rows
+# higher, for its candle), and blocks the ground from the south desks' down to
+# the near board's legs, so nobody walks across or under the table; the layout
+# blocks the floor under the desks' columns. The span, the table's whole depth
+# over its own six columns, covers the filing cabinets the office stands west
+# of the desks east of it, and its art reaches under those desks: the middle
+# board between them and the near board in front of the north desk.
+[furniture.study_table_deep_end_west]
+sprite = "study_table_deep_end_west"
+visual = [7, 30]
+footprint = [7, 24]
+pad = 0
+pivot = "top_left"
+
+[furniture.study_table_deep_end_east]
+sprite = "study_table_deep_end_east"
+visual = [3, 30]
+footprint = [3, 24]
+pad = 0
+pivot = "top_left"
+
+[furniture.study_table_deep_span]
+sprite = "study_table_deep_span"
+visual = [20, 33]
+footprint = [6, 24]
+ground = ["start", "end"]
+pad = 0
+pivot = "top_left"
+traits = ["loop", "light"]
 
 # The cast (theme.toml's [figures]): each character in the office figure's 13
 # poses, one file a pose, named <character>_<pose>.sprite, with all its frames.

@@ -229,10 +229,13 @@ func TestMinSizeIsNoneWhereThePackLacksAKindsEntry(t *testing.T) {
 	}
 }
 
-func TestEveryLayoutChecksAgainstTheOfficePack(t *testing.T) {
+// Every layout checks against the office pack, but a theme's own, of pieces
+// only its theme's pack has, which checks against that theme's (packOf).
+func TestEveryLayoutChecksAgainstTheOfficePackOrItsThemes(t *testing.T) {
 	for _, name := range append(Names(), "") {
-		if err := Check(worldtest.Office().Pack, name); err != nil {
-			t.Errorf("Check(the office pack, %q) = %v", name, err)
+		pack := packOf(t, name)
+		if err := Check(pack, name); err != nil {
+			t.Errorf("Check(theme %s's pack, %q) = %v", pack.Theme(), name, err)
 		}
 	}
 }
@@ -320,9 +323,11 @@ func TestNamesParsesNoLayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The parts as the parsed files name them.
+	// The parts as the parsed files name them, each file parsed against the
+	// pack it lays out with (packOf).
 	parts := map[string]bool{}
-	for _, f := range s.files {
+	for _, name := range s.names {
+		f, _ := Named(packOf(t, name), name)
 		if f.Fallback != "" {
 			parts[f.Fallback] = true
 		}

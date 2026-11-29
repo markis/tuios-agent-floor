@@ -1,0 +1,83 @@
+# A span of the hawkthorne table, 20x33, in the study room's wood: the
+# joint between two desks, six columns, then fourteen under the desk east
+# of it. Pinned by its top-left three rows above the south desk's top, on
+# the joint's west column, its rows run from a candle in an iron dish on
+# the far board, midway between the sitters either side, through the
+# middle board where the two desks of a facing pair stand twelve rows
+# apart, to the near board, which reaches past the north desk to the
+# chairs, a sheet of parchment and an inkwell on it, which a sitter's head
+# hides. Under the desk it is open where the desks draw themselves (the
+# south desk's six rows, the north desk's top edge and four rows of
+# surface); it is drawn after the north desk, so the three rows over the
+# north desk's far edge repeat that desk's books, bookends and lamp shade
+# (study-room desk_north.sprite, rows 0 to 2) on its own wood. It covers
+# the filing cabinet west of an even-numbered desk. Two frames: the flame
+# flickers.
+@frame 0
+. . . Ê . . . . . . . . . . . . . . . .
+. . . Ë . . . . . . . . . . . . . . . .
+. . . Í . . . . . . . . . . . . . . . .
+O O O Í O O . . . . . . . . . . . . . .
+D D î Í î D . . . . . . . . . . . . . .
+D D Î Î Î D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+σ σ σ σ σ σ . . . . . . . . . . . . . .
+O O O O O O O O O O O O O O O O O O O O
+D D D D D D D D D D D D D D D D D D D D
+Ç Ç Ç D D D D D D D D D D D D D D D D D
+Ö Ö Ö D D D D D D D D D D D D D D D D D
+D D D D D D D D D D ç D ö D D D D D D D
+D D D D D D D D D ä ç Ñ ö é é ä D D é É
+O O O O O O . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D Ñ Ñ Ñ ñ D î D D
+D D D D D D D D D D D D Ñ $ $ Ñ D Î D D
+D D D D D D D D D D D D ñ Ñ Ñ Ñ D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ
+. . d ψ . . . . . . . . . . . . . . . .
+. . d ψ . . . . . . . . . . . . . . . .
+@frame 1
+. . . . . . . . . . . . . . . . . . . .
+. . . Ê . . . . . . . . . . . . . . . .
+. . . Í . . . . . . . . . . . . . . . .
+O O O Í O O . . . . . . . . . . . . . .
+D D î Í î D . . . . . . . . . . . . . .
+D D Î Î Î D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+σ σ σ σ σ σ . . . . . . . . . . . . . .
+O O O O O O O O O O O O O O O O O O O O
+D D D D D D D D D D D D D D D D D D D D
+Ç Ç Ç D D D D D D D D D D D D D D D D D
+Ö Ö Ö D D D D D D D D D D D D D D D D D
+D D D D D D D D D D ç D ö D D D D D D D
+D D D D D D D D D ä ç Ñ ö é é ä D D é É
+O O O O O O . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D . . . . . . . . . . . . . .
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D Ñ Ñ Ñ ñ D î D D
+D D D D D D D D D D D D Ñ $ $ Ñ D Î D D
+D D D D D D D D D D D D ñ Ñ Ñ Ñ D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+D D D D D D D D D D D D D D D D D D D D
+σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ σ
+. . d ψ . . . . . . . . . . . . . . . .
+. . d ψ . . . . . . . . . . . . . . . .
