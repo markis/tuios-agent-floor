@@ -72,8 +72,8 @@ three things, in the owner's order:
 
 - **References are read-only.** tuios is read at 135eb82 only (`git -C
   /home/markis/src/tuios show 135eb82:...`), never from the newer checkout.
-  pixtuoid (`/home/markis/src/pixtuoid` at d2b74bb1) and pixoffice are
-  read-only. Never build or run Rust or any part of pixtuoid.
+  The original source (at d2b74bb1) and the earlier office are
+  read-only. Never build or run Rust or any part of the original source.
 - **Tests stay away from the owner's things.** No test or subagent contacts
   the owner's live tuios daemon or socket, their Claude files, or tmux. Tests
   use the fake daemon (`internal/tuios/tuiostest`), the isolated scratch
@@ -277,7 +277,7 @@ three things, in the owner's order:
   busy machine's first cloud still shows within 15 seconds. Under `--motion
   still` a slice shows whole at once.
 - **Light-step budget.** A light step redraws at most 2 masses a frame,
-  newest first: pixtuoid's `DRAWS_AHEAD` (clouds.rs:800). Each raster records
+  newest first: the reference's `DRAWS_AHEAD` (clouds.rs:800). Each raster records
   the light it was drawn under. A full sky catches up in about 60 frames, and
   the masses still waiting keep the previous step's tones, which differ by one
   step of 16.
@@ -287,9 +287,9 @@ three things, in the owner's order:
   call, as found by `deadcode` (inventory in the notes). A helper that tests
   of other packages use as a fixture stays. A helper that only its own
   package's tests use moves into a test file.
-- **Strict pack load.** A pack with no `[city]` is refused, as pixtuoid
+- **Strict pack load.** A pack with no `[city]` is refused, as the reference
   refuses it. `buildCity` loses its early return. The test pack
-  (`filledManifest`) gains a `[city]` in pixtuoid's filler keys.
+  (`filledManifest`) gains a `[city]` in the reference's filler keys.
 - **The flaky config test.** It stops measuring wall time. It keeps what it
   proves: each file is refused or loaded by the rule, and costs little. Cost
   is now measured in allocated bytes, which load does not change: at most

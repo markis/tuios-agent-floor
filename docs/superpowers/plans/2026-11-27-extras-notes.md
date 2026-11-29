@@ -1,6 +1,6 @@
 # Extras: notes from the references
 
-What tuios 0.13.3 does with other machines and plugins, what pixtuoid does with
+What tuios 0.13.3 does with other machines and plugins, what the reference does with
 its cloud budget and its test pack, what tuios-office has today, and what was
 measured. The plan's tasks build on these names. Implementers take values from
 here and do not work them out again.
@@ -10,7 +10,7 @@ Revisions:
 - tuios at 135eb82 (the installed 0.13.3), read with `git -C
   /home/markis/src/tuios show 135eb82:PATH`, never the newer checkout. The
   docs are under `docs/` and the source under `internal/` and `cmd/tuios/`.
-- pixtuoid `/home/markis/src/pixtuoid` at d2b74bb1, read only, never built or
+- The original source at d2b74bb1, read only, never built or
   run.
 - tuios-office at 7051b2c, branch `extras`.
 
@@ -311,9 +311,9 @@ command names as an argument (`./bin/tuios-office`). When one changes, the
 plugin loses `admin` at its next start, until `tuios plugins approve --grant
 admin ID`. A pane a plugin opens holds no more than the plugin.
 
-## 3. pixtuoid
+## 3. The reference
 
-### 3.1 The cloud budget (crates/pixtuoid-scene/src/clouds.rs)
+### 3.1 The cloud budget (its scene `clouds.rs`)
 
 ```rust
 /// How far ahead [`Clouds::draw_ahead`] looks for a step: a step's every mass,
@@ -324,12 +324,12 @@ const AHEAD: std::time::Duration = std::time::Duration::from_secs(1);        // 
 const DRAWS_AHEAD: usize = 2;                                                 // :800
 ```
 
-pixtuoid draws a step's masses ahead of time, from up to 1 s before the step
+The reference draws a step's masses ahead of time, from up to 1 s before the step
 lands (:1007-1042). The office has 40 slices of up to 3 masses each, 120 in
 all, so it cannot draw them all ahead at 2 a frame. Its plan therefore redraws
 them after the step lands, 2 a frame, newest first.
 
-### 3.2 The test pack's city (crates/pixtuoid-scene/src/pack/load.rs)
+### 3.2 The test pack's city (its scene `pack/load.rs`)
 
 A missing material is refused (`CityMissingMaterial`, :107-129). The test
 filler adds a `[city]` where a test's manifest has none (:495-545):

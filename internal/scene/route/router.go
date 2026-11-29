@@ -1,6 +1,6 @@
 // Package route is the office's pathfinding: A* over the layout's coarse
 // routing grid, the route cache, and the smoothing that turns a cell path into
-// a polyline of open-floor segments. It ports pixtuoid's pathfind module.
+// a polyline of open-floor segments. It ports the reference's pathfind module.
 package route
 
 import (

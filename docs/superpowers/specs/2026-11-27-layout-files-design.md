@@ -107,7 +107,7 @@ Carried from the project's first design
   0 issues.
 - No Rust. This goes in every subagent's instructions, reviewers' included.
 - Tests never touch the owner's live tuios daemon, sockets or tmux.
-- pixoffice is untouched.
+- The earlier office is untouched.
 
 And for this work:
 
@@ -119,7 +119,7 @@ And for this work:
   (`internal/scene/floor/capacity.go:19`). Resolving a file layout must stay
   within that. Parsing happens once, at start, with the pack.
 - **The reference images guard the work.** `internal/scene/engine_test.go`
-  compares painted frames with pixtuoid's PNGs in `internal/refimg/testdata`
+  compares painted frames with the reference PNGs in `internal/refimg/testdata`
   at 100x40, 168x59 and 226x75. Stages 1 to 3 change no pixel, so those tests
   pass unchanged through them.
 - **Desk order is load-bearing.** Agents keep a floor-local desk index
@@ -510,9 +510,9 @@ example.
    the default switches.
 4. **Pixels.** The reference images draw floor 0, which is Standard. The
    Standard file must match `Compute` exactly at 100x40, 168x59 and 226x75, so
-   pixtuoid's images keep guarding it unchanged. No accepted difference is
+   the reference images keep guarding it unchanged. No accepted difference is
    allowed at those sizes. The images can't be regenerated: that needs
-   pixtuoid's Rust tool, which is ruled out, and it would only redraw today's
+   the reference's Rust tool, which is ruled out, and it would only redraw today's
    look.
 5. **Rules the feature table misses.** The table is known to be incomplete.
    The reviewer found these with no matching feature:
@@ -582,7 +582,7 @@ This is a sketch. The package split is the builder's call.
 8. **`Compute` stays as test-only code** after stage 4, so the comparison keeps
    guarding the file engine.
 9. **The Standard file matches exactly at the three reference sizes**, so
-   pixtuoid's images stay as they are.
+   the reference images stay as they are.
 10. **A layout that fails at a size falls back or reports "too small"**, never
     a panic.
 11. **Stage 3 ships one new plain open-floor layout**, plus `docs/LAYOUTS.md`.

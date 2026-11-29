@@ -15,7 +15,7 @@
 - `.golangci.yml` belongs to the owner. Never edit it. `golangci-lint run ./...` reports 0 issues after every task.
 - No Rust, in any form. This applies to reviewers too.
 - Tests never touch the owner's live tuios daemon, sockets or tmux. Run `go test -short ./...`.
-- pixoffice (`/home/markis/src/pixoffice`) is untouched.
+- The earlier office is untouched.
 - **No pixel changes.** `go test -short ./internal/scene/...` passes after every task, the reference-image tests included, with no change to any file in `internal/refimg/testdata`.
 - **No walk, rest or chat changes.** An agent with a given id on a given floor at a given time goes where it went, rests as long, sits in the same pose and chats in the same venue. Every existing test in `internal/scene/walk`, `internal/scene/figure`, `internal/scene/chitchat` and `internal/scene` passes with its assertions intact. A test may change only how it names a waypoint (a catalog entry where it passed a kind).
 - `TestDefIsTheCatalogs` (`internal/scene/layout/catalog_test.go`) keeps passing: no existing number on an entry a `FurnitureKind` maps to changes.

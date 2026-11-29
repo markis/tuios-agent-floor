@@ -325,7 +325,7 @@ func (l *loop) run(ctx context.Context) {
 }
 
 // now is the scene's clock, without Go's monotonic reading: the scene's times
-// are the wall clock's, as pixoffice's reducer kept them.
+// are the wall clock's.
 func (l *loop) now() time.Time { return l.cfg.Now().Round(0) }
 
 // connect reaches tuios: it reads the lists, which settles whether they are of

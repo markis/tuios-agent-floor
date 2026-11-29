@@ -2,7 +2,7 @@
 // sets in its own font: the badges, the wall board's lines and the floor indicator
 // as the scene hands them over, the one width rule every line is laid out by, and
 // the cells of the half-block grid a line lands in. It ports the half-block part
-// of pixtuoid's display text.
+// of the reference's display text.
 package text
 
 import (

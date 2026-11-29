@@ -160,7 +160,7 @@ func TestAnOutfitsSeedIsTheDirectorysNameInLowercase(t *testing.T) {
 		{"/demo/api", 0x9d06d409c50df839},
 		{"/other/API/", 0x9d06d409c50df839},
 		{"/other/api/.", 0x9d06d409c50df839},
-		{"/home/me/src/pixoffice", 0x7add925b817f931c},
+		{"/home/me/src/office", 0x4125abcc321eb45f},
 		{"/w/a-repository-with-a-long-name", 0xeb10569a973390a0},
 		{"/w/Überbau", 0x75a7fcea716fe7ed},
 		{"/w/İstanbul", 0x2c59f9bb7692013c},

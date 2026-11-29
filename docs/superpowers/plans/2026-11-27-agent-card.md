@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`, branch `card`. Never switch branches in this tree. pixtuoid (`/home/markis/src/pixtuoid`) and pixoffice (`/home/markis/src/pixoffice`) are read-only; tuios is read only at 135eb82 (`git -C /home/markis/src/tuios show 135eb82:<path>`).
-- Never build, install or run Rust, cargo, or any part of pixtuoid. Put this line in every subagent's instructions, reviewers' included.
+- The project is `/home/markis/src/tuios-office`, branch `card`. Never switch branches in this tree. The original source and the earlier office are read-only; tuios is read only at 135eb82 (`git -C /home/markis/src/tuios show 135eb82:<path>`).
+- Never build, install or run Rust, cargo, or any part of the original source. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent contacts the owner's live tuios daemon or socket (anything under `/run/user/1000/tuios`, `$TUIOS_SOCKET`), reads their Claude files, or touches their tmux. The existing scratch-daemon e2e test is the only thing that runs tuios.
 - `.golangci.yml` belongs to the owner and is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report. misspell is US: no British spellings in identifiers or comments ("colour", "centre", "behaviour", "grey"). Formatting is gofumpt and goimports with module path `tuios-office`.
 - Gate before each commit and at the end, all clean: `gofmt -l .` prints nothing; `go vet ./...`; `golangci-lint run ./...` 0 issues; `go mod tidy -diff` prints nothing; `go test -race -count=1 ./...` passes.
@@ -23,7 +23,7 @@
 - Nothing under `internal/scene` imports tcell or calls `time.Now`; every time arrives as an argument. `internal/agent` imports neither `internal/scene`, `internal/tui` nor `internal/tuios`.
 - No change to tuios, to the scene picture (pixels), to `cmd/snap`, or under `internal/refimg/testdata`. Wire fields come from tuios 0.13.3's docs and source (notes §2), never the newer checkout.
 - Slice-specific: every agent string (prompt, model, cost, target, reason, subagent strings) is made a display line with `agent.DisplayLine` at the merge; the card strips again with `agent.StripUnsafe` and cuts by cells (`text.Cells`, whole grapheme clusters), never by runes or bytes. Non-Latin test text and card glyphs are written as `\u` escapes (notes §5).
-- Slice-specific: a ported test carries a comment naming its reference (`// tooltip.rs:505 a_card_lays_its_rows_out_in_padded_cells`); a constant from pixtuoid names its line.
+- Slice-specific: a ported test carries a comment naming its reference (`// tooltip.rs:505 a_card_lays_its_rows_out_in_padded_cells`); a constant from the reference names its line.
 
 ## Review Focus
 
@@ -35,17 +35,17 @@
 
 ## Decisions this plan makes (beyond the design)
 
-1. The heading's left is the agent's label, its right the suffix `text.SuffixOf(id).Tail()` always, as pixtuoid does (tooltip.rs:308), whether or not a namesake shares the label.
-2. The harness tag is pixtuoid's `[cc]`: `fmt.Sprintf("[%-2s]", agent.LabelPrefix(s.Source))` in `th.Source.ByPrefix`'s hue, else `TooltipText`. The footer writes no harness tag, so pixtuoid is the only model.
+1. The heading's left is the agent's label, its right the suffix `text.SuffixOf(id).Tail()` always, as the reference does (tooltip.rs:308), whether or not a namesake shares the label.
+2. The harness tag is the reference's `[cc]`: `fmt.Sprintf("[%-2s]", agent.LabelPrefix(s.Source))` in `th.Source.ByPrefix`'s hue, else `TooltipText`. The footer writes no harness tag, so the reference is the only model.
 3. Shedding goes past the design's six: subagents, stats, model, folder, prompt, task, then under, then detail. A part sheds whole: the subagent block goes with its `+N more` row.
-4. `agent.DisplayLine` is pixtuoid's `one_line` before `DisplaySafe`: a tab or line break reads as a space instead of joining words. A reason empty once made a display line counts as none.
-5. The folder is `agent.StripUnsafe`d and keeps its tail (pixtuoid's `short_cwd`); `DisplaySafe`'s 80-char cap would keep the head.
+4. `agent.DisplayLine` is the reference's `one_line` before `DisplaySafe`: a tab or line break reads as a space instead of joining words. A reason empty once made a display line counts as none.
+5. The folder is `agent.StripUnsafe`d and keeps its tail (the reference's `short_cwd`); `DisplaySafe`'s 80-char cap would keep the head.
 6. A subagent's own slot carries its tuios row as `Slot.Sub` (task, tool count, start), rather than reusing `ToolCallCount`.
 7. The anchor's head row is `LabelAnchor.Y / 2`, which the breath does not move, so the card does not bob. Gap 1 cell. When neither side of the figure has room, the card is pressed against the area's right edge (inside it), over the figure.
-8. Budgets in cells: detail 34 (pixtuoid's 34 chars), tool name 16, subagent type 16, folder 30, lead's nameplate 34; the card is at most 44 cells wide (inner 42), every row cut to that.
+8. Budgets in cells: detail 34 (the reference's 34 chars), tool name 16, subagent type 16, folder 30, lead's nameplate 34; the card is at most 44 cells wide (inner 42), every row cut to that.
 9. A start not after the Unix epoch (`agent_state_at` 0) is unknown and the time is left out; a start in the future reads `<1m`. A leaving agent's time is since `ExitingAt`.
 10. Small words: a subagent's task row leads with `› ` like a pane's prompt (both are what it was asked); a running subagent with an empty `now` shows its `last`; subagent glyphs `●` running (`LabelRunning`), `✓` done (`LabelOk`), `✗` failed (`LabelRequiresAction`), `■` stopped (`TooltipDim`); the stats say `1 tool` / `7 tools`.
-11. The card is `text.Layer.Card`, so `Frame.sameAs` and `held` cover it unchanged. No drop shadow (pixtuoid's widget casts one; the design asks for a filled box). Under `p` the card's time holds with the frame's instant, like everything else drawn.
+11. The card is `text.Layer.Card`, so `Frame.sameAs` and `held` cover it unchanged. No drop shadow (the reference's widget casts one; the design asks for a filled box). Under `p` the card's time holds with the frame's instant, like everything else drawn.
 
 ## File Structure
 

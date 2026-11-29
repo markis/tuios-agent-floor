@@ -1,13 +1,12 @@
 # Movement part A: notes from the reference
 
-What pixtuoid does for the entry walk, the exit walk, floor moves, pathfinding and
+What the reference does for the entry walk, the exit walk, floor moves, pathfinding and
 walking figures, with file and line for every value, rule and test the plan's
 tasks port. Implementers take values from here and never re-derive them.
 
-Reference: `/home/markis/src/pixtuoid` at d2b74bb1. Paths are under
-`crates/pixtuoid-scene/src/` unless they start `core:` (for
-`crates/pixtuoid-core/src/`). Reading only: never build or run any of it. Go paths
-are tuios-office's own, at b49f8fc.
+Reference: the original source at d2b74bb1. Paths are under its scene crate
+unless they start `core:` (for its core crate). Reading only: never build or run
+any of it. Go paths are tuios-office's own, at b49f8fc.
 
 ## 1. Motion tiers
 

@@ -1,8 +1,8 @@
 // Package clouds is the CPU's last ten minutes in the office's windows: each
-// closed slice of the history hangs pixtuoid's cumulus masses over its own
+// closed slice of the history hangs the reference's cumulus masses over its own
 // stretch of the time axis, more and bigger the busier the slice, the oldest at
 // the west end. The masses, their light and their rasters are ported from
-// pixtuoid's clouds.rs; the table from load to masses, the axis and the cache
+// the reference's clouds module; the table from load to masses, the axis and the cache
 // are this package's own.
 //
 // Every length is in cells: x in a slice's own frame (its moment at 0) until a

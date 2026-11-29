@@ -1,15 +1,15 @@
 # Agent card: notes from the references
 
-What pixtuoid's card does, what tuios 0.13.3 sends, and the Go names the plan's
+What the reference's card does, what tuios 0.13.3 sends, and the Go names the plan's
 tasks build on, with file and line for each. Implementers take values from here
 and never re-derive them.
 
-Revisions: pixtuoid `/home/markis/src/pixtuoid` at d2b74bb1 (paths under
-`crates/`; read only, never build or run it). tuios at 135eb82 (0.13.3, the
+Revisions: the original source at d2b74bb1 (paths under its crates; read only,
+never build or run it). tuios at 135eb82 (0.13.3, the
 installed one; read with `git -C /home/markis/src/tuios show 135eb82:<path>`,
 never the checkout's working tree). tuios-office at 5487f6e (branch `card`).
 
-## 1. pixtuoid's card (pixtuoid-scene/src/tooltip.rs)
+## 1. The reference's card (its scene `tooltip.rs`)
 
 | Name | Value | Line |
 |---|---|---|
@@ -48,7 +48,7 @@ Rows of `agent()` (257-367), verbatim formats:
   before the detail cut (388-390).
 - `compact_hms` (neon_sign.rs:36-44): ≥3600 s `"{h}h{m}m"`, ≥60 s `"{m}m"`, else
   `"<1m"`. Go already has it: `text.compactHMS` (internal/scene/text/board.go:344).
-- pixtuoid's words (footer.rs:68-75) are "Running", "Requires action", "Idle",
+- the reference's words (footer.rs:68-75) are "Running", "Requires action", "Idle",
   "Exiting"; the design replaces them with `working`, `needs you`, `idle`,
   `leaving`. Glyphs (footer.rs:45-53) are Go's `text.Running` `●` U+25CF,
   `text.RequiresAction` `◐` U+25D0, `text.Idle` `○` U+25CB, `text.Exiting` `◌`

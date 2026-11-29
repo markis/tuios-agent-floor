@@ -20,7 +20,7 @@ The contract `Build` must fill is written out in `docs/superpowers/plans/2026-11
 - `.golangci.yml` belongs to the owner. Never edit it. `golangci-lint run ./...` reports 0 issues after every task.
 - No Rust, in any form. This applies to reviewers too.
 - Tests never touch the owner's live tuios daemon, sockets or tmux. Run `go test -short ./...`.
-- pixoffice (`/home/markis/src/pixoffice`) is untouched.
+- The earlier office is untouched.
 - **Today's office does not change.** After every task: `go test -short ./...` passes, nothing under `internal/refimg/testdata` changes, and from Task 1 on the golden floors test passes with its golden file unchanged.
 - No existing assertion is removed or loosened, except where a task names one.
 - The catalog (`[furniture.*]` in `assets/pack.toml`) stays the one place a piece's size, ground, seats, dwell, pose, chat and traits are written.

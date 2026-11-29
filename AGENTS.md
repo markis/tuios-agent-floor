@@ -1,6 +1,6 @@
 # AGENTS.md
 
-tuios-office is an animated pixel-art office for agents, drawn in a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle. It is a Go port of the sibling projects pixoffice and pixtuoid, run as a tuios plugin or from a key binding. `README.md` describes what it does for a user; `docs/superpowers/specs/2026-11-26-tuios-office-design.md` is the original design.
+tuios-office is an animated pixel-art office for agents, drawn in a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle. It is a Go port of an earlier office project, run as a tuios plugin or from a key binding. `README.md` describes what it does for a user; `docs/superpowers/specs/2026-11-26-tuios-office-design.md` is the original design.
 
 ## Commands
 
@@ -50,7 +50,7 @@ The central flow: the config (`internal/config`) and `--theme` choose a theme an
 - `config`: the optional config file the owner writes; the office never writes it.
 - `dock`: the plugin's dock cell text.
 - `ending`, `logfile`, `panics`: how a run ends, the log in the state directory, and panic reports that quote no private data.
-- `refimg`: loads pixtuoid's reference PNGs and compares painted buffers to them.
+- `refimg`: loads the reference PNGs and compares painted buffers to them.
 - `scene`: `Render`, the one entry from a viewport, theme and instant to a frame.
 - `tui`: pixel buffer to terminal cells.
 - `tuios`: a small client of tuios's JSON socket; `tuiostest` is a fake daemon.
@@ -87,7 +87,7 @@ Every test update flag rewrites a protected record. Never run one unless the tas
 | `-update-study-room-frames` (`internal/scene`) | `internal/scene/testdata/study-room-frames.golden`, the frame net of `TestTheStudyRoomDrawsItsFrames`: a hash of whole frames of both study-room variants at the same panes and moments, with a cast of eleven agents (30 frames) |
 | `-update-hawkthorne-frames` (`internal/scene`) | `internal/scene/testdata/hawkthorne-frames.golden`, the frame net of `TestTheHawkthorneThemeDrawsItsFrames`: a hash of whole frames of both hawkthorne variants at the same panes and moments, under its own layout, with the study room's cast of eleven agents (30 frames) |
 
-The protected directories are `internal/scene/layout/testdata/` (today's office's records), `internal/refimg/testdata/` (pixtuoid's reference PNGs), `internal/scene/blueprint/testdata/` and `internal/scene/testdata/` (the frame nets). The reference PNGs never change (atmosphere and extras specs); `scripts/reference.sh` made them with a Rust build and must not be run. A failing golden test means the code changed what is drawn: find out why instead of updating. Set `THEME_FRAMES_DIR` (or `STUDY_ROOM_FRAMES_DIR` for the study room's net, `HAWKTHORNE_FRAMES_DIR` for the hawkthorne theme's) to a folder to have each frame that fails the frame net written there as a PNG.
+The protected directories are `internal/scene/layout/testdata/` (today's office's records), `internal/refimg/testdata/` (the reference PNGs), `internal/scene/blueprint/testdata/` and `internal/scene/testdata/` (the frame nets). The reference PNGs never change (atmosphere and extras specs); `scripts/reference.sh` made them with a Rust build and must not be run. A failing golden test means the code changed what is drawn: find out why instead of updating. Set `THEME_FRAMES_DIR` (or `STUDY_ROOM_FRAMES_DIR` for the study room's net, `HAWKTHORNE_FRAMES_DIR` for the hawkthorne theme's) to a folder to have each frame that fails the frame net written there as a PNG.
 
 ## The yardstick
 
@@ -97,7 +97,7 @@ Guards, which must keep passing: `TestTheProgramLinksNoneOfTodaysOffice` (`inter
 
 ## Project rules from the specs (`docs/superpowers/specs/`)
 
-- pixoffice and pixtuoid are read-only references. Copy from them only as the specs say (design spec).
+- The earlier office projects are read-only references. Copy from them only as the specs say (design spec).
 - No Rust is built or run, by you or a subagent (agent-card, atmosphere, extras and layout-files specs). Reading Rust is allowed.
 - Use only tuios's documented surface: the JSON verbs over its socket, the `TUIOS_*` variables of a pane and the config's key bindings. Do not import tuios's Go packages. Target tuios 0.13.3 (design spec, extras spec).
 - The office reads tuios and moves its focus; it never types into a pane (design spec).

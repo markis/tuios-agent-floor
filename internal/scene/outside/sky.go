@@ -93,7 +93,7 @@ func (s *skyTones) band(x, y, gy, glassH int) int {
 	return light.Nearest(s.falloff, share*float32(skyBands-1), x, y)
 }
 
-// color is the sky's cell before the blaze (pixtuoid's PaneSky, celestial.rs:429
+// color is the sky's cell before the blaze (the reference's PaneSky, celestial.rs:429
 // at 1x): the disc where bay hosts it, else a star above the clear rows, else
 // the band.
 func (s *skyTones) color(bay layout.WindowBay, x, y, gy, glassH int) pix.RGB {

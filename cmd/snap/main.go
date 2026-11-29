@@ -1,6 +1,6 @@
 // Command snap writes one frame of the office as a PNG, one 8x8 block per scene
 // pixel with no footer, to set beside the reference images by eye: empty, or with
-// the first agents of the cast pixtuoid's snapshot tool draws.
+// the first agents of the cast the reference snapshot tool draws.
 //
 //	snap --cols 168 --rows 59 --theme office/dracula --layout open-floor --at 2026-01-02T17:00:00Z --agents 6 --busy 0.5 out.png
 package main

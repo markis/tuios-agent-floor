@@ -56,7 +56,7 @@ type Input struct {
 	// Theme is the colors the frame is drawn in.
 	Theme  *theme.Theme
 	Timing clock.Timing
-	// weather is the room's light under a weather pixtuoid's reference snapshots
+	// weather is the room's light under a weather the reference snapshots
 	// were drawn in. Only this package's tests set it; the zero value is
 	// sky.Clear, the weather every office is under.
 	weather sky.Weather
@@ -519,7 +519,7 @@ func momentOf(in *Input) sky.Moment {
 // altitude is how high floor index stands: 0 on the ground floor and 1 on the
 // highest an office can have (agent.MaxFloors), whatever floors are in use, so a
 // floor's city does not change as the building grows over it or shrinks back.
-// pixtuoid counts from its building's top floor instead.
+// The reference counts from its building's top floor instead.
 func altitude(index int) float32 {
 	const top = agent.MaxFloors - 1
 	return float32(min(max(index, 0), top)) / top

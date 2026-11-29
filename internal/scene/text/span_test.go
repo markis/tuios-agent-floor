@@ -45,7 +45,7 @@ func TestALayerEqualsOnlyTheSameText(t *testing.T) {
 		"a badge's name":   func(l *Layer) { l.Badges[0].Name.Text = "cd" },
 		"a badge's place":  func(l *Layer) { l.Badges[0].At.X++ },
 		"a badge more":     func(l *Layer) { l.Badges = append(l.Badges, l.Badges[0]) },
-		"one board column": func(l *Layer) { l.Signs[0].Spans[0].Text = "pixofficE" },
+		"one board column": func(l *Layer) { l.Signs[0].Spans[0].Text = "boardE" },
 		"an ink":           func(l *Layer) { l.Signs[0].Spans[0].Ink.G++ },
 		"an icon":          func(l *Layer) { l.Signs[1].Spans[0].Icon = Up },
 		"a plate's color":  func(l *Layer) { l.Signs[1].Plate = new(pix.RGB{B: 4}) },

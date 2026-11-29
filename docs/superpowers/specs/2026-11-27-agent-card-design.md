@@ -20,12 +20,11 @@ doing. You read the card and then decide whether to go to the agent's pane.
 
 - A card for the agent the badge highlight already follows: the hovered one,
   else the picked one (`Office.lit`). No new keys.
-- pixtuoid's card, ported: a filled box in the theme's tooltip colors
+- The reference card, ported: a filled box in the theme's tooltip colors
   (`TooltipBg`, `TooltipTitle`, `TooltipText`, `TooltipDim`, already in
   `internal/scene/theme`). It has a heading, a rule, then rows, opens below its
-  anchor and flips above when there is no room. Reference:
-  `pixtuoid/crates/pixtuoid-scene/src/tooltip.rs` (`agent`, `Tooltip::card`,
-  `place`) and `pixtuoid/crates/pixtuoid/src/panels/widgets/tooltip.rs`
+  anchor and flips above when there is no room. Reference: its scene
+  `tooltip.rs` (`agent`, `Tooltip::card`, `place`) and its panel `tooltip.rs`
   (`paint_tooltip`). Read the Rust only; never build or run it.
 - The card shows what tuios already knows and the office currently drops: the
   tool's target, the last prompt, context use, and the model and cost when a
@@ -38,7 +37,7 @@ doing. You read the card and then decide whether to go to the agent's pane.
 - Answering an agent's prompt or typing into it from the card. That is the
   agent's pane, one click or Enter away.
 - Fields tuios does not send: tokens used per session and tool-call counts
-  (pixtuoid shows both), and how long the agent has existed. `CreatedAt` is when
+  (the reference shows both), and how long the agent has existed. `CreatedAt` is when
   the office first saw the slot, so it would reset every time the office
   starts.
 - Any change to tuios, to the scene picture (pixels), or to `cmd/snap`.
@@ -64,7 +63,7 @@ doing. You read the card and then decide whether to go to the agent's pane.
   issues.
 - Tests never touch the owner's live tuios daemon, socket, Claude files or tmux.
   The existing scratch-daemon e2e test is the only thing that runs tuios.
-- pixoffice and pixtuoid are read-only. No Rust is built or run.
+- The earlier office and the reference are read-only. No Rust is built or run.
 
 ## What tuios sends (checked)
 
@@ -97,7 +96,7 @@ From the 0.13.3 docs:
 
 The owner picked one of three, on 2026-11-27:
 
-- **A. A card over the office beside the agent (picked).** This is pixtuoid's
+- **A. A card over the office beside the agent (picked).** This is the reference's
   card. You keep looking at the figure while you read, and it fits subagents.
   It covers part of the office, which matters most in a small split pane, so
   the card sheds rows when it doesn't fit (see Placing the card).
@@ -113,21 +112,21 @@ The owner picked one of three, on 2026-11-27:
 
 From top to bottom, a row appearing only when it has something to say:
 
-1. **Heading.** The harness tag (`[cc]`, as the footer and pixtuoid show it) and
+1. **Heading.** The harness tag (`[cc]`, as the footer and the reference show it) and
    the agent's nameplate in bold title ink, with the nameplate's suffix flush
-   right in dim ink. This is pixtuoid's heading, with tuios-office's own
+   right in dim ink. This is the reference's heading, with tuios-office's own
    `text.Nameplate` and `text.SuffixOf`.
 2. A rule across the card.
 3. **State.** The state's glyph and word in its footer rung color: working,
    needs you, idle or leaving. A working agent's tool name follows in its
-   tool-glow color, as in pixtuoid (`· Bash`).
+   tool-glow color, as in the reference (`· Bash`).
 4. **Detail.** For a working agent, the tool's target (`go test ./...`). For an
-   agent that needs you, the reason, led by `?` as in pixtuoid. A leaving agent
-   shows neither, as in pixtuoid.
+   agent that needs you, the reason, led by `?` as in the reference. A leaving agent
+   shows neither, as in the reference.
 5. **Under.** For a subagent, `↳ under <lead's nameplate>`.
 6. **Task.** For a subagent, its `description` (what it was asked).
 7. **Prompt.** For a pane, `› ` and the first line of the last prompt.
-8. **Folder.** `▤` and a short form of the folder, its tail kept, as pixtuoid's
+8. **Folder.** `▤` and a short form of the folder, its tail kept, as the reference's
    `short_cwd`.
 9. **Model.** `★` and the model, when tuios has one.
 10. **Stats.** `◷` and the time in the current state, such as `4m working`. For a
@@ -144,7 +143,7 @@ From top to bottom, a row appearing only when it has something to say:
     `+N more` when there are more.
 
 Every agent string goes through `agent.DisplaySafe` and is cut to a cell budget
-with an ellipsis. pixtuoid cuts a detail at 34 characters. The builder picks
+with an ellipsis. The reference cuts a detail at 34 characters. The builder picks
 budgets that keep the card under about 44 cells wide.
 
 ### Getting the facts into the office
@@ -177,7 +176,7 @@ budgets that keep the card under about 44 cells wide.
 
 - **Anchor.** The card anchors to the figure, not to the pointer, so a hovered
   card and a Tab-picked card sit in the same place and follow a walking agent.
-  This differs from pixtuoid, which opens at the pointer because it has no
+  This differs from the reference, which opens at the pointer because it has no
   keyboard pick. The anchor is the figure's right edge at its head row: the
   card opens a gap to the right of the figure and flips to its left when it
   would cross the right edge. It starts at the head's row and goes down,
@@ -196,7 +195,7 @@ budgets that keep the card under about 44 cells wide.
 
   It always keeps the heading, the rule and the state. When it is wider than
   the area, its text is cut to the area. In a pane narrower than the card's
-  narrowest (pixtuoid's 20 cells), it is clipped at the edge.
+  narrowest (the reference's 20 cells), it is clipped at the edge.
 
 ### Drawing it
 
@@ -224,7 +223,7 @@ budgets that keep the card under about 44 cells wide.
   limits above.
 - Whether the card is part of `text.Layer` or a separate frame field.
 - How the card's tests pin content. A text dump of the card's cells, like
-  pixtuoid's tests, is the suggestion.
+  the reference's tests, is the suggestion.
 - README: a sentence under the office's keys about the card.
 
 ## Decisions I made for the owner to check

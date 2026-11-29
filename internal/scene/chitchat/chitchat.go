@@ -1,6 +1,6 @@
 // Package chitchat decides who talks to whom, and what they say: agents at one
 // spot trade quips in turn, a few seconds at a time, and a frame shows the speaker's
-// line as a bubble over its badge. It is a port of pixtuoid's chitchat.rs.
+// line as a bubble over its badge. It ports the reference's chitchat module.
 package chitchat
 
 import (

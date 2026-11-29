@@ -1,7 +1,7 @@
 // Package layout is the office's geometry: rectangles and viewports, the
 // furniture table, the walkable mask with its coarse routing grid, the north
 // wall's windows, and Compute, which lays a whole office out from a viewport and
-// a floor's seed. It ports pixtuoid's scene layout; the compass is screen-space,
+// a floor's seed. It ports the reference's scene layout; the compass is screen-space,
 // so east is +x, south is +y and north is the top.
 //
 // Pixel and layout coordinates are int. The reference keeps them in u16, where

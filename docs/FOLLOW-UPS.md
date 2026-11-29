@@ -56,7 +56,7 @@ The themes stages' notes files hold the reviewers' minor findings: `docs/superpo
 
 ## The fourth at a shareable spot stands on the first (found 2026-11-28)
 
-`rankOffsetX` (`internal/scene/figure/seat.go`) steps the second arrival east and the third west, and gives the fourth and every later one no offset, so the fourth draws exactly on top of the first. Only exclusive pieces are claim-guarded, and several bundled stops are shareable (the water cooler, the vending machine, the printer), so four idle agents on one floor can all pick the same stop. The comment cites the reference (`anchors.rs:121-131`), so it may be the reference's own behaviour; worth checking whether pixtuoid caps a shareable stop's occupancy somewhere this port missed.
+`rankOffsetX` (`internal/scene/figure/seat.go`) steps the second arrival east and the third west, and gives the fourth and every later one no offset, so the fourth draws exactly on top of the first. Only exclusive pieces are claim-guarded, and several bundled stops are shareable (the water cooler, the vending machine, the printer), so four idle agents on one floor can all pick the same stop. The comment cites the reference (`anchors.rs:121-131`), so it may be the reference's own behaviour; worth checking whether the reference caps a shareable stop's occupancy somewhere this port missed.
 
 ## Small findings of the 2026-11-28 review (found 2026-11-28)
 

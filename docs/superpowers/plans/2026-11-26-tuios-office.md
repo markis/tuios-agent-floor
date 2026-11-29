@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `tuios-office`, a new project copied from pixoffice's office and shipped with a tuios plugin manifest, runs in a tuios pane and shows every agent tuios tracks as a person working at a desk. A click, or Tab and Enter, takes the owner to that agent's pane.
+**Goal:** `tuios-office`, a new project copied from the earlier office and shipped with a tuios plugin manifest, runs in a tuios pane and shows every agent tuios tracks as a person working at a desk. A click, or Tab and Enter, takes the owner to that agent's pane.
 
-**Architecture:** First, pixoffice's scene, TUI, config and art are copied into a new module, `tuios-office`, without its Claude feed. Then a new package `internal/tuios` talks to the tuios daemon over its JSON socket: one connection for requests, one for the event stream. A `Source` there builds `agent.Scene` snapshots from `list-agents` and `list-windows`. Events trigger those reads again, coalesced, and tool entries name the tool in flight. The TUI draws as pixoffice does. It gains a pointer and pick keys, hit-tests the last frame, highlights a badge, and asks the source to jump.
+**Architecture:** First, the earlier office's scene, TUI, config and art are copied into a new module, `tuios-office`, without its Claude feed. Then a new package `internal/tuios` talks to the tuios daemon over its JSON socket: one connection for requests, one for the event stream. A `Source` there builds `agent.Scene` snapshots from `list-agents` and `list-windows`. Events trigger those reads again, coalesced, and tool entries name the tool in flight. The TUI draws as the earlier office does. It gains a pointer and pick keys, hit-tests the last frame, highlights a badge, and asks the source to jump.
 
-**Tech Stack:** Go 1.27.4, module `tuios-office`; `tcell v3.6.0`, `BurntSushi/toml`, `clipperhouse/displaywidth` (as pixoffice has them); the standard library (`net`, `encoding/json`, `bufio`) for the socket. No new dependencies. tuios 0.13.3 as the daemon.
+**Tech Stack:** Go 1.27.4, module `tuios-office`; `tcell v3.6.0`, `BurntSushi/toml`, `clipperhouse/displaywidth` (as the earlier office has them); the standard library (`net`, `encoding/json`, `bufio`) for the socket. No new dependencies. tuios 0.13.3 as the daemon.
 
 **Spec:** `docs/superpowers/specs/2026-11-26-tuios-office-design.md` (approved 2026-11-26; revised the same day for the new project, at the owner's word).
 
@@ -14,16 +14,16 @@
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`. pixoffice at `/home/markis/src/pixoffice` is read-only. Read it only with `git -C /home/markis/src/pixoffice show fb7c9f5:<path>` or `git … archive fb7c9f5 <paths>`. Never check out, switch, stash or write there. Another agent's zoom run may be working in that tree.
-- `.golangci.yml` is copied from pixoffice and belongs to the owner. It is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit. A `//nolint` is allowed only as one line naming the linter with a true reason, and it is listed in the task report.
-- Never build, install or run Rust, or compile any part of pixtuoid. Put this line in every subagent's instructions, reviewers' included.
+- The project is `/home/markis/src/tuios-office`. The earlier office's repo is read-only. Read it only with `git -C <earlier-office> show fb7c9f5:<path>` or `git … archive fb7c9f5 <paths>`. Never check out, switch, stash or write there. Another agent's zoom run may be working in that tree.
+- `.golangci.yml` is copied from the earlier office and belongs to the owner. It is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit. A `//nolint` is allowed only as one line naming the linter with a true reason, and it is listed in the task report.
+- Never build, install or run Rust, or compile any part of the reference. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent connects to the owner's live tuios daemon (anything under `/run/user/1000/tuios`, or the `$TUIOS_SOCKET` of the session), reads their Claude files, or touches their tmux. A test passes an explicit socket path to a fake daemon, or to the scratch daemon of Task 8. `SocketPath` takes `getenv`, and no test hands it the real environment.
 - Don't install into `~/.local/bin`, don't edit `~/.config/tuios/config.toml`, and don't run `tuios plugins install`, `approve`, `enable`, `link` or `dev`. The controller asks the owner after Task 8. `tuios plugins check` is allowed: it only reads the folder.
 - Target tuios 0.13.3 (commit 135eb82). Verb parameters and results are in `git -C /home/markis/src/tuios show 135eb82:internal/session/verb_protocol.go`. The wire format is in `135eb82:docs/protocol.md` ("Transport and framing", "Response envelope", "Event stream"). The checkout's newer docs don't count.
 - Unix socket paths stay short. A test's socket folder comes from `os.MkdirTemp("", "pxt")` and is removed in `t.Cleanup`, never `t.TempDir()`, which can exceed the 108-byte limit.
 - Any text from tuios that reaches the screen passes `agent.DisplaySafe` (labels) or `agent.StripUnsafe` (notices). Nothing tuios sends is logged beyond verb names and error codes.
 - Nothing under `internal/scene` imports tcell or calls `time.Now`. `internal/agent` imports neither `internal/scene`, `internal/tui` nor `internal/tuios`.
-- No cgo, Linux only, local git only (the repo has no remote). Before each commit: `gofmt -l .` prints nothing, and `go vet ./...`, `go test -race ./...`, `go mod tidy -diff` and `golangci-lint run ./...` pass. Commit subjects follow pixoffice's style (`feat: …`, `fix: …`, `refactor: …`, `test: …`, `docs: …`) and end with the attribution trailer the session gives. Kill only processes you started, by pid.
+- No cgo, Linux only, local git only (the repo has no remote). Before each commit: `gofmt -l .` prints nothing, and `go vet ./...`, `go test -race ./...`, `go mod tidy -diff` and `golangci-lint run ./...` pass. Commit subjects follow the earlier office's style (`feat: …`, `fix: …`, `refactor: …`, `test: …`, `docs: …`) and end with the attribution trailer the session gives. Kill only processes you started, by pid.
 
 ## Review Focus
 
@@ -37,7 +37,7 @@
 
 | Path | Responsibility |
 |---|---|
-| `assets/`, `internal/scene/…`, `internal/tui`, `internal/config`, `internal/ending`, `internal/logfile`, `internal/panics`, `internal/refimg`, `cmd/snap`, `scripts/` | Copied from pixoffice at fb7c9f5 (Task 1) |
+| `assets/`, `internal/scene/…`, `internal/tui`, `internal/config`, `internal/ending`, `internal/logfile`, `internal/panics`, `internal/refimg`, `cmd/snap`, `scripts/` | Copied from the earlier office at fb7c9f5 (Task 1) |
 | `internal/agent/` | Copied package, pruned of the feed's parts; gains `DeriveLabel` |
 | `internal/tuios/path.go` | Where the daemon's socket is |
 | `internal/tuios/client.go` | One request connection: `Call`, the error type |
@@ -52,7 +52,7 @@
 | `internal/tui/app.go` | Pointer and pick keys |
 | `internal/tui/hit.go` | Hit test over the last frame |
 | `internal/tui/office.go` | `Live.Warning`, `Live.Go`, hover, selection, highlight |
-| `cmd/tuios-office/` | The program: written from `cmd/pixoffice`, starting the source |
+| `cmd/tuios-office/` | The program: written from the earlier office's program, starting the source |
 | `tuios-plugin.toml` | The plugin manifest (Task 8) |
 
 ---
@@ -60,27 +60,27 @@
 ### Task 1: Copy the office into tuios-office
 
 **Files:**
-- Copy from pixoffice fb7c9f5: `assets/`, `internal/scene/`, `internal/tui/`, `internal/config/`, `internal/ending/`, `internal/logfile/`, `internal/panics/`, `internal/refimg/`, `internal/agent/*.go` (the package only), `cmd/snap/`, `scripts/`, `.golangci.yml`, `.gitignore`, `LICENSE`, `go.mod`, `go.sum`
+- Copy from the earlier office at fb7c9f5: `assets/`, `internal/scene/`, `internal/tui/`, `internal/config/`, `internal/ending/`, `internal/logfile/`, `internal/panics/`, `internal/refimg/`, `internal/agent/*.go` (the package only), `cmd/snap/`, `scripts/`, `.golangci.yml`, `.gitignore`, `LICENSE`, `go.mod`, `go.sum`
 - Create: `README.md`
 - Modify: `go.mod`, every `.go` import, `internal/agent/text.go`, `event.go`, `caps.go`, `state.go`, `internal/refimg/sample.go`, `internal/scene/text/badge_test.go`, `internal/config/config.go`, `internal/logfile/logfile.go`, `internal/scene/text/board.go`, `internal/scene/footer/footer.go`
 - Test: the copied suites, plus `internal/agent/text_test.go`, `internal/config/config_test.go`, `internal/logfile/logfile_test.go`, `internal/scene/text/board_test.go`
 
 **Interfaces:**
 - Produces:
-  - Module `tuios-office`. Every package keeps its pixoffice name and API, except as listed here.
+  - Module `tuios-office`. Every package keeps its name and API, except as listed here.
   - `func agent.DeriveLabel(source, cwd string) agent.Label`: `CwdDerived(JoinLabel(LabelPrefix(source), DisplaySafe(base)))` when `CwdBasename(cwd)` gives a base that is non-empty once made safe, else `PrefixFallback(LabelPrefix(source))`. This is `decode.ClaudeDeriveLabel`'s cwd rule, without its subagent-path rule.
   - Removed from `internal/agent`: `Slot.SessionID`, `Slot.PID`, `Slot.Tmux`, `eqPID`, `PidIdentity`, every `Event` type and its helpers in `event.go` (`TurnKey`, `Resolution`, `RequestKeys`, `Tagged`, …), and `Caps`, `CapsOf`, `ChildEndInference` in `caps.go`. Kept: `ToolDetail`, `TaskDetail`, `GenericDetail`, `ToolDetailFromName`, `Display`, `IsTask` and `LabelPrefix`. Move what `event.go` keeps next to `ToolKind` in `state.go` if `event.go` would hold only that.
   - `config.Path` ends in `tuios-office/config.toml`. `logfile`'s `program` is `"tuios-office"`. `text.BoardBrand` is `"tuios-office"`. `footer.Warning`'s copy says "restart tuios-office".
 
-- [ ] **Step 1: Copy.** `git -C /home/markis/src/pixoffice archive fb7c9f5 assets internal/scene internal/tui internal/config internal/ending internal/logfile internal/panics internal/refimg internal/agent cmd/snap scripts .golangci.yml .gitignore LICENSE go.mod go.sum | tar -x -C /home/markis/src/tuios-office`. Then delete `internal/agent/feed`, `reduce`, `claude`, `decode`, `hook`, `proc` and `transcript`. Set `go.mod`'s module to `tuios-office`, and rewrite every `"pixoffice/` import to `"tuios-office/`.
+- [ ] **Step 1: Copy.** `git -C <earlier-office> archive fb7c9f5 assets internal/scene internal/tui internal/config internal/ending internal/logfile internal/panics internal/refimg internal/agent cmd/snap scripts .golangci.yml .gitignore LICENSE go.mod go.sum | tar -x -C /home/markis/src/tuios-office`. Then delete `internal/agent/feed`, `reduce`, `claude`, `decode`, `hook`, `proc` and `transcript`. Set `go.mod`'s module to `tuios-office`, and rewrite every import path that named the earlier module to `"tuios-office/`.
 - [ ] **Step 2: Write the failing tests.**
-  - `TestDeriveLabel`: `("claude-code", "/home/u/src/pixoffice")` gives `cc·pixoffice`, `CwdDerived`. `("kimi", "")` gives `kimi`, `PrefixFallback` (a source whose prefix Task 3 leaves alone). A basename of `"\x1b[31m"` gives the prefix alone.
-  - The copied `config` and `logfile` tests that name the `pixoffice` folder now expect `tuios-office`.
+  - `TestDeriveLabel`: `("claude-code", "/home/u/src/office")` gives `cc·office`, `CwdDerived`. `("kimi", "")` gives `kimi`, `PrefixFallback` (a source whose prefix Task 3 leaves alone). A basename of `"\x1b[31m"` gives the prefix alone.
+  - The copied `config` and `logfile` tests that name the earlier office's folder now expect `tuios-office`.
   - The board test expects `BoardBrand == "tuios-office"`. A new `TestTheNarrowestBoardShowsTheWholeBrand` builds the board at the smallest office the layout allows (`layout.MinSize()`) and finds `tuios-office` whole in its first line. If it can't fit, stop and report: the brand is the owner's call.
 - [ ] **Step 3: Run `go build ./... ; go test ./...`.** Expected: build errors only in `internal/refimg/sample.go` and `internal/scene/text/badge_test.go` (they import `decode`), and the new tests failing.
-- [ ] **Step 4: Implement.** Add `DeriveLabel`. `refimg` and `badge_test` call `agent.DeriveLabel("claude-code", cwd).Text`. Prune `internal/agent` as listed. Rewrite `id.go`'s package comment without "the events decoded from them, the scene state the reducer folds those events into". Rename the four strings. Run `go mod tidy`: `fsnotify` and `golang.org/x/sys` leave if nothing imports them. Write a short `README.md`: what tuios-office is, that it comes from pixoffice at fb7c9f5 (itself a port of pixtuoid, MIT, see `LICENSE`), and that it has no data source until the next commits.
-- [ ] **Step 5: Run the full gate:** `gofmt -l .`, `go vet ./...`, `go test -race ./...`, `go mod tidy -diff`, `golangci-lint run ./...`. Expected: clean. `grep -rn 'pixoffice' --include='*.go' .` shows only comments that name pixoffice as the source or history, each listed in the report.
-- [ ] **Step 6: Commit** `feat: the office, copied from pixoffice at fb7c9f5`.
+- [ ] **Step 4: Implement.** Add `DeriveLabel`. `refimg` and `badge_test` call `agent.DeriveLabel("claude-code", cwd).Text`. Prune `internal/agent` as listed. Rewrite `id.go`'s package comment without "the events decoded from them, the scene state the reducer folds those events into". Rename the four strings. Run `go mod tidy`: `fsnotify` and `golang.org/x/sys` leave if nothing imports them. Write a short `README.md`: what tuios-office is, that it comes from the earlier office at fb7c9f5 (itself a port of the reference, MIT, see `LICENSE`), and that it has no data source until the next commits.
+- [ ] **Step 5: Run the full gate:** `gofmt -l .`, `go vet ./...`, `go test -race ./...`, `go mod tidy -diff`, `golangci-lint run ./...`. Expected: clean. A source scan for the earlier module name shows only comments that name it as the source or history, each listed in the report.
+- [ ] **Step 6: Commit** `feat: the office, copied from the earlier office at fb7c9f5`.
 
 ### Task 2: The socket client and a fake daemon
 
@@ -139,7 +139,7 @@
   - `TestMergeMakesSubagents`: `SubagentList` `[{id:"s1", type:"Explore", state:"running", now:"Grep: foo"}, {id:"s2", state:"done"}]` on window `a` gives a slot `SubagentID("a","s1")` with `ParentID = PaneID("a")`, `Running` with `ToolSearch`, and label `JoinLabel(LabelPrefix(harness), DisplaySafe("Explore"))` (just the prefix when `type` is empty). `s2` is created already exiting or, if it exists, set exiting. The returned map gives `s1` the pane `{Session, "a"}`.
   - `TestMergeUsesMetaNowBeforeAnyTool`: a `working` row with `Meta["now"] = "Read: x.go"` and no entry in `tools` gives `Running` with `ToolRead`. An entry in `tools` wins over `meta`.
 - [ ] **Step 2: Run `go test ./internal/tuios/ ./internal/agent/`.** Expected: FAIL.
-- [ ] **Step 3: Implement.** `exitGrace = 4500 * time.Millisecond`, pixoffice's reducer's `ExitGrace`, so the walk-out lasts as it did there. `Merge` never seats anyone. The source seats (Task 4). The activity changes only when `!old.Equal(new)`. `StateStartedAt` moves only when the activity's `Kind` changes. `Merge` leaves `Scene.Today` nil.
+- [ ] **Step 3: Implement.** `exitGrace = 4500 * time.Millisecond`, the earlier office's reducer's `ExitGrace`, so the walk-out lasts as it did there. `Merge` never seats anyone. The source seats (Task 4). The activity changes only when `!old.Equal(new)`. `StateStartedAt` moves only when the activity's `Kind` changes. `Merge` leaves `Scene.Today` nil.
 - [ ] **Step 4: Run `go test -race ./internal/tuios/ ./internal/agent/`.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat: tuios's agents as the office's slots`.
 
@@ -174,14 +174,14 @@
   - `TestScenesAreSnapshots`: a scene returned before an update doesn't change after it.
   - `TestAPanicFailsTheSource`: a test-only panic, hooked through an unexported `mergeFunc` variable, sends a `panics` error on `Failed()`.
 - [ ] **Step 2: Run `go test ./internal/tuios/`.** Expected: FAIL.
-- [ ] **Step 3: Implement.** One goroutine owns the scene, and the stream reader is a second one. Both run under `panics.Run`, which sends to `Failed`. Events only mark the lists dirty. A timer then runs one re-read no sooner than `refreshEvery = 250 * time.Millisecond` after the last. After `Merge`, the loop seats with `s.SeatUnseated(func(*agent.Slot) bool { return true }, func(*agent.Slot) *time.Time { return new(now) })`, as pixoffice's reducer did. It publishes `scene.Clone()` through an `atomic.Pointer`. A ticker of 500 ms runs `Merge` with the last lists, so exits expire without events. Capacities arrive through an `atomic.Pointer` plus a wake channel and run `scene.SetCapacities(caps, now)`. The three warning strings are exactly the ones in the tests. `Done` closes when both goroutines have ended after `ctx` ends.
+- [ ] **Step 3: Implement.** One goroutine owns the scene, and the stream reader is a second one. Both run under `panics.Run`, which sends to `Failed`. Events only mark the lists dirty. A timer then runs one re-read no sooner than `refreshEvery = 250 * time.Millisecond` after the last. After `Merge`, the loop seats with `s.SeatUnseated(func(*agent.Slot) bool { return true }, func(*agent.Slot) *time.Time { return new(now) })`, as the earlier office's reducer did. It publishes `scene.Clone()` through an `atomic.Pointer`. A ticker of 500 ms runs `Merge` with the last lists, so exits expire without events. Capacities arrive through an `atomic.Pointer` plus a wake channel and run `scene.SetCapacities(caps, now)`. The three warning strings are exactly the ones in the tests. `Done` closes when both goroutines have ended after `ctx` ends.
 - [ ] **Step 4: Run `go test -race -count=3 ./internal/tuios/`.** Expected: PASS, three times.
 - [ ] **Step 5: Commit** `feat: the office's agents, from tuios`.
 
 ### Task 5: The program
 
 **Files:**
-- Create: `cmd/tuios-office/main.go`, written from `git -C /home/markis/src/pixoffice show fb7c9f5:cmd/pixoffice/main.go`
+- Create: `cmd/tuios-office/main.go`, written from `git -C <earlier-office> show fb7c9f5:cmd/main.go`
 - Create, from the same folder's tests: `cmd/tuios-office/main_test.go`, `config_test.go`, `crash_test.go`, `hangup_test.go`, `sigpipe_test.go`, `stalled_test.go`, `suspend_test.go`, `office_test.go`, `house_test.go`
 - Modify: `internal/tui/office.go`, `internal/scene/footer/footer.go` (remove `Warning`), `README.md`
 - Test: those, and `internal/tui/office_test.go`
@@ -191,11 +191,11 @@
 - Produces:
   - `tui.Live`: `Dead func() []string` is replaced by `Warning func() string`, which gives the footer's warning, or `""` for none. `Scene`, `Seats` and `MostDesks` stay.
   - `cmd/tuios-office`'s `live` interface: `Scene() *agent.Scene`, `Warning() string`, `SetCapacities(caps *[agent.MaxFloors]int)`, `Failed() <-chan error`, `Done() <-chan struct{}`. `office.start` is `func(ctx context.Context, cfg *tuios.Config) live`, and `startSource` wraps `tuios.Start`.
-  - Flags: `--theme`, `--motion`, `--weather` and `--max-desks`, as pixoffice has them. No `--socket`, no `--claude-dir`.
+  - Flags: `--theme`, `--motion`, `--weather` and `--max-desks`, as the earlier office has them. No `--socket`, no `--claude-dir`.
 
-- [ ] **Step 1: Port the tests first.** Keep every pixoffice test whose subject is the terminal, signals, crashes, the config or the office's frames, with any fake feed replaced by a fake `live`. Leave out those whose subject is the feed's sources, its hook socket, Claude's directory, or Ctrl+Z lending the socket. List each one left out in the report. New: `TestFlagsAreGone`: `--socket x` and `--claude-dir x` fail with status 2, like any unknown flag. `TestTheSourceGetsTheSessionAndSocket`: with `getenv` giving `TUIOS_SOCKET=/s` and `TUIOS_SESSION=work`, the started config has `Path=/s` and `Session=work`, and `Caps` equal to `office.Boot`'s. `TestTheFooterShowsTheSourcesWarning` (in `internal/tui`): a `Live.Warning` of `"tuios went away — retrying"` puts that text in the footer's warning tier.
+- [ ] **Step 1: Port the tests first.** Keep every earlier office test whose subject is the terminal, signals, crashes, the config or the office's frames, with any fake feed replaced by a fake `live`. Leave out those whose subject is the feed's sources, its hook socket, Claude's directory, or Ctrl+Z lending the socket. List each one left out in the report. New: `TestFlagsAreGone`: `--socket x` and `--claude-dir x` fail with status 2, like any unknown flag. `TestTheSourceGetsTheSessionAndSocket`: with `getenv` giving `TUIOS_SOCKET=/s` and `TUIOS_SESSION=work`, the started config has `Path=/s` and `Session=work`, and `Caps` equal to `office.Boot`'s. `TestTheFooterShowsTheSourcesWarning` (in `internal/tui`): a `Live.Warning` of `"tuios went away — retrying"` puts that text in the footer's warning tier.
 - [ ] **Step 2: Run `go test ./cmd/tuios-office/ ./internal/tui/`.** Expected: FAIL.
-- [ ] **Step 3: Implement.** From pixoffice's `main.go`, drop `placeFlags`, `options.feed`, `app.OnSuspend(…)`, `releaseWait` and `sourcesOf`. Every message says `tuios-office`. The package comment says the office shows the agents tuios tracks, reads them from tuios's socket, and writes only its log and crash file. `run`'s state-folder warning names the log and the crash file, not the day's count. `README.md` gains usage: the office runs inside tuios, reads `$TUIOS_SOCKET`, and takes the four flags.
+- [ ] **Step 3: Implement.** From the earlier office's `main.go`, drop `placeFlags`, `options.feed`, `app.OnSuspend(…)`, `releaseWait` and `sourcesOf`. Every message says `tuios-office`. The package comment says the office shows the agents tuios tracks, reads them from tuios's socket, and writes only its log and crash file. `run`'s state-folder warning names the log and the crash file, not the day's count. `README.md` gains usage: the office runs inside tuios, reads `$TUIOS_SOCKET`, and takes the four flags.
 - [ ] **Step 4: Run the full gate.** Expected: clean.
 - [ ] **Step 5: Commit** `feat: tuios-office shows tuios's agents`.
 
@@ -270,7 +270,7 @@
   6. Cleanup sends `kill-server`, then kills the daemon's pid if it's still alive after 2 s, then removes the folder.
 - [ ] **Step 2: Run `go test -run TestTheSourceAgainstAScratchTuios -v ./internal/tuios/`.** Expected: PASS, with tuios 0.13.3 on `PATH`. Then check that no `tuios daemon` started by the test is left: `pgrep -f "tuios daemon"` lists only pids that existed before the run.
 - [ ] **Step 3: Write `tuios-plugin.toml`** exactly as the spec's "How the office opens" gives it. Run `tuios plugins check /home/markis/src/tuios-office` (skip if `tuios` isn't on `PATH`, and say so). Expected: no problem reported. If 0.13.3 refuses a key, report the exact message and don't guess another.
-- [ ] **Step 4: Write the README's "In tuios" section.** Build with `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`. Add the config entry from the spec verbatim (`key = "prefix+alt+o"`, `type = "pane"`, `command = "tuios-office"`, `description = "Office"`), and say to check the key with `tuios keybinds doctor`. Add the keys: Tab and Shift+Tab, Enter, Esc, a click, `j`/`k`, `p`, `q`. Say that the office needs the pane's `admin` grant (the open default) to see every session and to jump. Say that the config lives at `~/.config/tuios-office/config.toml`, where pixoffice's `config.toml` can be copied, since the keys are the same. Add the plugin: `tuios plugins install --grant admin /home/markis/src/tuios-office` from a terminal outside tuios, why it asks for `admin`, and that each rebuild needs `tuios plugins approve --grant admin local.tuios-office` again.
+- [ ] **Step 4: Write the README's "In tuios" section.** Build with `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`. Add the config entry from the spec verbatim (`key = "prefix+alt+o"`, `type = "pane"`, `command = "tuios-office"`, `description = "Office"`), and say to check the key with `tuios keybinds doctor`. Add the keys: Tab and Shift+Tab, Enter, Esc, a click, `j`/`k`, `p`, `q`. Say that the office needs the pane's `admin` grant (the open default) to see every session and to jump. Say that the config lives at `~/.config/tuios-office/config.toml`, where a `config.toml` from the earlier office can be copied, since the keys are the same. Add the plugin: `tuios plugins install --grant admin /home/markis/src/tuios-office` from a terminal outside tuios, why it asks for `admin`, and that each rebuild needs `tuios plugins approve --grant admin local.tuios-office` again.
 - [ ] **Step 5: Run the full gate.** Expected: clean.
 - [ ] **Step 6: Commit** `feat: the tuios plugin manifest; test: the source against a scratch tuios; docs: setting it up`.
 
