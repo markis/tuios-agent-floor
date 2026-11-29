@@ -5,8 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // parses counts the runs of Parse, for the tests that hold that no process

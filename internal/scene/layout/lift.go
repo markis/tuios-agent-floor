@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // Lifting today's office: the plain floor one of Compute's scenes is, as Build

@@ -1,10 +1,10 @@
 package paint
 
 import (
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // black is the darkest color, which the tests lay their buffers in.

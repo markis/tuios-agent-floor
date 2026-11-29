@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/panics"
-	"tuios-office/internal/tuios"
-	"tuios-office/internal/tuios/tuiostest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/panics"
+	"tuios-agent-floor/internal/tuios"
+	"tuios-agent-floor/internal/tuios/tuiostest"
 )
 
 const (

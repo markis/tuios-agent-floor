@@ -5,13 +5,13 @@ import (
 	"slices"
 	"time"
 
-	"tuios-office/internal/busy"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/outside"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/busy"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/outside"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // Input is what a frame's clouds are drawn from.

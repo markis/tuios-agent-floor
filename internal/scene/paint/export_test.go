@@ -3,12 +3,12 @@ package paint
 import (
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // Today's values of the painter, as the constants and fixed colors it held

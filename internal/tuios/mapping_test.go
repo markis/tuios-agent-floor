@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 func reason(a agent.Activity) string {

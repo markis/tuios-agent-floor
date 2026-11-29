@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 
 	"github.com/clipperhouse/displaywidth"
 )

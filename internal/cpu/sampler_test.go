@@ -11,8 +11,8 @@ import (
 
 	pscpu "github.com/shirou/gopsutil/v4/cpu"
 
-	"tuios-office/internal/busy"
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/busy"
+	"tuios-agent-floor/internal/panics"
 )
 
 var errBoom = errors.New("boom")

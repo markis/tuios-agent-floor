@@ -1,4 +1,4 @@
-// Command tuios-office shows a terminal office in a tuios pane, with the agents that tuios tracks
+// Command tuios-agent-floor shows a terminal office in a tuios pane, with the agents that tuios tracks
 // at its desks. It reads them from tuios's socket and only ever moves tuios's focus there (switch-session,
 // focus-window and, for another machine, open-host-connection) and, as a plugin, sets its dock cell
 // (plugin-cell); it never types into a pane. In its state directory it writes only its log and its crash
@@ -22,18 +22,18 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/busy"
-	"tuios-office/internal/config"
-	"tuios-office/internal/cpu"
-	"tuios-office/internal/logfile"
-	"tuios-office/internal/panics"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/tui"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/busy"
+	"tuios-agent-floor/internal/config"
+	"tuios-agent-floor/internal/cpu"
+	"tuios-agent-floor/internal/logfile"
+	"tuios-agent-floor/internal/panics"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/tui"
+	"tuios-agent-floor/internal/tuios"
 )
 
 const (
@@ -77,7 +77,7 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 	case errors.Is(err, flag.ErrHelp):
 		return 0
 	case err != nil:
-		fmt.Fprintln(stderr, "tuios-office:", err)
+		fmt.Fprintln(stderr, "tuios-agent-floor:", err)
 		return 2
 	}
 	switch {
@@ -93,7 +93,7 @@ func command(args []string, getenv func(string) string, stderr io.Writer, of *of
 		return 0
 	case errors.Is(err, tui.ErrCrashed): // which has said so
 	default:
-		fmt.Fprintln(stderr, "tuios-office:", err)
+		fmt.Fprintln(stderr, "tuios-agent-floor:", err)
 	}
 	return 1
 }
@@ -116,7 +116,7 @@ type options struct {
 }
 
 func parseOptions(args []string, getenv func(string) string, out io.Writer) (options, error) {
-	fs := flag.NewFlagSet("tuios-office", flag.ContinueOnError)
+	fs := flag.NewFlagSet("tuios-agent-floor", flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // Parse prints its error, which main prints as well
 	// A flag left out is told from one that says its default, so neither has a default here. Its
 	// usage lists the themes and their variants, whose names are read only when it is printed
@@ -280,7 +280,7 @@ func run(o *options, getenv func(string) string, stderr io.Writer, of *office) e
 	// The config's warnings go before the screen opens, which would hide them.
 	for _, w := range o.warnings {
 		slog.Warn(w)
-		fmt.Fprintln(stderr, "⚠ tuios-office:", w)
+		fmt.Fprintln(stderr, "⚠ tuios-agent-floor:", w)
 	}
 	if err := tui.CheckEnvironment(getenv); err != nil {
 		return err
@@ -288,12 +288,12 @@ func run(o *options, getenv func(string) string, stderr io.Writer, of *office) e
 	// So does a state directory that cannot be written, of which the log would hold the warning.
 	if dir, ok := logfile.Dir(getenv); ok {
 		if err := unwritable(dir); err != nil {
-			fmt.Fprintln(stderr, "⚠ tuios-office:", agent.StripUnsafe(fmt.Sprintf(
+			fmt.Fprintln(stderr, "⚠ tuios-agent-floor:", agent.StripUnsafe(fmt.Sprintf(
 				"the state directory %s cannot be written (%v): the log and the crash file are not kept", dir, err)))
 		}
 	}
 	file, _ := logfile.CrashPath(getenv)
-	crash := tui.Crash{File: file, Say: func(line string) { fmt.Fprintln(stderr, "tuios-office:", agent.StripUnsafe(line)) }}
+	crash := tui.Crash{File: file, Say: func(line string) { fmt.Fprintln(stderr, "tuios-agent-floor:", agent.StripUnsafe(line)) }}
 	return of.term.Contain(crash, func() error {
 		if err := traces(func() error { return logfile.CrashOutput(file) }); err != nil {
 			return err

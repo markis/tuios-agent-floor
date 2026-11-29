@@ -6,14 +6,14 @@
 
 **Architecture:** Three new packages under `internal/scene`, each a port of one reference module: `physics` (walk kinematics and octile geometry), `route` (A* over the layout's coarse grid, with its cache and smoothing) and `walk` (legs, one floor's walk state, the per-frame poses, the elevator door). `figure` places walkers from their poses, `paint` mirrors them and draws their dust and the door, and the `Engine` keeps a `walk.Floor` per floor beside its room light and steps the shown one each live frame. `agent.ExitGrace` is the one exit window the source and the walk share.
 
-**Tech Stack:** Go 1.27.4, module `tuios-office`; the standard library (`iter`, `math`, `math/bits`); no new dependencies.
+**Tech Stack:** Go 1.27.4, module `tuios-agent-floor`; the standard library (`iter`, `math`, `math/bits`); no new dependencies.
 
 **Spec:** `docs/superpowers/specs/2026-11-26-movement-a-design.md`. Every reference value, rule and test cited below by "notes §N" has its file and line in `docs/superpowers/plans/2026-11-26-movement-a-notes.md`. Executors read all three.
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`, branch `movement`. The earlier office's repo is read-only (only `git show fb7c9f5:<path>`). The original source is read-only reference source.
-- `.golangci.yml` belongs to the owner and is never edited (its module lines already say tuios-office). `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report.
+- The project is `/home/markis/src/tuios-agent-floor`, branch `movement`. The earlier office's repo is read-only (only `git show fb7c9f5:<path>`). The original source is read-only reference source.
+- `.golangci.yml` belongs to the owner and is never edited (its module lines already say tuios-agent-floor). `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report.
 - Never build, install or run Rust, cargo, or any part of the original source. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent connects to the owner's live tuios daemon (anything under `/run/user/1000/tuios` or the session's `$TUIOS_SOCKET`), reads their Claude files, or touches their tmux.
 - Nothing under `internal/scene` imports tcell or calls `time.Now`; every time arrives as an argument. `internal/agent` imports neither `internal/scene`, `internal/tui` nor `internal/tuios`.
@@ -357,7 +357,7 @@
 - [ ] **Step 1: Update `README.md`.** In Usage, after the flags: an agent walks in from the elevator when it takes a desk (its pane starts, the office opens, or it moves down to a free desk on a lower floor) and walks out to the elevator when its pane closes; under `--motion still` agents appear at and leave their desks at once and the elevator stays shut. In the keys: "A click on a figure: go to that agent's pane" gains "(one walking out has none left)".
 - [ ] **Step 2: Run the full gate.** Expected: clean.
 - [ ] **Step 3: Commit** `docs: agents walk, in the README`.
-- [ ] **Step 4: Write the owner's check list into the task report** (no file), for the controller to hand on. In a tuios pane with the office open (the key binding, after `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`, which is the owner's step):
+- [ ] **Step 4: Write the owner's check list into the task report** (no file), for the controller to hand on. In a tuios pane with the office open (the key binding, after `go build -o ~/.local/bin/tuios-agent-floor ./cmd/tuios-agent-floor`, which is the owner's step):
   1. Open the office: everyone already working walks out of the elevator in the first seconds and takes their desk (the reference does this; say if you'd rather they start seated).
   2. Start a new agent pane: the elevator opens (half, open), a figure steps out, walks around the desks (never through one, never through a wall) and sits at its desk; the door closes behind it. Its badge rides along.
   3. Close an agent's pane: it stands up, walks to the elevator, the door opens, it is gone there within about 4.5 s; the footer's count drops then.

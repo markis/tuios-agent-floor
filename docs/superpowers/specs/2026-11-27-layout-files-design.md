@@ -101,7 +101,7 @@ These would make the work a failure even if it ran.
 ## Constraints
 
 Carried from the project's first design
-(`docs/superpowers/specs/2026-11-26-tuios-office-design.md`):
+(`docs/superpowers/specs/2026-11-26-tuios-agent-floor-design.md`):
 
 - `.golangci.yml` belongs to the owner. Never edit it. All code passes it with
   0 issues.
@@ -560,7 +560,7 @@ This is a sketch. The package split is the builder's call.
   painters.
 - `internal/scene/walk`, `internal/scene/figure`, `internal/scene/chitchat`:
   read the contract (stage 2).
-- `internal/config` and `cmd/tuios-office`: `layout` and `--layout`.
+- `internal/config` and `cmd/tuios-agent-floor`: `layout` and `--layout`.
 - `cmd/snap`: `--layout`.
 
 ## Calls made in this design, for the owner to check
@@ -700,4 +700,4 @@ Option 2 is built as an approximation. The owner then read the differences and s
 
 ### Switched, 2026-11-28
 
-The owner said to switch. With no layout chosen the office is now the layout `office`, and `office` is still a name that can be chosen. The original office, `layout.Compute`, is no longer in the program: it stays in the source, in package `layout`, as the yardstick that tests and `cmd/layoutgen` and `cmd/layoutdiff` use, and a test checks that the built `tuios-office` and `snap` link none of it. It was not moved to a package of its own, because that needed 54 internal names exported and 20 test files rewritten. Panes larger than 320x220 pixels are accepted as they are; there the files mostly seat more desks than the original did (`docs/office-files-differences.md`, the large-pane table). The golden files that record the original office are unchanged and still checked against it. Statements above that the default has not switched, or that the switch awaits the owner, describe the state before this paragraph.
+The owner said to switch. With no layout chosen the office is now the layout `office`, and `office` is still a name that can be chosen. The original office, `layout.Compute`, is no longer in the program: it stays in the source, in package `layout`, as the yardstick that tests and `cmd/layoutgen` and `cmd/layoutdiff` use, and a test checks that the built `tuios-agent-floor` and `snap` link none of it. It was not moved to a package of its own, because that needed 54 internal names exported and 20 test files rewritten. Panes larger than 320x220 pixels are accepted as they are; there the files mostly seat more desks than the original did (`docs/office-files-differences.md`, the large-pane table). The golden files that record the original office are unchanged and still checked against it. Statements above that the default has not switched, or that the switch awaits the owner, describe the state before this paragraph.

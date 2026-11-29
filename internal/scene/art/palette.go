@@ -5,7 +5,7 @@ package art
 import (
 	"maps"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // Pixel is one cell of a frame: a color, or transparent when not Opaque.

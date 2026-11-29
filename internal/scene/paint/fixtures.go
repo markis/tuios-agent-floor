@@ -1,12 +1,12 @@
 package paint
 
 import (
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // queueFixtures is an office's fixtures as the classic paints them: the backdrop

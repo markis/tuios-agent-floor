@@ -191,7 +191,7 @@ linters:
         - .WithMessagef(
         - .WithStack(
       ignore-package-globs:
-        - tuios-office/*
+        - tuios-agent-floor/*
 
   exclusions:
     generated: lax
@@ -223,7 +223,7 @@ formatters:
     - goimports
   settings:
     gofumpt:
-      module-path: tuios-office
+      module-path: tuios-agent-floor
     goimports:
       local-prefixes:
-        - tuios-office
+        - tuios-agent-floor

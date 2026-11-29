@@ -2,7 +2,7 @@
 package tui
 
 import (
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"

@@ -3,9 +3,9 @@ package sky
 import (
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // testZone is the one zone the tests read: +5:45, neither UTC nor a whole hour,

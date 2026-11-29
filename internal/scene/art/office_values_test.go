@@ -3,8 +3,8 @@ package art_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The office theme's parts hold the pack's own values: the keys the pack's

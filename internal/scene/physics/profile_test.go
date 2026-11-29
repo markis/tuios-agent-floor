@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"testing"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 var allIntents = []Intent{Entry, Exit, WanderOut, WanderBack, SnapBack}

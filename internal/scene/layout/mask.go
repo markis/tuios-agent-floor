@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // Walkable-mask construction: stamps every obstacle into a MaskBuilder and
 // freezes it into the Mask routes run over.

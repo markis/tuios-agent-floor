@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/config"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/config"
 )
 
 func env(kv ...string) func(string) string {
@@ -98,13 +98,13 @@ func TestConfigPathXdgHomeAndRelativeBranches(t *testing.T) {
 		env  func(string) string
 		want string
 	}{
-		{"absolute xdg", env("XDG_CONFIG_HOME", "/xdg/base", "HOME", "/home/u"), "/xdg/base/tuios-office/config.toml"},
-		{"empty xdg", env("XDG_CONFIG_HOME", "", "HOME", "/home/u"), "/home/u/.config/tuios-office/config.toml"},
-		{"blank xdg", env("XDG_CONFIG_HOME", "   ", "HOME", "/home/u"), "/home/u/.config/tuios-office/config.toml"},
-		{"relative xdg", env("XDG_CONFIG_HOME", "rel/xdg", "HOME", "/home/u"), "/home/u/.config/tuios-office/config.toml"},
+		{"absolute xdg", env("XDG_CONFIG_HOME", "/xdg/base", "HOME", "/home/u"), "/xdg/base/tuios-agent-floor/config.toml"},
+		{"empty xdg", env("XDG_CONFIG_HOME", "", "HOME", "/home/u"), "/home/u/.config/tuios-agent-floor/config.toml"},
+		{"blank xdg", env("XDG_CONFIG_HOME", "   ", "HOME", "/home/u"), "/home/u/.config/tuios-agent-floor/config.toml"},
+		{"relative xdg", env("XDG_CONFIG_HOME", "rel/xdg", "HOME", "/home/u"), "/home/u/.config/tuios-agent-floor/config.toml"},
 		{"relative xdg and no home", env("XDG_CONFIG_HOME", "rel/xdg"), ""},
 		{"relative home", env("HOME", "rel/home"), ""},
-		{"no xdg", env("HOME", "/home/u"), "/home/u/.config/tuios-office/config.toml"},
+		{"no xdg", env("HOME", "/home/u"), "/home/u/.config/tuios-agent-floor/config.toml"},
 		// Where the reference falls back to a directory of whatever the office is run in, there is
 		// none here: a config that is read from wherever one stands is a surprise.
 		{"no home", env(), ""},

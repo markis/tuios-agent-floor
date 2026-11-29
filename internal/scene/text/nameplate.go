@@ -5,8 +5,8 @@ import (
 	"iter"
 	"unicode/utf8"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // Suffix is what tells an agent from its namesakes: 16 bits of its id, the low

@@ -1,9 +1,9 @@
 package outside
 
 import (
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // Today's window view, as the code held it before the theme's view did: the

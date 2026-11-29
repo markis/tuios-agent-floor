@@ -5,13 +5,13 @@ import (
 	"math"
 	"slices"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // layer says which of two drawables on one row paints on top; the order is the

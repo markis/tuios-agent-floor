@@ -3,9 +3,9 @@ package layout_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // layouttest.Digest is layout's own digest, written again from what layout

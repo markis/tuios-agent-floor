@@ -9,11 +9,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // paintFrameMS is a frame of the terminal's 30 a second, in whole ms.
@@ -80,7 +80,7 @@ func TestEveryL2FaceIsOneCellPerChar(t *testing.T) {
 
 // The brand is ours and carries no version, so a release changes no still.
 func TestTheBrandCarriesNoVersionSoAReleaseCannotDriftCommittedMedia(t *testing.T) {
-	if BoardBrand != "tuios-office" {
+	if BoardBrand != "tuios-agent-floor" {
 		t.Errorf("the brand is %q", BoardBrand)
 	}
 	if strings.ContainsFunc(BoardBrand, unicode.IsDigit) {
@@ -567,7 +567,7 @@ func TestTheBoardRunsLandOnTheSignsInterior(t *testing.T) {
 			t.Errorf("line %d: plate %v, bold %v", i, r.Plate, r.Bold)
 		}
 	}
-	if got := runs[0].Spans; !slices.Equal(got, []Span{{Text: "tuios-office", Ink: normal.UI.NeonBrand}}) {
+	if got := runs[0].Spans; !slices.Equal(got, []Span{{Text: "tuios-agent-floor", Ink: normal.UI.NeonBrand}}) {
 		t.Errorf("L1 is %+v", got)
 	}
 	l2 := runs[1].Spans
@@ -595,7 +595,7 @@ func TestTheNarrowestBoardShowsTheWholeBrand(t *testing.T) {
 	runs := b.Runs(normal, board)
 	first := spansText(runs[0].Spans)
 	_, _, cells := LineAt(runs[0].At, runs[0].Align, Cells(first), s.TextArea())
-	if !strings.Contains(first, "tuios-office") || cells > board.W {
+	if !strings.Contains(first, "tuios-agent-floor") || cells > board.W {
 		t.Errorf("at %+v the first line is %q, %d cells, on a board %d cells wide", narrowest, first, cells, board.W)
 	}
 }

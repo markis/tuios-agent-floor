@@ -3,8 +3,8 @@ package figure
 import (
 	"fmt"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // poseName is a way an agent is drawn, by its name among world.PoseNames: the

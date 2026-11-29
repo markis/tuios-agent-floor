@@ -74,16 +74,16 @@ func checkProcesses(t *testing.T, procs []process) {
 	for _, p := range procs {
 		switch {
 		case p.ID == paneEntry:
-			if p.Run != "pane" || p.Placement != "split" || !slices.Equal(p.Command, []string{"./bin/tuios-office"}) {
+			if p.Run != "pane" || p.Placement != "split" || !slices.Equal(p.Command, []string{"./bin/tuios-agent-floor"}) {
 				t.Errorf("process %s = %+v", p.ID, p)
 			}
 		case p.ID == openAction:
-			if p.Run != "action" || !slices.Equal(p.Command, []string{"./bin/tuios-office", "--open"}) {
+			if p.Run != "action" || !slices.Equal(p.Command, []string{"./bin/tuios-agent-floor", "--open"}) {
 				t.Errorf("process %s = %+v", p.ID, p)
 			}
 		case p.Run == "startup":
 			startups++
-			if !slices.Equal(p.Command, []string{"./bin/tuios-office", "--dock"}) {
+			if !slices.Equal(p.Command, []string{"./bin/tuios-agent-floor", "--dock"}) {
 				t.Errorf("startup process = %+v", p)
 			}
 		default:
@@ -115,7 +115,7 @@ func TestTuiosLoadsTheManifest(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(plugin, "tuios-plugin.toml"), body, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	program := filepath.Join(plugin, "bin", "tuios-office")
+	program := filepath.Join(plugin, "bin", "tuios-agent-floor")
 	if err := os.WriteFile(program, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}

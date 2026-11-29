@@ -10,8 +10,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/assets"
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/agent"
 )
 
 // fillerRoom is a [room] of today's values, which filledManifest carries.

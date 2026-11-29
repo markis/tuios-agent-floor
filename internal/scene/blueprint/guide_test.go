@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // repoRoot is the directory at or above the working one that holds go.mod.

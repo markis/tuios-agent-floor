@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // studyRoomChain is study-room and its fallbacks, in the order the office

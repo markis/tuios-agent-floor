@@ -1,10 +1,10 @@
 package skyline
 
 import (
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // Input is what a strip is drawn from: the pack's city across a run RunW wide

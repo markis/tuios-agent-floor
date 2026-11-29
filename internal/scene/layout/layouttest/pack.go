@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing/fstest"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // officeDir is the office theme's directory in the embedded files.

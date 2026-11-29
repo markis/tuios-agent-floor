@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"tuios-office/internal/tuios"
-	"tuios-office/internal/tuios/tuiostest"
+	"tuios-agent-floor/internal/tuios"
+	"tuios-agent-floor/internal/tuios/tuiostest"
 )
 
 func TestSetCellSendsThePluginCellVerb(t *testing.T) {

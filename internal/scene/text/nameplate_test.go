@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // named is an idle agent of claude-code wearing label, its id keyed by key, at

@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
 )
 
 // The engine draws and walks floors of random pieces as it does today's: on

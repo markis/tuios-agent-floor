@@ -5,15 +5,15 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/busy"
-	"tuios-office/internal/refimg"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/outside"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/skyline"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/busy"
+	"tuios-agent-floor/internal/refimg"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/outside"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/skyline"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // cpuAt is forty closed slices of share, the last ending at end truncated to the

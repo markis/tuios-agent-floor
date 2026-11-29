@@ -23,9 +23,9 @@ func TestTheCrashFileIsInTheStateDirectory(t *testing.T) {
 		env  func(string) string
 		want string
 	}{
-		{"an absolute XDG_STATE_HOME", env("XDG_STATE_HOME", "/x/state", "HOME", "/home/u"), "/x/state/tuios-office/crash.log"},
-		{"none", env("HOME", "/home/u"), "/home/u/.local/state/tuios-office/crash.log"},
-		{"a relative one", env("XDG_STATE_HOME", "state", "HOME", "/home/u"), "/home/u/.local/state/tuios-office/crash.log"},
+		{"an absolute XDG_STATE_HOME", env("XDG_STATE_HOME", "/x/state", "HOME", "/home/u"), "/x/state/tuios-agent-floor/crash.log"},
+		{"none", env("HOME", "/home/u"), "/home/u/.local/state/tuios-agent-floor/crash.log"},
+		{"a relative one", env("XDG_STATE_HOME", "state", "HOME", "/home/u"), "/home/u/.local/state/tuios-agent-floor/crash.log"},
 		{"a relative one, and an empty home", env("XDG_STATE_HOME", "state", "HOME", ""), ""},
 		{"a relative home", env("HOME", "u"), ""},
 		{"nowhere to write", env(), ""},
@@ -39,7 +39,7 @@ func TestTheCrashFileIsInTheStateDirectory(t *testing.T) {
 // crashAt is a crash file's path in a state directory that is not there yet.
 func crashAt(t *testing.T) string {
 	t.Helper()
-	return filepath.Join(t.TempDir(), "state", "tuios-office", "crash.log")
+	return filepath.Join(t.TempDir(), "state", "tuios-agent-floor", "crash.log")
 }
 
 func crashes(t *testing.T, path, report string) {
@@ -332,7 +332,7 @@ func TestTheRuntimeLeavesItsTraceInTheCrashFile(t *testing.T) {
 		crashUnrecovered()
 	}
 	dir := t.TempDir()
-	path := filepath.Join(dir, "state", "tuios-office", "crash.log")
+	path := filepath.Join(dir, "state", "tuios-agent-floor", "crash.log")
 	earlier(t, path, mebibyte-1000)
 	cmd := exec.Command(os.Args[0], "-test.run=^TestTheRuntimeLeavesItsTraceInTheCrashFile$")
 	cmd.Env = []string{

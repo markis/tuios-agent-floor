@@ -3,8 +3,8 @@ package config_test
 import (
 	"testing"
 
-	"tuios-office/internal/config"
-	"tuios-office/internal/scene/clock"
+	"tuios-agent-floor/internal/config"
+	"tuios-agent-floor/internal/scene/clock"
 )
 
 func TestTheEnvironmentNamesTheLink(t *testing.T) {

@@ -6,10 +6,10 @@ for each. Implementers take values from here and never re-derive them.
 
 Revisions: the original source at d2b74bb1, paths relative to its scene crate
 unless named (read only; never build or run it).
-gopsutil v4.26.10 (module cache, `go doc`). tuios-office at 7a564a2 (branch
+gopsutil v4.26.10 (module cache, `go doc`). tuios-agent-floor at 7a564a2 (branch
 `atmosphere`).
 
-The reference draws on a grid of `d` cells to the layout unit; tuios-office's
+The reference draws on a grid of `d` cells to the layout unit; tuios-agent-floor's
 painter is its classic one, `d = 1`. At `d = 1`: `layout_point(c) = c` (a cell's
 point is its own coordinate, display/pen.rs:22), `Density::ONE` has no building
 variant, and every `* d`, `/ d` drops out. Rust `f32` is Go `float32`, `u32`
@@ -701,9 +701,9 @@ never the literals, as an OKLab round trip may move a channel by one.
   Idle; Iowait and the rest stay 0.
 - The package's `init()` (cpu.go) calls `Times(false)` and `Times(true)` once,
   in every binary that links it: keep the import inside `internal/cpu`, and
-  link it only from `cmd/tuios-office`.
+  link it only from `cmd/tuios-agent-floor`.
 
-## 8. tuios-office: the names the slice builds on (7a564a2)
+## 8. tuios-agent-floor: the names the slice builds on (7a564a2)
 
 | Name | Where | Note |
 |---|---|---|
@@ -727,7 +727,7 @@ never the literals, as an OKLab round trip may move a channel by one.
 | `tui.Live`, `Office`, `NewOffice`, `Paint`, `Need` (55×24) | tui/office.go:20-130 | |
 | tui tests: `testPainter`, `liveOffice`, `bundled`, `testCols = 140`, `testRows = 43` | tui/office_test.go, live_test.go, card_test.go | |
 | `App.paint` (a pause holds `now` at `frozenAt`), `FrameInterval = 1s/30` | tui/app.go:25, 379-408 | |
-| cmd: `options`, `parseOptions`, `office{term, pack, start, now}`, `show`, `awaited`, `doneWait = 1s`, `TestFlagsAreGone`, `TestTheUsageNamesTheFourFlags` | cmd/tuios-office/main.go, main_test.go:285-315 | |
+| cmd: `options`, `parseOptions`, `office{term, pack, start, now}`, `show`, `awaited`, `doneWait = 1s`, `TestFlagsAreGone`, `TestTheUsageNamesTheFourFlags` | cmd/tuios-agent-floor/main.go, main_test.go:285-315 | |
 | `panics.Run(do, then)`, `panics.Error` | internal/panics/panics.go | a recovered panic arrives as `*panics.Error` |
 | snap: `run`, `--cols/--rows/--theme/--weather/--at/--agents`, `expected`, `written` | cmd/snap/main.go, main_test.go | |
 
@@ -767,7 +767,7 @@ columns; at `Need` 23 / 40.
   `bandPct` and `altitudePct`; Task 3 adds the rest with their readers.
 - goconst (3 uses of a 3-char string) and misspell (US) run on non-test code.
 - wrapcheck: wrap gopsutil's errors (`fmt.Errorf("reading the CPU times: %w", err)`);
-  errors of `tuios-office/*` packages need no wrap. err113: a sentinel
+  errors of `tuios-agent-floor/*` packages need no wrap. err113: a sentinel
   (`errNoTimes = errors.New("read no CPU times")`) for the empty result.
 - `time.Time.Truncate` strips the monotonic reading, so a slice start compares
   by the wall clock; `Before`/`After` between two times that both carry a

@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // officeWith is the office theme with its signals changed by edit: a copy, so

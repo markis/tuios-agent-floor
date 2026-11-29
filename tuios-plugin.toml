@@ -1,5 +1,5 @@
 api = 1
-id = "local.tuios-office"
+id = "local.tuios-agent-floor"
 name = "Office"
 version = "0.2.0"
 description = "Your agents as people working in an office; click one to go to its pane"
@@ -11,25 +11,25 @@ platforms = ["linux", "macos"]
 grants = ["admin", "ui"]
 
 [[build]]
-command = ["go", "build", "-o", "bin/tuios-office", "./cmd/tuios-office"]
+command = ["go", "build", "-o", "bin/tuios-agent-floor", "./cmd/tuios-agent-floor"]
 
 [[process]]
 id = "office"
 run = "pane"
 title = "Open the office"
 placement = "split"
-command = ["./bin/tuios-office"]
+command = ["./bin/tuios-agent-floor"]
 
 [[process]]
 id = "open"
 run = "action"
 title = "Open the office from the dock"
-command = ["./bin/tuios-office", "--open"]
+command = ["./bin/tuios-agent-floor", "--open"]
 
 [[process]]
 id = "dock"
 run = "startup"
-command = ["./bin/tuios-office", "--dock"]
+command = ["./bin/tuios-agent-floor", "--dock"]
 
 [[cell]]
 id = "office"

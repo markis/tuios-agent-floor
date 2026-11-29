@@ -1,10 +1,10 @@
 package text
 
 import (
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
 )
 
 // badgeTone is the tone of an agent's activity a badge's name is inked in.

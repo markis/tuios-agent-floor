@@ -3,16 +3,16 @@ package art_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 
 	// The packages the program and snap link that read the catalog or the pack:
 	// the layouts, the layout builder, the engine and the terminal office. Each
 	// is initialized, with everything it imports, before this package's
 	// variables are.
-	_ "tuios-office/internal/scene"
-	_ "tuios-office/internal/scene/blueprint"
-	_ "tuios-office/internal/scene/layout"
-	_ "tuios-office/internal/tui"
+	_ "tuios-agent-floor/internal/scene"
+	_ "tuios-agent-floor/internal/scene/blueprint"
+	_ "tuios-agent-floor/internal/scene/layout"
+	_ "tuios-agent-floor/internal/tui"
 )
 
 // loadsAtInit is how many packs were parsed while the test binary started,

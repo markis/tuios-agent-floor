@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // A theme's falloff steps by its own tones, seam and matrix: five tones step a

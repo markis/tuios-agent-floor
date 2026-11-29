@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/physics"
-	"tuios-office/internal/scene/route"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/physics"
+	"tuios-agent-floor/internal/scene/route"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // oracle is the frame top-left of sim/anchors.rs:150-178, an 8x12 sprite

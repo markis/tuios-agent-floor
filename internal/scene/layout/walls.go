@@ -3,7 +3,7 @@ package layout
 import (
 	"slices"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // Request-based room walls: each room DECLARES the edges it needs enclosed plus

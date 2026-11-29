@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 func tonesAt(now time.Time, w Weather) Tones {

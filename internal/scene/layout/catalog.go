@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // catalogNames is the catalog entry of each kind.
 var catalogNames = [FurnitureKindCount]string{

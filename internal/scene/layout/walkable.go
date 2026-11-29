@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // MaskBuilder is a Mask while its obstacles are stamped. Stamping ends at
 // Freeze: every route and reach query reads the coarse graph the finished

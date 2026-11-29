@@ -1,7 +1,7 @@
 # Extras: notes from the references
 
 What tuios 0.13.3 does with other machines and plugins, what the reference does with
-its cloud budget and its test pack, what tuios-office has today, and what was
+its cloud budget and its test pack, what tuios-agent-floor has today, and what was
 measured. The plan's tasks build on these names. Implementers take values from
 here and do not work them out again.
 
@@ -12,7 +12,7 @@ Revisions:
   docs are under `docs/` and the source under `internal/` and `cmd/tuios/`.
 - The original source at d2b74bb1, read only, never built or
   run.
-- tuios-office at 7051b2c, branch `extras`.
+- tuios-agent-floor at 7051b2c, branch `extras`.
 
 ## 1. tuios 0.13.3: other machines
 
@@ -162,7 +162,7 @@ Send nothing until the reply has arrived." The result is `{"type":
 but full). The daemon first waits for a settling link within its 15 s budget.
 tuios's own client waits 30 s for the reply (session/host_connection.go:
 openHostConnectionAgent). It then sends `hello`, which protocol.md says a
-client "should" send first; tuios-office never has, and the daemon answers
+client "should" send first; tuios-agent-floor never has, and the daemon answers
 without it.
 
 `focus-window` (verb_protocol.go:1923-1942): params `session`, plus exactly one
@@ -174,7 +174,7 @@ allows by default (SESSIONS.md "What the other machine may do here").
 
 How tuios's own Inbox jumps to a pane on another machine
 (internal/app/inbox.go:1912-1963): `SwitchToHostSession(host, session)`, then
-it focuses the window on the client side. tuios-office cannot reach the client
+it focuses the window on the client side. tuios-agent-floor cannot reach the client
 side, so it sets the focus on the far daemon before the switch.
 
 The office's remote jump, on the wire:
@@ -307,7 +307,7 @@ when the plugin cannot load.
 `admin` implies `read`, `write`, `fan`, `files`, `task` and `ui`
 (pane_grants.go:161-169). PLUGINS.md "Approval": `--grant admin` is recorded
 on this machine only. The approval covers the manifest and every file a
-command names as an argument (`./bin/tuios-office`). When one changes, the
+command names as an argument (`./bin/tuios-agent-floor`). When one changes, the
 plugin loses `admin` at its next start, until `tuios plugins approve --grant
 admin ID`. A pane a plugin opens holds no more than the plugin.
 
@@ -341,7 +341,7 @@ const FILLER_KEYS: [char; 9] = ['~', '^', '`', '|', '{', '}', '<', '>', '='];
 //   facade '^', shade '`', roof '|', glass '{', mullion '}', detail '<', sign '>'
 ```
 
-## 4. tuios-office: the names the slice builds on (7051b2c)
+## 4. tuios-agent-floor: the names the slice builds on (7051b2c)
 
 | Name | Where | Note |
 |---|---|---|
@@ -368,7 +368,7 @@ const FILLER_KEYS: [char; 9] = ['~', '^', '`', '|', '{', '}', '<', '>', '='];
 | `massesOf`, `heapsOf`, `heapOf`, `heap.shown`, `heap.least`, `load`, `axisNow`, `columnOf`, `drawnOf`, `geometryOf`, `heaps = 3` | internal/scene/clouds/slice.go | the reveal: heaps in turn, groups from the core out |
 | `lighting.draw`, `drawAll`, `keyOf`, `lightKey` | internal/scene/clouds/{raster,light}.go | |
 | clouds tests: `wallAt`, `instant`, `at`, `history`, `momentOf`, `clearAt`, `frame`, `cellsOf`, `laid`, `bySlice`, `colOf`, `carrying` | internal/scene/clouds/helpers_test.go, layer_test.go | `carrying` reads `entry.light` and changes with Task 5 |
-| `office`, `live`, `options`, `parseOptions`, `command`, `run`, `show`, `awaited`, `exists`, `doneWait = time.Second`, `startSource`, `startCPU` | cmd/tuios-office/main.go | |
+| `office`, `live`, `options`, `parseOptions`, `command`, `run`, `show`, `awaited`, `exists`, `doneWait = time.Second`, `startSource`, `startCPU` | cmd/tuios-agent-floor/main.go | |
 | `config.Load`, `decode`, `check`, `maxSize = 16 << 10` | internal/config/{config,limits}.go | BurntSushi `toml.Decode` |
 | `cost`, `spent{cfg, warnings, took, alloc}`, `keys` | internal/config/config_test.go:535-565 | no test in the package runs in parallel, so `TotalAlloc` is this test's own |
 
@@ -415,7 +415,7 @@ the bounds of 1 MiB and 16 MiB have room.
 
 From `mise x go:golang.org/x/tools/cmd/deadcode@0.50.0 -- deadcode ./...` at
 7051b2c. The list is every function no `main` reaches, with
-`cmd/tuios-office` and `cmd/snap` both counted as roots.
+`cmd/tuios-agent-floor` and `cmd/snap` both counted as roots.
 
 ### 6.1 Goes (Task 6)
 

@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/room"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/room"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The office theme's parts hold the floor's light's own values: the neon's fade

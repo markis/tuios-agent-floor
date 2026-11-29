@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/skyline"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/skyline"
 )
 
 // celestial.rs:480 the_horizon_dithers_no_deeper_than_the_last_band.

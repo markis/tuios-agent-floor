@@ -7,17 +7,17 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/chitchat"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/floor"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/route"
-	"tuios-office/internal/scene/text"
-	"tuios-office/internal/scene/walk"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/chitchat"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/floor"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/route"
+	"tuios-agent-floor/internal/scene/text"
+	"tuios-agent-floor/internal/scene/walk"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The office wanders: idle agents get up, rest away and come back, chat where they

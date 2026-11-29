@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // What a painter or a host reads to lay its chrome over an office: the sign and
 // the floor indicator its chrome keeps clear of, and the glass the sky shows

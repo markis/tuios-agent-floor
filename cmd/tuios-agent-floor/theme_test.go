@@ -19,11 +19,11 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/assets"
-	"tuios-office/internal/config"
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/config"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // asking is a loader of the office theme that notes the name of each theme it is asked for.
@@ -229,7 +229,7 @@ const brokenTheme = "the dock and the open, with a theme that cannot be read"
 // counting is sound is shown in the same process: a theme loaded afterwards reads the files.
 func TestTheDockRunsWithABrokenTheme(t *testing.T) {
 	dir := t.TempDir()
-	cfg := filepath.Join(dir, ".config", "tuios-office", "config.toml")
+	cfg := filepath.Join(dir, ".config", "tuios-agent-floor", "config.toml")
 	if err := os.MkdirAll(filepath.Dir(cfg), 0o700); err != nil {
 		t.Fatal(err)
 	}

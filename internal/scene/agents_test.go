@@ -8,15 +8,15 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/refimg"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/paint"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/refimg"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/paint"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/sky"
 )
 
 // The text of a badge, as the reference sets it over a figure (S/badge.rs,

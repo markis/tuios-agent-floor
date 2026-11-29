@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // drawn is the image castsheet writes for args.

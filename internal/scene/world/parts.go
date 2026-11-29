@@ -1,9 +1,9 @@
 package world
 
 import (
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
 )
 
 // Parts is what the painters draw the room from, one field per part. Each

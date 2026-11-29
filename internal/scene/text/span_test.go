@@ -3,8 +3,8 @@ package text
 import (
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 func TestASpanWritesItsIconElseItsText(t *testing.T) {
@@ -24,7 +24,7 @@ func layer() Layer {
 			Agent: 7, At: layout.Point{X: 20, Y: 9}, Marker: pix.RGB{R: 9}, Name: Span{Text: "cc", Ink: pix.RGB{G: 9}}, Plate: pix.RGB{B: 9},
 		}},
 		Signs: []Run{
-			{At: layout.Point{X: 2, Y: 2}, Align: Left, Spans: []Span{{Text: "tuios-office", Ink: pix.RGB{R: 1}}}, Bold: true},
+			{At: layout.Point{X: 2, Y: 2}, Align: Left, Spans: []Span{{Text: "tuios-agent-floor", Ink: pix.RGB{R: 1}}}, Bold: true},
 			{At: layout.Point{X: 50, Y: 20}, Align: Center, Spans: []Span{{Icon: NoUp}, {Text: " F1 "}, {Icon: NoDown}}, Plate: new(pix.RGB{B: 3})},
 		},
 		Within: layout.Bounds{W: 65535, H: 65535},

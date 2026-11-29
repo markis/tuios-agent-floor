@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // Writing a floor as a layout file: one panel the size of the floor with the

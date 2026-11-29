@@ -19,9 +19,9 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"golang.org/x/sys/unix"
 
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/tui"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/tui"
+	"tuios-agent-floor/internal/tuios"
 )
 
 // The program in a process of its own, on a pseudoterminal of the test's, with a home of its
@@ -195,10 +195,10 @@ func onPTYSaying(t *testing.T, how string, stderr io.Writer) ended {
 	if rerr != nil {
 		t.Fatal(rerr)
 	}
-	state := filepath.Join(dir, "state", "tuios-office")
+	state := filepath.Join(dir, "state", "tuios-agent-floor")
 	e := ended{
 		code: cmd.ProcessState.ExitCode(), screen: <-screen, out: out.String(), modeKept: string(verdict) == "kept\n",
-		crash: fileText(t, filepath.Join(state, "crash.log")), log: fileText(t, filepath.Join(state, "tuios-office.log")),
+		crash: fileText(t, filepath.Join(state, "crash.log")), log: fileText(t, filepath.Join(state, "tuios-agent-floor.log")),
 	}
 	if e.code < 0 {
 		t.Fatalf("%s: %v: %v", how, err, stderr)
@@ -256,8 +256,8 @@ func (e *ended) wantCrash(t *testing.T, says ...string) {
 	if e.code != 1 || e.out != "" {
 		t.Errorf("exits with %d, %q on stdout", e.code, e.out)
 	}
-	if !strings.HasPrefix(e.shown, "tuios-office: crashed: ") || strings.Count(e.shown, "\n") != 1 ||
-		!strings.Contains(e.shown, "state/tuios-office/crash.log") {
+	if !strings.HasPrefix(e.shown, "tuios-agent-floor: crashed: ") || strings.Count(e.shown, "\n") != 1 ||
+		!strings.Contains(e.shown, "state/tuios-agent-floor/crash.log") {
 		t.Errorf("says %q", e.shown)
 	}
 	if n := strings.Count(e.crash, "panic with a "); n != 1 {
@@ -277,16 +277,17 @@ func (e *ended) wantCrash(t *testing.T, says ...string) {
 
 func TestAPanicRestoresTheTerminalAndIsReported(t *testing.T) {
 	t.Parallel()
-	const thrown = "\ttuios-office/cmd/tuios-office.throwText (crash_test.go:"
-	const crashed = "tuios-office/cmd/tuios-office.(*fakeLive).crash"
+	const cmd = "tuios-agent-floor/cmd/tuios-agent-floor."
+	const thrown = "\t" + cmd + "throwText (crash_test.go:"
+	const crashed = cmd + "(*fakeLive).crash"
 	for how, want := range map[string]struct {
 		opened bool
 		says   []string
 	}{
 		"a goroutine of the source's":             {true, []string{thrown, crashed, "panic with a string\n"}},
-		"the theme's load":                        {false, []string{thrown, "tuios-office/cmd/tuios-office.show", "panic with a string\n"}},
-		"the terminal's opening":                  {false, []string{thrown, "tuios-office/cmd/tuios-office.show", "panic with a string\n"}},
-		"the terminal's opening, once it is open": {true, []string{thrown, "tuios-office/cmd/tuios-office.show", "panic with a string\n"}},
+		"the theme's load":                        {false, []string{thrown, cmd + "show", "panic with a string\n"}},
+		"the terminal's opening":                  {false, []string{thrown, cmd + "show", "panic with a string\n"}},
+		"the terminal's opening, once it is open": {true, []string{thrown, cmd + "show", "panic with a string\n"}},
 		"the office":                              {true, []string{"nil pointer dereference", "tui.(*App).Run"}},
 	} {
 		t.Run(how, func(t *testing.T) {
@@ -335,7 +336,8 @@ func TestSignalsAtOnceEndTheRun(t *testing.T) {
 func TestACrashThatIsNotOursLeavesItsTrace(t *testing.T) {
 	t.Parallel()
 	e := onPTY(t, "a goroutine that is not ours")
-	if e.code != 2 || !strings.Contains(e.crash, "goroutine ") || !strings.Contains(e.crash, "tuios-office/cmd/tuios-office.throwText") {
+	if e.code != 2 || !strings.Contains(e.crash, "goroutine ") ||
+		!strings.Contains(e.crash, "tuios-agent-floor/cmd/tuios-agent-floor.throwText") {
 		t.Errorf("exits with %d, and left %q", e.code, e.crash)
 	}
 }

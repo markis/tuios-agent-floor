@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // Room aggregates: ONE seam per enclosed room, its bounds PLUS what it owns (the
 // meeting trio, the pantry's counter and island).

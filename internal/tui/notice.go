@@ -6,8 +6,8 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/text"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/text"
 
 	"github.com/gdamore/tcell/v3"
 )

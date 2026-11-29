@@ -3,8 +3,8 @@ package layout
 import (
 	"slices"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // Placing what decorates the office once its zones are fixed: the lounge, the

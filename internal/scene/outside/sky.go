@@ -3,14 +3,14 @@ package outside
 import (
 	"math"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/skyline"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/skyline"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The most bands and halo tones a frame's sky holds: the most a theme's view

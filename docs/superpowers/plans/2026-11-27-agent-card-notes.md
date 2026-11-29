@@ -7,7 +7,7 @@ and never re-derive them.
 Revisions: the original source at d2b74bb1 (paths under its crates; read only,
 never build or run it). tuios at 135eb82 (0.13.3, the
 installed one; read with `git -C /home/markis/src/tuios show 135eb82:<path>`,
-never the checkout's working tree). tuios-office at 5487f6e (branch `card`).
+never the checkout's working tree). tuios-agent-floor at 5487f6e (branch `card`).
 
 ## 1. The reference's card (its scene `tooltip.rs`)
 
@@ -176,7 +176,7 @@ func ckTokenCount(n int64) string {
 The office reads the row's `context` object, not the meta keys: `near` is given,
 and `percent` is already an int.
 
-## 3. tuios-office: the names the slice builds on (5487f6e)
+## 3. tuios-agent-floor: the names the slice builds on (5487f6e)
 
 | Name | Where | Note |
 |---|---|---|

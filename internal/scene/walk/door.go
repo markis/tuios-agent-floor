@@ -3,8 +3,8 @@ package walk
 import (
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/physics"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/physics"
 )
 
 // doorTransitionMS is how long the elevator's open and close ramps take

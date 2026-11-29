@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // seedSnapCells is how far (in coarse cells) to snap a blocked seed to the
 // nearest walkable coarse cell, mirroring the router's start-snap so a seed

@@ -6,13 +6,13 @@
 
 **Architecture:** The wander lives in `walk` beside part A's legs: pure picks (`target.go`), the cycle machine (`wander.go`), its poses (`pose.go`) and the snap-back (`snapback.go`). `figure` draws dwellers, amblers and coffee walkers from the poses with a port of the reference's seat model, and keeps the office's cups. A new `chitchat` package turns who is at which venue into bubbles, which the text layer hangs over badges. The `Engine` holds the cups and the conversations for the whole office.
 
-**Tech Stack:** Go 1.27.4, module `tuios-office`; the standard library; no new dependencies.
+**Tech Stack:** Go 1.27.4, module `tuios-agent-floor`; the standard library; no new dependencies.
 
 **Spec:** `docs/superpowers/specs/2026-11-26-movement-b-design.md`. Every reference value, rule and test cited below by "notes §N" has its file and line in `docs/superpowers/plans/2026-11-26-movement-b-notes.md`; "A §N" is part A's notes. Executors read all three.
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`, branch `movement-b`. The earlier office's repo is read-only (only `git show fb7c9f5:<path>`). The original source is read-only reference source.
+- The project is `/home/markis/src/tuios-agent-floor`, branch `movement-b`. The earlier office's repo is read-only (only `git show fb7c9f5:<path>`). The original source is read-only reference source.
 - `.golangci.yml` belongs to the owner and is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report.
 - Never build, install or run Rust, cargo, or any part of the original source. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent connects to the owner's live tuios daemon (anything under `/run/user/1000/tuios` or the session's `$TUIOS_SOCKET`), reads their Claude files, or touches their tmux.
@@ -369,7 +369,7 @@
 - [ ] **Step 1: Update `README.md`.** In Usage, after the walking paragraph: an idle agent now and then gets up, walks to the coffee counter, the couch, a meeting room, an appliance or just the window, stays a while and walks back; one coming back from the counter carries a coffee, and the cup stays on its desk; two at one spot chat in bubbles over their badges; one away from its desk when its pane starts working or asks for you hurries back. Under `--motion still` nobody leaves their desk. In the floor-switch paragraph: a floor looked at again, or the pane resized, shows its wanderers back at their desks.
 - [ ] **Step 2: Run the full gate.** Expected: clean.
 - [ ] **Step 3: Commit** `docs: agents wander, chat and fetch coffee, in the README`.
-- [ ] **Step 4: Write the owner's check list into the task report** (no file), for the controller to hand on. In a tuios pane with the office open (after `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`, the owner's step):
+- [ ] **Step 4: Write the owner's check list into the task report** (no file), for the controller to hand on. In a tuios pane with the office open (after `go build -o ~/.local/bin/tuios-agent-floor ./cmd/tuios-agent-floor`, the owner's step):
   1. Leave an idle agent (a pane at its prompt): within about 15-30 s it may get up and walk around the desks to a spot (coffee counter, couch, a meeting-room seat, printer, vending machine, snack shelf, phone booth, standing desk, or an aimless spot by the window), stay seconds to under a minute, walk back and sit. Not every cycle: some agents mostly stay put.
   2. With several idle agents: two at one spot (the couch, a meeting room, the counter) show bubbles over their badges, taking turns, for about 6 s.
   3. One coming back from the counter carries a cup and the cup then stands on its desk, steaming for two minutes (it appears as the walk back starts, as the reference draws it).

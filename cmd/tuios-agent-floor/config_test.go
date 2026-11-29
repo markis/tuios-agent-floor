@@ -11,17 +11,17 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/logfile"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/tui"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/logfile"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/tui"
 )
 
 // withConfig is an environment whose config file says text, and its own state directory.
 func withConfig(t *testing.T, text string, kv ...string) func(string) string {
 	t.Helper()
 	dir := t.TempDir()
-	path := filepath.Join(dir, "tuios-office", "config.toml")
+	path := filepath.Join(dir, "tuios-agent-floor", "config.toml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -160,10 +160,11 @@ func TestTheOptionsReadNoConfigButWhereTheEnvironmentNames(t *testing.T) {
 	// Not a word of the real HOME or of the working directory's `.config` is read.
 	dir := t.TempDir()
 	t.Chdir(dir)
-	if err := os.MkdirAll(filepath.Join(dir, ".config", "tuios-office"), 0o700); err != nil {
+	configDir := filepath.Join(dir, ".config", "tuios-agent-floor")
+	if err := os.MkdirAll(configDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".config", "tuios-office", "config.toml"), []byte("theme = \"gruvbox\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(configDir, "config.toml"), []byte("theme = \"gruvbox\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if got := options0(t, env("HOME", t.TempDir(), "XDG_RUNTIME_DIR", t.TempDir())).theme.String(); got != "office" {
@@ -190,7 +191,7 @@ func TestConfigWarningsReachStderrAndTheLogSafely(t *testing.T) {
 	if len(lines) < 3 {
 		t.Fatalf("stderr: %q", shown.String())
 	}
-	if !strings.HasPrefix(lines[0], "⚠ tuios-office: unknown theme \"no") || lines[1] != "⚠ tuios-office: "+o.warnings[1] {
+	if !strings.HasPrefix(lines[0], "⚠ tuios-agent-floor: unknown theme \"no") || lines[1] != "⚠ tuios-agent-floor: "+o.warnings[1] {
 		t.Errorf("stderr: %q", lines[:2])
 	}
 	if strings.ContainsFunc(shown.String(), func(r rune) bool { return r != '\n' && agent.IsTerminalUnsafe(r) }) {
@@ -232,7 +233,7 @@ func TestTheWarningsComeBeforeTheCheckOfTheEnvironment(t *testing.T) {
 	if err := run(&o, getenv, &shown, program("the terminal's opening")); err == nil || errors.Is(err, tui.ErrCrashed) {
 		t.Fatalf("run = %v, want the refusal", err)
 	}
-	if !strings.HasPrefix(shown.String(), "⚠ tuios-office: max-desks = 0") {
+	if !strings.HasPrefix(shown.String(), "⚠ tuios-agent-floor: max-desks = 0") {
 		t.Errorf("stderr: %q", shown.String())
 	}
 }
@@ -244,10 +245,10 @@ func TestAStateDirectoryThatCannotBeWrittenIsSaid(t *testing.T) {
 	for name, seal := range map[string]func(state string) error{
 		"cannot be made": func(state string) error { return os.Chmod(state, 0o500) },
 		"cannot be written": func(state string) error {
-			if err := os.Mkdir(filepath.Join(state, "tuios-office"), 0o500); err != nil {
+			if err := os.Mkdir(filepath.Join(state, "tuios-agent-floor"), 0o500); err != nil {
 				return err
 			}
-			return os.Chmod(filepath.Join(state, "tuios-office"), 0o500)
+			return os.Chmod(filepath.Join(state, "tuios-agent-floor"), 0o500)
 		},
 	} {
 		state := filepath.Join(t.TempDir(), "no\x1b]0;PWNED\a"+string(rune(0x202e))+"pe")
@@ -258,7 +259,7 @@ func TestAStateDirectoryThatCannotBeWrittenIsSaid(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			os.Chmod(filepath.Join(state, "tuios-office"), 0o700)
+			os.Chmod(filepath.Join(state, "tuios-agent-floor"), 0o700)
 			os.Chmod(state, 0o700)
 		})
 		getenv := env("XDG_STATE_HOME", state, "HOME", t.TempDir(), "XDG_CONFIG_HOME", t.TempDir(), "XDG_RUNTIME_DIR", t.TempDir(),
@@ -272,7 +273,7 @@ func TestAStateDirectoryThatCannotBeWrittenIsSaid(t *testing.T) {
 			t.Fatalf("%s: run = %v", name, err)
 		}
 		warned := strings.Split(strings.TrimSuffix(ordered.atOpen, "\n"), "\n")
-		if len(warned) != 1 || !strings.HasPrefix(warned[0], "⚠ tuios-office: the state directory ") ||
+		if len(warned) != 1 || !strings.HasPrefix(warned[0], "⚠ tuios-agent-floor: the state directory ") ||
 			!strings.Contains(warned[0], "cannot be written") ||
 			!strings.HasSuffix(warned[0], "): the log and the crash file are not kept") {
 			t.Errorf("%s: stderr when the screen opened: %q", name, ordered.atOpen)

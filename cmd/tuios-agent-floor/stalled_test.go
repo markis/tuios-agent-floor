@@ -13,8 +13,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/tui"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/tui"
 )
 
 // beStalled is an office on a terminal that takes no more once it is painted.

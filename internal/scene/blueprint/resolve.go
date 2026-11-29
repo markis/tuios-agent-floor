@@ -8,7 +8,7 @@ import (
 	"math"
 	"slices"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // Resolving a file at a pane size: each panel takes its box of the floor, each

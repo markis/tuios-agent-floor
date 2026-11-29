@@ -3,7 +3,7 @@ package clouds
 import (
 	"math"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // raster is one mass's bands, in its slice's own frame: what a layer lays at the

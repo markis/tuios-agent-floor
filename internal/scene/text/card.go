@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
 )
 
 // The card's budgets, in cells.

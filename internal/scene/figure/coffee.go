@@ -3,7 +3,7 @@ package figure
 import (
 	"time"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // steamWindow is how long a fetched cup steams (floor/mod.rs:319

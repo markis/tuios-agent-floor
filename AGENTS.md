@@ -1,6 +1,6 @@
 # AGENTS.md
 
-tuios-office is an animated pixel-art office for agents, drawn in a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle. It is a Go port of an earlier office project, run as a tuios plugin or from a key binding. `README.md` describes what it does for a user; `docs/superpowers/specs/2026-11-26-tuios-office-design.md` is the original design.
+tuios-agent-floor is an animated pixel-art office for agents, drawn in a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle. It is a Go port of an earlier office project, run as a tuios plugin or from a key binding. `README.md` describes what it does for a user; `docs/superpowers/specs/2026-11-26-tuios-agent-floor-design.md` is the original design.
 
 ## Commands
 
@@ -10,10 +10,10 @@ tuios-office is an animated pixel-art office for agents, drawn in a [tuios](http
 
 Run the program only from a tuios pane, never from an agent session:
 
-    go build -o ~/.local/bin/tuios-office ./cmd/tuios-office
-    tuios-office [--theme THEME[/VARIANT]] [--layout NAME] [--motion MODE] [--max-desks N]
+    go build -o ~/.local/bin/tuios-agent-floor ./cmd/tuios-agent-floor
+    tuios-agent-floor [--theme THEME[/VARIANT]] [--layout NAME] [--motion MODE] [--max-desks N]
 
-`tuios-office --help` also lists `--dock` and `--open`, which tuios runs for the plugin's dock cell. The plugin manifest `tuios-plugin.toml` builds `bin/tuios-office` (ignored by git).
+`tuios-agent-floor --help` also lists `--dock` and `--open`, which tuios runs for the plugin's dock cell. The plugin manifest `tuios-plugin.toml` builds `bin/tuios-agent-floor` (ignored by git).
 
 Developer commands (they draw or write files and do not touch tuios):
 
@@ -25,7 +25,7 @@ Developer commands (they draw or write files and do not touch tuios):
 
 ## Tests
 
-- Run `go test -short ./...`. `-short` skips the scratch-tuios end-to-end test (`internal/tuios`), the plugin check in `cmd/tuios-office`, and trims the sweeps over pane sizes in `internal/scene/layout`, `internal/scene` and `internal/scene/blueprint`.
+- Run `go test -short ./...`. `-short` skips the scratch-tuios end-to-end test (`internal/tuios`), the plugin check in `cmd/tuios-agent-floor`, and trims the sweeps over pane sizes in `internal/scene/layout`, `internal/scene` and `internal/scene/blueprint`.
 - Tests must never touch a live tuios daemon, its sockets, the owner's Claude files or tmux. Tests use the fake daemon in `internal/tuios/tuiostest`, or `TestTheSourceAgainstAScratchTuios` (`internal/tuios/e2e_test.go`), which starts its own `tuios daemon` with every XDG directory and `TMPDIR` under a temporary folder and drops every `TUIOS_*` variable. That test is the only thing that runs tuios, and it skips itself with `-short` or when `tuios` is not on `PATH`. Never start tuios, attach to it, or run tmux from a task.
 - Config tests pass their own environment through a function; do not read or write the real `TUIOS_*`, `XDG_*` or `TMUX` variables in a test.
 - Test names are sentences: `TestTheProgramLinksNoneOfTodaysOffice`, `TestOnlyThePainterListsTheFixtures`.
@@ -39,7 +39,7 @@ Developer commands (they draw or write files and do not touch tuios):
 The central flow: the config (`internal/config`) and `--theme` choose a theme and its variant (`office/dracula`; a bare old name such as `dracula` is `office/dracula`), and `world.Load` reads that theme. The config and `--layout` give a layout name, else the theme's own; `blueprint.Check(pack, name)` refuses, as the office starts, a layout that uses a piece the theme's pack lacks. `blueprint.Scene(pack, name, viewport, floor, maxDesks)` reads the built-in layout files and returns a `layout.Scene`, using `layout.Build`; `internal/scene` Render hands it, with the agents, the sky, the clock and the theme's parts, to `paint`, which fills a pixel buffer; `internal/tui` turns that into terminal cells.
 
 `cmd/`:
-- `tuios-office`: the program: options, the tuios socket, the event loop, the plugin entry points (`--dock`, `--open`).
+- `tuios-agent-floor`: the program: options, the tuios socket, the event loop, the plugin entry points (`--dock`, `--open`).
 - `snap`: one frame as a PNG, to compare by eye.
 - `layoutgen`, `layoutdiff`: developer commands over today's office (see "The yardstick").
 - `png2sprite`, `castsheet`: developer commands for a theme's characters: sprite-sheet cells to `.sprite` drafts, and a cast in every pose as a PNG.
@@ -61,7 +61,7 @@ The central flow: the config (`internal/config`) and `--theme` choose a theme an
 
 `internal/scene` holds no clock, filesystem or CPU reads: time, the CPU history and agents arrive as data (atmosphere spec, extras spec). Seeded choices use `layout.FloorSeed` and `internal/scene/rng`, never time or a global RNG (layout-files spec).
 
-The `--dock` and `--open` processes parse nothing: no theme, pack, palette or layout (themes spec). They list names at most. `TestTheDockRunsWithABrokenTheme` (`cmd/tuios-office/theme_test.go`) proves it: it runs both in a fresh process where every read of a theme or layout file fails and is counted, with a theme loader that fails, and both succeed with no read and no load. `TestNothingParsesThePackAtInit` (`art`) and `TestNothingParsesAPaletteAtInit` (`theme`) hold that no package parses one as the program starts.
+The `--dock` and `--open` processes parse nothing: no theme, pack, palette or layout (themes spec). They list names at most. `TestTheDockRunsWithABrokenTheme` (`cmd/tuios-agent-floor/theme_test.go`) proves it: it runs both in a fresh process where every read of a theme or layout file fails and is counted, with a theme loader that fails, and both succeed with no read and no load. `TestNothingParsesThePackAtInit` (`art`) and `TestNothingParsesAPaletteAtInit` (`theme`) hold that no package parses one as the program starts.
 
 ## Data assets
 
@@ -93,7 +93,7 @@ The protected directories are `internal/scene/layout/testdata/` (today's office'
 
 `layout.Compute` is the original procedural office. It stays in the source only as the yardstick for tests and for `cmd/layoutgen` and `cmd/layoutdiff`. It must not be linked into the program. The default office, with no layout chosen, is the layout `office`: each floor takes its variant's file from `assets/layouts` (`blueprint.Office`, `blueprint/bundled.go`).
 
-Guards, which must keep passing: `TestTheProgramLinksNoneOfTodaysOffice` (`internal/scene/linked_test.go`) builds `tuios-office` and `snap` and reads their symbols; `TestOnlyTheTestsAndToolsNameTodaysOffice` and `TestNothingOutsideLayoutReadsTodaysOffice` (`internal/scene/contract_test.go`) scan the source; `TestOnlyThePainterListsTheFixtures` (`internal/scene/layout/same_test.go`) scans for fixture lists. Non-test code outside `internal/scene/layout` may not name `layout.Compute` or `layout.MinSize`, except `layouttest`, `cmd/layoutgen` and `cmd/layoutdiff`.
+Guards, which must keep passing: `TestTheProgramLinksNoneOfTodaysOffice` (`internal/scene/linked_test.go`) builds `tuios-agent-floor` and `snap` and reads their symbols; `TestOnlyTheTestsAndToolsNameTodaysOffice` and `TestNothingOutsideLayoutReadsTodaysOffice` (`internal/scene/contract_test.go`) scan the source; `TestOnlyThePainterListsTheFixtures` (`internal/scene/layout/same_test.go`) scans for fixture lists. Non-test code outside `internal/scene/layout` may not name `layout.Compute` or `layout.MinSize`, except `layouttest`, `cmd/layoutgen` and `cmd/layoutdiff`.
 
 ## Project rules from the specs (`docs/superpowers/specs/`)
 

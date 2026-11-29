@@ -7,7 +7,7 @@ them.
 
 Reference: the original source at d2b74bb1. Paths are under its scene crate
 unless they start `core:` (for its core crate). Reading only: never build or run
-any of it. Go paths are tuios-office's own, at c323b91. Part A's notes
+any of it. Go paths are tuios-agent-floor's own, at c323b91. Part A's notes
 (`2026-11-26-movement-a-notes.md`) hold the physics, legs, entry, exit and door;
 this file cites them as "A §N".
 

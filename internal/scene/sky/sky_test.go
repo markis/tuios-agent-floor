@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 func TestASkyIsTheWeatherItIsGiven(t *testing.T) {

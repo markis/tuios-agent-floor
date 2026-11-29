@@ -407,7 +407,7 @@ func TestABuiltFloorPaintsAndWalks(t *testing.T) {
 
 - [ ] **Step 4: Run everything**
 
-Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-office ./cmd/tuios-office`
+Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-agent-floor ./cmd/tuios-agent-floor`
 Expected: all pass, 0 issues, the binary builds, the golden file and `internal/refimg` unchanged.
 
 - [ ] **Step 5: Write the notes** for stage 3B, `docs/superpowers/plans/2026-11-27-layout-files-3a-build-notes.md`: the exact shape of `Floor` a `.layout` file must resolve to, every rule `Check` and `Build` enforce (so 3B's load rules don't restate them), what `Build` does not do that today's office does (the things stage 4's placement features must add), and anything awkward.

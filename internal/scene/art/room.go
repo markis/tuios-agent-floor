@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // Room is the room a pack's theme draws: the north wall and its windows, the

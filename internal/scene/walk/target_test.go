@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"testing"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/rng"
-	"tuios-office/internal/scene/route"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/route"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 func fromPath(p string) agent.ID { return agent.FromParts("claude-code", p) }

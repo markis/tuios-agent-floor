@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // The ids are the reference's AgentId::from_transcript_path("/demo/{role}.jsonl"),

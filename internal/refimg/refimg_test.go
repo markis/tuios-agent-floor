@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"testing"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 func TestLoadEmptyDaySize(t *testing.T) {

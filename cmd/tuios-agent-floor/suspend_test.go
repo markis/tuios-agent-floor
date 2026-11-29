@@ -17,7 +17,7 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 
-	"tuios-office/internal/tui"
+	"tuios-agent-floor/internal/tui"
 )
 
 // An office that a shell stops, and continues.

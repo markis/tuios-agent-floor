@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The records of the office the program shows with no layout chosen, the office

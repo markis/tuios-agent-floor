@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // spriteOf is a one-frame sprite of rows, each a row of palette keys with no

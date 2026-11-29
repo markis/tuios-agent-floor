@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
 )
 
 // The card's box, in cells.

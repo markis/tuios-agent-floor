@@ -1,6 +1,6 @@
 package text
 
-import "tuios-office/internal/scene/layout"
+import "tuios-agent-floor/internal/scene/layout"
 
 // LabelGap is the pixel rows between a badge's point and the line it sits on.
 const LabelGap = 2

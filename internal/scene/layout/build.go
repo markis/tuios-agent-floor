@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // Building an office from a Floor: its desks, its walls, the stops its pieces

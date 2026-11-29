@@ -5,7 +5,7 @@ import (
 	"math"
 	"math/bits"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // Scale is the number of steps from one end of a leg, or of a segment, to the

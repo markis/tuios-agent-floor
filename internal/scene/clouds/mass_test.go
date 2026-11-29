@@ -3,7 +3,7 @@ package clouds
 import (
 	"testing"
 
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // clouds.rs:295 cumulus: a heap's skirt is one lobe per SKIRT_PITCH of its

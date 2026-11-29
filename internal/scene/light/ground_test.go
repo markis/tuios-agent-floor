@@ -3,9 +3,9 @@ package light
 import (
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // A theme's shadows are its own: their strength by day and by night, and how

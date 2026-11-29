@@ -1,6 +1,6 @@
 # Movement, part A: design
 
-Date: 2026-11-26. Project: `/home/markis/src/tuios-office`, branch `movement`
+Date: 2026-11-26. Project: `/home/markis/src/tuios-agent-floor`, branch `movement`
 (from `main` at b49f8fc). Reference: the original source at d2b74bb1, read only. Every value
 and rule cited here as "from the reference" has its file and line in
 `docs/superpowers/plans/2026-11-26-movement-a-notes.md` (the notes).
@@ -45,7 +45,7 @@ it needs a Rust build).
 
 ## Constraints
 
-As the tuios-office design, and for this slice:
+As the tuios-agent-floor design, and for this slice:
 
 - Nothing under `internal/scene` reads the clock or imports tcell; every time is an
   argument. `internal/agent` imports nothing of `scene`, `tui` or `tuios`.
@@ -117,7 +117,7 @@ every figure drawn, walkers included, for the hit test.
 6. **The exit walk and its timing.** The exit starts at `ExitingAt` from where the
    agent was last drawn walking, else from its chair by way of the approach cell,
    and goes to the door threshold. Keep 4.5 s: it is the reference's
-   `EXIT_GRACE_WINDOW`, and tuios-office's `exitGrace` already equals it. Move it
+   `EXIT_GRACE_WINDOW`, and tuios-agent-floor's `exitGrace` already equals it. Move it
    to `agent.ExitGrace` so `mapping.go` and `walk` share one value. Port the
    reference's compression (budget 4.5 s - 300 ms): a walk longer than 4.2 s is
    sped up so it reaches the door by 4.2 s, then holds its arrival pause there
@@ -144,7 +144,7 @@ every figure drawn, walkers included, for the hit test.
 10. **Bit-for-bit kinematics.** The ported digests pin every walk profile and
     progress value; the Go code keeps them in `float32` with conversions that stop
     FMA fusion (notes §15).
-11. **A cancelled walkout.** tuios-office never clears `ExitingAt`, but an id can
+11. **A cancelled walkout.** tuios-agent-floor never clears `ExitingAt`, but an id can
     come back in the same source pass that deleted it, and its stale exit leg
     would replay. Port the reference's rule: a held exit leg on a staying agent is
     dropped and the agent re-enters (from the reference, §8).

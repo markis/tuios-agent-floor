@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/tuios"
 )
 
 const verbOpenHost = "open-host-connection"

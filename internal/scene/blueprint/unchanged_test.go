@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 var updatePlainFloors = flag.Bool("update-plain-floors", false, "rewrite testdata/plain-floors.golden")

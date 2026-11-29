@@ -13,7 +13,7 @@ import (
 	"math"
 	"slices"
 
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // lobe is one round of a mass: its center and radius (clouds.rs:30).

@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 var cardNow = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)

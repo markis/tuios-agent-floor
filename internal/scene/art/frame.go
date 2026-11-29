@@ -4,7 +4,7 @@ import (
 	"image"
 	"strings"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // Frame is one sprite frame: a row-major grid of Pixels.

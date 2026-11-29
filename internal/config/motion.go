@@ -3,7 +3,7 @@ package config
 import (
 	"strings"
 
-	"tuios-office/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/clock"
 )
 
 // Motion is how much of the office moves, as the file and the flag name it.

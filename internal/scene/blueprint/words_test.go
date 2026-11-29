@@ -8,9 +8,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The legend words and directives a lifted floor needs: sort-south, band and

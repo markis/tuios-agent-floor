@@ -5,7 +5,7 @@ import (
 	"io/fs"
 	"sync"
 
-	"tuios-office/assets"
+	"tuios-agent-floor/assets"
 )
 
 // order is the office theme's variants in its order, as its theme.toml lists

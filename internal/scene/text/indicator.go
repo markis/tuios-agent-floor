@@ -3,8 +3,8 @@ package text
 import (
 	"strconv"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/theme"
 )
 
 // Indicator is the floor indicator naming place's floor over s's elevator: its

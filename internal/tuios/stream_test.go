@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/tuios"
-	"tuios-office/internal/tuios/tuiostest"
+	"tuios-agent-floor/internal/tuios"
+	"tuios-agent-floor/internal/tuios/tuiostest"
 )
 
 func TestSubscribeDeliversEventsInOrder(t *testing.T) {

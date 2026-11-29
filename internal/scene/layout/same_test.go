@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/rng"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 func TestAnOfficeIsTheSameAsItself(t *testing.T) {
@@ -478,7 +478,7 @@ func TestADifferenceListIsBounded(t *testing.T) {
 }
 
 // layoutPackage is the import path of this package.
-const layoutPackage = "tuios-office/internal/scene/layout"
+const layoutPackage = "tuios-agent-floor/internal/scene/layout"
 
 // moduleRoot is the directory with go.mod above this package's.
 func moduleRoot(t *testing.T) string {
@@ -696,8 +696,8 @@ func fromAPackage(f *ast.File, sel *ast.SelectorExpr) bool {
 func TestTheScanSeesWhatItLooksFor(t *testing.T) {
 	src := `package p
 import (
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
 )
 func g(*art.Room) {}
 func f(s *layout.Scene) bool {
@@ -773,7 +773,7 @@ func fixturesCalls(f *ast.File) ([]*ast.CallExpr, []*ast.FuncDecl) {
 
 func TestTheFixturesScanSeesWhatItLooksFor(t *testing.T) {
 	src := `package p
-import "tuios-office/internal/scene/paint"
+import "tuios-agent-floor/internal/scene/paint"
 type office struct{}
 func (office) Fixtures() int { return 0 }
 func f(ctx *paint.Context) int {

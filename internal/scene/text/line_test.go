@@ -3,7 +3,7 @@ package text
 import (
 	"testing"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // open is an office no chrome covers: its text runs on past every side.

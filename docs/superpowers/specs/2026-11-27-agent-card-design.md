@@ -6,7 +6,7 @@ Branch: `card`, from `main` at 297735c.
 ## Intent
 
 The owner first wanted to "zoom/click into agents" and see "a highlevel view of
-the agent" before going to its terminal. tuios-office already goes to the
+the agent" before going to its terminal. tuios-agent-floor already goes to the
 agent's pane on a click or Enter. What it lacks is the high-level view: today a
 hovered or picked agent only gets its name badge inverted.
 
@@ -114,7 +114,7 @@ From top to bottom, a row appearing only when it has something to say:
 
 1. **Heading.** The harness tag (`[cc]`, as the footer and the reference show it) and
    the agent's nameplate in bold title ink, with the nameplate's suffix flush
-   right in dim ink. This is the reference's heading, with tuios-office's own
+   right in dim ink. This is the reference's heading, with tuios-agent-floor's own
    `text.Nameplate` and `text.SuffixOf`.
 2. A rule across the card.
 3. **State.** The state's glyph and word in its footer rung color: working,

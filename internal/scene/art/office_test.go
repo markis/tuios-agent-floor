@@ -1,6 +1,6 @@
 package art
 
-import "tuios-office/assets"
+import "tuios-agent-floor/assets"
 
 // officeDir is the office theme's directory in assets.FS, which holds its pack.
 const officeDir = "themes/office"

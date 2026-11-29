@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // castFile is a theme on the office whose figures are two characters, drawn in

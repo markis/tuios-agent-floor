@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/tuios"
 )
 
 // isolatedEnv is the environment of a throwaway tuios, built as the tuios

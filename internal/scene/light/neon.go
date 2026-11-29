@@ -3,8 +3,8 @@ package light
 import (
 	"math"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // NeonLevels is the neon sign's light for one frame, theme-free: how lit and

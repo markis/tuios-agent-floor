@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/logfile"
+	"tuios-agent-floor/internal/logfile"
 )
 
 // The ends of a process, each in one of its own.
@@ -139,7 +139,7 @@ func beACrash(how string) {
 	endsWithItsParent()
 	time.AfterFunc(patience, func() { os.Exit(5) })
 	path, _ := logfile.CrashPath(os.Getenv)
-	crash := Crash{File: path, Say: func(line string) { fmt.Fprintln(os.Stderr, "tuios-office:", line) }}
+	crash := Crash{File: path, Say: func(line string) { fmt.Fprintln(os.Stderr, "tuios-agent-floor:", line) }}
 	var term Terminal
 	err := term.Contain(crash, func() error {
 		ctx, stop := term.NotifyEnd(os.Exit)
@@ -168,7 +168,7 @@ func TestAPanicInTheTerminalsGoroutinesEndsTheProcess(t *testing.T) {
 		if out.String() != "restored\n" {
 			t.Errorf("%s: the terminal was not restored once: %q", how, out.String())
 		}
-		if line := shown.String(); strings.Count(line, "\n") != 1 || !strings.HasPrefix(line, "tuios-office: crashed: ") ||
+		if line := shown.String(); strings.Count(line, "\n") != 1 || !strings.HasPrefix(line, "tuios-agent-floor: crashed: ") ||
 			!strings.Contains(line, "panic with a string at ") || !strings.Contains(line, crashOf(cmd)) {
 			t.Errorf("%s: it says %q", how, line)
 		}

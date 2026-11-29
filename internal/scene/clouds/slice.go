@@ -6,12 +6,12 @@ import (
 	"slices"
 	"time"
 
-	"tuios-office/internal/busy"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/rng"
-	"tuios-office/internal/scene/skyline"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/busy"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/skyline"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // idleBelow is the busy share under which a slice hangs no cloud.

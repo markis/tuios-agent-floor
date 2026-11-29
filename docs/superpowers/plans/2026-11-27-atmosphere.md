@@ -4,18 +4,18 @@
 
 **Goal:** The office's windows show a city skyline that holds, under a sky that keeps the time of day (sun, moon, stars, dawn and dusk), with clouds that are the machine's CPU over the last ten minutes, oldest at the west end; the clock's weather and `--weather` go.
 
-**Architecture:** A new package `outside` composes each bay's window back to front: the sky's banded gradient with the disc and stars, the clouds, the city. The city (`skyline`, from the pack's `[city]` and `[buildings]`) and the clouds (`clouds`, masses seeded per CPU slice) come in through two small interfaces, so they are built in parallel and wired into the engine last. The CPU is sampled in `cmd/tuios-office` through gopsutil (`internal/cpu`) into 15-second slices (`internal/busy`), read each frame through `tui.Live.CPU` and handed to `scene.Input.CPU` as data. The weather stays only as the room-light presets the reference snapshots were drawn under, set by package `scene`'s own tests.
+**Architecture:** A new package `outside` composes each bay's window back to front: the sky's banded gradient with the disc and stars, the clouds, the city. The city (`skyline`, from the pack's `[city]` and `[buildings]`) and the clouds (`clouds`, masses seeded per CPU slice) come in through two small interfaces, so they are built in parallel and wired into the engine last. The CPU is sampled in `cmd/tuios-agent-floor` through gopsutil (`internal/cpu`) into 15-second slices (`internal/busy`), read each frame through `tui.Live.CPU` and handed to `scene.Input.CPU` as data. The weather stays only as the room-light presets the reference snapshots were drawn under, set by package `scene`'s own tests.
 
-**Tech Stack:** Go 1.27.4, module `tuios-office`, tcell v3; one new module, `github.com/shirou/gopsutil/v4` at exactly v4.26.10 (package `cpu`).
+**Tech Stack:** Go 1.27.4, module `tuios-agent-floor`, tcell v3; one new module, `github.com/shirou/gopsutil/v4` at exactly v4.26.10 (package `cpu`).
 
 **Spec:** `docs/superpowers/specs/2026-11-27-atmosphere-design.md`. Reference values, algorithms, Go names and hazards cited as "notes §N" are in `docs/superpowers/plans/2026-11-27-atmosphere-notes.md`. Executors read all three.
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`, branch `atmosphere`. Never switch branches in this tree. Tasks 3 to 6 each run in their own git worktree on a branch off `atmosphere` at Task 2's commit (`git worktree add ../tuios-office-tN -b atmosphere-tN <sha>`); the controller rebases each onto `atmosphere` and fast-forwards it after review (see Parallel plan).
+- The project is `/home/markis/src/tuios-agent-floor`, branch `atmosphere`. Never switch branches in this tree. Tasks 3 to 6 each run in their own git worktree on a branch off `atmosphere` at Task 2's commit (`git worktree add ../tuios-agent-floor-tN -b atmosphere-tN <sha>`); the controller rebases each onto `atmosphere` and fast-forwards it after review (see Parallel plan).
 - The original source (read at d2b74bb1) and the earlier office are read-only. Never build, install or run Rust, cargo, or any part of the original source. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent contacts the owner's live tuios daemon or socket (anything under `/run/user/1000/tuios`, `$TUIOS_SOCKET`), reads their Claude files, or touches their tmux. No assertion depends on the real machine's CPU: the only gopsutil call is `cpu.Times` in `internal/cpu`, which no test calls; tests feed fake counters through `cpu.Reader` (notes §7 on gopsutil's package init).
-- `.golangci.yml` belongs to the owner and is never edited. `golangci-lint run ./...` reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report. misspell is US: "color", "center", "gray", "behavior", "neighbor", never the British forms, in identifiers and comments. Formatting is gofumpt and goimports with module path `tuios-office`.
+- `.golangci.yml` belongs to the owner and is never edited. `golangci-lint run ./...` reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report. misspell is US: "color", "center", "gray", "behavior", "neighbor", never the British forms, in identifiers and comments. Formatting is gofumpt and goimports with module path `tuios-agent-floor`.
 - Gate before each commit and at the end, all clean: `gofmt -l .` prints nothing; `go vet ./...`; `golangci-lint run ./...` 0 issues; `go mod tidy -diff` prints nothing; `go test -race -count=1 ./...` passes. From Task 6 on (and at the end) also `CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build ./...` and `CGO_ENABLED=0 GOOS=linux go build ./...`.
 - Commit subjects in the repo's style (`feat:`, `fix:`, `test:`, `docs:`), each message ending with exactly these two lines:
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -66,7 +66,7 @@
 | `internal/scene/clouds/{mass,light,raster,slice,layer}.go` | cumulus masses, their lighting and rasters, the CPU table, the drift and cache | 5 |
 | `internal/cpu/{cpu,sampler}.go` | gopsutil reads, the busy share, the sampler goroutine | 6 |
 | `internal/tui/office.go` | `Office` loses its weather; `Live.CPU` | 1, 6 |
-| `cmd/tuios-office/main.go` | `--weather` goes; the sampler starts and ends with the source | 1, 6 |
+| `cmd/tuios-agent-floor/main.go` | `--weather` goes; the sampler starts and ends with the source | 1, 6 |
 | `cmd/snap/main.go` | `--weather` goes; `--busy` | 1, 7 |
 | `README.md` | `--weather` goes; the skyline and the CPU clouds | 1, 7 |
 
@@ -75,7 +75,7 @@
 ### Task 1: The office is always under a clear sky
 
 **Files:**
-- Modify: `internal/scene/sky/sky.go`, `weather.go`, `tones.go`, and their tests; `internal/scene/clock/motion.go` and `motion_test.go`; `internal/scene/light/dither.go`, `dither_test.go`, `lights_test.go`; `internal/scene/paint/background.go` and the paint tests that name a weather; `internal/scene/engine.go`, `engine_test.go`, `agents_test.go`; `internal/tui/office.go`, `office_test.go`, `live_test.go`, `notice_test.go`; `cmd/tuios-office/main.go`, `main_test.go`, `house_test.go`; `cmd/snap/main.go`, `main_test.go`; `README.md`
+- Modify: `internal/scene/sky/sky.go`, `weather.go`, `tones.go`, and their tests; `internal/scene/clock/motion.go` and `motion_test.go`; `internal/scene/light/dither.go`, `dither_test.go`, `lights_test.go`; `internal/scene/paint/background.go` and the paint tests that name a weather; `internal/scene/engine.go`, `engine_test.go`, `agents_test.go`; `internal/tui/office.go`, `office_test.go`, `live_test.go`, `notice_test.go`; `cmd/tuios-agent-floor/main.go`, `main_test.go`, `house_test.go`; `cmd/snap/main.go`, `main_test.go`; `README.md`
 
 **Interfaces:**
 - Produces (package `sky`): `func At(t clock.Timing, w Weather) Sky`; `func (s Sky) Weather() Weather`; `func (s Sky) Transmission() Transmission` (`TransmissionOf(s.weather)`); `Light()`'s night floor `cityBounce(s.weather) * s.nightfall`; `Tones.GroundTint pix.RGB` (`weatherGroundTint(s.Weather())`). `Weather`, its eight values, `Name`, `String`, `TransmissionOf`, `cityBounce`, `weatherGroundTint` stay. Gone: `Policy`, `ByClock`, `Forced`, `ParseWeather`, `Falls`, `WeatherCycleMS`, `TransitionMS`, `Element` and its values, `course`, `stages`, `smoothstep`, `WeatherMix`, `Pure`, `Toward`, `clockWeather`, `slotWeather`, `rainLevel`, every lightning name (`StrikePhase` and its values, `strike*`, `lightning*`), `Sky.Policy`, `Sky.Strike`, `Sky.Flash`, `Sky.Rain`, `Fade`, `Veil`, `Tones.GlassVeil`, `veilFade`, `litColor`, `glassVeil`, `veilLum`, `nightVeilMin`, `groundTintFade`. `AllWeathers` stays only if a remaining test ranges over it.
@@ -251,8 +251,8 @@
 ### Task 6: The CPU sampler
 
 **Files:**
-- Create: `internal/busy/recorder.go`, `recorder_test.go`; `internal/cpu/cpu.go`, `sampler.go`, `cpu_test.go`, `sampler_test.go`; `internal/tui/cpu_test.go`; `cmd/tuios-office/cpu_test.go`
-- Modify: `go.mod`, `go.sum`; `internal/tui/office.go` (`Live.CPU`, `Paint`); `cmd/tuios-office/main.go` (`office.sample`, `startCPU`, `show`)
+- Create: `internal/busy/recorder.go`, `recorder_test.go`; `internal/cpu/cpu.go`, `sampler.go`, `cpu_test.go`, `sampler_test.go`; `internal/tui/cpu_test.go`; `cmd/tuios-agent-floor/cpu_test.go`
+- Modify: `go.mod`, `go.sum`; `internal/tui/office.go` (`Live.CPU`, `Paint`); `cmd/tuios-agent-floor/main.go` (`office.sample`, `startCPU`, `show`)
 
 **Interfaces:**
 - Consumes: Task 2's `busy.Slice/SliceSpan/Kept`, `scene.Input.CPU`; Task 1's `tui.NewOffice`; `panics.Run`; gopsutil `cpu.TimesWithContext`, `cpu.TimesStat` (notes §7).
@@ -270,7 +270,7 @@
   - `TestASamplerEndsWithItsContext`: `Start` with `every` 1 ms and a counting fake Reader: some reads happen; after cancel the channel closes within a second and no read follows.
   - `TestPaintAsksForTheCPUOnceAFrame` (tui): an Office whose `Live.CPU` counts calls: three Paints, three calls; a nil `Live.CPU` paints.
   - `TestTheSamplerRunsWithTheOfficeAndEndsWithIt` (cmd): an `office` whose `sample` records its ctx and returns a channel closed once that ctx ends: after `command` returns, the ctx is done and the channel closed.
-- [ ] **Step 2: Run `go test ./internal/busy/ ./internal/cpu/ ./internal/tui/ ./cmd/tuios-office/`.** Expected: FAIL (undefined: `Recorder`; package `cpu` missing).
+- [ ] **Step 2: Run `go test ./internal/busy/ ./internal/cpu/ ./internal/tui/ ./cmd/tuios-agent-floor/`.** Expected: FAIL (undefined: `Recorder`; package `cpu` missing).
 - [ ] **Step 3: Implement**, adding the module with `go get github.com/shirou/gopsutil/v4@v4.26.10` and `go mod tidy`; check `go.mod` names exactly v4.26.10 and `golang.org/x/sys` stays v0.48.0.
 - [ ] **Step 4: Run `go test -race -count=1 ./...` and both cross builds.** Expected: PASS; both builds succeed.
 - [ ] **Step 5: Gate and commit** `feat: the office samples the machine's CPU`.
@@ -299,7 +299,7 @@
 - [ ] **Step 3: Implement** the wiring and `--busy`. README: before the paragraph naming the config file, one paragraph: the windows look out on a city that stays as it is, under a sky that keeps the hour (the sun and the moon on their arcs, stars at night, dawn and dusk); the clouds are the machine's CPU over the last ten minutes, oldest at the west end, newest at the east, more and bigger clouds the busier it was, drifting west as time passes; the sky starts clear when the office opens; a machine whose CPU can't be read shows no clouds; under `--motion still` the clouds step once every 15 seconds.
 - [ ] **Step 4: Run the full gate, both cross builds, and `go test -run '^$' -bench 'BenchmarkRender' ./internal/scene/`.** Expected: clean; the benchmark's figures go in the task report.
 - [ ] **Step 5: Commit** `feat: the windows show the city and the CPU's clouds`, and `docs: the skyline and the CPU clouds in the README` if the README is its own commit.
-- [ ] **Step 6: Write the owner's check list into the task report** (no file). After `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office` (the owner's step), in a tuios pane:
+- [ ] **Step 6: Write the owner's check list into the task report** (no file). After `go build -o ~/.local/bin/tuios-agent-floor ./cmd/tuios-agent-floor` (the owner's step), in a tuios pane:
   1. By day: a city behind every window, the same city through both panes and across windows; it does not change as agents come and go, on `p`, or across a resize back to the same size.
   2. At night: the city's windows burn, stars over it, the moon on its arc; at dawn and dusk the sky's colors and the golden hour.
   3. Start a build (`go test ./...` on the remote machine): within 15 s clouds appear at the east end and roll west; an idle spell leaves clear sky; a full load crowds the sky down to the rooftops, never in front of the city.
@@ -318,10 +318,10 @@
 | 3 | 2: `skyline.Plane/Band/ClearRows`, `outside.Views/Wall/Front` (tests) | `internal/scene/art/{pack.go, city.go, city_test.go}`; `internal/scene/skyline/` except Task 2's tests (it extends `plane.go`) |
 | 4 | 2: `outside.skyView`, `Wall`; `skyline.ClearRows` | `internal/scene/outside/{sky.go, sky_test.go, disc*.go, stars*.go}` |
 | 5 | 2: `busy.Slice`, `outside.View/Wall/Layer/Plain`, `skyline.ClearRows` | `internal/scene/clouds/` (new) |
-| 6 | 1: `tui.NewOffice`; 2: `busy.Slice`, `scene.Input.CPU` | `internal/busy/recorder*.go`; `internal/cpu/` (new); `go.mod`, `go.sum`; `internal/tui/office.go`, `internal/tui/cpu_test.go`; `cmd/tuios-office/main.go`, `cmd/tuios-office/cpu_test.go` |
+| 6 | 1: `tui.NewOffice`; 2: `busy.Slice`, `scene.Input.CPU` | `internal/busy/recorder*.go`; `internal/cpu/` (new); `go.mod`, `go.sum`; `internal/tui/office.go`, `internal/tui/cpu_test.go`; `cmd/tuios-agent-floor/main.go`, `cmd/tuios-agent-floor/cpu_test.go` |
 | 7 | 3: `skyline.Cache/Input/Strip`; 4: the sky's bodies; 5: `clouds.Cache/Input/Layer`; 6: `Live.CPU`, `busy.Recorder` | `internal/scene/engine.go`, `internal/scene/outside_test.go`; `internal/tui/cpu_test.go`; `cmd/snap/`; `README.md` |
 
-- **Serial first:** Task 1, then Task 2. They own every file the later tasks would otherwise share: `scene.Input` and `contextOf` in `engine.go`, `paintWindows`, `tui.NewOffice`, `cmd/tuios-office/main.go`'s flags, and the seams (`busy.Slice`, `scene.Input.CPU`, `outside.Front`/`Layer`, `skyline.ClearRows`).
+- **Serial first:** Task 1, then Task 2. They own every file the later tasks would otherwise share: `scene.Input` and `contextOf` in `engine.go`, `paintWindows`, `tui.NewOffice`, `cmd/tuios-agent-floor/main.go`'s flags, and the seams (`busy.Slice`, `scene.Input.CPU`, `outside.Front`/`Layer`, `skyline.ClearRows`).
 - **Then in parallel, each in its own worktree from Task 2's commit: Tasks 3, 4, 5 and 6.** Their files are disjoint (table above). `skyline/plane.go` is Task 3's alone; `outside/sky.go` is Task 4's alone; `go.mod`/`go.sum` are Task 6's alone; Task 5 creates only `internal/scene/clouds/`. Tasks 4 and 5 only read `skyline.ClearRows` from Task 2's `plane.go`, which Task 3 extends without changing it. Merge them back in any order (rebase, fast-forward); none edits a line another does.
 - **Last:** Task 7, after all four are on `atmosphere`. It alone wires the city and the clouds into `engine.go`, the one shared file of the slice's end, and it alone edits `cmd/snap` and the README a second time. `internal/tui/cpu_test.go` is created by Task 6 and extended by Task 7.
 - Tasks 3 to 5 run the two cross builds too if they like; they are required from Task 6 on.

@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/panics"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world/worldtest"
-	"tuios-office/internal/tui"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/panics"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/tui"
 )
 
 // The office with a fake live of its own, on a screen of the test's (house_test.go): what it shows
@@ -295,7 +295,7 @@ func TestEveryEndRestoresTheTerminalThenEndsTheSource(t *testing.T) {
 		t.Errorf("failed: it ends with %v", err)
 	}
 	r.wantOrdered("failed")
-	if text := fileText(t, filepath.Join(h.home, "state", "tuios-office", "crash.log")); strings.Count(text, "panic with a string") != 1 {
+	if text := fileText(t, filepath.Join(h.home, "state", "tuios-agent-floor", "crash.log")); strings.Count(text, "panic with a string") != 1 {
 		t.Errorf("failed: the crash file reads %q", text)
 	}
 
@@ -314,7 +314,7 @@ func TestEveryEndRestoresTheTerminalThenEndsTheSource(t *testing.T) {
 	if err := r.end(); !errors.Is(err, tui.ErrCrashed) {
 		t.Errorf("failed as it ends: it ends with %v", err)
 	}
-	if text := fileText(t, filepath.Join(h.home, "state", "tuios-office", "crash.log")); strings.Count(text, "panic with a string") != 1 {
+	if text := fileText(t, filepath.Join(h.home, "state", "tuios-agent-floor", "crash.log")); strings.Count(text, "panic with a string") != 1 {
 		t.Errorf("failed as it ends: the crash file reads %q", text)
 	}
 }

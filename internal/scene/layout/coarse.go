@@ -3,7 +3,7 @@ package layout
 import (
 	"math/bits"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // The shared coarse routing-grid primitives: the ONE definition of the cell

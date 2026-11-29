@@ -17,7 +17,7 @@ three things, in the owner's order:
    machine and add it as another host so that you can test it". The
    controller sets up that VM and links it with `tuios hosts setup`. That live
    check is the controller's, not part of any task.
-2. **A dock icon that opens the office.** tuios-office becomes a real tuios
+2. **A dock icon that opens the office.** tuios-agent-floor becomes a real tuios
    plugin with a dock cell. The cell shows a short summary, and a click on it
    opens the office.
 3. **Cleanup from the reviews.** Six findings that the last slices' reviews
@@ -216,7 +216,7 @@ three things, in the owner's order:
   the plugin stops.
 - **Grants.** `admin` implies `ui` (pane_grants.go:161-164). The approval
   covers the manifest and every file the commands name as arguments, so each
-  rebuild of `bin/tuios-office` drops `admin` until the plugin is approved
+  rebuild of `bin/tuios-agent-floor` drops `admin` until the plugin is approved
   again.
 - **`platforms`** takes `linux`, `macos` and `windows`.
 
@@ -226,8 +226,8 @@ three things, in the owner's order:
   grants `admin` and `ui` (`admin` already implies `ui`; `ui` is listed for
   the cell), version `0.2.0`, and these entries:
   - the pane `office`, as today;
-  - the action `open`, which runs `./bin/tuios-office --open`;
-  - the startup process `dock`, which runs `./bin/tuios-office --dock`;
+  - the action `open`, which runs `./bin/tuios-agent-floor --open`;
+  - the startup process `dock`, which runs `./bin/tuios-agent-floor --dock`;
   - the cell `office` on the right.
 - **The cell's text** is `office ●N ◐M`: N agents working and M needing you,
   in the footer's Running and RequiresAction glyphs, counted over the whole
@@ -242,11 +242,11 @@ three things, in the owner's order:
   check, and is logged once while the error stays the same. Logs go to
   stderr, which `tuios plugins log` shows. It ends on SIGTERM, SIGINT or
   SIGHUP, and its source ends within the office's two seconds.
-- **`--open`** runs `$TUIOS_BIN plugins open local.tuios-office office` and
+- **`--open`** runs `$TUIOS_BIN plugins open local.tuios-agent-floor office` and
   exits with its result. tuios places the pane by the manifest's `split`, in
   the focused session.
 - **Installing** stays the owner's step: `tuios plugins install --grant admin
-  /home/markis/src/tuios-office`, then approve again after each rebuild. The
+  /home/markis/src/tuios-agent-floor`, then approve again after each rebuild. The
   key binding keeps working beside the plugin.
 
 ### Where tuios changed the calls

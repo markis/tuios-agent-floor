@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // A label that starts with a '/' has no leading token, so it names no tool.

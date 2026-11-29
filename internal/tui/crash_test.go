@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/panics"
 
 	"github.com/gdamore/tcell/v3"
 )
@@ -33,7 +33,7 @@ func throwText(text string) { panic(text) }
 // crashFile is a crash file's path in a state directory that is not there yet.
 func crashFile(t *testing.T) string {
 	t.Helper()
-	return filepath.Join(t.TempDir(), "state", "tuios-office", "crash.log")
+	return filepath.Join(t.TempDir(), "state", "tuios-agent-floor", "crash.log")
 }
 
 // crashText is what a crash file holds.
@@ -57,7 +57,7 @@ func reports(t *testing.T, path string) int {
 func wantReport(t *testing.T, path, where string) {
 	t.Helper()
 	text, n := crashText(t, path), reports(t, path)
-	const thrown = "panic with a string\n\ttuios-office/internal/tui.throwText (crash_test.go:"
+	const thrown = "panic with a string\n\ttuios-agent-floor/internal/tui.throwText (crash_test.go:"
 	if n != 1 || !strings.Contains(text, thrown) || !strings.Contains(text, where) {
 		t.Errorf("%d reports, want one of %s: %q", n, where, text)
 	}
@@ -80,7 +80,7 @@ func wantPanic(t *testing.T, err error) {
 // wantReported fails unless err says that there was a panic, which was told of.
 func wantReported(t *testing.T, err error) {
 	t.Helper()
-	const thrown = "panic with a string at tuios-office/internal/tui.throwText"
+	const thrown = "panic with a string at tuios-agent-floor/internal/tui.throwText"
 	if !errors.Is(err, ErrCrashed) || !strings.Contains(err.Error(), thrown) || strings.Contains(err.Error(), marker) {
 		t.Fatalf("%v", err)
 	}

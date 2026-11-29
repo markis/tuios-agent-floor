@@ -1,6 +1,6 @@
 package figure
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // What the office's looks were in code before the theme held them, kept as the
 // fixtures the external tests hold the office theme's figures to.

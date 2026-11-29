@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // censusSizes spans the layout's sizes: the least one, a spread of window-grid

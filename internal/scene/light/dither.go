@@ -3,8 +3,8 @@ package light
 import (
 	"math"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // Ordered dither: how a gradient is drawn on a pixel grid, the one threshold

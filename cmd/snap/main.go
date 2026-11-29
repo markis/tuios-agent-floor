@@ -18,17 +18,17 @@ import (
 	"strings"
 	"time"
 
-	"tuios-office/internal/busy"
-	"tuios-office/internal/config"
-	"tuios-office/internal/refimg"
-	"tuios-office/internal/scene"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/busy"
+	"tuios-agent-floor/internal/config"
+	"tuios-agent-floor/internal/refimg"
+	"tuios-agent-floor/internal/scene"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 const block = 8

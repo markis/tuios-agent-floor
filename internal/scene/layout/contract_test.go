@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // contractSizes are the floor sizes, in pixels, the contract tests lay out.

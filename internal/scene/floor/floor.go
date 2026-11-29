@@ -6,7 +6,7 @@
 // the painter's, so one whose index no layout has is on its floor all the same.
 package floor
 
-import "tuios-office/internal/agent"
+import "tuios-agent-floor/internal/agent"
 
 // Count is how many floors s's building has: one past the highest an agent has a
 // desk on, at least 1, at most agent.MaxFloors, since a desk's floor is any int.

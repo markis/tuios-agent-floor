@@ -37,15 +37,15 @@ func TestTheLogIsInTheStateDirectory(t *testing.T) {
 		env  func(string) string
 		want string
 	}{
-		{"an absolute XDG_STATE_HOME", env("XDG_STATE_HOME", "/x/state", "HOME", "/home/u"), "/x/state/tuios-office"},
-		{"none", env("HOME", "/home/u"), "/home/u/.local/state/tuios-office"},
-		{"an empty one", env("XDG_STATE_HOME", "", "HOME", "/home/u"), "/home/u/.local/state/tuios-office"},
-		{"a blank one", env("XDG_STATE_HOME", " \t", "HOME", "/home/u"), "/home/u/.local/state/tuios-office"},
-		{"a relative one", env("XDG_STATE_HOME", "state", "HOME", "/home/u"), "/home/u/.local/state/tuios-office"},
-		{"one under a tilde", env("XDG_STATE_HOME", "~/state", "HOME", "/home/u"), "/home/u/.local/state/tuios-office"},
+		{"an absolute XDG_STATE_HOME", env("XDG_STATE_HOME", "/x/state", "HOME", "/home/u"), "/x/state/tuios-agent-floor"},
+		{"none", env("HOME", "/home/u"), "/home/u/.local/state/tuios-agent-floor"},
+		{"an empty one", env("XDG_STATE_HOME", "", "HOME", "/home/u"), "/home/u/.local/state/tuios-agent-floor"},
+		{"a blank one", env("XDG_STATE_HOME", " \t", "HOME", "/home/u"), "/home/u/.local/state/tuios-agent-floor"},
+		{"a relative one", env("XDG_STATE_HOME", "state", "HOME", "/home/u"), "/home/u/.local/state/tuios-agent-floor"},
+		{"one under a tilde", env("XDG_STATE_HOME", "~/state", "HOME", "/home/u"), "/home/u/.local/state/tuios-agent-floor"},
 		{"no home either", env(), ""},
 		{"a relative home", env("HOME", "u"), ""},
-		{"an XDG_STATE_HOME and no home", env("XDG_STATE_HOME", "/x"), "/x/tuios-office"},
+		{"an XDG_STATE_HOME and no home", env("XDG_STATE_HOME", "/x"), "/x/tuios-agent-floor"},
 	} {
 		dir, ok := Dir(c.env)
 		if dir != c.want || ok != (c.want != "") {
@@ -54,7 +54,7 @@ func TestTheLogIsInTheStateDirectory(t *testing.T) {
 		path, ok := Path(c.env)
 		want := ""
 		if c.want != "" {
-			want = c.want + "/tuios-office.log"
+			want = c.want + "/tuios-agent-floor.log"
 		}
 		if path != want || ok != (want != "") {
 			t.Errorf("%s: the log is %q, %v", c.name, path, ok)
@@ -65,7 +65,7 @@ func TestTheLogIsInTheStateDirectory(t *testing.T) {
 // logAt is a log file's path in a state directory that is not there yet.
 func logAt(t *testing.T) string {
 	t.Helper()
-	return filepath.Join(t.TempDir(), "state", "tuios-office", "tuios-office.log")
+	return filepath.Join(t.TempDir(), "state", "tuios-agent-floor", "tuios-agent-floor.log")
 }
 
 func read(t *testing.T, path string) string {
@@ -356,9 +356,9 @@ func TestWhatCannotBeLoggedIsDroppedSilently(t *testing.T) {
 	defer os.Chmod(sealed, 0o700)
 	for name, path := range map[string]string{
 		"no path":                          "",
-		"a directory that is a file":       filepath.Join(blocked, "file", "tuios-office.log"),
-		"a directory that cannot be made":  filepath.Join(sealed, "state", "tuios-office.log"),
-		"a file that cannot be made":       filepath.Join(sealed, "tuios-office.log"),
+		"a directory that is a file":       filepath.Join(blocked, "file", "tuios-agent-floor.log"),
+		"a directory that cannot be made":  filepath.Join(sealed, "state", "tuios-agent-floor.log"),
+		"a file that cannot be made":       filepath.Join(sealed, "tuios-agent-floor.log"),
 		"a directory where the file is to": blocked,
 	} {
 		shown := onTerminal(t, func() {
@@ -456,7 +456,7 @@ func TestTheDefaultOfSlogLeavesTheTerminalAlone(t *testing.T) {
 // was found but for that. One that cannot be made, or written, is an error that says which.
 func TestWritableTriesTheDirectoryAndLeavesNothing(t *testing.T) {
 	t.Parallel()
-	dir := filepath.Join(t.TempDir(), "state", "tuios-office")
+	dir := filepath.Join(t.TempDir(), "state", "tuios-agent-floor")
 	if err := Writable(dir); err != nil {
 		t.Fatal(err)
 	}

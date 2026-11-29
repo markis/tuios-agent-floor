@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 type pt = layout.Point

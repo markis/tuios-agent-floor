@@ -17,16 +17,16 @@ import (
 	"syscall"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/dock"
-	"tuios-office/internal/logfile"
-	"tuios-office/internal/panics"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/dock"
+	"tuios-agent-floor/internal/logfile"
+	"tuios-agent-floor/internal/panics"
+	"tuios-agent-floor/internal/tuios"
 )
 
 const (
 	// pluginID, paneEntry, dockCell and openAction are the names tuios-plugin.toml gives.
-	pluginID   = "local.tuios-office"
+	pluginID   = "local.tuios-agent-floor"
 	paneEntry  = "office"
 	dockCell   = "office"
 	openAction = "open"
