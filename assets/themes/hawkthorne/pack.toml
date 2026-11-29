@@ -17,10 +17,10 @@
 "ᐃ" = "#c5784a"   # Jeff: hair
 "ᐄ" = "#f5dec2"   # Jeff: skin
 "ᐅ" = "#e5b461"   # Jeff: skin in shadow: the chin, the neck, the hands
-"ᐆ" = "#343e52"   # Jeff: shirt, shaded: the collar, the seams
-"ᐇ" = "#4b5980"   # Jeff: navy shirt
+"ᐆ" = "#343e52"   # Jeff: shirt, shaded: the collar, the seams; also Buddy's
+"ᐇ" = "#4b5980"   # Jeff: navy shirt; also Buddy's
 "ᐈ" = "#626266"   # Jeff: grey trousers
-"ᐉ" = "#64433c"   # Jeff: brown shoes
+"ᐉ" = "#64433c"   # Jeff: brown shoes; also Buddy's
 "ᐊ" = "#ca8b67"   # Jeff: hair from behind, lit
 "ᐋ" = "#b8653a"   # Jeff: hair from behind, and the brows
 "ᐌ" = "#f3d8b6"   # Jeff: an ear from behind
@@ -36,7 +36,7 @@
 "ᐕ" = "#600180"   # Britta: purple top, shaded: the sleeves, the collar
 "ᐖ" = "#870396"   # Britta: purple top
 "ᐗ" = "#717171"   # Britta: grey trousers
-"ᐘ" = "#ffffff"   # Britta: the white of her shoes; Abed's too
+"ᐘ" = "#ffffff"   # Britta: the white of her shoes; Abed's too, and Buddy's, Dean's, Gilbert's, Leonard's, Rich's, Shirley's, the Vice Dean's and Vicki's
 # --- Abed (abed/base.png)
 "ᐙ" = "#3e404d"   # Abed: black hair, and the brows
 "ᐚ" = "#d38a03"   # Abed: skin
@@ -54,7 +54,7 @@
 # --- Troy (troy/base.png)
 "ᒀ" = "#3e3b42"   # Troy: hair, and the brows
 "ᒁ" = "#ad6237"   # Troy: skin
-"ᒂ" = "#fefeff"   # Troy: teeth, white sneakers
+"ᒂ" = "#fefeff"   # Troy: teeth, white sneakers; also Guzman's and Vaughn's
 "ᒃ" = "#80441c"   # Troy: skin in shadow: the jaw, the neck, the hands
 "ᒄ" = "#a6a5a9"   # Troy: the hood, light grey
 "ᒅ" = "#525458"   # Troy: hoodie, shaded: the shoulders, the zip, the seams
@@ -69,7 +69,7 @@
 "ᒍ" = "#0d4073"   # Annie: blue top and skirt
 "ᒎ" = "#373636"   # Annie: dark tights
 "ᒏ" = "#082b4e"   # Annie: blue, shaded
-"ᒐ" = "#262626"   # Annie: shoes
+"ᒐ" = "#262626"   # Annie: shoes; also Chang's, Gilbert's, Guzman's and Rich's
 # --- Shirley (shirley/base.png)
 "ᔀ" = "#3d3c41"   # Shirley: hair, and the brows; the dress's seams
 "ᔁ" = "#9a6e31"   # Shirley: skin
@@ -79,7 +79,7 @@
 "ᔅ" = "#4a484c"   # Shirley: grey dress, and her hair, lit
 # --- Pierce (pierce/base.png)
 "ᔆ" = "#fcd6d6"   # Pierce: skin, and the bald crown
-"ᔇ" = "#fffeff"   # Pierce: white hair, and the glasses' lenses
+"ᔇ" = "#fffeff"   # Pierce: white hair, and the glasses' lenses; also Garrett's
 "ᔈ" = "#8d8c90"   # Pierce: grey hair, under the white
 "ᔉ" = "#dcb1b0"   # Pierce: skin in shadow: the jowls, the neck, the hands
 "ᔊ" = "#7c1717"   # Pierce: maroon jacket

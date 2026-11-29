@@ -12,12 +12,15 @@ import (
 	"time"
 
 	"tuios-office/assets"
+	"tuios-office/internal/agent"
 	"tuios-office/internal/refimg"
 	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/blueprint"
 	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/figure"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-office/internal/scene/pix"
 	"tuios-office/internal/scene/world"
 )
 
@@ -97,23 +100,101 @@ func TestTheHawkthorneCastBeginsWithJeff(t *testing.T) {
 	}
 }
 
-// The study group are the first seven agents, in the show's billing, each
-// drawn in every pose by art of its own.
-func TestTheHawkthorneCastBeginsWithTheStudyGroup(t *testing.T) {
+// The hawkthorne cast is thirty-four, in order: the first twenty, then a second
+// costume for fourteen of them. Each draws every pose in art of its own; there
+// are no recolour sets.
+func TestTheHawkthorneCastIsThirtyFourInOrder(t *testing.T) {
 	c := hawkthorneWorld(t).Figures.Characters
-	want := []string{"jeff", "britta", "abed", "troy", "annie", "shirley", "pierce"}
-	if len(c.Characters) < len(want) {
-		t.Fatalf("the cast has %d characters; want at least %d", len(c.Characters), len(want))
+	want := []string{
+		"jeff", "britta", "abed", "troy", "annie", "shirley", "pierce", "dean", "chang", "buddy",
+		"vicki", "garrett", "leonard", "fatneil", "rich", "vaughn", "vicedean", "duncan", "gilbert", "guzman",
+		"jeff_astronaut", "britta_paintball", "abed_camo", "troy_paintball", "annie_asylum", "shirley_space",
+		"pierce_astronaut", "dean_devil", "chang_safety", "vicki_knight", "garrett_alien", "leonard_asylum",
+		"fatneil_coach", "vicedean_ghost",
+	}
+	got := make([]string, len(c.Characters))
+	for i, ch := range c.Characters {
+		got[i] = ch.Name
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the cast is %v; want %v", got, want)
 	}
 	for i, name := range want {
-		if got := c.Characters[i].Name; got != name {
-			t.Errorf("cast entry %d is %q; want %q", i+1, got, name)
-		}
 		for _, pose := range world.PoseNames {
 			if drew, _ := c.Draws(i, pose); drew != name+"_"+pose {
 				t.Errorf("%s draws %s with %q; want %s_%s", name, pose, drew, name, pose)
 			}
 		}
+	}
+	if len(c.RecolourKeys) != 0 || len(c.RecolourSets) != 0 {
+		t.Errorf("%d recolour keys and %d sets; want none", len(c.RecolourKeys), len(c.RecolourSets))
+	}
+}
+
+// hawkthorneOffice is a live frame of floor of the hawkthorne theme's office of
+// agents at nightfall, at a size where a floor seats eighteen.
+func hawkthorneOffice(t *testing.T, agents *agent.Scene, floor int) *Input {
+	t.Helper()
+	w := hawkthorneWorld(t)
+	in := hawkthorneIn(w, w.Layout, layout.Full(226, 2*74), 0)
+	in.Settled, in.Floor, in.Agents, in.Timing = false, floor, agents, clock.Full.Timing(nightfall)
+	return in
+}
+
+// hawkthorneDraws fails t unless e draws s standing as the hawkthorne
+// character named name, in its own colors.
+func hawkthorneDraws(t *testing.T, e *Engine, s *agent.Slot, name string) {
+	t.Helper()
+	want := hawkthorneWorld(t).Pack.Sprite(name + "_standing").FrameAt(0)
+	if !sameArt(worn(e, s), want) {
+		t.Errorf("agent %d (arrived %d) is not drawn as %s", s.ID, s.Seq, name)
+	}
+}
+
+// Past the last of the thirty-four the cast comes round again, in the same
+// colors: the 34th main agent draws the Vice Dean's ghost, the 35th Jeff.
+func TestTheThirtyFifthAgentWearsJeffAgain(t *testing.T) {
+	e := hawkthorneEngine(t)
+	office := agent.UniformScene(40)
+	slots := make([]*agent.Slot, 0, 35)
+	for id := range agent.ID(35) {
+		slots = append(slots, arrive(office, 1000+id))
+	}
+	castRender(t, e, hawkthorneOffice(t, office, 0))
+	hawkthorneDraws(t, e, slots[0], "jeff")
+	hawkthorneDraws(t, e, slots[33], "vicedean_ghost")
+	hawkthorneDraws(t, e, slots[34], "jeff")
+	if sameArt(worn(e, slots[33]), worn(e, slots[34])) {
+		t.Error("the 34th and 35th agents are drawn alike")
+	}
+}
+
+// A subagent wears its parent's costume, here Jeff's astronaut suit (the 21st
+// character), with its team's cap; the next main agent to arrive takes the 22nd.
+func TestAHawkthorneSubagentWearsItsParentsCostume(t *testing.T) {
+	e := hawkthorneEngine(t)
+	office := agent.UniformScene(18)
+	var parent *agent.Slot
+	for id := range agent.ID(21) {
+		parent = arrive(office, 100+id)
+	}
+	sub := dispatch(office, 500, parent.ID)
+	next := arrive(office, 600)
+	f := castRender(t, e, hawkthorneOffice(t, office, sub.Desk.Floor))
+	hawkthorneDraws(t, e, parent, "jeff_astronaut")
+	hawkthorneDraws(t, e, sub, "jeff_astronaut")
+	hawkthorneDraws(t, e, next, "britta_paintball")
+	inks := hawkthorneWorld(t).Figures.CapInks()
+	capped := map[agent.ID]pix.RGB{}
+	for _, p := range f.Placements {
+		for _, fx := range p.Effects {
+			if fx.Kind == figure.SubagentCap {
+				capped[p.ID] = fx.Ink
+			}
+		}
+	}
+	if len(capped) != 1 || capped[sub.ID] != figure.CapInk(parent.ID, inks) {
+		t.Errorf("caps %v; want only the subagent's, in its team's ink %v", capped, figure.CapInk(parent.ID, inks))
 	}
 }
 
