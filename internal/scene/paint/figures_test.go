@@ -368,7 +368,8 @@ func TestAMirroredFigureIsDrawnMirrored(t *testing.T) {
 func TestTheDustIsAFaintCellUnderTheFeet(t *testing.T) {
 	ctx, p, buf := walkerCtx(t, false)
 	ink := ctx.Theme.Effects.WalkingDust
-	p.Effects = []figure.Effect{{Kind: figure.WalkingDust, At: figure.DustAt(officeRoom(), p.TopLeft), Phase: 0, Ink: ink, W: 8}}
+	at := figure.DustAt(officeRoom(), p.TopLeft)
+	p.Effects = []figure.Effect{{Kind: figure.WalkingDust, At: at, Phase: 0, Ink: ink, W: 8, West: 1, East: 6}}
 	paintFigure(ctx, buf, p)
 	// the cell under the east foot is the floor's, a faint ink over it
 	x, y := p.TopLeft.X+6, p.TopLeft.Y+12
