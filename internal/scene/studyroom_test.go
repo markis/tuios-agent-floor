@@ -347,23 +347,32 @@ func studyRoomFrameInput(w *world.World, th *theme.Theme, p struct{ cols, rows i
 }
 
 func TestTheStudyRoomDrawsItsFrames(t *testing.T) {
-	net := drawStudyRoomFrames(t)
+	net := drawCastFrames(t, studyRoomWorld(t), studyRoomEngine)
+	checkFrameNet(t, net, studyRoomFramesGolden, "-update-study-room-frames",
+		*updateStudyRoomFrames, os.Getenv("STUDY_ROOM_FRAMES_DIR"))
+}
+
+// checkFrameNet holds the frames of net to the golden file golden, or with
+// update set records them there; record names the flag that records it. With
+// dir set, each frame that differs from the golden, or that it lacks, is
+// written there as a PNG, and every frame as it is recorded.
+func checkFrameNet(t *testing.T, net themeNet, golden, record string, update bool, dir string) {
+	t.Helper()
 	got, frames := net.hashes, net.frames
 	keys := slices.Sorted(maps.Keys(got))
-	dir := os.Getenv("STUDY_ROOM_FRAMES_DIR")
 	write := func(k string) {
 		if dir != "" {
 			writeFramePNG(t, dir, strings.ReplaceAll(k, " ", "_"), frames[k])
 		}
 	}
-	if *updateStudyRoomFrames {
-		recordFrames(t, studyRoomFramesGolden, keys, got)
+	if update {
+		recordFrames(t, golden, keys, got)
 		for _, k := range keys {
 			write(k)
 		}
 		return
 	}
-	want := readGolden(t, studyRoomFramesGolden, "-update-study-room-frames")
+	want := readGolden(t, golden, record)
 	for _, k := range keys {
 		switch w, ok := want[k]; {
 		case !ok:
@@ -381,14 +390,15 @@ func TestTheStudyRoomDrawsItsFrames(t *testing.T) {
 	}
 }
 
-// drawStudyRoomFrames draws every frame of the study room's net: the hash of
-// each and its pixels, by the golden's key.
-func drawStudyRoomFrames(t *testing.T) themeNet {
+// drawCastFrames draws every frame of the theme w's net: each of its variants,
+// by a fresh engine from newEngine, at the three reference panes at the five
+// moments, under the theme's layout, with the study room's net cast
+// (studyRoomCast); the hash of each and its pixels, by the golden's key.
+func drawCastFrames(t *testing.T, w *world.World, newEngine func(testing.TB) *Engine) themeNet {
 	t.Helper()
-	w := studyRoomWorld(t)
 	net := themeNet{hashes: map[string]string{}, frames: map[string]*pix.Buffer{}}
 	for _, th := range w.Variants {
-		e := studyRoomEngine(t)
+		e := newEngine(t)
 		for _, p := range themePanes {
 			for _, m := range themeMoments {
 				f, ok := e.Render(studyRoomFrameInput(w, th, p, m))
