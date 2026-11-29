@@ -12,7 +12,7 @@
 
 [palette]
 # --- Jeff (jeff/base.png)
-"ᐁ" = "#000000"   # the game's outline, every character's
+"ᐁ" = "#000000"   # the game's outline, every character's but the ghost's, which is navy
 "ᐂ" = "#d59c7f"   # Jeff: hair, lit
 "ᐃ" = "#c5784a"   # Jeff: hair
 "ᐄ" = "#f5dec2"   # Jeff: skin
