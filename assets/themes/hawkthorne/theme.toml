@@ -175,3 +175,60 @@ walking_coffee = "pierce_walking_coffee"
 side_seated = "pierce_side_seated"
 seated_back = "pierce_seated_back"
 typing_back = "pierce_typing_back"
+
+# Annie Edison, in the asylum costume (s3e19): a pale blue dress with blue dots and pink puffed sleeves, bare legs, her brown hair long and down.
+[[figures.characters]]
+name = "annie_asylum"
+
+[figures.characters.poses]
+seated = "annie_asylum_seated"
+typing = "annie_asylum_typing"
+standing = "annie_asylum_standing"
+walking = "annie_asylum_walking"
+walking_back = "annie_asylum_walking_back"
+seated_sleeping = "annie_asylum_seated_sleeping"
+seated_sleeping_alt = "annie_asylum_seated_sleeping_alt"
+holding_coffee = "annie_asylum_holding_coffee"
+back_couch = "annie_asylum_back_couch"
+walking_coffee = "annie_asylum_walking_coffee"
+side_seated = "annie_asylum_side_seated"
+seated_back = "annie_asylum_seated_back"
+typing_back = "annie_asylum_typing_back"
+
+# Shirley Bennett, as an astronaut (s2e4): a white jumpsuit with a grey belt, black boots, her dark hair up.
+[[figures.characters]]
+name = "shirley_space"
+
+[figures.characters.poses]
+seated = "shirley_space_seated"
+typing = "shirley_space_typing"
+standing = "shirley_space_standing"
+walking = "shirley_space_walking"
+walking_back = "shirley_space_walking_back"
+seated_sleeping = "shirley_space_seated_sleeping"
+seated_sleeping_alt = "shirley_space_seated_sleeping_alt"
+holding_coffee = "shirley_space_holding_coffee"
+back_couch = "shirley_space_back_couch"
+walking_coffee = "shirley_space_walking_coffee"
+side_seated = "shirley_space_side_seated"
+seated_back = "shirley_space_seated_back"
+typing_back = "shirley_space_typing_back"
+
+# Pierce Hawthorne, as an astronaut (s2e4): a white suit with a charcoal patch on one shoulder, charcoal boots, and his glasses.
+[[figures.characters]]
+name = "pierce_astronaut"
+
+[figures.characters.poses]
+seated = "pierce_astronaut_seated"
+typing = "pierce_astronaut_typing"
+standing = "pierce_astronaut_standing"
+walking = "pierce_astronaut_walking"
+walking_back = "pierce_astronaut_walking_back"
+seated_sleeping = "pierce_astronaut_seated_sleeping"
+seated_sleeping_alt = "pierce_astronaut_seated_sleeping_alt"
+holding_coffee = "pierce_astronaut_holding_coffee"
+back_couch = "pierce_astronaut_back_couch"
+walking_coffee = "pierce_astronaut_walking_coffee"
+side_seated = "pierce_astronaut_side_seated"
+seated_back = "pierce_astronaut_seated_back"
+typing_back = "pierce_astronaut_typing_back"
