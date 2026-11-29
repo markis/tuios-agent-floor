@@ -27,6 +27,25 @@
 "ᐍ" = "#dea74f"   # Jeff: the neck and hands from behind, in shadow
 "ᐎ" = "#504f53"   # Jeff: trousers from behind
 "ᐏ" = "#51332e"   # Jeff: shoes, shaded
+# --- Troy (troy/base.png)
+"ᒀ" = "#3e3b42"   # Troy: hair, and the brows
+"ᒁ" = "#ad6237"   # Troy: skin
+"ᒂ" = "#fefeff"   # Troy: teeth, white sneakers
+"ᒃ" = "#80441c"   # Troy: skin in shadow: the jaw, the neck, the hands
+"ᒄ" = "#a6a5a9"   # Troy: the hood, light grey
+"ᒅ" = "#525458"   # Troy: hoodie, shaded: the shoulders, the zip, the seams
+"ᒆ" = "#4d5f8b"   # Troy: blue tee at the neck
+"ᒇ" = "#656468"   # Troy: grey hoodie
+"ᒈ" = "#3d4861"   # Troy: jeans
+# --- Annie (annie/base.png)
+"ᒉ" = "#312512"   # Annie: hair, and the brows
+"ᒊ" = "#ffffff"   # Annie: skin (the game draws it white), the blouse's collar
+"ᒋ" = "#f4efee"   # Annie: skin in shadow: the cheeks, the chin
+"ᒌ" = "#b16661"   # Annie: pink cardigan
+"ᒍ" = "#0d4073"   # Annie: blue top and skirt
+"ᒎ" = "#373636"   # Annie: dark tights
+"ᒏ" = "#082b4e"   # Annie: blue, shaded
+"ᒐ" = "#262626"   # Annie: shoes
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -104,4 +123,114 @@ frame_ms = 600
 
 [sprites.jeff_typing_back]
 frames   = ["jeff_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.troy_seated]
+frames   = ["troy_seated.sprite"]
+frame_ms = 600
+
+[sprites.troy_typing]
+frames   = ["troy_typing.sprite"]
+frame_ms = 125
+
+[sprites.troy_standing]
+frames   = ["troy_standing.sprite"]
+frame_ms = 600
+
+[sprites.troy_walking]
+frames   = ["troy_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.troy_walking_back]
+frames   = ["troy_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.troy_seated_sleeping]
+frames   = ["troy_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.troy_seated_sleeping_alt]
+frames   = ["troy_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.troy_holding_coffee]
+frames   = ["troy_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.troy_back_couch]
+frames   = ["troy_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.troy_walking_coffee]
+frames   = ["troy_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.troy_side_seated]
+frames   = ["troy_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.troy_seated_back]
+frames   = ["troy_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.troy_typing_back]
+frames   = ["troy_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.annie_seated]
+frames   = ["annie_seated.sprite"]
+frame_ms = 600
+
+[sprites.annie_typing]
+frames   = ["annie_typing.sprite"]
+frame_ms = 125
+
+[sprites.annie_standing]
+frames   = ["annie_standing.sprite"]
+frame_ms = 600
+
+[sprites.annie_walking]
+frames   = ["annie_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.annie_walking_back]
+frames   = ["annie_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.annie_seated_sleeping]
+frames   = ["annie_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.annie_seated_sleeping_alt]
+frames   = ["annie_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.annie_holding_coffee]
+frames   = ["annie_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.annie_back_couch]
+frames   = ["annie_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.annie_walking_coffee]
+frames   = ["annie_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.annie_side_seated]
+frames   = ["annie_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.annie_seated_back]
+frames   = ["annie_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.annie_typing_back]
+frames   = ["annie_typing_back.sprite"]
 frame_ms = 125
