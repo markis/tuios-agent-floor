@@ -1,0 +1,27 @@
+# Garrett Lambert as the creepy alien, from Project Hawkthorne (garrett/alien.png), at half size and touched up by hand; his head is his base costume's.
+# side_seated, 20x22, 1 frame: seated in profile, facing east (the game's profile, 11,2, the robe over his lap).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.side 10 5
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . ᗦ . ᗦ . . . . . . .
+. . . . . . . . ᐁ ᐁ ᗧ ᐁ ᗧ . . . . . . .
+. . . . . . ᐁ ᐁ ᗚ ᗚ ᗚ ᗚ ᐁ ᐁ . . . . . .
+. . . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᐁ . . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗨ ᗨ ᐁ . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᗚ ᔇ ᗩ ᗨ ᐁ . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗜ ᗚ ᗜ ᐁ ᐁ ᐁ . . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗜ ᗝ ᐁ ᔇ ᐁ ᐁ . . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗝ ᗝ ᐁ ᔇ ᔇ ᔇ ᐁ . . . .
+. . . . ᐁ ᗚ ᗚ ᗚ ᗚ ᗚ ᗝ ᗜ ᐁ ᐁ ᐁ ᗜ ᐁ . . .
+. . . . . ᐁ ᗚ ᗚ ᗚ ᗜ ᗜ ᗜ ᗜ ᗜ ᗜ ᐁ . . . .
+. . . . . . ᐁ ᗚ ᗝ ᗜ ᗜ ᗜ ᗜ ᗜ ᐁ . . . . .
+. . . . . . . ᐁ ᗝ ᗝ ᗝ ᗝ ᗝ ᗝ ᐁ . . . . .
+. . . . . . . ᐁ ᗪ ᗪ ᗬ ᗪ ᗪ ᐁ . . . . . .
+. . . . . . ᐁ ᗪ ᗪ ᗪ ᗪ ᗪ ᗪ ᗪ ᐁ . . . . .
+. . . . . . ᐁ ᗪ ᗪ ᗪ ᗫ ᗪ ᗪ ᗪ ᐁ . . . . .
+. . . . . . ᐁ ᗪ ᗪ ᗪ ᗫ ᗪ ᗪ ᗪ ᐁ . . . . .
+. . . . . . ᐁ ᗪ ᗪ ᗪ ᗫ ᗪ ᗪ ᗪ ᐁ . . . . .
+. . . . . . ᐁ ᗪ ᗪ ᗪ ᗪ ᗪ ᗜ ᗜ ᐁ . . . . .
+. . . . . . ᐁ ᗪ ᗪ ᗪ ᗪ ᗪ ᗪ ᗪ ᗪ ᐁ . . . .

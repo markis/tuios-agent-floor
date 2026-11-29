@@ -106,6 +106,27 @@
 "ᖋ" = "#d95700"   # Chang: orange shirt, shaded: the yoke, the placket, the seams
 "ᖌ" = "#7f7f7f"   # Chang: grey trousers
 "ᖍ" = "#b97a57"   # Chang: brown shoes; in Safety First too
+# --- Vicki (vicki/base.png)
+"ᗏ" = "#fff200"   # Vicki: the yellow clip in her hair
+"ᗐ" = "#2e2e2e"   # Vicki: black hair, and her skirt
+"ᗑ" = "#deb79e"   # Vicki: skin
+"ᗒ" = "#ce946c"   # Vicki: skin in shadow: the cheeks, the chin, the hands
+"ᗓ" = "#5b1306"   # Vicki: her hair's red-brown ends, in shadow
+"ᗔ" = "#941f0a"   # Vicki: her hair's red-brown ends
+"ᗕ" = "#7092be"   # Vicki: the blue backpack and its straps
+"ᗖ" = "#dfad00"   # Vicki: yellow top, shaded: the sleeves
+"ᗗ" = "#ffd955"   # Vicki: yellow top
+"ᗘ" = "#436594"   # Vicki: the backpack, shaded
+"ᗙ" = "#ed1c24"   # Vicki: red shoes
+# --- Garrett (garrett/base.png)
+"ᗚ" = "#814a0b"   # Garrett: brown hair
+"ᗛ" = "#603400"   # Garrett: hair in shadow: the parting
+"ᗜ" = "#fcdddd"   # Garrett: skin
+"ᗝ" = "#ecbcbc"   # Garrett: skin in shadow: the ears, the nose, the chin, the hands
+"ᗞ" = "#053277"   # Garrett: blue shirt, shaded: the collar, the seams, the placket
+"ᗟ" = "#0046af"   # Garrett: blue shirt
+"ᗠ" = "#6c6b70"   # Garrett: grey trousers
+"ᗡ" = "#8b5a3d"   # Garrett: brown shoes
 # --- Leonard (leonard/base.png); his white stubble, straps and sneakers are Britta's ᐘ
 "ᘞ" = "#ffdbae"   # Leonard: skin, and the bald head
 "ᘟ" = "#d6ab47"   # Leonard: skin in shadow: the brows, the chin, the ear, the crease, the hands' undersides
@@ -217,6 +238,20 @@
 "ᖙ" = "#841b17"   # Chang, Safety First: dark red shirt
 "ᖚ" = "#55110f"   # Chang, Safety First: dark red shirt, shaded: the yoke, the placket, the seams
 "ᖛ" = "#c9ac27"   # Chang, Safety First: mustard trousers
+# --- Vicki as the knight (vicki/knight.png)
+"ᗢ" = "#653d2a"   # Vicki as the knight: the horse's head
+"ᗣ" = "#472713"   # Vicki as the knight: the horse's head in shadow, its mane
+"ᗤ" = "#262424"   # Vicki as the knight: the black hood and costume, the shoes
+"ᗥ" = "#e0e0e0"   # Vicki as the knight: the white trim and base, shaded; the horse's teeth
+# --- Garrett as the alien (garrett/alien.png)
+"ᗦ" = "#c6c6c6"   # Garrett as the alien: the antennae's tips
+"ᗧ" = "#959595"   # Garrett as the alien: the antennae's stalks
+"ᗨ" = "#0d004c"   # Garrett as the alien: the third eye's rim
+"ᗩ" = "#0054a6"   # Garrett as the alien: the third eye
+"ᗪ" = "#544c47"   # Garrett as the alien: the grey-brown robe
+"ᗫ" = "#3f3835"   # Garrett as the alien: the robe, shaded: the seams, the hood
+"ᗬ" = "#665b54"   # Garrett as the alien: the robe, lit: its front edge
+"ᗭ" = "#252525"   # Garrett as the alien: black shoes
 # --- Leonard, asylum (leonard/asylum.png); his head is his base costume's
 "ᘮ" = "#e4f7fa"   # Leonard: the hospital gown
 "ᘯ" = "#3f48cc"   # Leonard: the gown's blue print
@@ -798,6 +833,116 @@ frame_ms = 600
 
 [sprites.chang_typing_back]
 frames   = ["chang_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.vicki_seated]
+frames   = ["vicki_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicki_typing]
+frames   = ["vicki_typing.sprite"]
+frame_ms = 125
+
+[sprites.vicki_standing]
+frames   = ["vicki_standing.sprite"]
+frame_ms = 600
+
+[sprites.vicki_walking]
+frames   = ["vicki_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicki_walking_back]
+frames   = ["vicki_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicki_seated_sleeping]
+frames   = ["vicki_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.vicki_seated_sleeping_alt]
+frames   = ["vicki_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.vicki_holding_coffee]
+frames   = ["vicki_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.vicki_back_couch]
+frames   = ["vicki_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.vicki_walking_coffee]
+frames   = ["vicki_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicki_side_seated]
+frames   = ["vicki_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicki_seated_back]
+frames   = ["vicki_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.vicki_typing_back]
+frames   = ["vicki_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.garrett_seated]
+frames   = ["garrett_seated.sprite"]
+frame_ms = 600
+
+[sprites.garrett_typing]
+frames   = ["garrett_typing.sprite"]
+frame_ms = 125
+
+[sprites.garrett_standing]
+frames   = ["garrett_standing.sprite"]
+frame_ms = 600
+
+[sprites.garrett_walking]
+frames   = ["garrett_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.garrett_walking_back]
+frames   = ["garrett_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.garrett_seated_sleeping]
+frames   = ["garrett_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.garrett_seated_sleeping_alt]
+frames   = ["garrett_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.garrett_holding_coffee]
+frames   = ["garrett_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.garrett_back_couch]
+frames   = ["garrett_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.garrett_walking_coffee]
+frames   = ["garrett_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.garrett_side_seated]
+frames   = ["garrett_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.garrett_seated_back]
+frames   = ["garrett_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.garrett_typing_back]
+frames   = ["garrett_typing_back.sprite"]
 frame_ms = 125
 
 [sprites.leonard_seated]
@@ -1623,6 +1768,116 @@ frame_ms = 600
 
 [sprites.chang_safety_typing_back]
 frames   = ["chang_safety_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.vicki_knight_seated]
+frames   = ["vicki_knight_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_typing]
+frames   = ["vicki_knight_typing.sprite"]
+frame_ms = 125
+
+[sprites.vicki_knight_standing]
+frames   = ["vicki_knight_standing.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_walking]
+frames   = ["vicki_knight_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicki_knight_walking_back]
+frames   = ["vicki_knight_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicki_knight_seated_sleeping]
+frames   = ["vicki_knight_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_seated_sleeping_alt]
+frames   = ["vicki_knight_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_holding_coffee]
+frames   = ["vicki_knight_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_back_couch]
+frames   = ["vicki_knight_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_walking_coffee]
+frames   = ["vicki_knight_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicki_knight_side_seated]
+frames   = ["vicki_knight_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_seated_back]
+frames   = ["vicki_knight_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.vicki_knight_typing_back]
+frames   = ["vicki_knight_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.garrett_alien_seated]
+frames   = ["garrett_alien_seated.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_typing]
+frames   = ["garrett_alien_typing.sprite"]
+frame_ms = 125
+
+[sprites.garrett_alien_standing]
+frames   = ["garrett_alien_standing.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_walking]
+frames   = ["garrett_alien_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.garrett_alien_walking_back]
+frames   = ["garrett_alien_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.garrett_alien_seated_sleeping]
+frames   = ["garrett_alien_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_seated_sleeping_alt]
+frames   = ["garrett_alien_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_holding_coffee]
+frames   = ["garrett_alien_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_back_couch]
+frames   = ["garrett_alien_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_walking_coffee]
+frames   = ["garrett_alien_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.garrett_alien_side_seated]
+frames   = ["garrett_alien_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_seated_back]
+frames   = ["garrett_alien_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.garrett_alien_typing_back]
+frames   = ["garrett_alien_typing_back.sprite"]
 frame_ms = 125
 
 [sprites.leonard_asylum_seated]
