@@ -1,0 +1,27 @@
+# Jeff Winger in his astronaut costume (the game's Astronaut, s2e4), from Project Hawkthorne (jeff/astronaut.png), at half size and touched up by hand.
+# seated, 20x22, 1 frame: seated, facing us: the standing frame two rows down, its legs cut, for the desk to hide below the hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 10 5
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . ᐁ ᐁ . . . . . . . .
+. . . . . . . . . ᐁ ᐂ ᐂ ᐁ . . . . . . .
+. . . . . . ᐁ ᐁ ᐁ ᐂ ᐃ ᐂ ᐁ ᐁ . . . . . .
+. . . . . ᐁ ᐂ ᐃ ᐃ ᐃ ᐃ ᐃ ᐃ ᐂ ᐁ . . . . .
+. . . . ᐁ ᐂ ᐃ ᐃ ᐋ ᐃ ᐃ ᐋ ᐃ ᐃ ᐂ ᐁ . . . .
+. . . . ᐁ ᐂ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐂ ᐁ . . . .
+. . . . ᐁ ᐂ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐂ ᐁ . . . .
+. . . . ᐁ ᐂ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐄ ᐂ ᐁ . . . .
+. . . . ᐁ ᐂ ᐄ ᐋ ᐋ ᐄ ᐄ ᐋ ᐋ ᐄ ᐂ ᐁ . . . .
+. . . . ᐁ ᐄ ᐄ ᐁ ᐄ ᐄ ᐄ ᐄ ᐁ ᐄ ᐄ ᐁ . . . .
+. . . . ᐁ ᐄ ᐄ ᐁ ᐄ ᐄ ᐄ ᐄ ᐁ ᐄ ᐄ ᐁ . . . .
+. . . . . ᐁ ᐄ ᐄ ᐄ ᐁ ᐁ ᐄ ᐄ ᐄ ᐁ . . . . .
+. . . . . . ᐁ ᐅ ᐄ ᐄ ᐄ ᐄ ᐅ ᐁ . . . . . .
+. . . . . ᐁ ዙ ዙ ᐅ ᐅ ᐅ ᐅ ዙ ዙ ᐁ . . . . .
+. . . . . ᐁ ዘ ዘ ዙ ዙ ᐇ ዙ ዘ ዘ ᐁ . . . . .
+. . . . . ᐁ ዘ ዙ ዘ ዘ ዙ ዘ ዙ ዘ ᐁ . . . . .
+. . . . . ᐁ ዘ ዙ ዘ ዘ ዙ ዘ ዙ ዘ ᐁ . . . . .
+. . . . ᐁ ᐄ ᐄ ዘ ዘ ዘ ዙ ዘ ዘ ᐄ ᐄ ᐁ . . . .
+. . . . ᐁ ᐅ ᐅ ዘ ዘ ዘ ዙ ዘ ዘ ᐅ ᐅ ᐁ . . . .

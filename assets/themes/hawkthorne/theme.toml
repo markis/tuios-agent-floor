@@ -176,6 +176,84 @@ side_seated = "pierce_side_seated"
 seated_back = "pierce_seated_back"
 typing_back = "pierce_typing_back"
 
+# Jeff Winger, as an astronaut (the game's Astronaut, s2e4): a white suit with a grey collar ring and a blue badge, black boots.
+[[figures.characters]]
+name = "jeff_astronaut"
+
+[figures.characters.poses]
+seated = "jeff_astronaut_seated"
+typing = "jeff_astronaut_typing"
+standing = "jeff_astronaut_standing"
+walking = "jeff_astronaut_walking"
+walking_back = "jeff_astronaut_walking_back"
+seated_sleeping = "jeff_astronaut_seated_sleeping"
+seated_sleeping_alt = "jeff_astronaut_seated_sleeping_alt"
+holding_coffee = "jeff_astronaut_holding_coffee"
+back_couch = "jeff_astronaut_back_couch"
+walking_coffee = "jeff_astronaut_walking_coffee"
+side_seated = "jeff_astronaut_side_seated"
+seated_back = "jeff_astronaut_seated_back"
+typing_back = "jeff_astronaut_typing_back"
+
+# Britta Perry, in paintball gear (the game's Modern Warfare, s1e23): a black top with a grey chest panel, black trousers and shoes.
+[[figures.characters]]
+name = "britta_paintball"
+
+[figures.characters.poses]
+seated = "britta_paintball_seated"
+typing = "britta_paintball_typing"
+standing = "britta_paintball_standing"
+walking = "britta_paintball_walking"
+walking_back = "britta_paintball_walking_back"
+seated_sleeping = "britta_paintball_seated_sleeping"
+seated_sleeping_alt = "britta_paintball_seated_sleeping_alt"
+holding_coffee = "britta_paintball_holding_coffee"
+back_couch = "britta_paintball_back_couch"
+walking_coffee = "britta_paintball_walking_coffee"
+side_seated = "britta_paintball_side_seated"
+seated_back = "britta_paintball_seated_back"
+typing_back = "britta_paintball_typing_back"
+
+# Abed Nadir, in camouflage (the game's Camouflage, s1e23): red-lensed goggles, a green camouflage shirt with a bandolier
+# of paintballs, navy jeans, black boots.
+[[figures.characters]]
+name = "abed_camo"
+
+[figures.characters.poses]
+seated = "abed_camo_seated"
+typing = "abed_camo_typing"
+standing = "abed_camo_standing"
+walking = "abed_camo_walking"
+walking_back = "abed_camo_walking_back"
+seated_sleeping = "abed_camo_seated_sleeping"
+seated_sleeping_alt = "abed_camo_seated_sleeping_alt"
+holding_coffee = "abed_camo_holding_coffee"
+back_couch = "abed_camo_back_couch"
+walking_coffee = "abed_camo_walking_coffee"
+side_seated = "abed_camo_side_seated"
+seated_back = "abed_camo_seated_back"
+typing_back = "abed_camo_typing_back"
+
+# Troy Barnes, in paintball gear (the game's Paintball, s1e23): goggles pushed up on his hair, a blue vest over a white jersey,
+# jeans, white sneakers.
+[[figures.characters]]
+name = "troy_paintball"
+
+[figures.characters.poses]
+seated = "troy_paintball_seated"
+typing = "troy_paintball_typing"
+standing = "troy_paintball_standing"
+walking = "troy_paintball_walking"
+walking_back = "troy_paintball_walking_back"
+seated_sleeping = "troy_paintball_seated_sleeping"
+seated_sleeping_alt = "troy_paintball_seated_sleeping_alt"
+holding_coffee = "troy_paintball_holding_coffee"
+back_couch = "troy_paintball_back_couch"
+walking_coffee = "troy_paintball_walking_coffee"
+side_seated = "troy_paintball_side_seated"
+seated_back = "troy_paintball_seated_back"
+typing_back = "troy_paintball_typing_back"
+
 # Annie Edison, in the asylum costume (s3e19): a pale blue dress with blue dots and pink puffed sleeves, bare legs, her brown hair long and down.
 [[figures.characters]]
 name = "annie_asylum"
