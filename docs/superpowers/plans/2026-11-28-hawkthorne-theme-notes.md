@@ -134,3 +134,18 @@ In the plan's workspace, `.superpowers/sdd/2026-11-28-hawkthorne-theme/tools/`: 
 
 - `chair_back_top_dy` (above), and the desks' spacing: at the study room's paired desks the sitters overlap, and two neighbours at 226x75 touch.
 - The door: Jeff stands taller than the study room's oak door.
+
+## Task 8: Britta and Abed
+
+Cast entries 2 and 3, by the recipe, with keys from `U+1410` on (`--keys U+1410-U+147F`, Abed's run with Britta's lines as a fourth `--palette`). Both drafts' towards frames give a box from column 2. Britta keeps 9 colours, Abed 13: his draft's `#fefeff` is drawn in Britta's `#ffffff` (`ᐘ`), and its shaded grey shirt is unused, so both keys are dropped. Their build scripts are in the plan's workspace, `tools/task8a/` (`britta-build.py`, `abed-build.py`, beside `jeff-build.py`'s method); the pictures in `snaps/task8a/`.
+
+What they needed beyond Jeff's rules:
+
+- **A six-column face** (both, as the game draws them): eyes on columns 8 and 11, a skin column outside each. Jeff's brows, two columns leaning in, would meet over it: Britta's are one column over each eye, in her hair's shade; Abed's lean out, columns 7-8 and 11-12, in his hair's colour, and meet the eyes as his heavy brows do.
+- **The seated cut follows the hem**: the standing rows down to the shirt's hem and the hands, with blank rows above to make 22. Britta's hem is on row 20, her legs one row of trousers: rows 0 to 20, a row down. Abed's is on row 19, as Jeff's: rows 0 to 19, two down.
+- **The back walk's raised strides** repeat the first legs row only where it is the trousers' top (Jeff, Abed). Britta's legs start at once under the hem, so her raised strides put a trousers row there instead (repeating her first legs row would repeat a shoe).
+- **The head mark** is a row under the top of the head, not two, where the hair over the forehead is only two rows deep (Abed): two would cover it all with the cap. A sleeper's crown mark stays two rows under the bowed head's top.
+- **Hair down both sides** (Britta): two columns either side of the face in the lit hair colour, meeting the skin directly, the fringe above in the shade; the ends over the shoulders, a column wide, the sleeves outside them. The white shine is one pixel on each side (row 11): two rows read as ear muffs. From behind, the hair is a blond mass to the shoulder blades, its shine and shade in bands.
+- **Hands inside the outline** (Abed's narrow jacket): the hands take the jacket's edge columns (6 and 13) and the outline steps a column out beside them; a raised hand's place is outline.
+- **No mouth in the game** (Abed): the recipe's two-pixel mouth is added, two rows under the nose's end.
+- **The back of a short-haired head** (Abed): the hair tapers into the nape (skin at its sides on row 12), or the dark block reads as a tall hat.
