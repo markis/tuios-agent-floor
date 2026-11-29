@@ -88,6 +88,17 @@
 "ᔍ" = "#383737"   # Pierce: charcoal trousers
 "ᔎ" = "#eebbbb"   # Pierce: skin, shaded: the west cheek, the ear
 "ᔏ" = "#542f00"   # Pierce: brown shoes
+# --- Annie (annie/asylum.png)
+"በ" = "#7a0026"   # Annie, asylum: red lips
+"ቡ" = "#ffc1d6"   # Annie, asylum: pink puffed sleeves and bodice
+"ቢ" = "#e4f7fa"   # Annie, asylum: the pale blue dress
+"ባ" = "#f6dfc3"   # Annie, asylum: bare legs
+"ቤ" = "#d69d7f"   # Annie, asylum: the legs in shade, on the inside
+"ብ" = "#3f48cc"   # Annie, asylum: the dress's blue dots
+# --- Shirley (shirley/space.png)
+"ቦ" = "#bfbebe"   # Shirley, astronaut: the jumpsuit's grey: the collar, the arms' seams, the belt (its white is ᐘ)
+# --- Pierce (pierce/astronaut.png)
+"ቧ" = "#d9d7d7"   # Pierce, astronaut: the suit's grey: the collar ring, the arms' seams, the zip (its white is ᔇ; the patch, pocket and boots ᔍ)
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -550,4 +561,169 @@ frame_ms = 600
 
 [sprites.pierce_typing_back]
 frames   = ["pierce_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.annie_asylum_seated]
+frames   = ["annie_asylum_seated.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_typing]
+frames   = ["annie_asylum_typing.sprite"]
+frame_ms = 125
+
+[sprites.annie_asylum_standing]
+frames   = ["annie_asylum_standing.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_walking]
+frames   = ["annie_asylum_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.annie_asylum_walking_back]
+frames   = ["annie_asylum_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.annie_asylum_seated_sleeping]
+frames   = ["annie_asylum_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_seated_sleeping_alt]
+frames   = ["annie_asylum_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_holding_coffee]
+frames   = ["annie_asylum_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_back_couch]
+frames   = ["annie_asylum_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_walking_coffee]
+frames   = ["annie_asylum_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.annie_asylum_side_seated]
+frames   = ["annie_asylum_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_seated_back]
+frames   = ["annie_asylum_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.annie_asylum_typing_back]
+frames   = ["annie_asylum_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.shirley_space_seated]
+frames   = ["shirley_space_seated.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_typing]
+frames   = ["shirley_space_typing.sprite"]
+frame_ms = 125
+
+[sprites.shirley_space_standing]
+frames   = ["shirley_space_standing.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_walking]
+frames   = ["shirley_space_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.shirley_space_walking_back]
+frames   = ["shirley_space_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.shirley_space_seated_sleeping]
+frames   = ["shirley_space_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_seated_sleeping_alt]
+frames   = ["shirley_space_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_holding_coffee]
+frames   = ["shirley_space_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_back_couch]
+frames   = ["shirley_space_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_walking_coffee]
+frames   = ["shirley_space_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.shirley_space_side_seated]
+frames   = ["shirley_space_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_seated_back]
+frames   = ["shirley_space_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.shirley_space_typing_back]
+frames   = ["shirley_space_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.pierce_astronaut_seated]
+frames   = ["pierce_astronaut_seated.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_typing]
+frames   = ["pierce_astronaut_typing.sprite"]
+frame_ms = 125
+
+[sprites.pierce_astronaut_standing]
+frames   = ["pierce_astronaut_standing.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_walking]
+frames   = ["pierce_astronaut_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pierce_astronaut_walking_back]
+frames   = ["pierce_astronaut_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pierce_astronaut_seated_sleeping]
+frames   = ["pierce_astronaut_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_seated_sleeping_alt]
+frames   = ["pierce_astronaut_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_holding_coffee]
+frames   = ["pierce_astronaut_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_back_couch]
+frames   = ["pierce_astronaut_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_walking_coffee]
+frames   = ["pierce_astronaut_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.pierce_astronaut_side_seated]
+frames   = ["pierce_astronaut_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_seated_back]
+frames   = ["pierce_astronaut_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.pierce_astronaut_typing_back]
+frames   = ["pierce_astronaut_typing_back.sprite"]
 frame_ms = 125
