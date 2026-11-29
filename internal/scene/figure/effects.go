@@ -46,6 +46,9 @@ type Effect struct {
 	// W is the width of the frame its figure is drawn in, and Top the row of it
 	// its figure starts at (see figureTop): a dust, a z and a question mark are placed by them.
 	W, Top int
+	// West and East are the columns of its frame a dust rises under: the
+	// leftmost and rightmost opaque columns of the legs (see setFeet).
+	West, East int
 }
 
 // Cell is a pixel an effect draws: C over Alpha of what is there, 1 for all.
@@ -109,9 +112,39 @@ func figureTop(f *art.Frame) int {
 	return 0
 }
 
+// setFeet sets e's West and East to the columns of f a dust rises under: the leftmost and rightmost
+// opaque columns of the row over its bottom row, the legs over the shoes, which
+// a lifted foot leaves be (1 and W-2 in the office's 8-wide walking frames).
+// With no opaque pixel there it is the bottom row's, and with none there,
+// those two.
+func (e *Effect) setFeet(f *art.Frame) {
+	for _, y := range []int{f.H() - 2, f.H() - 1} {
+		if y < 0 {
+			continue
+		}
+		first, last := -1, -1
+		for x := range f.W() {
+			if p, _ := f.Get(x, y); p.Opaque {
+				if first < 0 {
+					first = x
+				}
+				last = x
+			}
+		}
+		if first >= 0 {
+			e.West, e.East = first, last
+			return
+		}
+	}
+	e.West, e.East = dustWestCol, f.W()-dustEastInset
+}
+
 // sized is e placed by f, the frame its figure is drawn in.
 func (e *Effect) sized(f *art.Frame) *Effect {
 	e.W, e.Top = f.W(), figureTop(f)
+	if e.Kind == WalkingDust {
+		e.setFeet(f)
+	}
 	return e
 }
 
@@ -262,9 +295,14 @@ func (e *Effect) Cells() []Cell {
 	case SleepZ:
 		return e.zCells()
 	case WalkingDust:
-		col := e.W - dustEastInset
+		// a mirrored figure's feet are the mirror images of the art's
+		west, east := e.West, e.East
+		if e.Flip {
+			west, east = e.W-1-e.East, e.W-1-e.West
+		}
+		col := east
 		if e.Phase != 0 {
-			col = dustWestCol
+			col = west
 		}
 		return e.stamp([]dot{{image.Pt(0, 0), '#'}}, layout.Point{X: e.At.X + col, Y: e.At.Y}, dustAlpha)
 	case RequiresActionMark:
