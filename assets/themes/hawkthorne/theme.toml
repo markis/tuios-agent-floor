@@ -175,3 +175,81 @@ walking_coffee = "pierce_walking_coffee"
 side_seated = "pierce_side_seated"
 seated_back = "pierce_seated_back"
 typing_back = "pierce_typing_back"
+
+# Craig Pelton, the Dean, in his base costume: a yellow jacket, a striped blue tie, grey-brown trousers,
+# brown shoes, a bald head.
+[[figures.characters]]
+name = "dean"
+
+[figures.characters.poses]
+seated = "dean_seated"
+typing = "dean_typing"
+standing = "dean_standing"
+walking = "dean_walking"
+walking_back = "dean_walking_back"
+seated_sleeping = "dean_seated_sleeping"
+seated_sleeping_alt = "dean_seated_sleeping_alt"
+holding_coffee = "dean_holding_coffee"
+back_couch = "dean_back_couch"
+walking_coffee = "dean_walking_coffee"
+side_seated = "dean_side_seated"
+seated_back = "dean_seated_back"
+typing_back = "dean_typing_back"
+
+# Ben Chang, in his base costume: an orange shirt, grey trousers, brown shoes, a black mop of hair.
+[[figures.characters]]
+name = "chang"
+
+[figures.characters.poses]
+seated = "chang_seated"
+typing = "chang_typing"
+standing = "chang_standing"
+walking = "chang_walking"
+walking_back = "chang_walking_back"
+seated_sleeping = "chang_seated_sleeping"
+seated_sleeping_alt = "chang_seated_sleeping_alt"
+holding_coffee = "chang_holding_coffee"
+back_couch = "chang_back_couch"
+walking_coffee = "chang_walking_coffee"
+side_seated = "chang_side_seated"
+seated_back = "chang_seated_back"
+typing_back = "chang_typing_back"
+
+# The Dean as the Devil Dean (s3e5): red horns, a red standing collar, a black robe with a dark red
+# sign on the chest, bare feet.
+[[figures.characters]]
+name = "dean_devil"
+
+[figures.characters.poses]
+seated = "dean_devil_seated"
+typing = "dean_devil_typing"
+standing = "dean_devil_standing"
+walking = "dean_devil_walking"
+walking_back = "dean_devil_walking_back"
+seated_sleeping = "dean_devil_seated_sleeping"
+seated_sleeping_alt = "dean_devil_seated_sleeping_alt"
+holding_coffee = "dean_devil_holding_coffee"
+back_couch = "dean_devil_back_couch"
+walking_coffee = "dean_devil_walking_coffee"
+side_seated = "dean_devil_side_seated"
+seated_back = "dean_devil_seated_back"
+typing_back = "dean_devil_typing_back"
+
+# Chang in Safety First (s1e24): green safety goggles, a dark red shirt, mustard trousers.
+[[figures.characters]]
+name = "chang_safety"
+
+[figures.characters.poses]
+seated = "chang_safety_seated"
+typing = "chang_safety_typing"
+standing = "chang_safety_standing"
+walking = "chang_safety_walking"
+walking_back = "chang_safety_walking_back"
+seated_sleeping = "chang_safety_seated_sleeping"
+seated_sleeping_alt = "chang_safety_seated_sleeping_alt"
+holding_coffee = "chang_safety_holding_coffee"
+back_couch = "chang_safety_back_couch"
+walking_coffee = "chang_safety_walking_coffee"
+side_seated = "chang_safety_side_seated"
+seated_back = "chang_safety_seated_back"
+typing_back = "chang_safety_typing_back"

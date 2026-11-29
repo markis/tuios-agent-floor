@@ -88,6 +88,42 @@
 "ᔍ" = "#383737"   # Pierce: charcoal trousers
 "ᔎ" = "#eebbbb"   # Pierce: skin, shaded: the west cheek, the ear
 "ᔏ" = "#542f00"   # Pierce: brown shoes
+# --- Dean (dean/base.png)
+# The shine on his crown is Britta's white, ᐘ.
+"ᖀ" = "#f4dbc4"   # Dean: skin, the bald head
+"ᖁ" = "#ffc90e"   # Dean: yellow jacket
+"ᖂ" = "#d5a500"   # Dean: yellow jacket, shaded: the collar, the lapels, the seams
+"ᖃ" = "#dabda5"   # Dean: skin in shadow: the ears, the jaw, the neck, the hands
+"ᖄ" = "#6f6655"   # Dean: grey-brown trousers, and the brows
+"ᖅ" = "#735030"   # Dean: brown shoes
+"ᖆ" = "#8895cc"   # Dean: the blue tie's light stripes
+"ᖇ" = "#555792"   # Dean: the blue tie's dark stripes
+# --- Chang (chang/base.png)
+# His black hair is Annie's shoes' ᒐ.
+"ᖈ" = "#efe4b0"   # Chang: skin
+"ᖉ" = "#d6ba38"   # Chang: skin in shadow: the ears, the jaw, the neck, the hands
+"ᖊ" = "#ff7f27"   # Chang: orange shirt
+"ᖋ" = "#d95700"   # Chang: orange shirt, shaded: the yoke, the placket, the seams
+"ᖌ" = "#7f7f7f"   # Chang: grey trousers
+"ᖍ" = "#b97a57"   # Chang: brown shoes; in Safety First too
+# --- Devil Dean (dean/devil.png)
+# The face is the Dean's, in his keys.
+"ᖎ" = "#ff0000"   # Devil Dean: the horns and the standing collar
+"ᖏ" = "#7f0000"   # Devil Dean: the dark red mouth, the sign on the chest
+"ᖐ" = "#191919"   # Devil Dean: black robe
+"ᖑ" = "#333333"   # Devil Dean: the robe's dark grey panels, its back
+"ᖒ" = "#666666"   # Devil Dean: a sleeve, lit
+"ᖓ" = "#9e0000"   # Devil Dean: the collar, shaded inside
+"ᖔ" = "#4c4c4c"   # Devil Dean: grey sleeves
+# --- Chang, Safety First (chang/safety.png)
+# The hair, the skin and the shoes are Chang's.
+"ᖕ" = "#61ce17"   # Chang, Safety First: the goggles' green rim and strap
+"ᖖ" = "#c0c0c0"   # Chang, Safety First: the eyes, grey behind the lens
+"ᖗ" = "#fbf8eb"   # Chang, Safety First: the goggles' lens
+"ᖘ" = "#f5eece"   # Chang, Safety First: the lens, shaded
+"ᖙ" = "#841b17"   # Chang, Safety First: dark red shirt
+"ᖚ" = "#55110f"   # Chang, Safety First: dark red shirt, shaded: the yoke, the placket, the seams
+"ᖛ" = "#c9ac27"   # Chang, Safety First: mustard trousers
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -550,4 +586,224 @@ frame_ms = 600
 
 [sprites.pierce_typing_back]
 frames   = ["pierce_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.dean_seated]
+frames   = ["dean_seated.sprite"]
+frame_ms = 600
+
+[sprites.dean_typing]
+frames   = ["dean_typing.sprite"]
+frame_ms = 125
+
+[sprites.dean_standing]
+frames   = ["dean_standing.sprite"]
+frame_ms = 600
+
+[sprites.dean_walking]
+frames   = ["dean_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.dean_walking_back]
+frames   = ["dean_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.dean_seated_sleeping]
+frames   = ["dean_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.dean_seated_sleeping_alt]
+frames   = ["dean_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.dean_holding_coffee]
+frames   = ["dean_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.dean_back_couch]
+frames   = ["dean_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.dean_walking_coffee]
+frames   = ["dean_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.dean_side_seated]
+frames   = ["dean_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.dean_seated_back]
+frames   = ["dean_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.dean_typing_back]
+frames   = ["dean_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.chang_seated]
+frames   = ["chang_seated.sprite"]
+frame_ms = 600
+
+[sprites.chang_typing]
+frames   = ["chang_typing.sprite"]
+frame_ms = 125
+
+[sprites.chang_standing]
+frames   = ["chang_standing.sprite"]
+frame_ms = 600
+
+[sprites.chang_walking]
+frames   = ["chang_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.chang_walking_back]
+frames   = ["chang_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.chang_seated_sleeping]
+frames   = ["chang_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.chang_seated_sleeping_alt]
+frames   = ["chang_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.chang_holding_coffee]
+frames   = ["chang_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.chang_back_couch]
+frames   = ["chang_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.chang_walking_coffee]
+frames   = ["chang_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.chang_side_seated]
+frames   = ["chang_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.chang_seated_back]
+frames   = ["chang_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.chang_typing_back]
+frames   = ["chang_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.dean_devil_seated]
+frames   = ["dean_devil_seated.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_typing]
+frames   = ["dean_devil_typing.sprite"]
+frame_ms = 125
+
+[sprites.dean_devil_standing]
+frames   = ["dean_devil_standing.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_walking]
+frames   = ["dean_devil_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.dean_devil_walking_back]
+frames   = ["dean_devil_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.dean_devil_seated_sleeping]
+frames   = ["dean_devil_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_seated_sleeping_alt]
+frames   = ["dean_devil_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_holding_coffee]
+frames   = ["dean_devil_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_back_couch]
+frames   = ["dean_devil_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_walking_coffee]
+frames   = ["dean_devil_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.dean_devil_side_seated]
+frames   = ["dean_devil_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_seated_back]
+frames   = ["dean_devil_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.dean_devil_typing_back]
+frames   = ["dean_devil_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.chang_safety_seated]
+frames   = ["chang_safety_seated.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_typing]
+frames   = ["chang_safety_typing.sprite"]
+frame_ms = 125
+
+[sprites.chang_safety_standing]
+frames   = ["chang_safety_standing.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_walking]
+frames   = ["chang_safety_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.chang_safety_walking_back]
+frames   = ["chang_safety_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.chang_safety_seated_sleeping]
+frames   = ["chang_safety_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_seated_sleeping_alt]
+frames   = ["chang_safety_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_holding_coffee]
+frames   = ["chang_safety_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_back_couch]
+frames   = ["chang_safety_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_walking_coffee]
+frames   = ["chang_safety_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.chang_safety_side_seated]
+frames   = ["chang_safety_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_seated_back]
+frames   = ["chang_safety_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.chang_safety_typing_back]
+frames   = ["chang_safety_typing_back.sprite"]
 frame_ms = 125
