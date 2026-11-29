@@ -229,13 +229,15 @@ func effectsOn(in *Input, s *agent.Slot, p *Placement) []Effect {
 	if e, ok := capOn(in, s, p.Piece, p.Frame, p.TopLeft, false); ok {
 		out = append(out, e)
 	}
+	f := in.art(s, p.Piece).FrameAt(p.Frame)
 	switch s.State.Kind {
 	case agent.ActivityIdle:
 		if e, ok := sleepZ(p.TopLeft, uint64(s.ID), in.Beat, in.Theme.Effects.SleepZ); ok {
-			out = append(out, e)
+			out = append(out, *e.sized(f))
 		}
 	case agent.ActivityRequiresAction:
-		out = append(out, Effect{Kind: RequiresActionMark, At: p.TopLeft, Ink: in.Theme.Effects.RequiresActionBubble})
+		mark := Effect{Kind: RequiresActionMark, At: p.TopLeft, Ink: in.Theme.Effects.RequiresActionBubble}
+		out = append(out, *mark.sized(f))
 	case agent.ActivityRunning:
 	}
 	return out

@@ -139,7 +139,7 @@ func TestACastAgentIsPlacedInItsCharactersArt(t *testing.T) {
 			case capped != sub:
 				t.Errorf("figure %d (%s), a subagent %t, wears a cap %t", i, p.Piece.Name(), sub, capped)
 			case capped:
-				checkCapOn(t, p, c, pack.Named(name), cast.Characters.CapInks[0])
+				checkCapOn(t, p, &c, pack.Named(name), cast.Characters.CapInks[0])
 			}
 		}
 	}
@@ -160,7 +160,7 @@ func capOf(p *Placement) (Effect, bool) {
 
 // checkCapOn fails t unless c, the cap p wears, sits on the head a marks in p's
 // frame, mirrored with it, in ink.
-func checkCapOn(t *testing.T, p *Placement, c Effect, a *art.Sprite, ink pix.RGB) {
+func checkCapOn(t *testing.T, p *Placement, c *Effect, a *art.Sprite, ink pix.RGB) {
 	t.Helper()
 	head, view, _ := a.Head(p.Frame)
 	brow := head.X
