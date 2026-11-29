@@ -13,17 +13,17 @@ Work the owner has asked for that is not started. Newest first.
 - **A second `light` mark in a frame is ignored silently,** `readLightMark` (`internal/scene/art/furniture.go`) takes the first.
 - **The castsheet size test mirrors the code's formula,** `cmd/castsheet/main_test.go`, and its label width counts bytes, not cells.
 
-## The rest of the game's room for the hawkthorne theme (Stages A, B and C built 2026-11-29)
+## The rest of the game's room for the hawkthorne theme (Stages A, B, C and the left lounge built 2026-11-29)
 
-Stages A, B and C are built: the theme's wall, windows and floor are the fan game's study room's — its blue diamond wallpaper over a grey skirting, its blinds, its purple carpet; its grey clock, grey-blue plaque, tall plant, potted plant and red chairs are the game's, and its door follows the owner's reference; the study room's furniture is recoloured in the game's browns and greys, and the layout gives the west wall to the tall plant (`docs/superpowers/specs/2026-11-29-hawkthorne-room-design.md`). What remains is the game's table, couch and chair row, and the choices below:
+Stages A, B and C and the left lounge are built: the theme's wall, windows and floor are the fan game's study room's — its blue diamond wallpaper over a grey skirting, its blinds, its purple carpet; its grey clock, grey-blue plaque, tall plant, potted plant and red chairs are the game's, and its door follows the owner's reference; the study room's furniture is recoloured in the game's browns and greys. The west strip is the lounge, two couches after the game's couch2 around a coffee table on a rug, and the tall plant stands before the east bookcases (`docs/superpowers/specs/2026-11-29-hawkthorne-room-design.md`). What remains is the game's full-width couch, table and chair row, and the choices below:
 
-- **A lounge for the game's table, couch and chair row.** At half size they are 37 by 27, 35 by 12 and 60 by 12; the room's south strip is 16 rows, with the north-facing sitters' frames in it. They need a layout with room for a lounge, not a piece dropped into the current one. The owner's long table stays.
+- **The game's full-width couch, table and chair row.** At half size the full couch is 35 by 17, the table 37 by 27 and the five-chair row 60 by 12; the lounge uses two 5-column couch sections, and the room's south strip is 16 rows with the north-facing sitters' frames in it. The full pieces need a layout with more room; the owner's long table stays.
 - **The candelabras, lectern, tea cart and chest** are the study room's; the game's room has none. Whether they stay, recoloured as now, or go is the owner's call.
 - **The game's bookcase shape**: its bookcase is 36 by 72 at half size, taller than the room's band; it would need cutting, or the room's band deepened.
 - **The game's side walls** (grey stone with black diamonds) have no place in the office's one north wall.
 - **A window `tiles` kind** would let the blinds repeat instead of stretching one row above an 80-row window; the art covers a 140-row terminal today, and a taller one gets a deeper headrail (`internal/scene/paint/background.go`).
 
-The owner should look at a snapshot of Stages A, B and C before the lounge is planned. Snapshot:
+The owner should look at a snapshot of the room as built. Snapshot:
 `go run ./cmd/snap --theme hawkthorne/day --cols 168 --rows 59 --agents 8 --at 2026-11-29T10:00:00Z out.png`.
 
 ## The hawkthorne table's candles light only the floor (found 2026-11-29)

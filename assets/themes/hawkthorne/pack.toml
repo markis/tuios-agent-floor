@@ -337,6 +337,9 @@
 "ᚶ" = "#b0b0b0"   # the door's light
 "ᚽ" = "#86baca"   # the door's window, its light
 "ᚾ" = "#70acc1"   # the door's window, its body
+"ᚿ" = "#ac5836"   # the lounge's couch, its face
+"ᛀ" = "#573728"   # the couch's outline and shadow
+"ᛁ" = "#9d5134"   # the couch's cushion, shaded
 "ᚷ" = "#1a1a1c"   # the passage beyond an open door
 "ᚸ" = "#1e2630"   # the sign's field: the room's darkest blue
 "ᚹ" = "#557a6a"   # the game's plant: sage in shadow
@@ -458,6 +461,20 @@ frame_ms = 600
 frames   = ["greendale_clock.sprite"]
 frame_ms = 600
 
+# The lounge's two couches and the coffee table between them, on the room's
+# left.
+[sprites.hawk_couch_w]
+frames   = ["hawk_couch_w.sprite"]
+frame_ms = 600
+
+[sprites.hawk_couch_e]
+frames   = ["hawk_couch_e.sprite"]
+frame_ms = 600
+
+[sprites.hawk_coffee_table]
+frames   = ["hawk_coffee_table.sprite"]
+frame_ms = 600
+
 [sprites.study_table_deep_end_west]
 frames   = ["study_table_deep_end_west.sprite"]
 frame_ms = 600
@@ -507,6 +524,48 @@ traits = ["loop", "light"]
 sprite = "greendale_tall_plant"
 visual = [12, 48]
 footprint = [12, 3]
+pivot = "top_left"
+
+# The lounge's two couches: three cushions along the length, back to the wall
+# or the table, facing each other. One seat each, in the middle cushion.
+[furniture.hawk_couch_w]
+sprite = "hawk_couch_w"
+visual = [5, 20]
+footprint = [5, 3]
+pivot = "top_left"
+traits = ["plant_repel"]
+seat = "hawk_side_seat"
+seats = [
+  { dx = 2, dy = 10, facing = "east" },
+]
+
+[furniture.hawk_couch_e]
+sprite = "hawk_couch_e"
+visual = [5, 20]
+footprint = [5, 3]
+pivot = "top_left"
+traits = ["plant_repel"]
+seat = "hawk_side_seat"
+seats = [
+  { dx = 2, dy = 10, facing = "west" },
+]
+
+# A sitter in profile, for the lounge's facing couches.
+[furniture.hawk_side_seat]
+visual = [8, 7]
+footprint = [8, 7]
+ground = ["center", "center"]
+occupies = true
+exclusive = true
+dwell_ms = [20000, 20000]
+approach = "NSEW"
+pose = "side"
+chat = "group"
+
+[furniture.hawk_coffee_table]
+sprite = "hawk_coffee_table"
+visual = [3, 12]
+footprint = [3, 3]
 pivot = "top_left"
 
 # The cast (theme.toml's [figures]): each character in the office figure's 13
