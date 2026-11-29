@@ -39,7 +39,8 @@ func wanderZonesOf(regions []Region, floor Bounds) []WanderZone {
 
 // lampsOf is where each light piece among pieces throws its light from, in
 // order, on a floor whose first row is topMargin: its column and the row its art
-// stands on. A desk is no piece (Check): its own lamp lights it alone.
+// stands on, or, for a piece whose art marks its flame (art.Furniture.LightAt),
+// that point of its art. A desk is no piece (Check): its own lamp lights it alone.
 func lampsOf(room *art.Room, pieces []Placed, topMargin int) []Point {
 	var lamps []Point
 	for _, p := range pieces {
@@ -47,6 +48,11 @@ func lampsOf(room *art.Room, pieces []Placed, topMargin int) []Point {
 			continue
 		}
 		at := p.standsAt(room, topMargin)
+		if p.Piece.HasLightAt {
+			tl := AnchoredTopLeft(pivotOf(p.Piece), at, p.Piece.Visual.X, p.Piece.Visual.Y)
+			lamps = append(lamps, Point{tl.X + p.Piece.LightAt.X, tl.Y + p.Piece.LightAt.Y})
+			continue
+		}
 		lamps = append(lamps, Point{at.X, SortRowAt(pivotOf(p.Piece), at, p.Piece.Visual.Y)})
 	}
 	return lamps
