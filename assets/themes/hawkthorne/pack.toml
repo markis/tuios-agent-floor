@@ -106,6 +106,16 @@
 "ᖋ" = "#d95700"   # Chang: orange shirt, shaded: the yoke, the placket, the seams
 "ᖌ" = "#7f7f7f"   # Chang: grey trousers
 "ᖍ" = "#b97a57"   # Chang: brown shoes; in Safety First too
+# --- Buddy (buddy/base.png)
+"ሀ" = "#211402"   # Buddy: hair in shadow: the parting, the strands, the brows, the moustache and goatee
+"ሁ" = "#301e06"   # Buddy: long dark hair
+"ሂ" = "#ce984c"   # Buddy: skin
+"ሃ" = "#aa7933"   # Buddy: skin in shadow: the hands
+"ሄ" = "#5e32e2"   # Buddy: purple backpack and its strap
+"ህ" = "#167dd4"   # Buddy: blue shirt, worn open
+"ሆ" = "#f6d100"   # Buddy: yellow tee
+"ሇ" = "#d0b206"   # Buddy: yellow tee, shaded
+"ለ" = "#146ab3"   # Buddy: blue shirt, shaded: the sleeves' hems, the seams
 # --- Vicki (vicki/base.png)
 "ᗏ" = "#fff200"   # Vicki: the yellow clip in her hair
 "ᗐ" = "#2e2e2e"   # Vicki: black hair, and her skirt
@@ -145,6 +155,14 @@
 "ᘫ" = "#7f7f7f"   # Fat Neil: grey T-shirt
 "ᘬ" = "#646464"   # Fat Neil: the T-shirt's shade: its neck, the arm's seam
 "ᘭ" = "#3a5881"   # Fat Neil: jeans
+# --- Rich (rich/base.png)
+"ሊ" = "#804000"   # Rich: brown hair
+"ላ" = "#ebbf89"   # Rich: skin
+"ሌ" = "#e2a847"   # Rich: skin in shadow: the jaw, the neck, the hands
+"ል" = "#313332"   # Rich: charcoal sweater
+"ሎ" = "#111442"   # Rich: navy jeans
+"ሏ" = "#5a3825"   # Rich: brown shoes, and the brows
+"ሐ" = "#fdfae1"   # Rich: teeth
 # --- Vaughn (vaughn/base.png)
 # His teeth are Troy's white (ᒂ).
 "ጘ" = "#cfa15a"   # Vaughn: hair and beard, lit
@@ -156,6 +174,15 @@
 "ጞ" = "#c0d5fe"   # Vaughn: denim shorts, lit
 "ጠ" = "#994f20"   # Vaughn: the guitar's neck, sound hole and bridge
 "ጡ" = "#e88a00"   # Vaughn: the guitar on his back
+# --- Vice Dean (vicedean/base.png)
+"ሑ" = "#7e604b"   # Vice Dean: hair in shadow: the combover's strand, the brows
+"ሒ" = "#b39480"   # Vice Dean: taupe hair
+"ሓ" = "#fdbfa2"   # Vice Dean: skin
+"ሔ" = "#fb844a"   # Vice Dean: skin in shadow: the ears, the jowls, the folds of the cheeks, the hands
+"ሕ" = "#2e2e2e"   # Vice Dean: black suit
+"ሖ" = "#9e9e9e"   # Vice Dean: the shirt's collar
+"ሗ" = "#0a0a0a"   # Vice Dean: the tie, the shoes
+"መ" = "#141414"   # Vice Dean: the suit, shaded: the seams, the collar from behind
 # --- Duncan (duncan/base.png)
 "ጣ" = "#f6e6d1"   # Duncan: skin
 "ጤ" = "#303030"   # Duncan: the glasses' rims, and his hair's shade
@@ -261,6 +288,17 @@
 "ᘲ" = "#23337c"   # Fat Neil: the badge on the polo
 "ᘳ" = "#e0e0e0"   # Fat Neil: the polo's collar
 "ᘴ" = "#141414"   # Fat Neil: black trousers
+# --- Vice Dean, as a ghost (vicedean/ghost.png)
+"ሙ" = "#000077"   # Vice Dean's ghost: the outline, navy where the base's is black; the eyes, the mouth
+"ሚ" = "#00609f"   # Vice Dean's ghost: hair in shadow, the brows; inside the open mouth
+"ማ" = "#0094bb"   # Vice Dean's ghost: hair
+"ሜ" = "#00bfcd"   # Vice Dean's ghost: skin
+"ም" = "#00849f"   # Vice Dean's ghost: skin in shadow
+"ሞ" = "#002e90"   # Vice Dean's ghost: suit
+"ሟ" = "#009ecb"   # Vice Dean's ghost: the shirt's collar
+"ሠ" = "#000a7d"   # Vice Dean's ghost: the tie, the shoes
+"ሡ" = "#00ffff"   # Vice Dean's ghost: shirt
+"ሢ" = "#001482"   # Vice Dean's ghost: the suit, shaded
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -835,6 +873,61 @@ frame_ms = 600
 frames   = ["chang_typing_back.sprite"]
 frame_ms = 125
 
+[sprites.buddy_seated]
+frames   = ["buddy_seated.sprite"]
+frame_ms = 600
+
+[sprites.buddy_typing]
+frames   = ["buddy_typing.sprite"]
+frame_ms = 125
+
+[sprites.buddy_standing]
+frames   = ["buddy_standing.sprite"]
+frame_ms = 600
+
+[sprites.buddy_walking]
+frames   = ["buddy_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.buddy_walking_back]
+frames   = ["buddy_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.buddy_seated_sleeping]
+frames   = ["buddy_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.buddy_seated_sleeping_alt]
+frames   = ["buddy_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.buddy_holding_coffee]
+frames   = ["buddy_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.buddy_back_couch]
+frames   = ["buddy_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.buddy_walking_coffee]
+frames   = ["buddy_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.buddy_side_seated]
+frames   = ["buddy_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.buddy_seated_back]
+frames   = ["buddy_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.buddy_typing_back]
+frames   = ["buddy_typing_back.sprite"]
+frame_ms = 125
+
 [sprites.vicki_seated]
 frames   = ["vicki_seated.sprite"]
 frame_ms = 600
@@ -1055,6 +1148,61 @@ frame_ms = 600
 frames   = ["fatneil_typing_back.sprite"]
 frame_ms = 125
 
+[sprites.rich_seated]
+frames   = ["rich_seated.sprite"]
+frame_ms = 600
+
+[sprites.rich_typing]
+frames   = ["rich_typing.sprite"]
+frame_ms = 125
+
+[sprites.rich_standing]
+frames   = ["rich_standing.sprite"]
+frame_ms = 600
+
+[sprites.rich_walking]
+frames   = ["rich_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.rich_walking_back]
+frames   = ["rich_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.rich_seated_sleeping]
+frames   = ["rich_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.rich_seated_sleeping_alt]
+frames   = ["rich_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.rich_holding_coffee]
+frames   = ["rich_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.rich_back_couch]
+frames   = ["rich_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.rich_walking_coffee]
+frames   = ["rich_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.rich_side_seated]
+frames   = ["rich_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.rich_seated_back]
+frames   = ["rich_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.rich_typing_back]
+frames   = ["rich_typing_back.sprite"]
+frame_ms = 125
+
 [sprites.vaughn_seated]
 frames   = ["vaughn_seated.sprite"]
 frame_ms = 600
@@ -1108,6 +1256,61 @@ frame_ms = 600
 
 [sprites.vaughn_typing_back]
 frames   = ["vaughn_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.vicedean_seated]
+frames   = ["vicedean_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_typing]
+frames   = ["vicedean_typing.sprite"]
+frame_ms = 125
+
+[sprites.vicedean_standing]
+frames   = ["vicedean_standing.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_walking]
+frames   = ["vicedean_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicedean_walking_back]
+frames   = ["vicedean_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicedean_seated_sleeping]
+frames   = ["vicedean_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_seated_sleeping_alt]
+frames   = ["vicedean_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_holding_coffee]
+frames   = ["vicedean_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_back_couch]
+frames   = ["vicedean_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_walking_coffee]
+frames   = ["vicedean_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicedean_side_seated]
+frames   = ["vicedean_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_seated_back]
+frames   = ["vicedean_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_typing_back]
+frames   = ["vicedean_typing_back.sprite"]
 frame_ms = 125
 
 [sprites.duncan_seated]
@@ -1988,4 +2191,59 @@ frame_ms = 600
 
 [sprites.fatneil_coach_typing_back]
 frames   = ["fatneil_coach_typing_back.sprite"]
+frame_ms = 125
+
+[sprites.vicedean_ghost_seated]
+frames   = ["vicedean_ghost_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_typing]
+frames   = ["vicedean_ghost_typing.sprite"]
+frame_ms = 125
+
+[sprites.vicedean_ghost_standing]
+frames   = ["vicedean_ghost_standing.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_walking]
+frames   = ["vicedean_ghost_walking.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicedean_ghost_walking_back]
+frames   = ["vicedean_ghost_walking_back.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicedean_ghost_seated_sleeping]
+frames   = ["vicedean_ghost_seated_sleeping.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_seated_sleeping_alt]
+frames   = ["vicedean_ghost_seated_sleeping_alt.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_holding_coffee]
+frames   = ["vicedean_ghost_holding_coffee.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_back_couch]
+frames   = ["vicedean_ghost_back_couch.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_walking_coffee]
+frames   = ["vicedean_ghost_walking_coffee.sprite"]
+frame_ms = 220
+stride   = 24
+
+[sprites.vicedean_ghost_side_seated]
+frames   = ["vicedean_ghost_side_seated.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_seated_back]
+frames   = ["vicedean_ghost_seated_back.sprite"]
+frame_ms = 600
+
+[sprites.vicedean_ghost_typing_back]
+frames   = ["vicedean_ghost_typing_back.sprite"]
 frame_ms = 125
