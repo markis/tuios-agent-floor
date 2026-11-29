@@ -1,5 +1,5 @@
 # Jeff Winger in his base costume, from Project Hawkthorne (jeff/base.png), at half size and touched up by hand.
-# walking_coffee, 20x24, 4 frames: walking toward us with a cup in both hands, the same steps as walking.
+# walking_coffee, 20x24, 4 frames: walking toward us with a cup in both hands, the same steps as walking: 0 the east foot planted, 2 the west.
 # Its keys are in ../pack.toml.
 @frame 0
 @mark head.front 10 3
@@ -24,9 +24,9 @@
 . . . . . ᐁ ᐇ ᐆ ᐇ V V % ᐇ ᐇ ᐁ . . . . .
 . . . . . ᐁ ᐇ ᐇ ᐇ ᐇ ᐆ ᐇ ᐇ ᐇ ᐁ . . . . .
 . . . . . ᐁ ᐁ ᐈ ᐈ ᐎ ᐎ ᐈ ᐈ ᐁ ᐁ . . . . .
-. . . . . . ᐁ ᐈ ᐈ ᐁ ᐁ ᐏ ᐉ ᐉ ᐉ ᐁ . . . .
-. . . . ᐁ ᐉ ᐉ ᐉ ᐏ ᐁ . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
-. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . . . . . .
+. . . . ᐁ ᐉ ᐉ ᐉ ᐏ ᐁ ᐁ ᐈ ᐈ ᐁ . . . . . .
+. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . ᐁ ᐏ ᐉ ᐉ ᐉ ᐁ . . . .
+. . . . . . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
 @frame 1
 @mark head.front 10 3
 . . . . . . . . . . . . . . . . . . . .
@@ -76,9 +76,9 @@
 . . . . . ᐁ ᐇ ᐆ ᐇ V V % ᐇ ᐇ ᐁ . . . . .
 . . . . . ᐁ ᐇ ᐇ ᐇ ᐇ ᐆ ᐇ ᐇ ᐇ ᐁ . . . . .
 . . . . . ᐁ ᐁ ᐈ ᐈ ᐎ ᐎ ᐈ ᐈ ᐁ ᐁ . . . . .
-. . . . ᐁ ᐉ ᐉ ᐉ ᐏ ᐁ ᐁ ᐈ ᐈ ᐁ . . . . . .
-. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . ᐁ ᐏ ᐉ ᐉ ᐉ ᐁ . . . .
-. . . . . . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
+. . . . . . ᐁ ᐈ ᐈ ᐁ ᐁ ᐏ ᐉ ᐉ ᐉ ᐁ . . . .
+. . . . ᐁ ᐉ ᐉ ᐉ ᐏ ᐁ . ᐁ ᐁ ᐁ ᐁ ᐁ . . . .
+. . . . ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . . . . . .
 @frame 3
 @mark head.front 10 3
 . . . . . . . . . . . . . . . . . . . .

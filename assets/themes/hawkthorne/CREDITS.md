@@ -9,6 +9,10 @@ the repository at commit `158021f53198dbbb0b7363970ab198057a982229`.
 
 ## License
 
+The game's copyright notice, kept as its `LICENSING.md` gives it:
+
+> Copyright (c) 2012-2014 Project Hawkthorne
+
 The game's original creative assets are licensed under the Creative Commons
 Attribution-NonCommercial 4.0 International license, **CC BY-NC 4.0**
 (https://creativecommons.org/licenses/by-nc/4.0/), as its `LICENSING.md`

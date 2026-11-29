@@ -137,7 +137,8 @@ func TestEveryHawkthorneFrameIsCutToTheRoomsBox(t *testing.T) {
 }
 
 // The credits ship with the theme, in the embedded files: whose the art is,
-// where its source is, its license and where that is written, that it is for
+// the game's copyright notice, which the license asks to be kept, where its
+// source is, its license and where that is written, that it is for
 // non-commercial use, and what was changed.
 func TestTheHawkthorneCreditsShipWithTheTheme(t *testing.T) {
 	b, err := fs.ReadFile(assets.FS, "themes/hawkthorne/CREDITS.md")
@@ -147,6 +148,7 @@ func TestTheHawkthorneCreditsShipWithTheTheme(t *testing.T) {
 	credits := string(b)
 	for _, want := range []string{
 		"Project Hawkthorne",
+		"Copyright (c) 2012-2014 Project Hawkthorne",
 		"https://github.com/hawkthorne/hawkthorne-journey",
 		"CC BY-NC 4.0",
 		"https://creativecommons.org/licenses/by-nc/4.0/",

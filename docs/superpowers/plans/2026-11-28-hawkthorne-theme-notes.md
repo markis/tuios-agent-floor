@@ -51,8 +51,8 @@ Follow it for every cast entry; Jeff is the worked example. Coordinates are a fr
 | Office pose | The game's cells | Frames, size | Head mark |
 | --- | --- | --- | --- |
 | `standing` | towards 8,1 | 1, 20x24 | `head.front` |
-| `walking` | crouchwalk 9,1 and 10,1, towards 8,1 between: 9,1 8,1 10,1 8,1 | 4, 20x24, stride 24 | `head.front` |
-| `walking_back` | gazewalk 9,2 and 10,2, gazeidle 8,2 between: 9,2 8,2 10,2 8,2 | 4, 20x24, stride 24 | `head.back` |
+| `walking` | crouchwalk 10,1 and 9,1, towards 8,1 between: 10,1 8,1 9,1 8,1 | 4, 20x24, stride 24 | `head.front` |
+| `walking_back` | gazewalk 10,2 and 9,2, gazeidle 8,2 between: 10,2 8,2 9,2 8,2 | 4, 20x24, stride 24 | `head.back` |
 | `seated` | towards 8,1, cut at the waist | 1, 20x22 | `head.front` |
 | `typing` | towards 8,1, cut at the waist | 2, 20x22 | `head.front` |
 | `seated_sleeping` | after depressed 7,1 (head bowed, turned west) | 1, 20x22 | `head.crown` |
@@ -107,7 +107,7 @@ Jeff's touch-ups: the front head redrawn (hair cap and quiff on rows 1 to 5, the
 
 No pose is an alias: every one has art of its own. Drawn by hand, in the character's own colours:
 
-- **Walking legs** (both walks): the west foot planted on rows 22 and 23 and the east lifted a row, then the other way; frames 1 and 3 are the standing frame. The front walk swings a hand forward a row. The back walk's striding frames are a row up, as the game's 9,2 and 10,2 are.
+- **Walking legs** (both walks): frame 0 has the east foot planted on rows 22 and 23 and the west lifted a row, frame 2 the other way; frames 1 and 3 are the standing frame. The order is the engine's: `figure.PlantedFoot` puts the first half of a walk's frames on the art's east foot and raises the dust under it, as the office's and the study room's walks start on the east foot. In the game's cells that is 10,1 (or 10,2) first. The front walk swings a hand forward a row. The back walk's striding frames are a row up, as the game's 9,2 and 10,2 are.
 - **Seated frames** (`seated`, `typing`, both sleepers, `back_couch`, `side_seated`, `seated_back`, `typing_back`): 22 rows, two fewer than the walking frame, as the office's seated frames are two rows shorter than its standing ones. The character's upper body, down to the shirt's hem, is on the last rows, with transparent rows above: for Jeff the standing frame's rows 0 to 19, two rows down. A south-facing sitter's last row falls behind the desk's far edge (`desk_walk_y_off = 4`), the hands just above it.
 - **Typing**: the seated frame with one hand a row up, the west in frame 0 and the east in frame 1, as the office's typing.
 - **Asleep**: the front head sunk two rows into the collar, a row more hair showing on top, the eyes shut as two-pixel black dashes, no mouth, the collar without the neck. `_alt` is that head a column east and a row lower, its east eye a row lower still.
@@ -128,7 +128,7 @@ Every frame carries a head mark (`TestEveryHawkthorneFrameHasAHeadMark`), where 
 
 #### Scratch helpers (not in the repository)
 
-In the session's scratchpad, `t6/tools/`: `ref.py` (a full-size cell with a half-size grid), `sprite2ascii.py` (a draft's frames as ASCII in the box), `ascii2sprite.py` (ASCII frames to `.sprite`), `render.py` (sprite files to a PNG; `--cap` draws the subagent's cap on every frame), `extent.py` (the measure above). `t6/jeff/build.py` is Jeff's frames as ASCII, the worked example. They are aids; the committed `.sprite` files are the record.
+In the plan's workspace, `.superpowers/sdd/2026-11-28-hawkthorne-theme/tools/`: `ref.py` (a full-size cell with a half-size grid), `sprite2ascii.py` (a draft's frames as ASCII in the box), `ascii2sprite.py` (ASCII frames to `.sprite`), `render.py` (sprite files to a PNG; `--cap` draws the subagent's cap on every frame), `extent.py` (the measure above). `jeff-build.py` there is Jeff's frames as ASCII, the worked example. They are aids; the committed `.sprite` files are the record.
 
 ### Left for Task 7
 
