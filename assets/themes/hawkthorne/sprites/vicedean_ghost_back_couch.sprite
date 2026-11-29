@@ -1,0 +1,27 @@
+# Vice Dean Laybourne as a ghost, from Project Hawkthorne (vicedean/ghost.png, "Ghost", s3e22), at half size and touched up by hand: the base drawing in the ghost's blues, the mouth open.
+# back_couch, 20x22, 1 frame: sitting on a couch, facing away from us, the arms at rest.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.back 10 5
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . ሙ ሙ ሙ ሙ . . . . . . . .
+. . . . . . ሙ ሙ ማ ማ ማ ማ ሙ ሙ . . . . . .
+. . . . . ሙ ማ ማ ማ ማ ማ ማ ማ ማ ሙ . . . . .
+. . . . ሙ ማ ማ ማ ማ ማ ማ ማ ማ ማ ማ ሙ . . . .
+. . . . ሙ ማ ማ ማ ማ ማ ማ ማ ማ ማ ማ ሙ . . . .
+. . . . ሙ ማ ማ ማ ማ ማ ማ ማ ማ ማ ማ ሙ . . . .
+. . . . ሙ ማ ማ ማ ሚ ሚ ሚ ሚ ማ ማ ማ ሙ . . . .
+. . . . ሙ ማ ማ ሚ ሚ ሚ ሚ ሚ ሚ ማ ማ ሙ . . . .
+. . . . ሙ ማ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ማ ሙ . . . .
+. . . . ሙ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ሙ . . . .
+. . . . ሙ ም ሚ ሚ ሚ ሚ ሚ ሚ ሚ ሚ ም ሙ . . . .
+. . . ሙ ሙ ሙ ሙ ሙ ሙ ሙ ሙ ሙ ሙ ሙ ሙ ሙ ሙ . . .
+. . ሙ ሞ ሢ ሢ ሢ ሢ ሢ ሢ ሢ ሢ ሢ ሢ ሢ ሢ ሞ ሙ . .
+. . ሙ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሙ . .
+. . ሙ ሞ ሞ ሢ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሢ ሞ ሞ ሙ . .
+. . ሙ ሞ ሞ ሢ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሢ ሞ ሞ ሙ . .
+. . ሙ ሞ ሞ ሢ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሢ ሞ ሞ ሙ . .
+. . ሙ ሞ ሞ ሢ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሢ ሞ ሞ ሙ . .
+. . ሙ ሙ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሞ ሙ ሙ . .
