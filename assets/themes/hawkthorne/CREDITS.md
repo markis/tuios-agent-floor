@@ -114,4 +114,9 @@ The room's art was changed too:
 - the **old desktop** is original, 10 by 12: a beige CRT with a green screen
   on an oak desk, its keyboard on a tray, and a short stack of red
   encyclopedias, after the computer behind Pierce in the show's room;
+- the **small TV** is original, 8 by 12: a CRT with rabbit-ear aerials on a
+  wheeled cart, after the set's tour; and the **air vent**, 6 by 3, is a floor
+  grate beside the table in the door's greys;
+- the **deep table's** boards (the span and its two ends) are the study room's
+  shapes recoloured in the show's light oak, as the desks and chairs are;
 - the room's light is **the study room's**, not the game's.

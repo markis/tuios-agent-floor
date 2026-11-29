@@ -1,37 +1,37 @@
-# Recoloured for the hawkthorne theme's room: the study room's walnut
-# and desk woods in the fan game's browns, its metals in the game's greys,
-# its golds in the game's pale panel and its reds in the game's maroon.
-# The hawkthorne table's east end, 3x30, in the study room's wood, shaded on
+# Recoloured for the hawkthorne theme's room, after the show's: the woods
+# in its light oak, the metals in the game's greys, the golds in the game's
+# pale panel and the reds in the game's maroon.
+# The hawkthorne table's east end, 3x30, in the show's light oak, shaded on
 # its east side, with a leg. Pinned by its top-left on the south desks' top
 # row, east of the last desk; its rows run as the span's do.
 @frame 0
-O O .
-D D d
-D D d
-D D d
-D D d
-σ σ d
-O O d
-D D d
-D D d
-D D d
-D D d
-D D d
-O O d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-D D d
-σ d .
-d ψ .
-d ψ .
+ᚬ ᚬ .
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚭ ᚭ ᚪ
+ᚬ ᚬ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚬ ᚬ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚫ ᚫ ᚪ
+ᚭ ᚪ .
+ᚪ ᚩ .
+ᚪ ᚩ .
