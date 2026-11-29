@@ -1,0 +1,27 @@
+# Dr. Rich Stephenson in his base costume, from Project Hawkthorne (rich/base.png), at half size and touched up by hand.
+# seated, 20x22, 1 frame: seated, facing us: the standing frame two rows down, its legs cut, for the desk to hide below the hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 10 5
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . ᐁ ᐁ ᐁ ᐁ . . . . . . .
+. . . . . . . ᐁ ᐁ ሊ ሊ ሊ ሊ ᐁ . . . . . .
+. . . . . . ᐁ ሊ ሊ ሊ ሊ ሊ ሊ ሊ ᐁ . . . . .
+. . . . . ᐁ ሊ ሊ ሊ ሊ ላ ላ ላ ሊ ᐁ . . . . .
+. . . . . ᐁ ሊ ላ ላ ላ ላ ላ ላ ሊ ᐁ . . . . .
+. . . . . ᐁ ሊ ሏ ሏ ላ ላ ሏ ሏ ሊ ᐁ . . . . .
+. . . . . ᐁ ሊ ላ ᐁ ላ ላ ᐁ ላ ሊ ᐁ . . . . .
+. . . . . ᐁ ላ ላ ᐁ ላ ላ ᐁ ላ ላ ᐁ . . . . .
+. . . . . . ᐁ ላ ላ ላ ላ ላ ላ ᐁ . . . . . .
+. . . . . . ᐁ ላ ᐁ ሐ ሐ ᐁ ላ ᐁ . . . . . .
+. . . . . . ᐁ ሌ ላ ላ ላ ላ ሌ ᐁ . . . . . .
+. . . . . ᐁ ᐁ ᐁ ሌ ሌ ሌ ሌ ᐁ ᐁ ᐁ . . . . .
+. . . . . ᐁ ል ል ᐘ ላ ላ ᐘ ል ል ᐁ . . . . .
+. . . . ᐁ ል ል ል ል ᐘ ᐘ ል ል ል ል ᐁ . . . .
+. . . . ᐁ ል ል ᒐ ል ል ል ል ᒐ ል ል ᐁ . . . .
+. . . . ᐁ ᐘ ᐘ ᒐ ል ል ል ል ᒐ ᐘ ᐘ ᐁ . . . .
+. . . . ᐁ ላ ላ ᒐ ል ል ል ል ᒐ ላ ላ ᐁ . . . .
+. . . . ᐁ ሌ ሌ ᒐ ል ል ል ል ᒐ ሌ ሌ ᐁ . . . .
+. . . . . ᐁ ᐁ ᐁ ል ል ል ል ᐁ ᐁ ᐁ . . . . .
