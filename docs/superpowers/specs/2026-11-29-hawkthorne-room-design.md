@@ -1,6 +1,6 @@
 # The Hawkthorne room: the fan game's study room
 
-Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stage A (the room's surfaces) and Stage B (its doors, plaque, clock and furniture colours) are built; Stage C, the furniture's shapes, is left. The owner has not read this document yet.
+Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stages A (the room's surfaces), B (its doors, plaque, clock and furniture colours) and C (the game's plants and red chairs) are built; the game's table, couch and chair row are left, as they need a room the layout does not have. The owner has not read this document yet.
 
 ## Intent
 
@@ -17,9 +17,10 @@ The office looks at the room from a fixed front view with a receding floor; the 
 5. `office` and `study-room` draw exactly as before; their frame nets, goldens and reference images do not change.
 6. The credits say what was taken from the game and what was redrawn.
 
-## Non-goals (Stage C, the furniture's shapes)
+## Non-goals (the rest of the game's furniture)
 
-- The game's furniture **shapes**: its round table, couch, chairs, tall bookcase and plants. Stage B recoloured the study room's furniture in the game's materials; their shapes are the study room's. The theme keeps the owner's long table (2026-11-28). Stage C redraws the pieces from the game's sheets.
+- The game's **table, couch and chair row** (`table.png`, `couch.png`, `chairs.png` as a row). They are 37 by 27, 35 by 12 and 60 by 12 at half size, and the room's south strip is 16 rows deep, with the long table's sitters' frames in it; they need a layout with room for a lounge, not a piece dropped into this one. The owner's long table stays (2026-11-28).
+- The game's furniture **shapes beyond the chairs and plants**: the study bookcases, boards, banner, candelabra, lectern, tea cart and chest keep the study room's shapes, recoloured; the game's room has no counterpart for the last four.
 - The game's side walls (grey stone with black diamonds). The office's room is one north wall; it has no side walls to hang them on.
 - The game's objects: its players, doors, vents, the room's own map.
 - Reading PNGs at run time. The game's PNGs stay uncommitted; the theme keeps `.sprite` text.
@@ -82,10 +83,20 @@ Stage B is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room-b.md`. W
 - **The furniture is the study room's, recoloured.** Its shape is Stage C's. Its walnut and desk woods are the game's brown ramp, its metals the game's greys, its gold trim the game's pale panel, its reds the game's maroon; the area rug and runner are maroon, the paper and cups cool white. The desks, chairs, bookcases, boards, banner, candelabra, lectern, tea cart, fern and chest are recoloured copies in the theme's sprites; the deep table's own sprites are recoloured in place.
 - **The variants differ from the study room's in more.** Besides the surfaces, their furniture group, their runner and the day's walking dust are the room's; the load test sets those aside too.
 
-## Stage C, sketched (not approved)
+## Stage C, as built (2026-11-29)
 
-A later plan can, in some order:
+Stage C is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room-c.md`. What came out:
 
-- **The furniture redrawn in the game's materials and from its sheets**: the round table (`images/sprites/greendale/table.png`), the couch and chairs (`couch.png`, `chairs.png`), the tall bookcase (tiles 10-11 and 21-22 and their rows), the plants (`plant.png`, `tallplant.png`), the pot (tile 39). The office's long table stays, redrawn in the game's brown wood and grey iron.
-- **The layout** takes the game's furniture where the room has space for it, without losing the deep table the theme's figures need.
-- **The study room's remaining pieces** — the candelabras, lectern, tea cart and chest — stay or go, as the owner chooses; the game's room has none.
+- **The game's tall plant stands at the west wall.** `tallplant.png`, halved (12 by 48) and quantised to four sages and three browns, replaces the two west bookcases, which are removed from the layout. It fills the west wall's floor and leaves the table's west end clear; the chest and the lectern stand south of it.
+- **The game's potted plant is the fern.** `plant.png`, halved and quantised, redrawn at the fern's 7 by 10 slot at the east; the fern's name and the layout's `F` stay.
+- **The desk chairs are the game's red chairs.** `chairs.png`'s red back and seat, in the theme's maroon and brown, at the office's 8 by 5 chair.
+- **The layout places the tall plant as an optional piece,** `P`, anchored at its top-left so its 48-row art stands on the south strip; the west bookcases are gone, the east ones stay, and the tea cart, lectern, candelabra and chest stay.
+- **The table, couch and chair row are not placed.** Their sizes do not fit the room's south strip, and the north-facing sitters' frames occupy the rows in front of it; they need a layout with a lounge, not a piece in this one.
+
+## The rest of the game's furniture, sketched (not approved)
+
+A later plan can:
+
+- **Add a lounge to the layout**: a new panel or a smaller long table with room south of it, holding the game's table (37 by 27), its couch (35 by 12) and the row of chairs (60 by 12), with seats the theme's 20-by-24 figures fit.
+- **Choose the study room's leftovers**: the candelabras, lectern, tea cart and chest stay or go, as the owner chooses; the game's room has none.
+- **The game's bookcase shape**, if the owner wants it: the game's is 36 by 72 at half size, taller than the room's band, so it would need cutting or the room's band deepened.

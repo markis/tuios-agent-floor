@@ -1,13 +1,11 @@
 # Recoloured for the hawkthorne theme's room: the study room's walnut
 # and desk woods in the fan game's browns, its metals in the game's greys,
 # its golds in the game's pale panel and its reds in the game's maroon.
-# The study room's chair, 8x5, today's task chair's size: a wooden chair seen
-# from behind, its back four columns wide as today's, so a sitter's shoulders
-# show either side: a lit crest rail, two posts with a dark splat between, the
-# seat and its back legs.
+# The fan game's red chair, 8x5, at today's task chair's size: a wooden crest
+# rail, two maroon back rows, a maroon seat, a wooden frame and the legs.
 @frame 0
 . . ᚬ ᚬ ᚬ ᚬ . .
-. . ᚪ ᚩ ᚩ ᚪ . .
-. . ᚪ ᚩ ᚩ ᚪ . .
-. ᚪ ᚬ ᚬ ᚬ ᚬ ᚪ .
+. . ᚯ ᚯ ᚯ ᚯ . .
+. . ᚯ ᚰ ᚰ ᚯ . .
+. ᚬ ᚯ ᚯ ᚯ ᚯ ᚬ .
 . ᚩ . . . . ᚩ .
