@@ -1,0 +1,27 @@
+# Annie Edison in her base costume, from Project Hawkthorne (annie/base.png), at half size and touched up by hand.
+# seated, 20x22, 1 frame: seated, facing us: the standing frame a row down, cut below the hem of her top, the hands a row up, for the desk to hide below the hands.
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.front 10 10
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . . .
+. . . . . . ᐁ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᐁ . . . . . .
+. . . . . ᐁ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒉ ᒊ ᒊ ᒊ ᒊ ᒊ ᒊ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒉ ᒊ ᒊ ᒊ ᒊ ᒊ ᒊ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒉ ᒊ ᒉ ᒊ ᒊ ᒉ ᒊ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒉ ᒊ ᐁ ᒊ ᒊ ᐁ ᒊ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒉ ᒊ ᐁ ᒊ ᒊ ᐁ ᒊ ᒉ ᐁ . . . . .
+. . . . . ᐁ ᒋ ᒊ ᒊ ᒊ ᒊ ᒊ ᒊ ᒋ ᐁ . . . . .
+. . . . . ᐁ ᒋ ᒊ ᒊ ᐁ ᐁ ᒊ ᒊ ᒋ ᐁ . . . . .
+. . . . . . ᐁ ᒋ ᒋ ᒋ ᒋ ᒋ ᒋ ᐁ . . . . . .
+. . . . . ᐁ ᒌ ᒌ ᒍ ᒍ ᒍ ᒍ ᒌ ᒌ ᐁ . . . . .
+. . . . . ᐁ ᒊ ᒍ ᒍ ᒍ ᒍ ᒍ ᒍ ᒊ ᐁ . . . . .
+. . . . . ᐁ ᒏ ᒏ ᒍ ᒍ ᒍ ᒍ ᒏ ᒏ ᐁ . . . . .

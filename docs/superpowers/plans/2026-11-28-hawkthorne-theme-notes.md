@@ -144,3 +144,13 @@ Both by the recipe, keys from U+1500 (Shirley's six, then Pierce's ten). Their f
 
 - `chair_back_top_dy` (above), and the desks' spacing: at the study room's paired desks the sitters overlap, and two neighbours at 226x75 touch.
 - The door: Jeff stands taller than the study room's oak door.
+
+## Task 8: Troy and Annie
+
+Both by the recipe, their keys from U+1480–U+14FF (`--keys U+1480-U+14FF`). Troy's sheet has 51 colours in the nine cells; png2sprite's merge (the default 6) leaves 9, Annie's 8. Two characters in one key range: the second's run takes the first's printed lines as one more `--palette` (a scratch file holding them under `[palette]`), or both draw the same keys. The builds, as Jeff's, are `troy-build.py` and `annie-build.py` in the workspace's `tools/`. What each needed beyond the recipe:
+
+- **Troy** is short: the top of his hair is on row 6. His head is 14 columns (3 to 16), the hair two columns at each side down to the ears; the profile is drawn 12 columns, two wider than the game's, so that the head keeps its size from the front. His mouth is the game's grin: two white teeth between black corners, the jaw beside them in shade. The game's hands are on rows 19 and 20, which a seated frame cuts behind the desk; his seated frames draw them a row up (18 and 19), above the desk's far edge as Jeff's are.
+- **Annie**: the game's towards (8,1) holds her arms out wide; her front body has them down, the hands at her hips, as at a desk spread arms read as a shrug. Her face is six columns, so her brows are a column each, over the eyes: two would meet the hair or each other. Her skin is the game's white, so nothing white sits under her chin in front: her blouse's collar shows only from behind, and her cup is two rows, the rim on row 19. The hem of her top is on row 20, a row lower than Jeff's, so her seated frames are the standing rows 0 to 20 one row down, the hem on the last row, the hands a row up (19). Her back walk's raised frames fill the row they open between the body and the legs with the legs' plain top row, not the walking legs' first row, which carries the lifted foot.
+- Head marks: Troy `head.front 10 8` (seated `10 10`), `head.back 10 8` (`10 7` raised, `10 10` seated), `head.side 11 10`, `head.crown 10 12` and `11 13`; Annie `head.front 10 9` (seated `10 10`), `head.back 10 9` (`10 8` raised, `10 10` seated), `head.side 10 9`, `head.crown 10 12` and `11 13`.
+
+Pictures: `snaps/task8b/`.

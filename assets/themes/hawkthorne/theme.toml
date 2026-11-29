@@ -52,6 +52,44 @@ side_seated = "jeff_side_seated"
 seated_back = "jeff_seated_back"
 typing_back = "jeff_typing_back"
 
+# Troy Barnes, in his base costume: a grey hoodie, its light grey hood round the neck over a blue tee, jeans, white sneakers.
+[[figures.characters]]
+name = "troy"
+
+[figures.characters.poses]
+seated = "troy_seated"
+typing = "troy_typing"
+standing = "troy_standing"
+walking = "troy_walking"
+walking_back = "troy_walking_back"
+seated_sleeping = "troy_seated_sleeping"
+seated_sleeping_alt = "troy_seated_sleeping_alt"
+holding_coffee = "troy_holding_coffee"
+back_couch = "troy_back_couch"
+walking_coffee = "troy_walking_coffee"
+side_seated = "troy_side_seated"
+seated_back = "troy_seated_back"
+typing_back = "troy_typing_back"
+
+# Annie Edison, in her base costume: a pink cardigan over a blue top and skirt with a white collar, dark tights, her brown hair in a ponytail.
+[[figures.characters]]
+name = "annie"
+
+[figures.characters.poses]
+seated = "annie_seated"
+typing = "annie_typing"
+standing = "annie_standing"
+walking = "annie_walking"
+walking_back = "annie_walking_back"
+seated_sleeping = "annie_seated_sleeping"
+seated_sleeping_alt = "annie_seated_sleeping_alt"
+holding_coffee = "annie_holding_coffee"
+back_couch = "annie_back_couch"
+walking_coffee = "annie_walking_coffee"
+side_seated = "annie_side_seated"
+seated_back = "annie_seated_back"
+typing_back = "annie_typing_back"
+
 # Shirley Bennett, in her base costume: a purple shawl over a grey dress, black shoes, her dark hair up.
 [[figures.characters]]
 name = "shirley"
