@@ -23,6 +23,7 @@ import (
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/theme"
 	"tuios-office/internal/scene/world"
 )
 
@@ -40,10 +41,9 @@ func hawkthorneWorld(tb testing.TB) *world.World {
 }
 
 // The hawkthorne theme loads: built on the study room and laid out by its own
-// layout, hawkthorne, in two variants of its own, day and night, which are the
-// study room's but for their names.
+// layout, hawkthorne, in two variants of its own, day and night.
 func TestTheHawkthorneThemeLoads(t *testing.T) {
-	w, study := hawkthorneWorld(t), studyRoomWorld(t)
+	w := hawkthorneWorld(t)
 	if w.Name != "hawkthorne" || w.Base != "study-room" || w.Layout != "hawkthorne" {
 		t.Errorf("theme %q on %q laid out by %q; want hawkthorne on study-room, laid out by hawkthorne", w.Name, w.Base, w.Layout)
 	}
@@ -52,8 +52,14 @@ func TestTheHawkthorneThemeLoads(t *testing.T) {
 		names = append(names, v.Name)
 	}
 	if want := []string{"day", "night"}; !slices.Equal(names, want) {
-		t.Fatalf("variants %v; want %v", names, want)
+		t.Errorf("variants %v; want %v", names, want)
 	}
+}
+
+// The hawkthorne theme's variants are the study room's but for their names and
+// the room's own colors.
+func TestTheHawkthorneVariantsTakeTheRoomsColors(t *testing.T) {
+	w, study := hawkthorneWorld(t), studyRoomWorld(t)
 	for _, v := range w.Variants {
 		theirs, ok := study.Variant(v.Name)
 		if !ok {
@@ -61,22 +67,42 @@ func TestTheHawkthorneThemeLoads(t *testing.T) {
 		}
 		mine, same := *v, *theirs
 		mine.DisplayName, same.DisplayName = "", ""
+		// The room's colors are this theme's: its surfaces, and the office
+		// trim and shadow that go with them.
+		mine.Surface, same.Surface = theme.SurfaceColors{}, theme.SurfaceColors{}
+		mine.Office.RoomWallTrimLight, same.Office.RoomWallTrimLight = pix.RGB{}, pix.RGB{}
+		mine.Office.RoomWallTrimDark, same.Office.RoomWallTrimDark = pix.RGB{}, pix.RGB{}
+		mine.Office.Shadow, same.Office.Shadow = pix.RGB{}, pix.RGB{}
 		if !reflect.DeepEqual(mine, same) {
-			t.Errorf("variant %s is not a copy of the study room's", v.Name)
+			t.Errorf("variant %s differs from the study room's beyond the room's colors", v.Name)
 		}
 		if !strings.HasPrefix(v.DisplayName, "Hawkthorne") {
 			t.Errorf("variant %s is called %q", v.Name, v.DisplayName)
 		}
 	}
-	// The door is the theme's own, taller one; the other parts are the study
-	// room's.
+}
+
+// The hawkthorne room is the fan game's and the rest is the study room's: its
+// floor, wall and window are the game's, its door is its own, taller one, and
+// the other parts, the light and the signals are the study room's.
+func TestTheHawkthorneRoomIsTheGamesAndTheRestTheStudyRooms(t *testing.T) {
+	w, study := hawkthorneWorld(t), studyRoomWorld(t)
+	if f := w.Parts.Floor.Tiles; f == nil || f.Sprite != "greendale_carpet" {
+		t.Errorf("the floor part is %+v; want tiles drawn from greendale_carpet", w.Parts.Floor)
+	}
+	if a := w.Parts.Wall.Tiles; a == nil || a.Sprite != "greendale_wall" {
+		t.Errorf("the wall part is %+v; want tiles drawn from greendale_wall", w.Parts.Wall)
+	}
+	if a := w.Parts.Window.Sprite; a == nil || a.Sprite != "blinds" {
+		t.Errorf("the window part is %+v; want a sprite drawn from blinds", w.Parts.Window)
+	}
 	if d := w.Parts.Door.Elevator; d == nil || d.Sprite != "tall_oak_door" {
 		t.Errorf("the door part is %+v; want an elevator drawn from tall_oak_door", w.Parts.Door)
 	}
 	parts := w.Parts
-	parts.Door = study.Parts.Door
+	parts.Door, parts.Floor, parts.Wall, parts.Window = study.Parts.Door, study.Parts.Floor, study.Parts.Wall, study.Parts.Window
 	if !reflect.DeepEqual(parts, study.Parts) || w.Signals != study.Signals {
-		t.Error("the parts but the door, or the signals, are not the study room's")
+		t.Error("the parts but the room's and the door, or the signals, are not the study room's")
 	}
 }
 

@@ -1,0 +1,26 @@
+# The hawkthorne room's wall: the fan game's study-room wallpaper, 12x16,
+# seamless along the wall. Rows 0-11 are the game's blue diamond lattice
+# (greendale-interior.png tile 3), redrawn at half size with the diamonds' lines
+# one pixel wide and six pixels apart, its lattice repeating upward for a taller
+# band. Rows 12-15 are the wall's skirting, from the game's wall-foot tile
+# (tile 28): a lit edge, the grey field, its shadow. The last row sits on the
+# band's foot.
+
+@frame 0
+@mark repeat_y 0 11
+ᚠ ᚠ ᚠ ᚡ ᚠ ᚠ ᚠ ᚠ ᚠ ᚡ ᚠ ᚠ
+ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ
+ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ
+ᚡ ᚠ ᚠ ᚠ ᚠ ᚠ ᚡ ᚠ ᚠ ᚠ ᚠ ᚠ
+ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ
+ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ
+ᚠ ᚠ ᚠ ᚡ ᚠ ᚠ ᚠ ᚠ ᚠ ᚡ ᚠ ᚠ
+ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ
+ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ
+ᚡ ᚠ ᚠ ᚠ ᚠ ᚠ ᚡ ᚠ ᚠ ᚠ ᚠ ᚠ
+ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ
+ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ ᚠ ᚠ ᚡ ᚠ ᚡ ᚠ
+ᚨ ᚨ ᚨ ᚨ ᚨ ᚨ ᚨ ᚨ ᚨ ᚨ ᚨ ᚨ
+ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ
+ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ ᚤ
+ᚧ ᚧ ᚧ ᚧ ᚧ ᚧ ᚧ ᚧ ᚧ ᚧ ᚧ ᚧ

@@ -10,17 +10,17 @@ display_name = "Hawkthorne (night)"
 kind = "dark"
 
 [surface]
-wall = "#3c3852"           # plaster under moonlight
-wall_trim = "#1e1420"
-carpet_base = "#5a4034"
-carpet_light = "#6e5242"
-carpet_dark = "#2a1c1c"
-window_frame = "#2e1c1c"
-bg_fallback = "#0a0c1c"
+wall = "#3c4252"           # the game's wallpaper under moonlight
+wall_trim = "#1e2128"
+carpet_base = "#4a4f68"
+carpet_light = "#5a6080"
+carpet_dark = "#2a2d3c"
+window_frame = "#1e2128"
+bg_fallback = "#0a0c14"
 
 [office]
-room_wall_trim_light = "#5a4048"
-room_wall_trim_dark = "#1a1018"
+room_wall_trim_light = "#3c4252"
+room_wall_trim_dark = "#14161c"
 runner_base = "#5a1828"
 runner_stripe = "#b08830"
 runner_edge = "#2a0c14"
@@ -32,7 +32,7 @@ city_dark_window = "#141628"
 clock_rim = "#c09038"
 clock_face = "#e8d6a8"
 clock_hand = "#1a1010"
-shadow = "#0c0a18"
+shadow = "#0a0c14"
 
 [lighting]
 day_sky_a = "#9ab0cc"      # even noon reads cool in this variant

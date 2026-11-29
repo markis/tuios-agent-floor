@@ -300,6 +300,22 @@
 "ሡ" = "#00ffff"   # Vice Dean's ghost: shirt
 "ሢ" = "#001482"   # Vice Dean's ghost: the suit, shaded
 
+# --- the room (src/images/tilesets/greendale-interior.png)
+# The fan game's study room, at half size: its wallpaper (tile 3), its carpet
+# (tile 15) and its wall-foot skirting and blind frame (tiles 28 and 5), read
+# from the same repository and commit as the cast. The carpet's two colours are
+# the game's; the wallpaper's lattice and the blinds are redrawn one pixel
+# thick, since halving would lose their one-pixel lines.
+"ᚠ" = "#738ca6"   # the wallpaper, its ground
+"ᚡ" = "#637a95"   # the wallpaper, its diamonds
+"ᚢ" = "#898e98"   # a blind slat, lit
+"ᚣ" = "#676c74"   # a blind slat, shaded
+"ᚤ" = "#52575f"   # the blinds' frame and the wall's skirting
+"ᚥ" = "#757a9f"   # the carpet, its ground
+"ᚦ" = "#676d8b"   # the carpet, its figure
+"ᚧ" = "#4b4b4e"   # the skirting's shadow
+"ᚨ" = "#565a63"   # the skirting's top edge
+
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
 # it: the largest box png2sprite --measure gives over the cells every cast
@@ -325,6 +341,21 @@ elevator_h = 26            # and taller than character_sprite_h, so an agent com
 
 # The door and the deep table (assets/layouts/hawkthorne.layout), drawn in the
 # study room's wood, walnut and iron, with no colour of their own.
+
+# The room's surfaces: the game's study-room wallpaper, its carpet and its
+# blinds, at half size. The wallpaper and the blinds are redrawn one pixel
+# thick, since halving would lose their one-pixel lines; the carpet is halved.
+[sprites.greendale_wall]
+frames   = ["greendale_wall.sprite"]
+frame_ms = 600
+
+[sprites.greendale_carpet]
+frames   = ["greendale_carpet.sprite"]
+frame_ms = 600
+
+[sprites.blinds]
+frames   = ["blinds.sprite"]
+frame_ms = 600
 
 # The door, closed, half open and open, picked by the walkers as the study
 # room's are.
