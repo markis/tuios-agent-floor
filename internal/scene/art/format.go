@@ -66,7 +66,7 @@ type markAt struct {
 
 type block struct {
 	header int
-	rows   [][]uint8
+	rows   [][]uint16
 	marks  []markAt
 }
 
@@ -220,8 +220,8 @@ func parseMark(fields string) (Mark, error) {
 	return Mark{Name: name, X: xy[0], Y: xy[1]}, nil
 }
 
-func parseRow(line string, p *Palette) ([]uint8, error) {
-	var out []uint8
+func parseRow(line string, p *Palette) ([]uint16, error) {
+	var out []uint16
 	for tok := range strings.FieldsSeq(line) {
 		runes := []rune(tok)
 		if len(runes) != 1 {
@@ -235,14 +235,14 @@ func parseRow(line string, p *Palette) ([]uint8, error) {
 		if i >= PaletteCapacity {
 			return nil, fmt.Errorf("palette key %q %w", key, errKeyPast)
 		}
-		out = append(out, uint8(i)) //nolint:gosec // an index, below PaletteCapacity
+		out = append(out, uint16(i)) //nolint:gosec // an index, below PaletteCapacity
 	}
 	return out, nil
 }
 
 // pushRow appends row to a frame's rows, rejected where it breaks the frame's
 // shape, so the error names the row's own line.
-func pushRow(b *block, row []uint8) error {
+func pushRow(b *block, row []uint16) error {
 	if len(b.rows)+1 > maxDim {
 		return fmt.Errorf("frame has %d %w", len(b.rows)+1, errTooManyRows)
 	}
@@ -257,7 +257,7 @@ func pushRow(b *block, row []uint8) error {
 	return nil
 }
 
-func rowsToFrame(rows [][]uint8) (indexedFrame, error) {
+func rowsToFrame(rows [][]uint16) (indexedFrame, error) {
 	if len(rows) == 0 {
 		return indexedFrame{}, errNoRows
 	}

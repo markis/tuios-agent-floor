@@ -2,6 +2,7 @@ package art
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -162,15 +163,62 @@ func TestMarkRules(t *testing.T) {
 
 func TestAPixelKeyPastTheIndicesAFrameCanHoldIsRejected(t *testing.T) {
 	p := NewPalette()
-	for i := range 257 {
-		p.Insert(rune('a'+i), Pixel{C: pix.RGB{R: uint8(i)}, Opaque: true})
+	for i := range PaletteCapacity + 1 {
+		p.Insert(crowdedKey(i), Pixel{C: pix.RGB{R: uint8(i)}, Opaque: true})
 	}
-	if _, err := ParseSprite("@frame 0\n"+string(rune('a'+255)), p); err != nil {
-		t.Fatalf("index 255 must fit: %v", err)
+	if _, err := ParseSprite("@frame 0\n"+string(crowdedKey(PaletteCapacity-1)), p); err != nil {
+		t.Fatalf("the last index must fit: %v", err)
 	}
-	_, err := ParseSprite("@frame 0\n"+string(rune('a'+256)), p)
-	if err == nil || !strings.Contains(err.Error(), "is past the 256 a frame can index") {
+	_, err := ParseSprite("@frame 0\n"+string(crowdedKey(PaletteCapacity)), p)
+	if err == nil || !strings.Contains(err.Error(), "is past the 65536 a frame can index") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+// crowdedKey is the i'th of as many distinct keys as a test needs, each a
+// valid character that no theme uses.
+func crowdedKey(i int) rune { return rune(0x20000 + i) }
+
+func TestAFrameIndexesPastTheTwoHundredFiftySixthKey(t *testing.T) {
+	p := NewPalette()
+	for i := range 300 {
+		p.Insert(crowdedKey(i), Pixel{C: pix.RGB{R: uint8(i % 256), G: uint8(i / 256)}, Opaque: true})
+	}
+	s, err := ParseSprite("@frame 0\n"+string(crowdedKey(299)), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := pix.NewBuffer(1, 1, pix.RGB{})
+	Blit(s.FrameAt(0), 0, 0, dst)
+	if got, want := dst.At(0, 0), (pix.RGB{R: 43, G: 1}); got != want {
+		t.Errorf("the 300th key blitted %v, want %v", got, want)
+	}
+}
+
+func TestARecolourReachesAKeyPastTheTwoHundredFiftySixth(t *testing.T) {
+	p := NewPalette()
+	for i := range 300 {
+		p.Insert(crowdedKey(i), opaque(red))
+	}
+	s, err := ParseSprite("@frame 0\n"+string(crowdedKey(299)), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := s.Recolored(0, map[rune]Pixel{crowdedKey(299): opaque(green)})
+	if got := f.Cells()[0]; got != opaque(green) {
+		t.Errorf("the 300th key recoloured to %v, want %v", got, opaque(green))
+	}
+}
+
+func TestAPaletteOfMoreKeysThanAFrameCanIndexIsAnError(t *testing.T) {
+	var full strings.Builder
+	full.WriteString("[palette]\n")
+	for i := range PaletteCapacity + 1 {
+		fmt.Fprintf(&full, "\"%c\" = \"#010203\"\n", crowdedKey(i))
+	}
+	_, err := loadPackOver(nil, "x/pack.toml", full.String(), nil)
+	if !errors.Is(err, errPaletteKeys) {
+		t.Errorf("65 537 keys: %v, want an error wrapping errPaletteKeys", err)
 	}
 }
 

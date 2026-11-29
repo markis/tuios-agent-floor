@@ -167,7 +167,7 @@ func TestARedefinedKeyIsNamedBeforeAPaletteTooFull(t *testing.T) {
 	var full strings.Builder
 	full.WriteString("[palette]\n\"H\" = \"#000000\"\n")
 	for i := range PaletteCapacity {
-		fmt.Fprintf(&full, "%q = \"#010203\"\n", rune(0x4e00+i))
+		fmt.Fprintf(&full, "\"%c\" = \"#010203\"\n", crowdedKey(i))
 	}
 	if _, err := loadPackOver(bundled(t), "x/pack.toml", full.String(), nil); err == nil ||
 		!errors.Is(err, errKeyRedefined) || !strings.Contains(err.Error(), "x/pack.toml:2") {
@@ -292,7 +292,7 @@ func TestEveryMistakeInAnOverlayNamesItsFileAndLine(t *testing.T) {
 	var crowded strings.Builder
 	crowded.WriteString("\n[palette]\n")
 	for i := range PaletteCapacity {
-		fmt.Fprintf(&crowded, "%q = \"#010203\"\n", rune(0x4e00+i))
+		fmt.Fprintf(&crowded, "\"%c\" = \"#010203\"\n", crowdedKey(i))
 	}
 	const (
 		manifest = "t/" + manifestName

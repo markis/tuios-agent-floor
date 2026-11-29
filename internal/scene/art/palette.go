@@ -15,8 +15,8 @@ type Pixel struct {
 }
 
 // PaletteCapacity is the most keys a palette's frames can address: an index
-// is a byte.
-const PaletteCapacity = 256
+// is 16 bits.
+const PaletteCapacity = 1 << 16
 
 type entry struct {
 	key rune
