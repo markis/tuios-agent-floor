@@ -65,6 +65,12 @@ type Room struct {
 	CharacterSpriteW    int // a character's sprite, where no frame of the pack is at hand
 	CharacterSpriteH    int
 	DeskW               int // a desk's body width in slot units, the pods' pitch
+
+	// Layout spacings.
+	SeatNudgePx         int // half the span of a desk's seeded seat nudge: a seat sits within this many columns of its desk's middle
+	ChairBackTopDY      int // rows from a north-facing desk's top down to its task chair's backrest top
+	MeetingChairTableDX int // columns from a meeting table's center to each head-of-table chair, mirrored
+	PodDecorBaseDY      int // rows from an aisle slot's center down to the row its decor stands on
 }
 
 // NeonPanelInnerW is the sign's dark interior's width, the board's usable
@@ -181,6 +187,10 @@ func (r *Room) keys() []roomKey {
 		{"character_sprite_w", &r.CharacterSpriteW, 1, px},
 		{"character_sprite_h", &r.CharacterSpriteH, 1, px},
 		{"desk_w", &r.DeskW, 1, px},
+		{"seat_nudge_px", &r.SeatNudgePx, 0, px},
+		{"chair_back_top_dy", &r.ChairBackTopDY, 0, px},
+		{"meeting_chair_table_dx", &r.MeetingChairTableDX, 0, px},
+		{"pod_decor_base_dy", &r.PodDecorBaseDY, 0, px},
 	}
 }
 

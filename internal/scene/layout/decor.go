@@ -309,11 +309,6 @@ func pointSeed(p Point, west int) uint64 {
 	return uint64(p.X-west)<<32 | uint64(p.Y) //nolint:gosec // neither is ever below 0
 }
 
-// seatNudgePx is half the seeded nudge's span. The chair is a character's
-// width on a Visual.W desk, so centring leaves 3 px a side and +-2 keeps a
-// pixel of desk under each edge.
-const seatNudgePx = 2
-
 // seatCenterX is the seat CENTER's x, the ONE value the chair, its occupant and
 // the walk that ends there all derive from. It centers on the PAINTED desk,
 // whose sprite is wider than its slot width, and carries a per-desk nudge so a
@@ -321,8 +316,9 @@ const seatNudgePx = 2
 func seatCenterX(pack *art.Pack, desk Point, inner Bounds) int {
 	base := desk.X + DeskFurnitureDef(pack).Visual.W/2
 	seed := pointSeed(desk, inner.X)
-	span := uint64(seatNudgePx*2 + 1)
-	nudge := int(rng.SplitMix64(seed)%span) - seatNudgePx
+	reach := pack.Room().SeatNudgePx                // the room's: half the nudge's span
+	span := uint64(reach*2 + 1)                     //nolint:gosec // [room] seat_nudge_px is from 0 to maxRoomPx
+	nudge := int(rng.SplitMix64(seed)%span) - reach //nolint:gosec // the remainder is under span, which is small
 	return max(base+nudge, 0)
 }
 

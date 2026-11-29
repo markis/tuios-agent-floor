@@ -46,10 +46,6 @@ type MeetingRoom struct {
 	Trio *MeetingTrio
 }
 
-// meetingChairTableDX is the horizontal offset of each head-of-table chair from
-// the table center, mirrored.
-const meetingChairTableDX = 9
-
 // CoatHookDX is the columns from a coat rack's pole to a coat hook.
 const CoatHookDX = 1
 
@@ -85,7 +81,7 @@ func (r MeetingRoom) CoatRackPos(pack *art.Pack) (Point, bool) {
 	if r.Trio != nil {
 		// The seated sprite shares the chair body's east edge, so the body's reach IS
 		// the sitter's reach. A rack and chair exactly adjacent keep the rack.
-		chairEastReach := r.Trio.Table.X + meetingChairTableDX + Def(pack, MeetingChair).Visual.W/2
+		chairEastReach := r.Trio.Table.X + pack.Room().MeetingChairTableDX + Def(pack, MeetingChair).Visual.W/2
 		if CoatRackRectAt(pack, pos).X <= chairEastReach {
 			return Point{}, false
 		}
