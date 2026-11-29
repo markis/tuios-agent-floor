@@ -3,9 +3,10 @@
 # at its desks. It builds on the study-room theme: the light and the signals
 # are the study room's, and so is every piece of the pack this theme's
 # pack.toml does not name. Its own are the game's wallpaper, blinds, carpet,
-# double doors, plaque and clock, the study room's furniture recoloured in the
-# game's browns and greys, its characters, a deeper table and its layout, and
-# two colour variants. CREDITS.md says whose the art is and what was changed.
+# double doors, plaque, clock, tall plant, potted plant and red chairs, the
+# study room's furniture recoloured in the game's browns and greys, its
+# characters, a deeper table and its layout, and two colour variants.
+# CREDITS.md says whose the art is and what was changed.
 # internal/scene/world reads it.
 
 base = "study-room"

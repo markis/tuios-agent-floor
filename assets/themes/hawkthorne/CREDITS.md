@@ -10,8 +10,10 @@ the repository at commit `158021f53198dbbb0b7363970ab198057a982229`.
 The room's wallpaper, blinds and carpet are the game's study room's too, from
 the same repository and commit: `src/images/tilesets/greendale-interior.png`,
 the tileset of its map `src/maps/studyroom.tmx`. Its double doors, plaque and
-clock are the game's as well. The room's furniture is the study room theme's
-own, recoloured in the game's colours; its light is the study room's.
+clock are the game's as well, and its tall plant, potted plant and red chairs
+come from `src/images/sprites/greendale/` (`tallplant.png`, `plant.png`,
+`chairs.png`). The rest of the furniture is the study room theme's own,
+recoloured in the game's colours; its light is the study room's.
 
 ## License
 
@@ -84,4 +86,10 @@ The room's art was changed too:
 - the room's furniture is **the study room's**, recoloured: its walnut and
   desk woods in the game's browns, its metals in the game's greys, its gold
   trim in the game's pale panel and its reds in the game's maroon;
+- the game's **tall plant** (`tallplant.png`) and **potted plant**
+  (`plant.png`) were **halved** and quantised to the theme's four sages and
+  three browns; the study room's fern became the potted plant, and the tall
+  plant stands where the room's west bookcases were;
+- the room's **desk chairs** are the game's red chairs (`chairs.png`),
+  redrawn at the office's 8 by 5 chair;
 - the room's light is **the study room's**, not the game's.

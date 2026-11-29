@@ -337,6 +337,10 @@
 "ᚶ" = "#b0b0b0"   # the door's light
 "ᚷ" = "#1a1a1c"   # the passage beyond an open door
 "ᚸ" = "#1e2630"   # the sign's field: the room's darkest blue
+"ᚹ" = "#557a6a"   # the game's plant: sage in shadow
+"ᚺ" = "#698880"   # its sage
+"ᚻ" = "#719285"   # its sage, lit
+"ᚼ" = "#8daa8d"   # its sage's highlight
 
 # The figures' size and how they stand and sit. A character's frames are cut to
 # one box, character_sprite_w by character_sprite_h, the figure centred across
@@ -434,6 +438,11 @@ frame_ms = 600
 frames   = ["study_chest.sprite"]
 frame_ms = 600
 
+# The game's tall plant, at the room's west wall.
+[sprites.greendale_tall_plant]
+frames   = ["greendale_tall_plant.sprite"]
+frame_ms = 600
+
 # The game's double doors, its plaque and its clock.
 [sprites.greendale_door]
 frames   = ["greendale_door.sprite"]
@@ -489,6 +498,14 @@ ground = ["start", "end"]
 pad = 0
 pivot = "top_left"
 traits = ["loop", "light"]
+
+# The game's tall plant, against the room's west wall: tall art on a small
+# base, 12 by 48.
+[furniture.greendale_tall_plant]
+sprite = "greendale_tall_plant"
+visual = [12, 48]
+footprint = [12, 3]
+pivot = "top_left"
 
 # The cast (theme.toml's [figures]): each character in the office figure's 13
 # poses, one file a pose, named <character>_<pose>.sprite, with all its frames.
