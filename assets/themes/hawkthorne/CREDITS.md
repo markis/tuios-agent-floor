@@ -45,7 +45,17 @@ pixels):
 - the faces, hair, hands and legs were **touched up by hand** where halving
   lost a feature (two eyes, a clear hairline), and some poses were **drawn by
   hand** in the game's colours: the seated and typing hands, the coffee cup,
-  the sleeping heads, and the lap of the side view.
+  the sleeping heads, and the lap of the side view;
+- clothes' prints, seams and details were **simplified or redrawn** at half
+  size: a print as dots, a seam dropped, ties and goggles redrawn;
+- colours the game uses for a pixel or two were **folded** into a near colour
+  the character already has, and black hair, beards and brows are drawn in a
+  near-black grey, since the outline's black is kept for the outline, the
+  eyes and the mouth;
+- glasses, eyes and a few props (a guitar, a backpack) were **redrawn** so
+  they read at half size;
+- a second costume is drawn on its base character's touched-up frames, with
+  the costume's clothes redrawn from its own sheet.
 
 The pose each sprite was cut from is named in the sprite file's header. The
 recipe, cell by cell, is in
