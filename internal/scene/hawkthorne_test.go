@@ -1,9 +1,11 @@
 package scene
 
 import (
+	"flag"
 	"image"
 	"io/fs"
 	"maps"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -540,4 +542,27 @@ func TestTheHawkthorneLayoutIsSetAsideUnderTheOffice(t *testing.T) {
 	if _, ok := testEngine(t).Render(inputAt(168, 116)); !ok {
 		t.Error("the office theme does not draw at 168x116")
 	}
+}
+
+// The hawkthorne theme's frame net: each of its variants drawn whole at the
+// three reference panes at the office net's five moments (themeMoments), under
+// its own layout, with the study room's net cast (studyRoomCast): ten agents,
+// who wear the first ten of the cast, Jeff to Buddy, and the subagent of the
+// first, who wears Jeff with its team's cap. One SHA-256 of the pixel buffer a
+// frame, recorded in testdata/hawkthorne-frames.golden. Record it only on
+// purpose:
+//
+//	go test ./internal/scene -run TestTheHawkthorneThemeDrawsItsFrames -update-hawkthorne-frames
+//
+// Set HAWKTHORNE_FRAMES_DIR to a folder to have each frame that differs from
+// the golden, or that it lacks, written there as a PNG, and every frame as it
+// is recorded.
+var updateHawkthorneFrames = flag.Bool("update-hawkthorne-frames", false, "record testdata/hawkthorne-frames.golden")
+
+const hawkthorneFramesGolden = "testdata/hawkthorne-frames.golden"
+
+func TestTheHawkthorneThemeDrawsItsFrames(t *testing.T) {
+	net := drawCastFrames(t, hawkthorneWorld(t), hawkthorneEngine)
+	checkFrameNet(t, net, hawkthorneFramesGolden, "-update-hawkthorne-frames",
+		*updateHawkthorneFrames, os.Getenv("HAWKTHORNE_FRAMES_DIR"))
 }
