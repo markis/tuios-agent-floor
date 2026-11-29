@@ -94,6 +94,7 @@ func walker(in *Input, s *agent.Slot, index int, seg physics.Segment, coffee boo
 	p.TopLeft = keepInside(top, f.W(), f.H(), in.Scene.Inner)
 	p.LabelAnchor = layout.Point{X: p.TopLeft.X + f.W()/2, Y: p.TopLeft.Y}
 	dust := Effect{Kind: WalkingDust, At: DustAt(room, p.TopLeft), Ink: in.Theme.Effects.WalkingDust}
+	dust.sized(f)
 	if PlantedFoot(frame, len(anim.Frames()), v.flip) == 1 {
 		dust.Phase = 1
 	}

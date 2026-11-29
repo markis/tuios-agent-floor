@@ -161,7 +161,7 @@ func TestAWalkersDustRisesUnderItsPlantedFoot(t *testing.T) {
 		for i, f := range frames {
 			for _, flip := range []bool{false, true} {
 				onGround := func(foot uint64) bool {
-					e := Effect{Kind: WalkingDust, Phase: foot}
+					e := Effect{Kind: WalkingDust, Phase: foot, W: f.W()}
 					x := e.Cells()[0].At.X
 					if flip {
 						x = f.W() - 1 - x

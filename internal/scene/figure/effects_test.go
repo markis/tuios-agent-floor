@@ -13,6 +13,7 @@ import (
 	"tuios-office/internal/scene/clock"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/pix"
+	"tuios-office/internal/scene/world"
 	"tuios-office/internal/scene/world/worldtest"
 )
 
@@ -79,7 +80,7 @@ func TestASleepersZIsItsOwn(t *testing.T) {
 			at := in.at(rigNow.Add(time.Duration(step) * 125 * time.Millisecond))
 			p := onlyOne(t, at)
 			phase := remainderOf(at.Beat.MS(), uint64(id)%cycleMS, cycleMS)
-			want := []Effect{{Kind: SleepZ, At: p.TopLeft, Phase: phase, Ink: worldtest.Variants()[0].Effects.SleepZ}}
+			want := []Effect{{Kind: SleepZ, At: p.TopLeft, Phase: phase, Ink: worldtest.Variants()[0].Effects.SleepZ, W: 8}}
 			if phase >= riseMS {
 				want = nil
 			}
@@ -214,6 +215,7 @@ func TestSleepZDimsAsItRisesThenRests(t *testing.T) {
 		if !ok {
 			return nil
 		}
+		e.W = 8
 		return e.Cells()
 	}
 	low, high := cellsAt(200), cellsAt(1600)
@@ -263,7 +265,7 @@ func picture(t *testing.T, cells []Cell, tl layout.Point, w, h int, inks map[pix
 func TestASleepZsLook(t *testing.T) {
 	ink := pix.RGB{R: 9, G: 8, B: 7}
 	for phase := range uint64(riseMS) {
-		e := Effect{Kind: SleepZ, At: effectAt, Phase: phase, Ink: ink}
+		e := Effect{Kind: SleepZ, At: effectAt, Phase: phase, Ink: ink, W: 8}
 		alpha := 0.9 * min(float64(phase)/150, 1) * (1 - float64(phase)/2000)
 		cells := e.Cells()
 		if alpha < 0.06 {
@@ -284,7 +286,7 @@ func TestASleepZsLook(t *testing.T) {
 	}
 	// the first and the last that show
 	for phase, want := range map[uint64]int{0: 0, 10: 0, 11: 5, 1866: 5, 1867: 0} {
-		if got := len((&Effect{Kind: SleepZ, At: effectAt, Phase: phase}).Cells()); got != want {
+		if got := len((&Effect{Kind: SleepZ, At: effectAt, Phase: phase, W: 8}).Cells()); got != want {
 			t.Errorf("at %d ms: %d cells, want %d", phase, got, want)
 		}
 	}
@@ -294,7 +296,7 @@ func TestASleepZsLook(t *testing.T) {
 func TestTheRequiresActionMarksLook(t *testing.T) {
 	ink := pix.RGB{R: 1, G: 2, B: 3}
 	for y, top := range map[int]int{0: 0, 4: 0, 5: 0, 6: 0, 7: 2, 8: 2, 29: 24, 30: 24, 31: 26, 32: 26} {
-		e := Effect{Kind: RequiresActionMark, At: layout.Point{X: 20, Y: y}, Ink: ink}
+		e := Effect{Kind: RequiresActionMark, At: layout.Point{X: 20, Y: y}, Ink: ink, W: 8}
 		if got := picture(t, e.Cells(), layout.Point{X: 22, Y: top}, 3, 4, map[pix.RGB]rune{ink: '#'}); got != "###\n..#\n.#.\n.#." {
 			t.Errorf("at row %d:\n%s", y, got)
 		}
@@ -310,7 +312,7 @@ func TestTheRequiresActionMarksLook(t *testing.T) {
 func TestAZStaysOnTheCanvas(t *testing.T) {
 	for y := range 10 {
 		for _, phase := range []uint64{200, 700, 1200, 1700} {
-			e := Effect{Kind: SleepZ, At: layout.Point{X: 3, Y: y}, Phase: phase}
+			e := Effect{Kind: SleepZ, At: layout.Point{X: 3, Y: y}, Phase: phase, W: 8}
 			tl := layout.Point{X: 8, Y: max(y-3-int(phase)/500, 0)}
 			if got := picture(t, e.Cells(), tl, 2, 3, map[pix.RGB]rune{{}: '#'}); got != "##\n.#\n##" {
 				t.Errorf("off row %d at %d ms:\n%s", y, phase, got)
@@ -385,6 +387,98 @@ func TestEverySittersCapIsSeenFromItsHeadsSide(t *testing.T) {
 			}
 			if e := p.Effects[0]; e.View != want {
 				t.Errorf("%s at desk %d: a cap seen from %s, want %s", p.Piece.Name(), i, e.View, want)
+			}
+		}
+	}
+}
+
+// opaqueFrame is a w by h frame, opaque from row top down.
+func opaqueFrame(w, h, top int) *art.Frame {
+	px := make([]art.Pixel, w*h)
+	for i := top * w; i < len(px); i++ {
+		px[i] = art.Pixel{C: pix.RGB{R: 9}, Opaque: true}
+	}
+	return art.NewFrame(w, h, px)
+}
+
+func TestTheDustRisesUnderATallFiguresFeet(t *testing.T) {
+	at := layout.Point{X: 20, Y: 40}
+	f := opaqueFrame(10, 21, 0)
+	for phase, want := range []int{8, 1} {
+		e := Effect{Kind: WalkingDust, At: at, Phase: uint64(phase)}
+		e.sized(f)
+		if cells := e.Cells(); len(cells) != 1 || cells[0].At != (layout.Point{X: at.X + want, Y: at.Y}) {
+			t.Errorf("foot %d: %+v, want column %d", phase, cells, want)
+		}
+		e.Flip = true
+		if cells := e.Cells(); len(cells) != 1 || cells[0].At.X != at.X+want {
+			t.Errorf("mirrored foot %d: %+v", phase, cells)
+		}
+	}
+}
+
+func TestTheQuestionMarkCentresOverAWideFigure(t *testing.T) {
+	at := layout.Point{X: 20, Y: 40}
+	mark := func(w int) layout.Point {
+		e := Effect{Kind: RequiresActionMark, At: at}
+		e.sized(opaqueFrame(w, 12, 0))
+		return e.Cells()[0].At
+	}
+	if narrow, wide := mark(8), mark(10); wide.X != narrow.X+1 || wide.Y != narrow.Y {
+		t.Errorf("over 8 wide at %v, over 10 wide at %v", narrow, wide)
+	}
+}
+
+func TestTheSleepingZRisesFromAPaddedFigure(t *testing.T) {
+	at := layout.Point{X: 20, Y: 40}
+	z := func(top int) layout.Point {
+		e := Effect{Kind: SleepZ, At: at, Phase: 200}
+		e.sized(opaqueFrame(8, 12, top))
+		return e.Cells()[0].At
+	}
+	if bare, padded := z(0), z(4); padded.Y != bare.Y+4 || padded.X != bare.X {
+		t.Errorf("bare frame's z at %v, a frame padded by four rows at %v", bare, padded)
+	}
+}
+
+// cellsOf is the cells of e over a figure drawn in f.
+func cellsOf(e *Effect, f *art.Frame) []Cell { return e.sized(f).Cells() }
+
+// Every pose frame of the office and the study room is 8 wide and has at most
+// keptPad blank rows on top, so the dust, the question mark and the z land where
+// the constants of 6, 1, +2, -5, +5 and -3 put them.
+func TestTodaysEffectsDoNotMove(t *testing.T) {
+	study, err := world.Load("study-room")
+	if err != nil {
+		t.Fatal(err)
+	}
+	poses := []art.Piece{
+		art.Seated, art.Typing, art.Standing, art.Walking, art.WalkingBack, art.SeatedSleeping,
+		art.SeatedSleepingAlt, art.HoldingCoffee, art.BackCouch, art.WalkingCoffee, art.SideSeated, art.SeatedBack, art.TypingBack,
+	}
+	at := layout.Point{X: 30, Y: 41}
+	for name, pack := range map[string]*art.Pack{"office": worldtest.Office().Pack, "study-room": study.Pack} {
+		for _, piece := range poses {
+			for i, f := range pack.Piece(piece).Frames() {
+				where := fmt.Sprintf("%s %v frame %d", name, piece, i)
+				for foot, col := range []int{6, 1} {
+					cells := cellsOf(&Effect{Kind: WalkingDust, At: at, Phase: uint64(foot)}, f)
+					if len(cells) != 1 || cells[0].At != (layout.Point{X: at.X + col, Y: at.Y}) {
+						t.Errorf("%s: dust %+v", where, cells)
+					}
+				}
+				mark := cellsOf(&Effect{Kind: RequiresActionMark, At: at}, f)
+				wantMark := layout.Point{X: at.X + 2, Y: max(at.Y-5, 0) &^ 1}
+				if len(mark) == 0 || mark[0].At != wantMark {
+					t.Errorf("%s: mark %+v, want from %v", where, mark, wantMark)
+				}
+				for _, phase := range []uint64{200, 900, 1600} {
+					cells := cellsOf(&Effect{Kind: SleepZ, At: at, Phase: phase}, f)
+					want := layout.Point{X: at.X + 5, Y: at.Y - (int(float32(phase)/zRiseMS*zRiseRows) + 3)}
+					if len(cells) == 0 || cells[0].At != want {
+						t.Errorf("%s: z at %d ms %+v, want %v", where, phase, cells, want)
+					}
+				}
 			}
 		}
 	}
