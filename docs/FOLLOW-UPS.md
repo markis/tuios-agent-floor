@@ -2,6 +2,17 @@
 
 Work the owner has asked for that is not started. Newest first.
 
+## Small findings of the hawkthorne review (found 2026-11-29)
+
+- **An `Effect`'s zero W draws a z at At.X−3 and a question mark at At.X−1,** `internal/scene/figure/effects.go`: one not placed by `sized` puts them off its figure. All three constructors call `sized` today; constructors that take the frame would make it impossible to forget.
+- **`keptPad` is a step, not a slope,** `figureTop` (`internal/scene/figure/effects.go`): 6 of the cast's 345 sitter frames start at row 2, so they get `figureTop` 0, and their z and question mark sit 2 rows higher over the figure than over a frame that starts at row 3. `max(0, y-keptPad)` would be continuous, but it moves every hawkthorne effect, so it is a design call.
+- **The spec's "no head covers a desk's top across the table" is untested.** `TestNoHawkthorneSitterCoversAnother` (`internal/scene/hawkthorne_test.go`) checks sitter against sitter only. The hawkthorne net draws no walkers, so walk frames, the door and the dust have no pixel guard in this theme.
+- **`png2sprite` takes input it should refuse,** `cmd/png2sprite`: `parseCodePoint` accepts surrogates and values past U+10FFFF, a huge `--keys` range expands into a slice that long, and `parseFrames` and `parseDims` accept trailing junk ("8,1x").
+- **`"meeting_sofa"` is named in both `art` and `layout`** (`internal/scene/art/furniture.go`, `internal/scene/layout/catalog.go`), and a catalog with no sofa skips the three-seat check; only a base-less pack can lack it.
+- **The deep span repeats rows 0–2 of the study room's `desk_north.sprite`** (`assets/themes/hawkthorne/sprites/study_table_deep_span.sprite`), and no test ties them together.
+- **A second `light` mark in a frame is ignored silently,** `readLightMark` (`internal/scene/art/furniture.go`) takes the first.
+- **The castsheet size test mirrors the code's formula,** `cmd/castsheet/main_test.go`, and its label width counts bytes, not cells.
+
 ## The game's own room for the hawkthorne theme (2026-11-29)
 
 The `hawkthorne` theme copies the fan game's characters only. Its room is the study room's: the walls, the windows, the floor and the furniture, with a taller door and a deeper table of its own. The game's own room was a non-goal of the theme (`docs/superpowers/specs/2026-11-28-hawkthorne-theme-design.md`): its study room is a side-on platformer level of 24-pixel tiles (`src/maps/studyroom.tmx`, tileset `greendale-interior.png`), and the office looks down at an angle, so its tiles and furniture would need cutting and redrawing. The game's backgrounds would be a theme of their own.

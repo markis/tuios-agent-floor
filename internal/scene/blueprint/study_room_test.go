@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"tuios-office/internal/scene/art"
 	"tuios-office/internal/scene/layout"
 	"tuios-office/internal/scene/layout/layouttest"
 	"tuios-office/internal/scene/world/worldtest"
@@ -76,11 +77,25 @@ func TestTheStudyRoomBuildsAtEveryShortPane(t *testing.T) {
 // the table, is never turned south because its seat has no way in. Every stop
 // has a way in too.
 func TestTheStudyRoomsSeatsFaceAsDrawn(t *testing.T) {
-	for _, name := range studyRoomChain {
-		f, _ := Named(worldtest.Office().Pack, name)
+	checkSeatsFaceAsDrawn(t, worldtest.Office().Pack, studyRoomChain)
+}
+
+// checkSeatsFaceAsDrawn is that every desk of each file of chain, read with
+// pack, faces as it is drawn wherever the file lays out over the short sweep,
+// and that every stop has a way in (TestTheStudyRoomsSeatsFaceAsDrawn). It
+// fails t for a file that lays out on no pane of the sweep, which would check
+// nothing there.
+func checkSeatsFaceAsDrawn(t *testing.T, pack *art.Pack, chain []string) {
+	t.Helper()
+	for _, name := range chain {
+		f, ok := Named(pack, name)
+		if !ok {
+			t.Fatalf("layout %s does not lay out with theme %s's pack: %v", name, pack.Theme(), Check(pack, name))
+		}
 		least := f.MinSize()
+		built := 0
 		for _, v := range layouttest.ShortPanes() {
-			if box, ok := layout.FloorBoxIn(worldtest.Office().Pack.Room(), v); !ok || box.W < least.W || box.H < least.H {
+			if box, ok := layout.FloorBoxIn(pack.Room(), v); !ok || box.W < least.W || box.H < least.H {
 				continue
 			}
 			fl, err := f.Resolve(v, nil)
@@ -93,6 +108,7 @@ func TestTheStudyRoomsSeatsFaceAsDrawn(t *testing.T) {
 				t.Errorf("%s at %v: Build: %v", name, v.Size, err)
 				continue
 			}
+			built++
 			for i, d := range sc.HomeDesks {
 				if d.Facing != fl.Desks[i].Facing {
 					t.Errorf("%s at %v: desk %d at %v faces %d; drawn %d", name, v.Size, i, d.At, d.Facing, fl.Desks[i].Facing)
@@ -104,6 +120,9 @@ func TestTheStudyRoomsSeatsFaceAsDrawn(t *testing.T) {
 					t.Errorf("%s at %v: the %s at %v has no way in", name, v.Size, w.Piece.Name, w.Pos)
 				}
 			}
+		}
+		if built == 0 {
+			t.Errorf("%s laid out on no pane of the short sweep", name)
 		}
 	}
 }

@@ -34,17 +34,20 @@ type Effect struct {
 	// At is the point its cells are drawn from: a cap's brow, a dust's DustAt, or
 	// else the top-left of its figure.
 	At layout.Point
-	// Phase is the ms a z is into its rise, or which foot a dust is under: 0 the
-	// art's east, 1 its west; 0 for the others, which are still.
+	// Phase is the ms a z is into its rise, or which foot a dust is under, as
+	// its figure is drawn: 0 the east, 1 the west (PlantedFoot); 0 for the
+	// others, which are still.
 	Phase uint64
 	Ink   pix.RGB
 	// Line is the color around a cap, and View how the head it sits on is seen.
 	Line pix.RGB
 	View art.HeadView
-	// Flip mirrors a cap's cells about its brow, on a mirrored figure.
+	// Flip is whether its figure is drawn mirrored: a cap's cells then mirror
+	// about its brow, and a dust's West and East across the frame's width W.
 	Flip bool
 	// W is the width of the frame its figure is drawn in, and Top the row of it
-	// its figure starts at (see figureTop): a dust, a z and a question mark are placed by them.
+	// its figure starts at (see figureTop): a z and a question mark are placed
+	// by them, and a mirrored dust's feet are mirrored across W.
 	W, Top int
 	// West and East are the columns of its frame a dust rises under: the
 	// legs' outer columns, each kept over the shoe on the ground on its side
@@ -77,23 +80,25 @@ const (
 	// still reads against the line.
 	capShadeLevel = -1
 
-	// dustAlpha is how faint a speck of dust is (effects/look.rs:239-256), and
-	// dustWestCol the column of the west foot it rises under, from the frame's
-	// left, on the row under it; the east foot's is dustEastInset in from the
-	// frame's east edge (6 at 8 wide).
-	dustAlpha     = 0.45
+	// dustAlpha is how faint a speck of dust is (effects/look.rs:239-256).
+	dustAlpha = 0.45
+	// dustWestCol is the column of the west foot a dust rises under, from the
+	// frame's left, and dustEastInset how far in from the frame's east edge the
+	// east foot's is (6 at 8 wide), for a frame with no opaque pixel on its last
+	// two rows; any other frame's feet are its own (setFeet).
 	dustEastInset = 2
 	dustWestCol   = 1
 	// zEastInset is how far in from the frame's east edge a z's left column is
-	// (5 at 8 wide), and markRise how many rows over the figure's top the
-	// question mark's first row is.
+	// (5 at 8 wide).
 	zEastInset = 3
+	// markRise is how many rows over the figure's top the question mark's
+	// first row is.
+	markRise = 5
 	// keptPad is how many blank rows over a figure an effect still counts as
 	// part of its frame, as they always have over the office's sleeping frames,
 	// which keep one or two over the head; a frame padded by more is padded
 	// around the figure, and its effects follow the figure.
-	keptPad  = 2
-	markRise = 5
+	keptPad = 2
 )
 
 // figureTop is the row of f the effects over its figure count from: the topmost
