@@ -103,6 +103,15 @@ The owner asked for a sitting area on the left of the room: two couches facing e
 - **The tall plant moved to the east wall,** before the bookcases; the west bookcases were already gone. The east bookcases, chest, lectern, tea cart and candelabras stay.
 - **The layout's seats grow.** The lounge adds two seats at the panes where the main layout fits; the fallback `hawkthorne-2` has no lounge.
 
+## The room around the table, as built (2026-11-29)
+
+The show's map puts a chair on every side of the table, a console along the back wall and the couch area on the left; the room now follows it where the office's furniture lets it:
+
+- **The table still grows.** Its desk columns tile with a wider pane, as before; the two end pieces keep their fixed places. The layout's growth with the screen is unchanged.
+- **A red chair at each end.** The map's chairs at the table's ends are the game's red desk-chair art, drawn over each end piece; the sitter sits at that end piece's new seat (`hawk_side_seat`, facing east on the west end and west on the east), so the table has chairs on all four sides: the desk chairs along its long sides and these at its ends.
+- **A console under the windows.** A 20-by-6 sideboard in the room's browns stands along the north wall, the map's back-wall console, behind the far sitters.
+- The lounge on the left, the east bookcases, the south pieces and the door are as before.
+
 ## The rest of the game's furniture, sketched (not approved)
 
 A later plan can:
