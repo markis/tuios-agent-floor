@@ -1,14 +1,23 @@
 package scene
 
 import (
+	"image"
 	"io/fs"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"tuios-office/assets"
+	"tuios-office/internal/refimg"
+	"tuios-office/internal/scene/art"
+	"tuios-office/internal/scene/blueprint"
+	"tuios-office/internal/scene/clock"
+	"tuios-office/internal/scene/layout"
+	"tuios-office/internal/scene/layout/layouttest"
 	"tuios-office/internal/scene/world"
 )
 
@@ -25,13 +34,13 @@ func hawkthorneWorld(tb testing.TB) *world.World {
 	return w
 }
 
-// The hawkthorne theme loads: built on the study room and laid out by it, in
-// two variants of its own, day and night, which are the study room's but for
-// their names.
+// The hawkthorne theme loads: built on the study room and laid out by its own
+// layout, hawkthorne, in two variants of its own, day and night, which are the
+// study room's but for their names.
 func TestTheHawkthorneThemeLoads(t *testing.T) {
 	w, study := hawkthorneWorld(t), studyRoomWorld(t)
-	if w.Name != "hawkthorne" || w.Base != "study-room" || w.Layout != "study-room" {
-		t.Errorf("theme %q on %q laid out by %q; want hawkthorne on study-room, laid out by study-room", w.Name, w.Base, w.Layout)
+	if w.Name != "hawkthorne" || w.Base != "study-room" || w.Layout != "hawkthorne" {
+		t.Errorf("theme %q on %q laid out by %q; want hawkthorne on study-room, laid out by hawkthorne", w.Name, w.Base, w.Layout)
 	}
 	names := make([]string, 0, len(w.Variants))
 	for _, v := range w.Variants {
@@ -54,8 +63,15 @@ func TestTheHawkthorneThemeLoads(t *testing.T) {
 			t.Errorf("variant %s is called %q", v.Name, v.DisplayName)
 		}
 	}
-	if !reflect.DeepEqual(w.Parts, study.Parts) || w.Signals != study.Signals {
-		t.Error("the parts or the signals are not the study room's")
+	// The door is the theme's own, taller one; the other parts are the study
+	// room's.
+	if d := w.Parts.Door.Elevator; d == nil || d.Sprite != "tall_oak_door" {
+		t.Errorf("the door part is %+v; want an elevator drawn from tall_oak_door", w.Parts.Door)
+	}
+	parts := w.Parts
+	parts.Door = study.Parts.Door
+	if !reflect.DeepEqual(parts, study.Parts) || w.Signals != study.Signals {
+		t.Error("the parts but the door, or the signals, are not the study room's")
 	}
 }
 
@@ -182,5 +198,265 @@ func TestTheHawkthorneCreditsShipWithTheTheme(t *testing.T) {
 		if !strings.Contains(credits, want) {
 			t.Errorf("CREDITS.md does not say %q", want)
 		}
+	}
+}
+
+// hawkthorneEngine is an engine that draws with the hawkthorne theme's pack,
+// its layouts parsed against it.
+func hawkthorneEngine(tb testing.TB) *Engine {
+	tb.Helper()
+	p := hawkthorneWorld(tb).Pack
+	if err := blueprint.Load(p); err != nil {
+		tb.Fatal(err)
+	}
+	return NewEngine(p)
+}
+
+// hawkthorneIn is a still of the hawkthorne theme's first variant at noon on
+// v, under the layout called name, with n of the sample cast at their desks.
+func hawkthorneIn(w *world.World, name string, v layout.Viewport, n int) *Input {
+	now := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
+	in := &Input{
+		Viewport: v,
+		Layout:   name,
+		World:    w,
+		Theme:    w.Variants[0],
+		Timing:   clock.Full.Timing(now),
+		Settled:  true,
+		Scale:    1,
+	}
+	if n > 0 {
+		in.Agents = refimg.SampleScene(now, sampleDesks, n)
+	}
+	return in
+}
+
+// hawkthorneChain is the hawkthorne layout and its fallbacks, in the order the
+// office tries them.
+var hawkthorneChain = []string{"hawkthorne", "hawkthorne-2"}
+
+// sitterPoses are the poses an agent at its desk is drawn in, by the way its
+// seat faces (figure's atHome and deskView): facing us it types, waits upright
+// or sleeps in either of two poses; from behind it types or sits still.
+var sitterPoses = map[art.Facing][]string{
+	art.South: {"seated", "typing", "seated_sleeping", "seated_sleeping_alt"},
+	art.North: {"seated_back", "typing_back"},
+}
+
+// sitterReach is every pixel some character of c can cover sitting at a seat
+// facing f, as offsets from where the office places its sprite's top-left: the
+// opaque pixels of every frame of every pose a sitter there takes, and of each
+// a row higher, where its breath lifts it.
+func sitterReach(p *art.Pack, c *world.CharacterFigures, f art.Facing) []image.Point {
+	reach := map[image.Point]bool{}
+	for i := range c.Characters {
+		for _, pose := range sitterPoses[f] {
+			name, _ := c.Draws(i, pose)
+			for _, fr := range p.Named(name).Frames() {
+				for y := range fr.H() {
+					for x := range fr.W() {
+						if px, _ := fr.Get(x, y); px.Opaque {
+							reach[image.Pt(x, y)], reach[image.Pt(x, y-1)] = true, true
+						}
+					}
+				}
+			}
+		}
+	}
+	return slices.Collect(maps.Keys(reach))
+}
+
+// With every desk of the hawkthorne layout taken, no sitter covers another: at
+// every pane of the short sweep where it lays out, no pixel any character of
+// the cast draws at one desk, in any pose a sitter there takes, breathing in or
+// out, is one another draws at another desk. And no sitter is pushed off its
+// seat: each sprite's top-left, its breath's row above it too, lies where the
+// office places it, inside the pane, not clamped to its top.
+func TestNoHawkthorneSitterCoversAnother(t *testing.T) {
+	w := hawkthorneWorld(t)
+	room, c := w.Pack.Room(), w.Figures.Characters
+	reach := map[art.Facing][]image.Point{}
+	for f := range sitterPoses {
+		reach[f] = sitterReach(w.Pack, c, f)
+	}
+	laidOut := 0
+	for _, v := range layouttest.ShortPanes() {
+		sc, ok := blueprint.Scene(w.Pack, "hawkthorne", v, 0, nil)
+		if !ok {
+			continue
+		}
+		laidOut++
+		owner := map[image.Point]int{}
+		reported := map[[2]int]bool{}
+		for i, d := range sc.HomeDesks {
+			seat := layout.DeskWalkAnchorFacing(w.Pack, d.At, d.Facing, sc.Inner)
+			top := layout.Point{X: seat.X - room.CharacterSpriteW/2, Y: seat.Y - room.WalkingYOff}
+			box := layout.Bounds{X: top.X, Y: top.Y - 1, W: room.CharacterSpriteW, H: room.CharacterSpriteH + 1}
+			if box.Y < sc.Inner.Y || box.X < sc.Inner.X || box.Right() > sc.Inner.Right() || box.Bottom() > sc.Inner.Bottom() {
+				t.Errorf("at %v, insets %v: desk %d's sitter, from %v, breathing in, leaves the pane's %v", v.Size, v.Insets, i, top, sc.Inner)
+			}
+			for _, off := range reach[d.Facing] {
+				at := image.Pt(top.X+off.X, top.Y+off.Y)
+				j, taken := owner[at]
+				switch {
+				case !taken:
+					owner[at] = i
+				case j != i && !reported[[2]int{j, i}]:
+					reported[[2]int{j, i}] = true
+					t.Errorf("at %v, insets %v: the sitters of desks %d (%v) and %d (%v) both draw %v",
+						v.Size, v.Insets, j, sc.HomeDesks[j].At, i, d.At, at)
+				}
+			}
+		}
+	}
+	if laidOut == 0 {
+		t.Fatal("the hawkthorne layout laid out on no pane of the short sweep")
+	}
+}
+
+// The door the agents come in by stands taller than they do: elevator_h is
+// over character_sprite_h, and the door's art is the room's door size in each
+// of its frames. At every pane of the short sweep where the layout builds, the
+// door hangs inside the wall band: its top below the pane's top inset, its foot
+// on the band's trim row.
+func TestTheHawkthorneDoorStandsTallerThanItsAgents(t *testing.T) {
+	w := hawkthorneWorld(t)
+	room := w.Pack.Room()
+	if room.ElevatorH <= room.CharacterSpriteH {
+		t.Errorf("elevator_h %d; want it over character_sprite_h, %d", room.ElevatorH, room.CharacterSpriteH)
+	}
+	door := w.Pack.Named(w.Parts.Door.Elevator.Sprite)
+	for i, fr := range door.Frames() {
+		if fr.W() != room.ElevatorW || fr.H() != room.ElevatorH {
+			t.Errorf("door frame %d is %dx%d; want elevator_w by elevator_h, %dx%d", i, fr.W(), fr.H(), room.ElevatorW, room.ElevatorH)
+		}
+	}
+	laidOut := 0
+	for _, v := range layouttest.ShortPanes() {
+		sc, ok := blueprint.Scene(w.Pack, "hawkthorne", v, 0, nil)
+		if !ok {
+			continue
+		}
+		laidOut++
+		d, trim := sc.DoorRect(), layout.WallTrimRow(room, sc.WallBandH())
+		if d.Y < sc.Inner.Y || d.Bottom()-1 != trim {
+			t.Errorf("at %v, insets %v: the door spans rows %d to %d; want it inside the band, from row %d down to its trim row %d",
+				v.Size, v.Insets, d.Y, d.Bottom()-1, sc.Inner.Y, trim)
+		}
+	}
+	if laidOut == 0 {
+		t.Fatal("the hawkthorne layout laid out on no pane of the short sweep")
+	}
+}
+
+// hawkthorneChainFloors is the smallest floor of each file of the hawkthorne
+// layout's chain, laid out with pack, in the order the office tries them,
+// failing t unless the chain is hawkthorneChain's: hawkthorne listed, its
+// fallbacks loadable parts of it, not listed.
+func hawkthorneChainFloors(t *testing.T, pack *art.Pack) []layout.Size {
+	t.Helper()
+	names := blueprint.Names()
+	if !slices.Contains(names, "hawkthorne") {
+		t.Errorf("Names() = %v; want it to hold hawkthorne", names)
+	}
+	floors := make([]layout.Size, 0, len(hawkthorneChain))
+	for i, name := range hawkthorneChain {
+		f, ok := blueprint.Named(pack, name)
+		if !ok {
+			t.Fatalf("Named(%s) is no layout of the hawkthorne pack: %v", name, blueprint.Check(pack, name))
+		}
+		if i > 0 && slices.Contains(names, name) {
+			t.Errorf("Names() lists %s, a fallback of hawkthorne", name)
+		}
+		next := ""
+		if i+1 < len(hawkthorneChain) {
+			next = hawkthorneChain[i+1]
+		}
+		if f.Fallback != next {
+			t.Errorf("%s falls back to %q; want %q", name, f.Fallback, next)
+		}
+		floors = append(floors, f.MinSize())
+	}
+	return floors
+}
+
+// The hawkthorne layout is listed, and its fallbacks are loadable parts of it,
+// not listed. It lays out, itself or by a fallback, at every pane of the short
+// sweep whose floor holds the smallest floor of a file of its chain, and reads
+// too small at every other, with no panic; the theme draws a frame exactly
+// where it lays out. Wherever it lays out it seats a facing pair of desks at
+// least, and it lays out at the three reference panes.
+func TestTheHawkthorneLayoutBuildsOrFallsBack(t *testing.T) {
+	w, e := hawkthorneWorld(t), hawkthorneEngine(t)
+	if err := blueprint.Check(w.Pack, "hawkthorne"); err != nil {
+		t.Fatalf("the hawkthorne layout under its theme: %v", err)
+	}
+	floors := hawkthorneChainFloors(t, w.Pack)
+	laidOut := 0
+	for _, v := range layouttest.ShortPanes() {
+		box, ok := layout.FloorBoxIn(w.Pack.Room(), v)
+		fits := ok && slices.ContainsFunc(floors, func(least layout.Size) bool { return box.W >= least.W && box.H >= least.H })
+		sc, built := blueprint.Scene(w.Pack, "hawkthorne", v, 0, nil)
+		_, drawn := e.Render(hawkthorneIn(w, "hawkthorne", v, 0))
+		switch {
+		case fits != built:
+			t.Errorf("at %v, insets %v: lays out %v, on a floor %v (fits a file of the chain: %v)", v.Size, v.Insets, built, box, fits)
+		case drawn != built:
+			t.Errorf("at %v, insets %v: lays out %v, draws %v", v.Size, v.Insets, built, drawn)
+		case built && len(sc.HomeDesks) < 2:
+			t.Errorf("at %v, insets %v: %d desks; want a facing pair at least", v.Size, v.Insets, len(sc.HomeDesks))
+		case built:
+			laidOut++
+		}
+	}
+	if laidOut == 0 {
+		t.Fatal("the hawkthorne layout laid out on no pane of the short sweep")
+	}
+	for _, p := range themePanes {
+		if _, ok := blueprint.Scene(w.Pack, "hawkthorne", layout.Full(p.cols, 2*(p.rows-1)), 0, nil); !ok {
+			t.Errorf("the hawkthorne layout does not lay out at the %dx%d reference pane", p.cols, p.rows)
+		}
+	}
+}
+
+// The hawkthorne theme on the office's layout, as --layout office chooses it,
+// draws a frame at each reference pane with its agents at their desks, and
+// nothing panics: the characters are drawn as they fall, at desks spaced for
+// smaller figures.
+func TestHawkthorneOnTheOfficeLayoutDraws(t *testing.T) {
+	w, e := hawkthorneWorld(t), hawkthorneEngine(t)
+	if err := blueprint.Check(w.Pack, blueprint.Office); err != nil {
+		t.Fatalf("the office layout under the hawkthorne theme: %v", err)
+	}
+	for _, p := range themePanes {
+		f, ok := e.Render(hawkthorneIn(w, blueprint.Office, layout.Full(p.cols, 2*(p.rows-1)), 12))
+		switch {
+		case !ok:
+			t.Errorf("%dx%d: too small", p.cols, p.rows)
+		case len(f.Placements) == 0:
+			t.Errorf("%dx%d: no agent is drawn", p.cols, p.rows)
+		}
+	}
+}
+
+// Under the office theme, whose pack has none of the deep table's pieces, the
+// hawkthorne layout is set aside: Check refuses it, naming a piece and the
+// theme, and Named finds no such layout of the office's pack. The office theme
+// still checks its own layout, and draws.
+func TestTheHawkthorneLayoutIsSetAsideUnderTheOffice(t *testing.T) {
+	office := officeWorld()
+	err := blueprint.Check(office.Pack, "hawkthorne")
+	if err == nil || !strings.Contains(err.Error(), "uses piece study_table_deep_") ||
+		!strings.Contains(err.Error(), "which theme office has no entry for") {
+		t.Errorf("Check(office, hawkthorne) = %v; want it refused for a deep table piece the office lacks", err)
+	}
+	if _, ok := blueprint.Named(office.Pack, "hawkthorne"); ok {
+		t.Error("the hawkthorne layout is a layout of the office's pack")
+	}
+	if err := blueprint.Check(office.Pack, office.Layout); err != nil {
+		t.Errorf("the office theme's own layout: %v", err)
+	}
+	if _, ok := testEngine(t).Render(inputAt(168, 116)); !ok {
+		t.Error("the office theme does not draw at 168x116")
 	}
 }

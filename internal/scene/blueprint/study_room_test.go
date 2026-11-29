@@ -127,20 +127,24 @@ func TestTheStudyRoomSeatsItsDesksAtTheReferencePanes(t *testing.T) {
 }
 
 // Every catalog entry drawn from [sprites] art, which only a layout file places,
-// is placed by some built-in layout: none is a stray.
+// is placed by some built-in layout: none is a stray, in the office's catalog
+// or any other built-in theme's. A theme's own layout is read against its
+// theme's pack (packOf).
 func TestEverySpritesEntryIsPlacedByABuiltInLayout(t *testing.T) {
 	placed := map[string]bool{}
 	for _, name := range bundledNames(t) {
-		f, _ := Named(worldtest.Office().Pack, name)
+		f, _ := fileOf(t, name)
 		for _, m := range f.Legend {
 			if m.Entry != nil {
 				placed[m.Entry.Name] = true
 			}
 		}
 	}
-	for name, e := range worldtest.Office().Pack.Catalog() {
-		if e.HasSprite && !placed[name] {
-			t.Errorf("%s is drawn from [sprites.%s], and no built-in layout places it", name, e.Sprite)
+	for _, pack := range allPacks(t) {
+		for name, e := range pack.Catalog() {
+			if e.HasSprite && !placed[name] {
+				t.Errorf("theme %s's %s is drawn from [sprites.%s], and no built-in layout places it", pack.Theme(), name, e.Sprite)
+			}
 		}
 	}
 }
