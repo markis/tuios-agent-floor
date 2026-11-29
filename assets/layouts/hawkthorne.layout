@@ -2,9 +2,10 @@
 # size of the fan game's, twice as tall as the study room's: one long table in
 # the middle of the room with agents seated on both sides of it, the lounge of
 # two couches on the west, the supply counter and its flyer board on the north
-# wall, bookcases on the east, the old desktop in the north-west, and a
-# lectern, a tea cart, candelabras, a potted plant and a chest south of the
-# table. It is drawn from study-room.layout; what changed, and why:
+# wall with the small TV and the old desktop beside them, bookcases on the
+# east, the air vent at the table's west end, and a lectern, a tea cart,
+# candelabras, a potted plant and a chest south of the table. It is drawn from
+# study-room.layout; what changed, and why:
 #
 # - The table is deeper. Its facing desks stand twelve rows apart, not six, so
 #   a sitter 24 rows tall facing us shows over the far side, and one with their
@@ -45,7 +46,10 @@
 #   books and pencil cup on top, with the cork board of flyers (Q) on the band
 #   above it; and the old desktop (u) in the north-west corner by the west end
 #   of the table, its beige CRT on an oak desk with a short stack of the red
-#   encyclopedias.
+#   encyclopedias. The set's tour also names a small TV and an air vent: the
+#   TV (t) stands on its cart by the north wall, west of the counter, and the
+#   vent (v) lies in the floor beside the table's west end, flat and walked
+#   over, with no footprint.
 #
 # Extra height opens the strip north of the table by one share and the floor
 # south of the seats by two. The door is in the north-east corner, and nothing
@@ -80,6 +84,8 @@
   j  hawk_end_chair
   z  hawk_console
   u  hawk_computer
+  t  hawk_tv
+  v  hawk_vent
   s  region study wander 3
   l  region lane
   r  finish area_rug
@@ -325,7 +331,7 @@
 =  ....................................................................................
 # Furniture.
 @layer furniture
-=  ..u......................z.Q...........N.......K....................................
+=  ..u............t.........z.Q...........N.......K....................................
 =  ....................................................................................
 =  ....................................................................................
 1  ....................................................................................
@@ -361,7 +367,7 @@
 =  ....................................................................................
 =  ..........................................................................B.........
 =  ....................................................................................
-=  ....................................................................................
+=  .............v......................................................................
 =  ....................................................................................
 =  ....................................................................................
 =  ....................................................................................

@@ -1,6 +1,6 @@
 # The Hawkthorne room: the fan game's study room
 
-Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stages A (the room's surfaces), B (its door, plaque, clock and furniture colours), C (the game's plants and red chairs) and the left lounge (two couches around a coffee table) are built; the game's table, its full-width couch and its chair row are left, as they need a room the layout does not have. The owner has not read this document yet.
+Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stages A (the room's surfaces), B (its door, plaque, clock and furniture colours), C (the game's plants and red chairs), the left lounge (two couches around a coffee table) and the show's room (the supply counter and its flyer board, the old desktop, the small TV, the air vent and the show's light oak) are built; the game's table, its full-width couch and its chair row are left, as they need a room the layout does not have. The owner has not read this document yet.
 
 ## Intent
 
@@ -120,6 +120,8 @@ The owner asked for the show's study room as it is described, not only as the ma
 - **The supply counter.** The console under the windows is now 28 by 12, with a globe, a stack of paper boxes, a stack of books and a pencil cup on it, after the counter behind the study table; the far sitters stand in front of it, as they do in the show.
 - **The cork board of flyers.** The quest board's art is replaced by `hawk_bulletin_board.sprite`, 12 by 9: a walnut frame around cork, pinned with a white notice, a yellow handbill, a blue and a green flyer and a red poster. It hangs on the band above the counter.
 - **The old desktop.** A 10-by-12 desk in the north-west corner, by the west end of the table (Pierce's side in the set plan): a beige CRT with a green screen, its keyboard on a tray, and a short stack of red encyclopedias. The show's unfinished encyclopedia set reads as the short stack.
+- **The small TV and the air vent,** which the set's tour names beside the room's two tables, two chalkboards and glass walls: the TV, 8 by 12, a CRT with rabbit-ear aerials on a wheeled cart, stands by the north wall west of the counter; the vent, 6 by 3, a floor grate in the door's greys, lies beside the table's west end with no footprint, so agents walk over it. The tour's glass walls all around and its second table are the room's one north wall and its one deep table: the two tables the show pushes together read as the table's two halves meeting at the span's middle board.
+- **The table is the show's light wood.** The deep table's boards, until now the study room's walnut, are recoloured in the show's light oak, as the desks and the chairs already were, so the table reads one wood end to end.
 - **Kept from the earlier room:** the chalkboards and the banner on the band, the clock, the plant and the potted plant, the windows and their blinds, the door, the east bookcases, the chest, the lectern, the tea cart and the candelabras. The show's second door and its library double doors are not added: the office's room has one door, and the owner chose it from the reference.
 
 ## The rest of the game's furniture, sketched (not approved)

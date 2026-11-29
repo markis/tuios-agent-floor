@@ -12,8 +12,8 @@
 #
 # The room's own sprites are the game's wallpaper, blinds, carpet, door, clock,
 # plaque, plants and red chairs, its couch lounge, the show's supply counter,
-# flyer board and old desktop, and the study room's furniture in the show's
-# light oak and burnt orange.
+# flyer board, old desktop, small TV and air vent, and the study room's
+# furniture in the show's light oak and burnt orange.
 
 [palette]
 # --- Jeff (jeff/base.png)
@@ -373,8 +373,8 @@ seat_nudge_px = 0          # half the span of a desk's seeded seat nudge: none, 
 elevator_w = 22            # the door, greendale_door.sprite's size: the window's own width, so the single door fills its slot
 elevator_h = 26            # and taller than character_sprite_h, so an agent coming in never stands taller than the door
 
-# The door and the deep table (assets/layouts/hawkthorne.layout), drawn in the
-# study room's wood, walnut and iron, with no colour of their own.
+# The door (assets/layouts/hawkthorne.layout) in the theme's greys, and the
+# deep table in the show's light oak, as the desks and chairs are.
 
 # The room's surfaces: the game's study-room wallpaper, its carpet and its
 # blinds, at half size. The wallpaper and the blinds are redrawn one pixel
@@ -487,6 +487,15 @@ frame_ms = 600
 # The old desktop behind the study table, after the show's room.
 [sprites.hawk_computer]
 frames   = ["hawk_computer.sprite"]
+frame_ms = 600
+
+# The small TV and the air vent of the set's tour.
+[sprites.hawk_tv]
+frames   = ["hawk_tv.sprite"]
+frame_ms = 600
+
+[sprites.hawk_vent]
+frames   = ["hawk_vent.sprite"]
 frame_ms = 600
 
 # The end chairs reuse the game's red desk chair's art.
@@ -615,6 +624,19 @@ pivot = "top_left"
 sprite = "hawk_computer"
 visual = [10, 12]
 footprint = [10, 2]
+pivot = "top_left"
+
+# The small TV on its cart, by the north wall west of the counter.
+[furniture.hawk_tv]
+sprite = "hawk_tv"
+visual = [8, 12]
+footprint = [8, 2]
+pivot = "top_left"
+
+# The air vent in the floor beside the table's west end, flat and walked over.
+[furniture.hawk_vent]
+sprite = "hawk_vent"
+visual = [6, 3]
 pivot = "top_left"
 
 # The cast (theme.toml's [figures]): each character in the office figure's 13
