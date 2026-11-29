@@ -43,6 +43,9 @@ type Effect struct {
 	View art.HeadView
 	// Flip mirrors a cap's cells about its brow, on a mirrored figure.
 	Flip bool
+	// W is the width of the frame its figure is drawn in, and Top the row of it
+	// its figure starts at (see figureTop): a dust, a z and a question mark are placed by them.
+	W, Top int
 }
 
 // Cell is a pixel an effect draws: C over Alpha of what is there, 1 for all.
@@ -71,12 +74,46 @@ const (
 	capShadeLevel = -1
 
 	// dustAlpha is how faint a speck of dust is (effects/look.rs:239-256), and
-	// dustEastCol and dustWestCol the columns of the feet it rises under, from the
-	// frame's left, on the row under it.
-	dustAlpha   = 0.45
-	dustEastCol = 6
-	dustWestCol = 1
+	// dustWestCol the column of the west foot it rises under, from the frame's
+	// left, on the row under it; the east foot's is dustEastInset in from the
+	// frame's east edge (6 at 8 wide).
+	dustAlpha     = 0.45
+	dustEastInset = 2
+	dustWestCol   = 1
+	// zEastInset is how far in from the frame's east edge a z's left column is
+	// (5 at 8 wide), and markRise how many rows over the figure's top the
+	// question mark's first row is.
+	zEastInset = 3
+	// keptPad is how many blank rows over a figure an effect still counts as
+	// part of its frame, as they always have over the office's sleeping frames,
+	// which keep one or two over the head; a frame padded by more is padded
+	// around the figure, and its effects follow the figure.
+	keptPad  = 2
+	markRise = 5
 )
+
+// figureTop is the row of f the effects over its figure count from: the topmost
+// row with an opaque pixel, or the first row where no more than keptPad blank
+// rows are over it (and for a frame with no opaque pixel).
+func figureTop(f *art.Frame) int {
+	for y := range f.H() {
+		for x := range f.W() {
+			if p, _ := f.Get(x, y); p.Opaque {
+				if y <= keptPad {
+					return 0
+				}
+				return y
+			}
+		}
+	}
+	return 0
+}
+
+// sized is e placed by f, the frame its figure is drawn in.
+func (e *Effect) sized(f *art.Frame) *Effect {
+	e.W, e.Top = f.W(), figureTop(f)
+	return e
+}
 
 // DustAt is where the dust of a walker drawn from topLeft in room is drawn
 // from: the row under its frame, the walking sprite's height below its top, at
@@ -225,14 +262,14 @@ func (e *Effect) Cells() []Cell {
 	case SleepZ:
 		return e.zCells()
 	case WalkingDust:
-		col := dustEastCol
+		col := e.W - dustEastInset
 		if e.Phase != 0 {
 			col = dustWestCol
 		}
 		return e.stamp([]dot{{image.Pt(0, 0), '#'}}, layout.Point{X: e.At.X + col, Y: e.At.Y}, dustAlpha)
 	case RequiresActionMark:
 		// its first row is a terminal cell's own
-		return e.stamp(questionDots, layout.Point{X: e.At.X + 2, Y: max(e.At.Y-5, 0) &^ 1}, 1)
+		return e.stamp(questionDots, layout.Point{X: e.At.X + (e.W-3)/2, Y: max(e.At.Y+e.Top-markRise, 0) &^ 1}, 1)
 	}
 	panic("figure: unknown effect")
 }
@@ -247,7 +284,7 @@ func (e *Effect) zCells() []Cell {
 		return nil
 	}
 	rise := int(t * zRiseRows)
-	return e.stamp(zDots, layout.Point{X: e.At.X + 5, Y: max(e.At.Y-(rise+3), 0)}, alpha)
+	return e.stamp(zDots, layout.Point{X: e.At.X + e.W - zEastInset, Y: max(e.At.Y+e.Top-(rise+3), 0)}, alpha)
 }
 
 // stamp is dots off at, but for any west of the canvas or above it.
