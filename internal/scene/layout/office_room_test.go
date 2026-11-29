@@ -53,6 +53,11 @@ func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 		"CharacterSpriteW":    layout.CharacterSpriteW,
 		"CharacterSpriteH":    layout.CharacterSpriteH,
 		"DeskW":               layout.DeskW,
+		// the spacings the layout once held as constants of its own
+		"SeatNudgePx":         2,
+		"ChairBackTopDY":      6,
+		"MeetingChairTableDX": 9,
+		"PodDecorBaseDY":      4,
 	}
 	v := reflect.ValueOf(*room)
 	for i := range v.NumField() {

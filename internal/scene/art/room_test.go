@@ -49,6 +49,10 @@ screen_glass_col_end = 9
 character_sprite_w = 8
 character_sprite_h = 12
 desk_w = 10
+seat_nudge_px = 2
+chair_back_top_dy = 6
+meeting_chair_table_dx = 9
+pod_decor_base_dy = 4
 `
 
 // lineIn is the 1-based line of src that holds want, 0 where none does.
