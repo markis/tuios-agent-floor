@@ -1,0 +1,23 @@
+# Recoloured for the hawkthorne theme's room: the study room's walnut
+# and desk woods in the fan game's browns, its metals in the game's greys,
+# its golds in the game's pale panel and its reds in the game's maroon.
+# The study desk whose sitter has their back to us, 14x11, today's desk_north's
+# size: four books between brass bookends along its far edge, where the monitor
+# stood, an open book in front of the sitter, the reading lamp on the east.
+#
+# It keeps today's marks: the cup at (11,6) and the paper tower at (2,6). The
+# lamp's bulb (9) is at (12,4), where today's is.
+@frame 0
+@mark cup 11 6
+@mark tower 2 6
+. . . . . . . . . . . . . .
+. . . . ᚰ . ö . . . . . . .
+. . . ᚭ ᚰ Ñ ö é é ᚭ . . é É
+ᚬ ᚬ ᚬ ᚮ ᚰ ñ ö é é ᚮ ᚬ ᚬ é É
+ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ 9 ᚭ
+ᚫ ᚫ ᚫ ᚫ Ñ Ñ ñ Ñ Ñ ᚫ ᚫ ᚫ ᚭ ᚮ
+ᚫ ᚫ ᚫ ᚫ Ñ ᚴ ñ ᚴ Ñ ᚫ ᚫ ᚫ ᚫ ᚫ
+ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ
+ᚪ ᚩ . . . . . . . . . . ᚩ ᚪ
+ᚪ ᚩ . . . . . . . . . . ᚩ ᚪ

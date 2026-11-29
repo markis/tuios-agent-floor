@@ -67,9 +67,15 @@ func TestTheHawkthorneVariantsTakeTheRoomsColors(t *testing.T) {
 		}
 		mine, same := *v, *theirs
 		mine.DisplayName, same.DisplayName = "", ""
-		// The room's colors are this theme's: its surfaces, and the office
-		// trim and shadow that go with them.
+		// The room's colors are this theme's: its surfaces, its furniture, its
+		// runner and walking dust, and the office trim and shadow that go with
+		// them.
 		mine.Surface, same.Surface = theme.SurfaceColors{}, theme.SurfaceColors{}
+		mine.Furniture, same.Furniture = theme.FurnitureColors{}, theme.FurnitureColors{}
+		mine.Effects.WalkingDust, same.Effects.WalkingDust = pix.RGB{}, pix.RGB{}
+		mine.Office.RunnerBase, same.Office.RunnerBase = pix.RGB{}, pix.RGB{}
+		mine.Office.RunnerStripe, same.Office.RunnerStripe = pix.RGB{}, pix.RGB{}
+		mine.Office.RunnerEdge, same.Office.RunnerEdge = pix.RGB{}, pix.RGB{}
 		mine.Office.RoomWallTrimLight, same.Office.RoomWallTrimLight = pix.RGB{}, pix.RGB{}
 		mine.Office.RoomWallTrimDark, same.Office.RoomWallTrimDark = pix.RGB{}, pix.RGB{}
 		mine.Office.Shadow, same.Office.Shadow = pix.RGB{}, pix.RGB{}
@@ -83,8 +89,8 @@ func TestTheHawkthorneVariantsTakeTheRoomsColors(t *testing.T) {
 }
 
 // The hawkthorne room is the fan game's and the rest is the study room's: its
-// floor, wall and window are the game's, its door is its own, taller one, and
-// the other parts, the light and the signals are the study room's.
+// floor, wall, window, door, sign and clock are the game's, and the other
+// parts, the light and the signals are the study room's.
 func TestTheHawkthorneRoomIsTheGamesAndTheRestTheStudyRooms(t *testing.T) {
 	w, study := hawkthorneWorld(t), studyRoomWorld(t)
 	if f := w.Parts.Floor.Tiles; f == nil || f.Sprite != "greendale_carpet" {
@@ -96,13 +102,20 @@ func TestTheHawkthorneRoomIsTheGamesAndTheRestTheStudyRooms(t *testing.T) {
 	if a := w.Parts.Window.Sprite; a == nil || a.Sprite != "blinds" {
 		t.Errorf("the window part is %+v; want a sprite drawn from blinds", w.Parts.Window)
 	}
-	if d := w.Parts.Door.Elevator; d == nil || d.Sprite != "tall_oak_door" {
-		t.Errorf("the door part is %+v; want an elevator drawn from tall_oak_door", w.Parts.Door)
+	if d := w.Parts.Door.Elevator; d == nil || d.Sprite != "greendale_door" {
+		t.Errorf("the door part is %+v; want an elevator drawn from greendale_door", w.Parts.Door)
+	}
+	if s := w.Parts.Sign.Sprite; s == nil || s.Sprite != "greendale_sign" {
+		t.Errorf("the sign part is %+v; want a sprite drawn from greendale_sign", w.Parts.Sign)
+	}
+	if c := w.Parts.Clock.SpriteHands; c == nil || c.Sprite != "greendale_clock" {
+		t.Errorf("the clock part is %+v; want sprite hands drawn from greendale_clock", w.Parts.Clock)
 	}
 	parts := w.Parts
 	parts.Door, parts.Floor, parts.Wall, parts.Window = study.Parts.Door, study.Parts.Floor, study.Parts.Wall, study.Parts.Window
+	parts.Sign, parts.Clock = study.Parts.Sign, study.Parts.Clock
 	if !reflect.DeepEqual(parts, study.Parts) || w.Signals != study.Signals {
-		t.Error("the parts but the room's and the door, or the signals, are not the study room's")
+		t.Error("the parts but the room's, or the signals, are not the study room's")
 	}
 }
 

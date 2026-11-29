@@ -1,11 +1,11 @@
 # The hawkthorne theme: the study room of the fan game Journey to the Center
 # of Hawkthorne (Project Hawkthorne), at half size, with the game's characters
-# at its desks. It builds on the study-room theme: the furniture, the sign,
-# the clock, the light and the signals are the study room's, and so is every
-# piece of the pack this theme's pack.toml does not name. Its own are the
-# game's wallpaper, blinds and carpet, its characters, a taller door, a deeper
-# table and its layout, and two colour variants. CREDITS.md says whose the art
-# is and what was changed.
+# at its desks. It builds on the study-room theme: the light and the signals
+# are the study room's, and so is every piece of the pack this theme's
+# pack.toml does not name. Its own are the game's wallpaper, blinds, carpet,
+# double doors, plaque and clock, the study room's furniture recoloured in the
+# game's browns and greys, its characters, a deeper table and its layout, and
+# two colour variants. CREDITS.md says whose the art is and what was changed.
 # internal/scene/world reads it.
 
 base = "study-room"
@@ -37,11 +37,29 @@ sprite = "greendale_wall"
 kind = "sprite"
 sprite = "blinds"
 
-# The study room's oak door, made taller than the characters who come in by it
-# (pack.toml's [room] elevator_w and elevator_h).
+# The game's double doors, taller than the characters who come in by them
+# (pack.toml's [room] elevator_w and elevator_h). Their leaves slide apart.
 [parts.door]
 kind = "elevator"
-sprite = "tall_oak_door"
+sprite = "greendale_door"
+
+# The game's grey-blue plaque, the neon panel's size, its brand written in
+# the variant's ink.
+[parts.sign]
+kind = "sprite"
+sprite = "greendale_sign"
+ink = "ui.neon_brand"
+alert_ink = "ui.neon_alert"
+
+# The game's grey clock, with today's hands from its middle in the variant's
+# clock hand.
+[parts.clock]
+kind = "sprite-hands"
+sprite = "greendale_clock"
+hand = "office.clock_hand"
+hour_reach = 1
+minute_reach = 2
+diagonal_minute_reach = 1
 
 # The agents: the game's characters, handed out in the order the agents arrive,
 # the first agent the first character. A subagent wears its parent's

@@ -1,0 +1,13 @@
+# The hawkthorne room's clock: a grey wall clock, 7x7, the office clock's size.
+# The game's pale panel for its face (ᚮ), its grey for the rim and the centre
+# pin, lit along the upper west and shaded along the lower east. The hands turn
+# from the middle in the variant's clock hand, which the face leaves room for.
+
+@frame 0
+. . ᚴ ᚴ ᚴ . .
+. ᚴ ᚮ ᚮ ᚮ ᚳ .
+ᚴ ᚮ ᚮ ᚮ ᚮ ᚮ ᚳ
+ᚴ ᚮ ᚮ ᚲ ᚮ ᚮ ᚳ
+ᚴ ᚮ ᚮ ᚮ ᚮ ᚮ ᚳ
+. ᚳ ᚮ ᚮ ᚮ ᚳ .
+. . ᚳ ᚳ ᚳ . .

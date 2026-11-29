@@ -1,0 +1,15 @@
+# The hawkthorne room's sign: a grey-blue plaque, 30x8, the neon panel's size.
+# A one-pixel bevel, the game's pale panel along its top and west and its dark
+# grey along its east and foot, around a flat field of the room's darkest blue
+# (ᚸ), the board's text box, which the room's brand is written over. Its corners
+# are the game's pale panel, not gold pins.
+
+@frame 0
+. ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ ᚮ .
+ᚮ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚳ
+ᚴ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚲ
+ᚴ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚲ
+ᚴ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚲ
+ᚴ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚲ
+ᚮ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚸ ᚳ
+. ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ ᚲ .

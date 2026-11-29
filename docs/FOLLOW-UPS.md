@@ -13,18 +13,18 @@ Work the owner has asked for that is not started. Newest first.
 - **A second `light` mark in a frame is ignored silently,** `readLightMark` (`internal/scene/art/furniture.go`) takes the first.
 - **The castsheet size test mirrors the code's formula,** `cmd/castsheet/main_test.go`, and its label width counts bytes, not cells.
 
-## The rest of the game's room for the hawkthorne theme (Stage A built 2026-11-29)
+## The rest of the game's room for the hawkthorne theme (Stages A and B built 2026-11-29)
 
-Stage A is built: the theme's wall, windows and floor are the fan game's study room's — its blue diamond wallpaper over a grey skirting, its blinds, its purple carpet — redrawn at half size, with the sky showing between the blinds' slats (`docs/superpowers/specs/2026-11-29-hawkthorne-room-design.md`). What is left is Stage B, the room's fittings and furniture, which are still the study room's walnut, crimson and candlelight standing in a blue room:
+Stages A and B are built: the theme's wall, windows and floor are the fan game's study room's — its blue diamond wallpaper over a grey skirting, its blinds, its purple carpet — and its double doors, grey clock and grey-blue plaque are the game's; the study room's furniture is recoloured in the game's browns and greys (`docs/superpowers/specs/2026-11-29-hawkthorne-room-design.md`). What is left is Stage C, the furniture's shapes, which are still the study room's:
 
-- **The game's double doors** (its tileset's tiles 45-46 and 56-57, grey with diamond windows) in the door's 18 by 26 slot, three frames as the oak door has.
-- **The sign and the clock** in the game's materials: its wall speaker (tile 24) or a Greendale plaque for the sign, a grey-and-blue clock face.
-- **The furniture** redrawn from the game's sheets: the round table (`images/sprites/greendale/table.png`), the couch and chairs (`couch.png`, `chairs.png`), the tall bookcase, the plants (`plant.png`, `tallplant.png`) and the pot. The owner's long table stays, redrawn in the game's brown wood and grey iron.
+- **The furniture redrawn from the game's sheets**: the round table (`images/sprites/greendale/table.png`), the couch and chairs (`couch.png`, `chairs.png`), the tall bookcase, the plants (`plant.png`, `tallplant.png`) and the pot. The owner's long table stays, redrawn in the game's brown wood and grey iron.
 - **The layout** takes the game's furniture where the room has space for it, without losing the deep table the theme's figures need.
+- **The candelabras, lectern, tea cart and chest** are the study room's; the game's room has none. Whether they stay, recoloured as now, or go is the owner's call.
+- **The game's side walls** (grey stone with black diamonds) have no place in the office's one north wall.
 - **A window `tiles` kind** would let the blinds repeat instead of stretching one row above an 80-row window; the art covers a 140-row terminal today, and a taller one gets a deeper headrail (`internal/scene/paint/background.go`).
 
-The owner should look at a snapshot of Stage A before Stage B is planned: the room's surfaces are the game's, the furniture is not. Snapshot:
-`go run ./cmd/snap --theme hawkthorne/day --cols 168 --rows 58 --agents 8 --at 2026-11-29T10:00:00Z out.png`.
+The owner should look at a snapshot of Stages A and B before Stage C is planned. Snapshot:
+`go run ./cmd/snap --theme hawkthorne/day --cols 168 --rows 59 --agents 8 --at 2026-11-29T10:00:00Z out.png`.
 
 ## The hawkthorne table's candles light only the floor (found 2026-11-29)
 

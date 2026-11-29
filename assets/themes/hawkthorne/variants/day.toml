@@ -23,9 +23,9 @@ bg_fallback = "#2b3140"
 [office]
 room_wall_trim_light = "#6b7c92"
 room_wall_trim_dark = "#3f4550"
-runner_base = "#8c1c2c"    # a crimson runner
-runner_stripe = "#d8a838"  # with gold diamonds
-runner_edge = "#5c1620"
+runner_base = "#6a3a4a"    # the game's maroon runner
+runner_stripe = "#9e4b64"  # with its book-red diamonds
+runner_edge = "#3f2a32"
 neon_panel_bg = "#2a1408"  # the carved sign's field, as its art draws it
 building_dark = "#3a2c48"  # far towers at dusk, if the view keeps any
 building_light = "#6a5478"
@@ -51,30 +51,30 @@ sun_core = "#fff0b8"
 moon_core = "#f4eedc"
 
 [furniture]
-wood_top = "#a06c3a"
-wood_trim = "#5a3818"
-rug_field = "#9c2232"      # crimson
-rug_trim = "#5c1620"       # the rug's outer border, crimson shaded
-rug_accent = "#d8a838"     # its gold ring
-magazine = "#3a62d8"       # a book's cover where the office has magazines
-magazine_trim = "#243c90"
-chair_trim = "#46230e"
-coffee_cup = "#f4ead0"     # a porcelain teacup
-coffee_cup_shadow = "#cbb070"
+wood_top = "#70584c"
+wood_trim = "#4a3428"
+rug_field = "#6a3a4a"      # the game's maroon
+rug_trim = "#3f2a32"       # the rug's outer border, maroon shaded
+rug_accent = "#9e4b64"     # its lit edge, the game's book red
+magazine = "#4a6a9a"       # a book's cover where the office has magazines
+magazine_trim = "#2f4a6a"
+chair_trim = "#3a2a22"
+coffee_cup = "#e8e6e0"     # a porcelain teacup
+coffee_cup_shadow = "#b8b6b0"
 tank_water = "#2e6f86"
 tank_water_line = "#9adbe8"
 tank_fish = "#e0862f"
 tank_fish_alt = "#d94f1f"
 tank_plant = "#3f8f3a"
-paper = "#f4e0a8"          # parchment
-paper_shade = "#cbb070"
+paper = "#e8e6e0"          # a sheet of paper
+paper_shade = "#b8b6b0"
 
 [effects]
 monitor_frame_lit = "#b4c8c8"
 monitor_idle = "#487091"
 sleep_z = "#8a7aa0"
 coffee_steam = "#e8e0d0"
-walking_dust = "#c8a070"
+walking_dust = "#b8b6b0"
 requires_action_bubble = "#ffd84a"
 
 [ui]
