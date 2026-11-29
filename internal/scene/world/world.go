@@ -13,6 +13,7 @@ package world
 
 import (
 	"fmt"
+	"image"
 	"io/fs"
 	"path"
 	"reflect"
@@ -393,12 +394,8 @@ func (n *node) checkArt() error {
 		}
 	}
 	if r := n.w.Figures.Recolour; r != nil {
-		for _, pose := range PoseNames {
-			if !isPiece(r.Poses[pose]) {
-				d := n.from[topFigures]
-				return d.errf(d.lineOf("figures.poses", pose, d.headerOf(topFigures, 1)), errArt,
-					"[figures.poses] %s is drawn by %q, which is no piece of the pack", pose, r.Poses[pose])
-			}
+		if err := n.checkRecolourPoses(r); err != nil {
+			return err
 		}
 		if err := n.checkKeys(&r.Keys); err != nil {
 			return err
@@ -436,6 +433,10 @@ func (n *node) checkCast(c *CharacterFigures) error {
 			if slices.Contains(walkPoses[:], pose) && p.Named(name).Stride() == 0 {
 				return d.errf(line, errArt, "[figures.characters] %q walks (%s) in %q, which has no stride", ch.Name, pose, name)
 			}
+			if size, over := n.overRoom(name); over {
+				return d.errf(line, errArt, "[figures.characters] %q draws %s %dx%d, past the room's %s",
+					ch.Name, pose, size.X, size.Y, n.roomFigure())
+			}
 		}
 	}
 	for _, k := range c.RecolourKeys {
@@ -445,6 +446,41 @@ func (n *node) checkCast(c *CharacterFigures) error {
 		}
 	}
 	return nil
+}
+
+// checkRecolourPoses refuses a pose drawn by no piece of the pack, or by a
+// piece with a frame larger than the room's figure.
+func (n *node) checkRecolourPoses(r *RecolourFigures) error {
+	d := n.from[topFigures]
+	for _, pose := range PoseNames {
+		line := d.lineOf("figures.poses", pose, d.headerOf(topFigures, 1))
+		if !isPiece(r.Poses[pose]) {
+			return d.errf(line, errArt, "[figures.poses] %s is drawn by %q, which is no piece of the pack", pose, r.Poses[pose])
+		}
+		if size, over := n.overRoom(r.Poses[pose]); over {
+			return d.errf(line, errArt, "[figures.poses] %s draws %s %dx%d, past the room's %s",
+				r.Poses[pose], pose, size.X, size.Y, n.roomFigure())
+		}
+	}
+	return nil
+}
+
+// overRoom reports the size of the first frame of the art name that is wider
+// than the room's character_sprite_w or taller than its character_sprite_h.
+func (n *node) overRoom(name string) (image.Point, bool) {
+	room := n.w.Pack.Room()
+	for _, f := range n.w.Pack.Named(name).Frames() {
+		if f.W() > room.CharacterSpriteW || f.H() > room.CharacterSpriteH {
+			return image.Pt(f.W(), f.H()), true
+		}
+	}
+	return image.Point{}, false
+}
+
+// roomFigure is the size of figure the pack's room allows, as WxH.
+func (n *node) roomFigure() string {
+	room := n.w.Pack.Room()
+	return fmt.Sprintf("%dx%d", room.CharacterSpriteW, room.CharacterSpriteH)
 }
 
 // doorFrames is how many frames a door's art draws at the least: shut,
