@@ -81,6 +81,26 @@ func TestTheHawkthorneCastBeginsWithJeff(t *testing.T) {
 	}
 }
 
+// The study group are the first seven agents, in the show's billing, each
+// drawn in every pose by art of its own.
+func TestTheHawkthorneCastBeginsWithTheStudyGroup(t *testing.T) {
+	c := hawkthorneWorld(t).Figures.Characters
+	want := []string{"jeff", "britta", "abed", "troy", "annie", "shirley", "pierce"}
+	if len(c.Characters) < len(want) {
+		t.Fatalf("the cast has %d characters; want at least %d", len(c.Characters), len(want))
+	}
+	for i, name := range want {
+		if got := c.Characters[i].Name; got != name {
+			t.Errorf("cast entry %d is %q; want %q", i+1, got, name)
+		}
+		for _, pose := range world.PoseNames {
+			if drew, _ := c.Draws(i, pose); drew != name+"_"+pose {
+				t.Errorf("%s draws %s with %q; want %s_%s", name, pose, drew, name, pose)
+			}
+		}
+	}
+}
+
 // Every frame of every pose of every character of the cast has a head mark
 // inside it, so that a subagent's cap always lands on its head.
 func TestEveryHawkthorneFrameHasAHeadMark(t *testing.T) {
