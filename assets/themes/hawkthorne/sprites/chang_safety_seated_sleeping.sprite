@@ -1,0 +1,27 @@
+# Ben Chang in his Safety First costume, from Project Hawkthorne (chang/safety.png), at half size and touched up by hand.
+# seated_sleeping, 20x22, 1 frame: asleep, the head bowed into the collar and the eyes shut behind the goggles (after the game's depressed, 7,1).
+# Its keys are in ../pack.toml.
+@frame 0
+@mark head.crown 10 12
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . . . . . . . . . . . . . . .
+. . . . . . ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ ᐁ . . . . . .
+. . . . . ᐁ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᐁ . . . . .
+. . . . ᐁ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᐁ . . . .
+. . . . ᐁ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᒐ ᐁ . . . .
+. . . . ᐁ ᒐ ᒐ ᒐ ᒐ ᒐ ᖈ ᖈ ᖈ ᒐ ᒐ ᐁ . . . .
+. . . . ᐁ ᒐ ᖈ ᖕ ᖕ ᖕ ᖕ ᖕ ᖕ ᖈ ᒐ ᐁ . . . .
+. . . . ᐁ ᖕ ᖕ ᖗ ᖗ ᖗ ᖗ ᖗ ᖗ ᖕ ᖕ ᐁ . . . .
+. . . . . ᐁ ᖉ ᖕ ᖕ ᖈ ᖈ ᖕ ᖕ ᖉ ᐁ . . . . .
+. . . . . ᐁ ᖙ ᖚ ᖚ ᖚ ᖚ ᖚ ᖚ ᖙ ᐁ . . . . .
+. . . . . ᐁ ᖙ ᖚ ᖙ ᖙ ᖚ ᖙ ᖚ ᖙ ᐁ . . . . .
+. . . . ᐁ ᖈ ᖈ ᖚ ᖙ ᖙ ᖚ ᖙ ᖚ ᖈ ᖈ ᐁ . . . .
+. . . . ᐁ ᖉ ᖉ ᖚ ᖙ ᖙ ᖚ ᖙ ᖚ ᖉ ᖉ ᐁ . . . .
