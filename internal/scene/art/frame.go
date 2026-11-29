@@ -41,7 +41,7 @@ type Mark struct {
 // indices through a different palette.
 type indexedFrame struct {
 	w, h int
-	idx  []uint8
+	idx  []uint16
 }
 
 func (f indexedFrame) resolve(px []Pixel) *Frame {
