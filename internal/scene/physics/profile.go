@@ -11,8 +11,8 @@ package physics
 import (
 	"math"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // Intent is why a walker walks; it picks the cruise speed and acceleration

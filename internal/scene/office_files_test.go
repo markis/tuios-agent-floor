@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/refimg"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/refimg"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The layout "office" is today's office drawn as files, and the office with no

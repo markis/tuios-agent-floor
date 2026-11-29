@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // Theme is a theme and one of its variants, as the file's `theme` key and the --theme flag name

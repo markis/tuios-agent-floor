@@ -3,10 +3,10 @@ package outside_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/outside"
-	"tuios-office/internal/scene/rng"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/outside"
+	"tuios-agent-floor/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The office theme's view holds the window view's own values: the sky's bands

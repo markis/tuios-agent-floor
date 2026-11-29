@@ -9,10 +9,10 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The second round of fixed additions: the lane's height as a share of the

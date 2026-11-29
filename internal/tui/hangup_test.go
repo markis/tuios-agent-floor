@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/ending"
+	"tuios-agent-floor/internal/ending"
 
 	"github.com/gdamore/tcell/v3"
 )

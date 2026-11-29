@@ -1,6 +1,6 @@
 package art
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // Blit composites f into dst with its top-left at (x, y), skipping transparent
 // pixels; dst's bounds and clip keep what lands.

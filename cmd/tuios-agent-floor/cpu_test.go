@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/busy"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/busy"
+	"tuios-agent-floor/internal/tuios"
 )
 
 // samplerLingers is how long the fake sampler goes on once its context ends, as the real

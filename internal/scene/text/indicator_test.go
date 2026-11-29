@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 func laidOut(t *testing.T, v layout.Viewport) *layout.Scene {

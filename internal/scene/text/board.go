@@ -5,13 +5,13 @@ import (
 	"strings"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The wall board: the lines the terminal writes inside the neon sign's dark
@@ -21,7 +21,7 @@ import (
 
 // BoardBrand is the board's first line. It carries no version: the board is in
 // every still, so a version here would change all of them at each release.
-const BoardBrand = "tuios-office"
+const BoardBrand = "tuios-agent-floor"
 
 // Tone is the role a stretch of the board is inked in.
 type Tone uint8

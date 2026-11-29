@@ -6,7 +6,7 @@ tasks port. Implementers take values from here and never re-derive them.
 
 Reference: the original source at d2b74bb1. Paths are under its scene crate
 unless they start `core:` (for its core crate). Reading only: never build or run
-any of it. Go paths are tuios-office's own, at b49f8fc.
+any of it. Go paths are tuios-agent-floor's own, at b49f8fc.
 
 ## 1. Motion tiers
 
@@ -172,7 +172,7 @@ and stands there for its pause; the slot goes during or after it.
 |---|---|
 | on the non-exiting path, an exit leg still held is taken and the entry dropped; re-enter from the door when the (compressed) exit had arrived, else from where it was last drawn (or the door); `started_at = now` | pose/mod.rs:175-207, 344-367 |
 
-tuios-office never clears `ExitingAt` (`mapping.go` `leave`), but a deleted slot
+tuios-agent-floor never clears `ExitingAt` (`mapping.go` `leave`), but a deleted slot
 whose id is made again in the same source pass is never seen absent, so its stale
 legs reach the non-exiting path. This rule turns that into a walk in.
 

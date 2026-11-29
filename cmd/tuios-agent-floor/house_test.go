@@ -15,10 +15,10 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/vt"
 
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
-	"tuios-office/internal/tui"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/tui"
+	"tuios-agent-floor/internal/tuios"
 )
 
 // The office in this process, with a fake live of its own: on a screen of the test's, with a home

@@ -10,9 +10,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // plainFloor is a small valid floor on a 120x90 pane, the smallest size the

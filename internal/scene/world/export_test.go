@@ -3,7 +3,7 @@ package world
 import (
 	"io/fs"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // LoadFrom is Load, of the themes in fsys, each pack loaded through pack: in

@@ -3,7 +3,7 @@ package art
 import (
 	"testing"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 var (

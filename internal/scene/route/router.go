@@ -6,7 +6,7 @@ package route
 import (
 	"slices"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // MaxSnapRadius is how many rings the start and goal snap probe for a walkable

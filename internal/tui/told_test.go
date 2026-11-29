@@ -17,7 +17,7 @@ import (
 
 // What it was, and where its report is, is said before the report is written, in one line.
 func TestACrashIsSaidBeforeItIsReported(t *testing.T) {
-	says, path := &sayings{}, "/state/tuios-office/crash.log"
+	says, path := &sayings{}, "/state/tuios-agent-floor/crash.log"
 	written := 0
 	crash := Crash{File: path, Say: says.say, write: func(to, report string) error {
 		written++
@@ -42,7 +42,7 @@ func hung(t *testing.T, says *sayings) Crash {
 	t.Helper()
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
-	return Crash{File: "/state/tuios-office/crash.log", Say: says.say, write: func(string, string) error { <-release; return nil }}
+	return Crash{File: "/state/tuios-agent-floor/crash.log", Say: says.say, write: func(string, string) error { <-release; return nil }}
 }
 
 // wantSaidLate fails unless a crash, and that its report was late, is what says says.

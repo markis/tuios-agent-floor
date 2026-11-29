@@ -3,7 +3,7 @@ package tuios
 import (
 	"time"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // SetMergeFunc has the sources started from now on merge with f, until the

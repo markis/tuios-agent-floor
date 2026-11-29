@@ -4,10 +4,10 @@ import (
 	"image"
 	"slices"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/text"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/text"
 )
 
 // hitTest is the agent whose badge or figure f has over the cell (col, row), if one is.

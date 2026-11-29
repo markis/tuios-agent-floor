@@ -523,7 +523,7 @@ Expected: the first prints nothing. The second prints only switches that map a k
 
 - [ ] **Step 2: Run the whole suite and the linter**
 
-Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-office ./cmd/tuios-office`
+Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-agent-floor ./cmd/tuios-agent-floor`
 Expected: all pass, 0 issues, the binary builds.
 
 - [ ] **Step 3: Write the notes file**: what stage 2 needs to know. List every place that still switches on `WaypointKind`, `FurnitureKind` or `FixtureKind` outside `layout`, with `file:line`, and anything in the catalog's shape that turned out awkward.

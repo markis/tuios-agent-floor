@@ -152,7 +152,7 @@ city.
   share (0 to 1).
 - **History.** It holds the last 40 closed slices plus the one filling now.
   Nothing is written to disk.
-- **Where it lives.** It runs in `cmd/tuios-office` beside the tuios source,
+- **Where it lives.** It runs in `cmd/tuios-agent-floor` beside the tuios source,
   with no goroutine left behind on exit. The office reads the newest history
   each frame through a function on `tui.Live`, as it reads the scene, and
   hands it to `scene.Input`. A nil history means no clouds.

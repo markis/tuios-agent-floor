@@ -29,9 +29,9 @@ func TestTheProgramLinksNoneOfTodaysOffice(t *testing.T) {
 		t.Skip("no go toolchain to build the program with")
 	}
 	dir := t.TempDir()
-	for _, cmd := range []string{"tuios-office", "snap"} {
+	for _, cmd := range []string{"tuios-agent-floor", "snap"} {
 		bin := filepath.Join(dir, cmd)
-		if out, err := exec.Command(gobin, "build", "-o", bin, "tuios-office/cmd/"+cmd).CombinedOutput(); err != nil {
+		if out, err := exec.Command(gobin, "build", "-o", bin, "tuios-agent-floor/cmd/"+cmd).CombinedOutput(); err != nil {
 			t.Fatalf("building %s: %v\n%s", cmd, err, out)
 		}
 		out, err := exec.Command(gobin, "tool", "nm", bin).Output()

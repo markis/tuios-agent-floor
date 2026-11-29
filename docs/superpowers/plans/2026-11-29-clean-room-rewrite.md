@@ -6,7 +6,7 @@ Date: 2026-11-29. Status: scope, for the owner's decision.
 names the derived areas so the controller can plan their removal. Implementers
 get the Phase 1 spec, the new assets, and the new checkout only.
 
-**Goal:** replace every part of tuios-office that derives from the original
+**Goal:** replace every part of tuios-agent-floor that derives from the original
 MIT-licensed office with independently written code and original art, so the
 distributed tree contains no material that requires the copyright holder's
 notice, while the office still does what `README.md` promises.
@@ -69,7 +69,7 @@ hawkthorne theme.
 | `internal/config`, `ending`, `logfile`, `panics` | 3,759 | Rewrite. Copied. |
 | `internal/refimg` | 481 + 12 PNGs | Drop. Re-found the comparison harness on new goldens. |
 | `cmd/snap` | 450 | Rewrite. |
-| `cmd/tuios-office` | 4,109 | Mostly rewrite. The tuios wiring can be audited and kept; the terminal, crash, signal and config layer was adapted from the copied main. |
+| `cmd/tuios-agent-floor` | 4,109 | Mostly rewrite. The tuios wiring can be audited and kept; the terminal, crash, signal and config layer was adapted from the copied main. |
 | `internal/tuios` | 5,112 | Keep, audit. New socket client, source, mapping, fake daemon, e2e. |
 | `internal/dock`, `cpu`, `busy` | 775 | Keep, audit. New code; verify no copied fragments. |
 | `internal/scene/blueprint`, `world`, file `layout.Build` | ~35,000 | Rewrite or heavy audit. New architecture, but reproduces the ported office and consumes copied data. |
@@ -87,7 +87,7 @@ hawkthorne theme.
 **Deliverables**
 
 - Tag the current tree `pre-clean-room`, read-only.
-- A new repository or root commit `tuios-office-clean` with no old Go files,
+- A new repository or root commit `tuios-agent-floor-clean` with no old Go files,
   assets, notes or parent history.
 - `PROVENANCE.md`, with one row per file or directory: source, license, reader.
 - Named spec team and implementation team, and the access each has.

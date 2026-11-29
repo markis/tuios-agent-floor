@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"tuios-office/internal/ending"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/text"
+	"tuios-agent-floor/internal/ending"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/text"
 
 	"github.com/gdamore/tcell/v3"
 )

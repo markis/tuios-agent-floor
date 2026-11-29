@@ -1,8 +1,8 @@
 package figure
 
 import (
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // officeFurniture is the office theme's furniture part, whose keys the desk

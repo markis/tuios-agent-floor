@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/text"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/text"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/vt"
@@ -200,7 +200,7 @@ func TestTheBoardRunsLandOnTheSignsInterior(t *testing.T) {
 	board := office.Board()
 	line := func(n int) layout.Point { return layout.Point{X: board.X, Y: board.Y + n*layout.CellRows} }
 	lamp := func(i text.Icon, c pix.RGB) text.Span { return text.Span{Icon: i, Ink: c} }
-	brand := run(line(0), text.Left, text.Span{Text: "tuios-office", Ink: normal.UI.NeonBrand})
+	brand := run(line(0), text.Left, text.Span{Text: "tuios-agent-floor", Ink: normal.UI.NeonBrand})
 	brand.Bold = true
 	l := text.Layer{
 		Signs: []text.Run{
@@ -215,7 +215,7 @@ func TestTheBoardRunsLandOnTheSignsInterior(t *testing.T) {
 	}
 	s, _ := overPicture(t, 120, 44, &l)
 	row := func(n int) string { return strings.Join(cells(s, board.Y/2+n, board.X, board.W), "") }
-	if l1 := row(0); !strings.HasPrefix(l1, "tuios-office") {
+	if l1 := row(0); !strings.HasPrefix(l1, "tuios-agent-floor") {
 		t.Errorf("the brand does not lead L1: %q", l1)
 	}
 	if l2 := row(1); !strings.HasPrefix(l2, "\u25b21 req  \u25cf2 run  \u25cb1 idle") {
@@ -245,7 +245,7 @@ func TestWorldTextPaintsWhereLineAtPutsIt(t *testing.T) {
 		text.Span{Icon: text.Up}, ink(" F2 "), text.Span{Icon: text.NoDown}), normal.UI.TooltipBg)
 	indicator.Bold = true
 	for _, r := range []text.Run{
-		run(layout.Point{X: 2, Y: 2}, text.Left, ink("tuios-office")),
+		run(layout.Point{X: 2, Y: 2}, text.Left, ink("tuios-agent-floor")),
 		run(layout.Point{X: 2, Y: 4}, text.Left, text.Span{Icon: text.Running}, ink("4 run")),
 		run(layout.Point{X: 30, Y: 3}, text.Right, ink("up 2h5m")),
 		run(layout.Point{X: 70, Y: 41}, text.Over, ink("a wide \u6f22 one")),

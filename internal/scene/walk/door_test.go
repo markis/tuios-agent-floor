@@ -3,7 +3,7 @@ package walk
 import (
 	"testing"
 
-	"tuios-office/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/clock"
 )
 
 // sim/anchors.rs:260-279 door_at.

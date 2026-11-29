@@ -1,10 +1,10 @@
 package figure
 
 import (
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/walk"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/walk"
 )
 
 // Visit is an agent drawn resting at a waypoint: what the chitchat and the busy

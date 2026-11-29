@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	"tuios-office/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/clock"
 )
 
 // BodyKind is which body the sky shows.

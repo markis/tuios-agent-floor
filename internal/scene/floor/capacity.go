@@ -1,10 +1,10 @@
 package floor
 
 import (
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // maxPixels is the largest viewport a sweep lays out, past any a painter is asked

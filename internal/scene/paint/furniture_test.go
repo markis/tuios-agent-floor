@@ -3,11 +3,11 @@ package paint
 import (
 	"testing"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // painters of one box each, filling it edge to edge.

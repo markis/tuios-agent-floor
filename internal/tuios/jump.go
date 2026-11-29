@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/panics"
 )
 
 // noticeFor is how long the notice of a failed jump is shown.

@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/panics"
 )
 
 const (

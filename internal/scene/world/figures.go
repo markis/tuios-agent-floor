@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // Figures is what the agents look like: a Kind and one pointer per kind, as

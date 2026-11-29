@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // miniPalette is A, B and the transparent '.'.

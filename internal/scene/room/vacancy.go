@@ -9,10 +9,10 @@ import (
 	"math"
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // landed is how near its target the ease lands on it: under one step of an 8-bit

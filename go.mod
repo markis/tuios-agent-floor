@@ -1,4 +1,4 @@
-module tuios-office
+module tuios-agent-floor
 
 go 1.27.4
 

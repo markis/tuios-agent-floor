@@ -3,8 +3,8 @@ package layout
 import (
 	"sync"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // The decor vocabulary: the enums describing every piece of furniture in the

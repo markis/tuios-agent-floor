@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/refimg"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/text"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/refimg"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/text"
 )
 
 // wearing is s wearing label.
@@ -265,7 +265,7 @@ func TestTheSignsSpeakForTheFloorShown(t *testing.T) {
 			t.Fatalf("floor %d: %d signs", tc.floor, len(signs))
 		}
 		got := []string{lineOf(&signs[0]), lineOf(&signs[1]), lineOf(&signs[2]), lineOf(&signs[3])}
-		if want := []string{"tuios-office", tc.mood, tc.context, tc.indicator}; !slices.Equal(got, want) {
+		if want := []string{"tuios-agent-floor", tc.mood, tc.context, tc.indicator}; !slices.Equal(got, want) {
 			t.Errorf("floor %d: %q, want %q", tc.floor, got, want)
 		}
 	}

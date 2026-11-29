@@ -3,7 +3,7 @@ package layout
 import (
 	"testing"
 
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // bareObstacles is an empty w by h floor: a test sets only the pieces it

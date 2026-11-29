@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
 )
 
 // layouttest cannot import this package's test files, so it restates the

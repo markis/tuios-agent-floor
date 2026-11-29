@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"tuios-office/internal/logfile"
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/logfile"
+	"tuios-agent-floor/internal/panics"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/vt"

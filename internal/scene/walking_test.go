@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // The office walks: in from the elevator, out to it, and down to a new floor,

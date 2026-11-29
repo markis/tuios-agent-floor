@@ -4,11 +4,11 @@ import (
 	"image"
 	"testing"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // castFigures is a cast of two drawn in the office's pieces: ada in each

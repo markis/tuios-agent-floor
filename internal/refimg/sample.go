@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // The scene the agents-* images were drawn of: the snapshot tool's sample cast

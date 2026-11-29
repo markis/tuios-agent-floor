@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 // Pane names the tuios pane a slot stands for. Host is the machine whose daemon

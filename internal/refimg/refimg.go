@@ -14,7 +14,7 @@ import (
 	"slices"
 	"sort"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 const (

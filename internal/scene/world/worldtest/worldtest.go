@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"sync"
 
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // office is the office theme, loaded the first time it is asked for.

@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	"tuios-office/internal/ending"
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/ending"
+	"tuios-agent-floor/internal/panics"
 )
 
 // NotifyEnd returns a context that ends on the first of the signals that end a run: the

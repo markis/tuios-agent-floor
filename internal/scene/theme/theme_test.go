@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 func TestDarkThemesMarkedDark(t *testing.T) {

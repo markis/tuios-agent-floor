@@ -3,7 +3,7 @@
 // its variants/ directory.
 package theme
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // Kind classifies a theme as light or dark.
 type Kind uint8

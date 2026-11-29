@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The plant and whiteboard tests of the reference's layout/placement_sweep.rs

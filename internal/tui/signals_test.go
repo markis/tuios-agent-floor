@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/ending"
+	"tuios-agent-floor/internal/ending"
 )
 
 // restoreLog counts how often a terminal was undone by hand.

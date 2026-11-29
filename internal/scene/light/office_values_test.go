@@ -3,8 +3,8 @@ package light_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The office theme's parts hold today's values of the lights: the lamps, the

@@ -3,16 +3,16 @@ package theme_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/theme"
 
 	// The packages the program and snap link that name the palettes: the
 	// config, which reads a theme's name; the terminal office, and through it
 	// the engine, the painters, the layouts and the themes. Each is
 	// initialized, with everything it imports, before this package's
 	// variables are.
-	_ "tuios-office/internal/config"
-	_ "tuios-office/internal/scene/world"
-	_ "tuios-office/internal/tui"
+	_ "tuios-agent-floor/internal/config"
+	_ "tuios-agent-floor/internal/scene/world"
+	_ "tuios-agent-floor/internal/tui"
 )
 
 // parsesAtInit is how many palettes were parsed while the test binary started,

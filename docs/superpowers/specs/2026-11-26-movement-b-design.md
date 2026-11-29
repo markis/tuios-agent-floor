@@ -1,6 +1,6 @@
 # Movement, part B: design
 
-Date: 2026-11-26. Project: `/home/markis/src/tuios-office`, branch `movement-b`
+Date: 2026-11-26. Project: `/home/markis/src/tuios-agent-floor`, branch `movement-b`
 (from `main` at c323b91). Reference: the original source at d2b74bb1, read only. Every value
 and rule cited here as "from the reference" has its file and line in
 `docs/superpowers/plans/2026-11-26-movement-b-notes.md` (the notes).

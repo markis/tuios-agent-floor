@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // officeView and officeLight are the office theme's view and light.

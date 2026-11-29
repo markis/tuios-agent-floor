@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/floor"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/text"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/floor"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/text"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The key hints of the office's App: no help and no theme picker yet.
@@ -83,11 +83,11 @@ func officeOf(t *testing.T, drawn []*agent.Slot, fl, agents int) *agent.Scene {
 }
 
 // The death's text that warns of claude-code's.
-const claudeCodeDied = "claude-code source died — its agents are frozen; restart tuios-office (see log)"
+const claudeCodeDied = "claude-code source died — its agents are frozen; restart tuios-agent-floor (see log)"
 
 func TestFooterSourceWarningReplacesStatsAndKeepsQuit(t *testing.T) {
 	got := footerLine(peopled(idleAgent("myproject")), 0, 100, claudeCodeDied)
-	if want := " ⚠ " + claudeCodeDied + " " + strings.Repeat(" ", 9) + " [q]uit "; got != want {
+	if want := " ⚠ " + claudeCodeDied + " " + strings.Repeat(" ", 4) + " [q]uit "; got != want {
 		t.Errorf("footer\n%q, want\n%q", got, want)
 	}
 }
@@ -103,7 +103,7 @@ func TestFooterSourceWarningSurvivesEveryWidth(t *testing.T) {
 		{30, " ⚠ claude-code sourc… "},
 		{40, " ⚠ claude-code source died — i… "},
 		{60, " ⚠ claude-code source died — its agents are frozen… "},
-		{80, " ⚠ claude-code source died — its agents are frozen; restart tuios-offi… "},
+		{80, " ⚠ claude-code source died — its agents are frozen; restart tuios-agen… "},
 	} {
 		if got, want := footerLine(s, 0, tc.width, claudeCodeDied), tc.want+footerAlertKeys; got != want {
 			t.Errorf("at %d\n%q, want\n%q", tc.width, got, want)

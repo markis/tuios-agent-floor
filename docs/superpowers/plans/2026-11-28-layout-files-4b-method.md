@@ -402,8 +402,8 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
 )
 
 func zzAtoi(t *testing.T, s string) int {

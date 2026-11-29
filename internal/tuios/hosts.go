@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/panics"
 )
 
 // listHostsWait bounds a read of the other machines: it covers tuios's 15 s

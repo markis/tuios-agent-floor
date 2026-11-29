@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // What a built office shows and where its idle agents amble: its fixtures, its

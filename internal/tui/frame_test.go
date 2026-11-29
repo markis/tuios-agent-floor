@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/text"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/text"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
@@ -21,7 +21,7 @@ func framed(cols, rows int) Frame {
 		Pixels: picture(cols, rows),
 		Text: text.Layer{
 			Badges: []text.Badge{badge(layout.Point{X: 10, Y: 8}, "cc")},
-			Signs:  []text.Run{run(layout.Point{X: 2, Y: 0}, text.Left, ink("tuios-office"))},
+			Signs:  []text.Run{run(layout.Point{X: 2, Y: 0}, text.Left, ink("tuios-agent-floor"))},
 			Within: openArea,
 		},
 		Footer: []text.Span{{Text: " 3 ", Ink: normal.UI.LabelIdle}, {Text: "[q]uit", Ink: normal.UI.LabelIdle}},
@@ -39,7 +39,7 @@ func TestAFrameThatDiffersOnlyInTextReachesTheScreen(t *testing.T) {
 	a := NewApp(rs, func(int, int, time.Time) Frame { return f }, newClock().now)
 	a.paint()
 	row := func(y int) string { return strings.Join(shown(mt, y, 30), "") }
-	if !strings.Contains(row(3), "\u25cfcc") || !strings.HasPrefix(row(0)[len(halfBlock)*2:], "tuios-office") ||
+	if !strings.Contains(row(3), "\u25cfcc") || !strings.HasPrefix(row(0)[len(halfBlock)*2:], "tuios-agent-floor") ||
 		!strings.HasPrefix(row(5), " 3 [q]uit ") {
 		t.Fatalf("first frame shows %q, %q and %q", row(0), row(3), row(5))
 	}

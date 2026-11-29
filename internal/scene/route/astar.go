@@ -3,8 +3,8 @@ package route
 import (
 	"math"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/physics"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/physics"
 )
 
 // Preferred-zone discount: a step into a cell in the zone costs 7/10 of its

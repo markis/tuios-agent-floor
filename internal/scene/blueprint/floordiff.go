@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strconv"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // floorDifference names the first field in which floor b is not floor a, as

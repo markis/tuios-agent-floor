@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // LackedEntry is the first entry of a FurnitureKind that pack's catalog lacks,
 // and whether there is one. Build reads the entry of every kind, whether the

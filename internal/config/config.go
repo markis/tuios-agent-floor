@@ -1,5 +1,5 @@
 // Package config reads the optional config file, the owner's own and never written by the
-// office: `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `$HOME/.config/tuios-office/config.toml`.
+// office: `$XDG_CONFIG_HOME/tuios-agent-floor/config.toml`, else `$HOME/.config/tuios-agent-floor/config.toml`.
 package config
 
 import (
@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"unicode/utf8"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 
 	"github.com/BurntSushi/toml"
 )
@@ -72,7 +72,7 @@ func Path(getenv func(string) string) string {
 		}
 		base = filepath.Join(home, ".config")
 	}
-	return filepath.Join(base, "tuios-office", "config.toml")
+	return filepath.Join(base, "tuios-agent-floor", "config.toml")
 }
 
 // Load reads the file at path. It never fails: a file that is not there is the defaults, and

@@ -8,16 +8,16 @@ import (
 	"testing/fstest"
 	"time"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/outside"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/room"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/outside"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/room"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The tests' art, each a .sprite file's rows, a palette key a cell: a floor

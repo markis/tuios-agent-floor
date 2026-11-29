@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // printed is the report run prints with no arguments, made once for the tests

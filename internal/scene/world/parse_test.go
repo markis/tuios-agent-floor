@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // mustLoadOrRefuse loads the office with src for its theme.toml, failing the

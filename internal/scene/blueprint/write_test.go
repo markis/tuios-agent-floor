@@ -9,10 +9,10 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // writePanes is the panes a written floor is held to: the three reference

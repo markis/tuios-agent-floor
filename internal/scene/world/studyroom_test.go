@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // The study-room theme's art, held to the office art it stands in for, as it

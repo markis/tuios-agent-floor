@@ -9,9 +9,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // grid builds a grid from rows: '.' is transparent, a digit is a color of

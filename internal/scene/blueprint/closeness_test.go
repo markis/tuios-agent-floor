@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // todaysAsAFile is today's office of the floor as a layout would build it:

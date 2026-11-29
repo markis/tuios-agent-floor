@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 
 	"github.com/BurntSushi/toml"
 )

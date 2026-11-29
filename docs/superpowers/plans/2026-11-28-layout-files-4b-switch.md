@@ -36,9 +36,9 @@ The numbers are from `docs/office-files-differences.md` (`go run ./cmd/layoutdif
 
 Found with `grep -rn "layout.Compute\|[^.]Compute(" --include='*.go'` on 2026-11-28 (the grep is the first step of Task 2 and must be re-run, as the tree will have moved):
 
-- Product: `internal/scene/blueprint/bundled.go`, function `Scene` (`if name == "" { return layout.Compute(…) }`). It is reached by `internal/scene/engine.go` (`layoutFor`) and `internal/scene/floor/capacity.go` (`Capacities`), and `internal/tui/office.go` and `cmd/tuios-office/main.go` pass the layout name down.
+- Product: `internal/scene/blueprint/bundled.go`, function `Scene` (`if name == "" { return layout.Compute(…) }`). It is reached by `internal/scene/engine.go` (`layoutFor`) and `internal/scene/floor/capacity.go` (`Capacities`), and `internal/tui/office.go` and `cmd/tuios-agent-floor/main.go` pass the layout name down.
 - Tools: `cmd/layoutgen/main.go` (generates a file from today's office) and `cmd/layoutdiff/main.go` through `blueprint.Measure` in `internal/scene/blueprint/closeness.go`; `internal/scene/layout/layouttest/random.go` (random floors for tests).
-- Tests: many test files call it, among them `internal/scene/layout/golden_test.go`, `build_test.go`, `same_test.go`, `digest_copy_test.go` and the `compute_test.go` family, `internal/scene/*_test.go`, `internal/tui/*_test.go`, `cmd/snap/main_test.go`, `cmd/tuios-office/office_test.go`, `internal/refimg` consumers (`internal/scene/outside_test.go`, `agents_test.go`, `text_test.go`, `engine_test.go`, `office_files_test.go`).
+- Tests: many test files call it, among them `internal/scene/layout/golden_test.go`, `build_test.go`, `same_test.go`, `digest_copy_test.go` and the `compute_test.go` family, `internal/scene/*_test.go`, `internal/tui/*_test.go`, `cmd/snap/main_test.go`, `cmd/tuios-agent-floor/office_test.go`, `internal/refimg` consumers (`internal/scene/outside_test.go`, `agents_test.go`, `text_test.go`, `engine_test.go`, `office_files_test.go`).
 
 ## Tasks
 
@@ -52,7 +52,7 @@ The sweep, the ratchet and every number in the differences document but its last
 ### Task 1: The empty name resolves to `office`
 
 **Files:**
-- Modify: `internal/scene/blueprint/bundled.go` (`Scene`, `MinSize`, `Names` doc, the comments that say `""` is `layout.Compute`), `internal/scene/blueprint/bundled_test.go`, `internal/scene/engine.go` and `internal/scene/floor/capacity.go` (comments), `cmd/tuios-office/main.go` and `cmd/snap/main.go` (the help text "default: the original office")
+- Modify: `internal/scene/blueprint/bundled.go` (`Scene`, `MinSize`, `Names` doc, the comments that say `""` is `layout.Compute`), `internal/scene/blueprint/bundled_test.go`, `internal/scene/engine.go` and `internal/scene/floor/capacity.go` (comments), `cmd/tuios-agent-floor/main.go` and `cmd/snap/main.go` (the help text "default: the original office")
 
 **Interfaces:**
 - Produces: `blueprint.Scene("", v, floor, maxDesks)` gives what `Scene("office", …)` gives; `MinSize("")` equals `MinSize("office")`. Everything that passed `""` for "today's office" now gets the files with no change at its call site.
@@ -71,7 +71,7 @@ func TestNoLayoutChosenStillBuildsWhereverTodaysOfficeDid(t *testing.T) {
 
 - [ ] **Step 2: Run and see them fail**, then change `Scene` and `MinSize` so `""` is read as `Office`.
 - [ ] **Step 3: Move `maxDesks`** through the office files and check `Capacities("")` equals the old `Capacities` on the three reference panes where the differences document says the desk count is today's; where it is not, the test names the pane and the owner is told in the commit body.
-- [ ] **Step 4: Run** `go test -short ./... && golangci-lint run ./...`. Tests that assert "no layout chosen is today's office" (for example in `cmd/snap/main_test.go`, `cmd/tuios-office/office_test.go` and `internal/scene/blueprint/office_test.go`) fail here by design: change each to assert `Compute` through the test-only yardstick of Task 2, and list each in the commit body. No assertion is dropped.
+- [ ] **Step 4: Run** `go test -short ./... && golangci-lint run ./...`. Tests that assert "no layout chosen is today's office" (for example in `cmd/snap/main_test.go`, `cmd/tuios-agent-floor/office_test.go` and `internal/scene/blueprint/office_test.go`) fail here by design: change each to assert `Compute` through the test-only yardstick of Task 2, and list each in the commit body. No assertion is dropped.
 - [ ] **Step 5: Commit** `feat: with no layout chosen the office is the office files`
 
 ---
@@ -84,9 +84,9 @@ func TestNoLayoutChosenStillBuildsWhereverTodaysOfficeDid(t *testing.T) {
 
 **What stays in the product, and why.** `layout.VariantName` stays in `layout`: the product calls it, since `blueprint.officeFile` (bundled.go) picks each floor's office file by it, and that is how `office` works with or without the switch. With it stay what it reads: `FloorSeed`, `floorVariantOf`, the `floorVariants` roster and the five variant constants. So `Compute` can move, and the floor-to-variant table cannot, unless it is copied into `blueprint`, which would make two definitions of the one table `FloorSeed`'s comment says every call site shares (not recommended). The variant methods that only `Compute` reads (`hasMeeting`, `midXPct` and the like) move with `Compute`; if Go's rules force the `floorVariant` type to stay where its methods are, the moved code takes a copy of the methods, or the type is exported from `layout` for the today package to extend with functions. Decide which with the build in front of you.
 
-- [ ] **Step 1: Find the real callers.** Run the grep above and `go list -deps ./cmd/tuios-office | grep layout`; record what still reaches `Compute`. `layout.Lift`, `Differences`, `Build`, `Floor` and `VariantName` (with `FloorSeed` and the variant table) stay in `layout`: the product uses them.
+- [ ] **Step 1: Find the real callers.** Run the grep above and `go list -deps ./cmd/tuios-agent-floor | grep layout`; record what still reaches `Compute`. `layout.Lift`, `Differences`, `Build`, `Floor` and `VariantName` (with `FloorSeed` and the variant table) stay in `layout`: the product uses them.
 - [ ] **Step 2: Decide where the code goes** with the owner's agreement before moving: (a) a new package imported only from `_test.go` files and from the two dev commands, or (b) `_test.go` files in `layout` exported through `export_test.go`. (b) cannot be imported by `blueprint`'s tests, so the closeness ratchet and `cmd/layoutdiff` need (a). Plan for (a).
-- [ ] **Step 3: Write the failing check**: a test that the production build of `cmd/tuios-office` does not link the today package (`go list -deps ./cmd/tuios-office` has no `layout/today`), and that `layout.VariantName` still gives floors -3 to 12 what it gives now (the table in `TestTheOfficeLayoutGivesEachFloorItsVariant`).
+- [ ] **Step 3: Write the failing check**: a test that the production build of `cmd/tuios-agent-floor` does not link the today package (`go list -deps ./cmd/tuios-agent-floor` has no `layout/today`), and that `layout.VariantName` still gives floors -3 to 12 what it gives now (the table in `TestTheOfficeLayoutGivesEachFloorItsVariant`).
 - [ ] **Step 4: Move the code** with its tests, change each import, and keep `layout.Differences`'s comparison unchanged.
 - [ ] **Step 5: Decide `cmd/layoutgen` and `cmd/layoutdiff`**: both are developer tools that read `Compute`. They may import the test-only package since they are not the program; the commit body says so.
 - [ ] **Step 6: Run** `go build ./... && go test -short ./... && golangci-lint run ./...`.
@@ -100,7 +100,7 @@ After Task 1 the linker already left `Compute` out of the program. Only values c
 - those values are computed on use, with behaviour unchanged (`TestTodaysSmallestOfficeIsWhatItWas`; the golden records are byte-identical);
 - `blueprint.Measure` takes the yardstick as a function, which `cmd/layoutdiff` and the tests pass;
 - `TestOnlyTheTestsAndToolsNameTodaysOffice` and `TestNothingInLayoutCallsTodaysOffice` scan the source;
-- `TestTheProgramLinksNoneOfTodaysOffice` builds `cmd/tuios-office` and `cmd/snap` and checks with `go tool nm` that neither links `Compute`'s code.
+- `TestTheProgramLinksNoneOfTodaysOffice` builds `cmd/tuios-agent-floor` and `cmd/snap` and checks with `go tool nm` that neither links `Compute`'s code.
 
 `cmd/layoutgen` and `cmd/layoutdiff` read `layout.Compute` as before. There is no `layout/today` package, so Step 3's `go list -deps` check is the symbol check.
 

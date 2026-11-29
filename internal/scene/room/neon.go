@@ -3,10 +3,10 @@ package room
 import (
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // neon is how lit a floor's sign is: a new mood fades in. A sign with no recent

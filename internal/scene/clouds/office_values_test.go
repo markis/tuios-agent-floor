@@ -3,8 +3,8 @@ package clouds_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/clouds"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clouds"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The office theme's view holds the clouds' own values: their tones under the

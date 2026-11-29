@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // Difference is one way two offices differ.

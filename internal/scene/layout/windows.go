@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // The north wall's floor-to-ceiling windows: where each one stands, in the
 // layout's own units, so every painter tiles the same windows and the elevator

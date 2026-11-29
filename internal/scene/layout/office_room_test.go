@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"testing"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // The office theme's [room] is today's room: each of its values is the

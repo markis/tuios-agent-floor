@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 func mustBuild(t *testing.T, f *Floor) *Scene {

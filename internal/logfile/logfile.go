@@ -16,7 +16,7 @@ import (
 
 const (
 	// program names the directory of all that it keeps between runs.
-	program = "tuios-office"
+	program = "tuios-agent-floor"
 	// maxBytes is how long the log gets before it is moved aside, replacing the one
 	// that was moved aside before it.
 	maxBytes = 1 << 20
@@ -62,7 +62,7 @@ func Writable(dir string) error {
 	if err != nil {
 		return fmt.Errorf("writing a file there: %w", cause(err))
 	}
-	_, err = f.WriteString("tuios-office\n")
+	_, err = f.WriteString("tuios-agent-floor\n")
 	err = errors.Join(err, f.Close(), os.Remove(f.Name()))
 	if err != nil {
 		return fmt.Errorf("writing a file there: %w", cause(err))

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 var area80 = image.Rect(0, 0, 80, 24)

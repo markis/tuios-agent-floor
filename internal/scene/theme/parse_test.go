@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/assets"
+	"tuios-agent-floor/assets"
 )
 
 func TestEveryVariantParses(t *testing.T) {

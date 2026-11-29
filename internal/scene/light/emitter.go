@@ -8,8 +8,8 @@ package light
 import (
 	"math"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // EmitterKind is what an emitter is, for the painter choosing its color.

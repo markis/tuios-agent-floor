@@ -9,12 +9,12 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/assets"
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 var normal = worldtest.Variant("normal")

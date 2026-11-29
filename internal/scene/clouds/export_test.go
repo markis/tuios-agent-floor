@@ -1,6 +1,6 @@
 package clouds
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // Today's clouds, as the code held them before the theme's view did: the
 // office's city-sky holds each value, and a sky holds them but for the glow it

@@ -3,7 +3,7 @@ package light
 import (
 	"testing"
 
-	"tuios-office/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/clock"
 )
 
 // wallClockMS is a WALL-CLOCK-scale epoch: the magnitude neonBreath's integer

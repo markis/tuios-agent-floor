@@ -4,8 +4,8 @@ import (
 	"math"
 	"slices"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // deskBandMinW is the band width that seats ONE desk: the two terms

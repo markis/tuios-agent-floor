@@ -437,7 +437,7 @@ func TestNothingOutsideLayoutReadsTodaysOffice(t *testing.T) {
 
 - [ ] **Step 4: Run everything**
 
-Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-office ./cmd/tuios-office`
+Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-agent-floor ./cmd/tuios-agent-floor`
 Expected: all pass, 0 issues, the binary builds, `git status --short internal/refimg` empty.
 
 - [ ] **Step 5: Write the notes file** for stage 3: the exact contract a file layout must fill (every exported field and method of `Scene` and `Waypoint` another package reads, with its reader's `file:line`), what `Compute` fills each from, and anything about the contract that turned out awkward.

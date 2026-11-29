@@ -3,8 +3,8 @@ package skyline
 import (
 	"testing"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 func bundled(tb testing.TB) *art.Pack {

@@ -1,6 +1,6 @@
-# tuios-office: design
+# tuios-agent-floor: design
 
-Date: 2026-11-26. Project: `/home/markis/src/tuios-office`, a new repo. Its
+Date: 2026-11-26. Project: `/home/markis/src/tuios-agent-floor`, a new repo. Its
 code is copied from the earlier office's `main` at fb7c9f5. That project itself
 is left as it is.
 
@@ -13,7 +13,7 @@ was going to grow its own zoom into an agent and a way to type into its terminal
 management. What it lacks is the office: the owner's agents drawn as people
 working at desks.
 
-So a new project, tuios-office, takes that office and runs it in a tuios
+So a new project, tuios-agent-floor, takes that office and runs it in a tuios
 pane. It shows the animated office of every agent tuios tracks. A click on an
 agent takes the owner to that agent's real pane in tuios.
 
@@ -24,7 +24,7 @@ The owner's words:
 - "tuios replaces it, drop the standalone mode."
 - Approach A (below): "go with A".
 - "Leave the earlier office directory as is, create another project and copy in what
-  you need from it, let's call this new plugin tuios-office".
+  you need from it, let's call this new plugin tuios-agent-floor".
 - On being a tuios plugin: "Use 2, eventually this will be a plugin, whichever
   is easier for you to develop." Option 2 was: the config key while developing,
   and a plugin manifest for when it's stable.
@@ -79,9 +79,9 @@ These would make the work a failure even if it ran.
   at fb7c9f5 with `git -C <earlier-office> archive fb7c9f5 <paths>`,
   which reads git's objects and never its working tree or `HEAD`. A zoom run
   may be working in that tree.
-- The Go module is `tuios-office` and the binary is `tuios-office`. Its config
-  is `~/.config/tuios-office/config.toml` and its log and crash file live in a
-  `tuios-office` state folder, so it never shares a file with the earlier office.
+- The Go module is `tuios-agent-floor` and the binary is `tuios-agent-floor`. Its config
+  is `~/.config/tuios-agent-floor/config.toml` and its log and crash file live in a
+  `tuios-agent-floor` state folder, so it never shares a file with the earlier office.
 - `.golangci.yml` is copied from the earlier office unchanged. It belongs to the owner.
   Never edit it. All code passes it with 0 issues.
 - `LICENSE` is copied unchanged (MIT, the original author's), since the art and
@@ -122,7 +122,7 @@ These would make the work a failure even if it ran.
 ## Approaches
 
 - **A. A program in a tuios pane.** Chosen by the owner, as a new project,
-  tuios-office, with its own lint config. Its program runs in a tuios pane,
+  tuios-agent-floor, with its own lint config. Its program runs in a tuios pane,
   reads agents from tuios's event stream, and asks tuios to focus a pane on a
   click. tuios is unchanged. The cost is that the office draws only inside its
   own pane. A was first framed as a tuios plugin. The builder check found that
@@ -142,7 +142,7 @@ These would make the work a failure even if it ran.
 
 ### How the office opens
 
-tuios-office is an ordinary program that runs in a tuios pane. It's opened two
+tuios-agent-floor is an ordinary program that runs in a tuios pane. It's opened two
 ways, one for now and one for later.
 
 **While developing: a key.** The owner's `~/.config/tuios/config.toml` gets one
@@ -152,7 +152,7 @@ entry:
 [[keybindings.command]]
 key = "prefix+alt+o"
 type = "pane"
-command = "tuios-office"
+command = "tuios-agent-floor"
 description = "Office"
 ```
 
@@ -161,10 +161,10 @@ the program exits. `description` is the entry's name in the command palette.
 A pane the person opens holds `admin` under the open default, so the office
 can list every session and move the focus without anything to approve, and a
 rebuild needs no approval either. The key `prefix+alt+o` is my call. Check it
-is free with `tuios keybinds doctor` after adding it. Running `tuios-office` by
+is free with `tuios keybinds doctor` after adding it. Running `tuios-agent-floor` by
 hand in any tuios pane works the same.
 
-The binary goes to `~/.local/bin/tuios-office`, which comes first on the
+The binary goes to `~/.local/bin/tuios-agent-floor`, which comes first on the
 owner's `PATH`. Its own name means the earlier binary is never touched.
 
 **Once it works: a plugin.** The owner said it will be a plugin eventually, and
@@ -173,7 +173,7 @@ in the last task, once the office works and rebuilds are rare:
 
 ```toml
 api = 1
-id = "local.tuios-office"
+id = "local.tuios-agent-floor"
 name = "Office"
 version = "0.1.0"
 description = "Your agents as people working in an office; click one to go to its pane"
@@ -184,23 +184,23 @@ platforms = ["linux"]
 grants = ["admin"]
 
 [[build]]
-command = ["go", "build", "-o", "bin/tuios-office", "./cmd/tuios-office"]
+command = ["go", "build", "-o", "bin/tuios-agent-floor", "./cmd/tuios-agent-floor"]
 
 [[process]]
 id = "office"
 run = "pane"
 title = "Open the office"
 placement = "split"
-command = ["./bin/tuios-office"]
+command = ["./bin/tuios-agent-floor"]
 ```
 
 A pane a plugin opens holds no more than the plugin, so the plugin asks for
 `admin`: listing every session and moving the focus both need it. The owner
 installs it from a terminal outside tuios with
-`tuios plugins install --grant admin /home/markis/src/tuios-office` and types
-`admin` to approve. The approval hashes `bin/tuios-office`, so each rebuild
+`tuios plugins install --grant admin /home/markis/src/tuios-agent-floor` and types
+`admin` to approve. The approval hashes `bin/tuios-agent-floor`, so each rebuild
 drops `admin` at the plugin's next start until the owner runs
-`tuios plugins approve --grant admin local.tuios-office` again. That's why the
+`tuios plugins approve --grant admin local.tuios-agent-floor` again. That's why the
 key is the development path. The two can coexist. `.gitignore` already ignores
 `bin/`, so the built binary stays out of git.
 
@@ -237,7 +237,7 @@ The source builds the `agent.Scene` itself. tuios has already merged hooks,
 screen rules and process checks into one state per pane, so the office takes
 that state as given. The earlier office's reducer isn't copied.
 
-The office's main, `cmd/tuios-office`, is written from the earlier office's
+The office's main, `cmd/tuios-agent-floor`, is written from the earlier office's
 `cmd/main.go`. That file defines a `live` interface with `Scene`,
 `Deaths`, `SetCapacities`, `Release`, `Retake`, `Failed` and `Done`, and
 `tui.Live` takes `Scene`, `Dead` and `Seats`. `Release` and `Retake` existed
@@ -326,11 +326,11 @@ From the earlier office's `main` at fb7c9f5:
 - `decode.ClaudeDeriveLabel`'s cwd rule, which becomes `agent.DeriveLabel`.
   `refimg` and the badge tests use it.
 - The earlier office's terminal handling, crash safety, signals, config warnings
-  and their tests, as `cmd/tuios-office`, without the feed.
+  and their tests, as `cmd/tuios-agent-floor`, without the feed.
 
 The program's own name changes everywhere it's said. The config and state
-folder become `tuios-office`, the log and messages say `tuios-office`, and the
-board's brand says `tuios-office` if the narrowest board shows it whole.
+folder become `tuios-agent-floor`, the log and messages say `tuios-agent-floor`, and the
+board's brand says `tuios-agent-floor` if the narrowest board shows it whole.
 
 Not copied: `internal/agent/feed`, `reduce`, `claude`, `decode`, `hook`, `proc`
 and `transcript`; `cmd/feed`; the `--socket` and `--claude-dir` flags; the hook
@@ -340,7 +340,7 @@ split view). Ctrl+Z still suspends the office in its pane, without the feed's
 hooks.
 
 The deferred items in the owner's earlier office notes about the scene, the TUI and
-tests carry over to tuios-office. Those about the feed, hooks, transcripts or
+tests carry over to tuios-agent-floor. Those about the feed, hooks, transcripts or
 tmux don't.
 
 ### Testing

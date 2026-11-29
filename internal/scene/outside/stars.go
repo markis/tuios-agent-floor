@@ -1,9 +1,9 @@
 package outside
 
 import (
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/rng"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The stars' hash: murmur64aM is crate::MURMUR64A_M (lib.rs:123) and

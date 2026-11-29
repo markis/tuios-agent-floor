@@ -3,7 +3,7 @@ package light
 import (
 	"testing"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // spillAt is the office theme's spill below a window at x from row 10, leaning

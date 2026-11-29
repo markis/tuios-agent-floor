@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strings"
 
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // Digest is everything of s a reader outside layout can see, as text: one fact

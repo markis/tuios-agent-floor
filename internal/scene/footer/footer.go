@@ -10,11 +10,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/text"
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/text"
+	"tuios-agent-floor/internal/scene/theme"
 )
 
 const (

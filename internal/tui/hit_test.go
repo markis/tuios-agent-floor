@@ -4,11 +4,11 @@ import (
 	"image"
 	"testing"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/text"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/text"
 )
 
 // Where a cell is over a figure or a badge: the last drawn, badges first.

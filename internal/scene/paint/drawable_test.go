@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // standIn paints a box, the pieces of one test told apart by their color.

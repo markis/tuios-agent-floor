@@ -3,7 +3,7 @@ package layout
 import (
 	"slices"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // The furniture roster: every physical thing the office stands on its floor or

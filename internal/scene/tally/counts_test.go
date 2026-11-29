@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/floor"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/floor"
 )
 
 var epoch = time.Unix(0, 0).UTC()

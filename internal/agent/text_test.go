@@ -69,7 +69,7 @@ func TestDeriveLabel(t *testing.T) {
 		name, source, cwd string
 		want              Label
 	}{
-		{"a cwd", "claude-code", "/home/u/src/tuios-office", CwdDerived("cc·tuios-office")},
+		{"a cwd", "claude-code", "/home/u/src/tuios-agent-floor", CwdDerived("cc·tuios-agent-floor")},
 		{"no cwd", "kimi", "", PrefixFallback("kimi")},
 		{"a basename that is only escapes", "claude-code", "/x/\x1b[31m", CwdDerived("cc·[31m")},
 	} {

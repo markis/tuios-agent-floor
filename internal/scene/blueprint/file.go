@@ -7,8 +7,8 @@ package blueprint
 import (
 	"fmt"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // Mark is how one column or row of a panel fills a pane.

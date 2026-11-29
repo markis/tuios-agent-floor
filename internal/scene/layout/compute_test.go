@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The seeds and widths of the reference's placement sweep the tests here reuse

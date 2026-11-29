@@ -3,7 +3,7 @@ package tui
 import (
 	"testing"
 
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 func rgbOf(c interface{ RGBA() (r, g, b, a uint32) }) pix.RGB {

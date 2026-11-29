@@ -8,11 +8,11 @@ import (
 	"testing/fstest"
 	"time"
 
-	"tuios-office/internal/refimg"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/refimg"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // artWorld is the office theme drawing every part an art kind can from art of

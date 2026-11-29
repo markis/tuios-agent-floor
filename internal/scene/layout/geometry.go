@@ -11,7 +11,7 @@
 // large, so sums are not clamped above.
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // maxCoord is the largest u16 coordinate, the cap the reference puts on a
 // union's size.

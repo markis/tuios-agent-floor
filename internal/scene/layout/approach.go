@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // Per-piece approach geometry: where does an agent stand when it visits a
 // waypoint? The waypoint's pos is its piece's geometric CENTER, which for

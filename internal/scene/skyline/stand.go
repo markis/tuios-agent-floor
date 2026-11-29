@@ -3,9 +3,9 @@ package skyline
 import (
 	"math"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // Stand is one building standing in a plane, its top-left in columns from the

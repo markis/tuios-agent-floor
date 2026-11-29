@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // DeskDelta is how many desks a layout seats more (+) or fewer (-) than

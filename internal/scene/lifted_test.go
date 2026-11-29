@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/paint"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/paint"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // liftedDesks is the most desks the lifted floors' test seats an agent at.

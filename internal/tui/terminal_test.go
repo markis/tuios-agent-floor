@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/panics"
+	"tuios-agent-floor/internal/panics"
 
 	"github.com/gdamore/tcell/v3"
 )

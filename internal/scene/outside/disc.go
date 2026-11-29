@@ -3,9 +3,9 @@ package outside
 import (
 	"math"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // discPart is what a point of the disc's reach is.

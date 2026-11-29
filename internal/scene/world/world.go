@@ -20,9 +20,9 @@ import (
 	"slices"
 	"strings"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/theme"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/theme"
 )
 
 // World is a theme, loaded: everything an office is drawn from but the

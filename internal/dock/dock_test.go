@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/dock"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/text"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/dock"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/text"
+	"tuios-agent-floor/internal/tuios"
 )
 
 func TestTheCellSaysWhoWorksAndWhoNeedsYou(t *testing.T) {

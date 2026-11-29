@@ -2,9 +2,9 @@
 package skyline
 
 import (
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // Plane is one of the three depths the city stands in, far to near.

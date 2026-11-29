@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/route"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/route"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // pollStepMS is the test poll beat (walk/tests.rs:157 POLL_STEP_MS).

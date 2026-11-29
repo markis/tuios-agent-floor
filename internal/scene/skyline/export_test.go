@@ -1,6 +1,6 @@
 package skyline
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // Today's city, as the code held it before the theme's view did: the office
 // theme's view must hold each value (skyline.rs:97-165).

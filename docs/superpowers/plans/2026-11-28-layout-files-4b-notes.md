@@ -63,7 +63,7 @@ The fish tank, the floor lamp and the whiteboard are not waypoints: agents do no
 ## Start-up and size
 
 - `load` over all 128 files: 87, 65 and 59 ms in three runs in the fix wave (the first the slowest); `open-floor` alone 0.2 ms. The final review measured 60 to 64 ms.
-- `go build ./cmd/tuios-office`: 9,272,037 bytes at c9f751a (before 4B), 13,325,439 at the fix wave's commit, 44% more. The final review measured 13,325,275 at e1c996f.
+- `go build ./cmd/tuios-agent-floor`: 9,272,037 bytes at c9f751a (before 4B), 13,325,439 at the fix wave's commit, 44% more. The final review measured 13,325,275 at e1c996f.
 
 ## From the final review, 2026-11-28
 

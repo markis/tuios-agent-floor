@@ -1,6 +1,6 @@
 package layout
 
-import "tuios-office/internal/scene/art"
+import "tuios-agent-floor/internal/scene/art"
 
 // SitsOn reports whether agents sit on e, an entry of pack's catalog: the stop
 // its seats are, or e itself where it has no seats, has a sitting pose. Only

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // officeWorld is the office theme, loaded once for every test, as the program

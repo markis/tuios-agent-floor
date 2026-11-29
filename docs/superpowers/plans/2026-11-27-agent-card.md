@@ -6,16 +6,16 @@
 
 **Architecture:** tuios's facts the office drops today (the tool's target, the prompt, model, cost, context, the subagent list) land on `agent.Slot`, made into safe display lines at the merge. Package `text` builds the card's rows from a slot (`CardRows`), lays them out and places them beside the figure inside the text area (`LayCard`), and carries the result as `Layer.Card`. `tui.Office.Paint` builds it for the lit agent every frame; `paintText` writes it last, over badges, bubbles and signs. The hit test never sees it.
 
-**Tech Stack:** Go 1.27.4, module `tuios-office`, tcell v3; no new dependencies.
+**Tech Stack:** Go 1.27.4, module `tuios-agent-floor`, tcell v3; no new dependencies.
 
 **Spec:** `docs/superpowers/specs/2026-11-27-agent-card-design.md`. Reference values, wire shapes, Go names and hazards cited below as "notes §N" are in `docs/superpowers/plans/2026-11-27-agent-card-notes.md`. Executors read all three.
 
 ## Global Constraints
 
-- The project is `/home/markis/src/tuios-office`, branch `card`. Never switch branches in this tree. The original source and the earlier office are read-only; tuios is read only at 135eb82 (`git -C /home/markis/src/tuios show 135eb82:<path>`).
+- The project is `/home/markis/src/tuios-agent-floor`, branch `card`. Never switch branches in this tree. The original source and the earlier office are read-only; tuios is read only at 135eb82 (`git -C /home/markis/src/tuios show 135eb82:<path>`).
 - Never build, install or run Rust, cargo, or any part of the original source. Put this line in every subagent's instructions, reviewers' included.
 - No test or agent contacts the owner's live tuios daemon or socket (anything under `/run/user/1000/tuios`, `$TUIOS_SOCKET`), reads their Claude files, or touches their tmux. The existing scratch-daemon e2e test is the only thing that runs tuios.
-- `.golangci.yml` belongs to the owner and is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report. misspell is US: no British spellings in identifiers or comments ("colour", "centre", "behaviour", "grey"). Formatting is gofumpt and goimports with module path `tuios-office`.
+- `.golangci.yml` belongs to the owner and is never edited. `golangci-lint run ./...` (v2.15.0) reports 0 issues at every commit; a `//nolint` only as one line naming the linter with a true reason, listed in the task report. misspell is US: no British spellings in identifiers or comments ("colour", "centre", "behaviour", "grey"). Formatting is gofumpt and goimports with module path `tuios-agent-floor`.
 - Gate before each commit and at the end, all clean: `gofmt -l .` prints nothing; `go vet ./...`; `golangci-lint run ./...` 0 issues; `go mod tidy -diff` prints nothing; `go test -race -count=1 ./...` passes.
 - Commit subjects in the repo's style (`feat:`, `fix:`, `test:`, `docs:`), each message ending with exactly these two lines:
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
@@ -260,7 +260,7 @@
 - [ ] **Step 1: Update `README.md`.** After the list of keys in the office, one paragraph: pointing at a figure, or picking it with Tab, opens its card beside it: what the agent is doing and on what, the last prompt you gave it, its folder, the model, how long it has been in its state, its context and cost when tuios knows them, and what its subagents are doing. A click still goes to the agent's pane, even under the card.
 - [ ] **Step 2: Run the full gate.** Expected: clean.
 - [ ] **Step 3: Commit** `docs: the agent card in the README`.
-- [ ] **Step 4: Write the owner's check list into the task report** (no file), for the controller to hand on. In a tuios pane with the office open (after `go build -o ~/.local/bin/tuios-office ./cmd/tuios-office`, the owner's step):
+- [ ] **Step 4: Write the owner's check list into the task report** (no file), for the controller to hand on. In a tuios pane with the office open (after `go build -o ~/.local/bin/tuios-agent-floor ./cmd/tuios-agent-floor`, the owner's step):
   1. Point at an agent: a card opens a cell right of the figure (left of it near the right edge), from its head down, the badge left clear. Move off: it closes. Tab to the same agent: the same card in the same place; Esc closes it.
   2. A working Claude Code pane: `● working · Bash` in the tool's color, the command under it, `› ` your last prompt, `▤` the folder's tail, `◷ 4m working · ctx 612k`. With the status line feed installed: `★ opus`, `ctx 612k/1M`, `$1.20`; at 80 percent or more `near` in the warning color.
   3. A pane asking for you: `◐ needs you` and `?` with the reason.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"tuios-office/assets"
+	"tuios-agent-floor/assets"
 )
 
 func bundled(t *testing.T) *Pack {

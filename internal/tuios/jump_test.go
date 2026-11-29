@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/tuios"
 )
 
 // jumpOffice is an office of the agents rows, whose focus verbs answer ok, and

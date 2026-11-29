@@ -117,7 +117,7 @@ func TestTheFramesStartWhereItWas(t *testing.T) {
 		t.Errorf("%d frames in %q", n, p.Error())
 	}
 	lines := strings.Split(p.Report(), "\n")
-	if !strings.HasPrefix(lines[0], "panic with a string") || !strings.HasPrefix(lines[1], "\ttuios-office/internal/panics.throw (") ||
+	if !strings.HasPrefix(lines[0], "panic with a string") || !strings.HasPrefix(lines[1], "\ttuios-agent-floor/internal/panics.throw (") ||
 		strings.Count(p.Report(), "panics.nested") != 11 || !strings.Contains(p.Report(), "panics.Run") || lines[len(lines)-1] != "" {
 		t.Errorf("%q", p.Report())
 	}

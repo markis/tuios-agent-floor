@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/dock"
-	"tuios-office/internal/logfile"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/tuios"
-	"tuios-office/internal/tuios/tuiostest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/dock"
+	"tuios-agent-floor/internal/logfile"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/tuios"
+	"tuios-agent-floor/internal/tuios/tuiostest"
 )
 
 // cleared is the mark texts notes for a clear of the cell.
@@ -219,7 +219,7 @@ func TestOpenRunsTuiosPluginsOpen(t *testing.T) {
 	if code := command([]string{"--open"}, ownEnv(t, "TUIOS_BIN", "/opt/tuios"), &out, of); code != 0 {
 		t.Fatalf("exit %d: %s", code, out.String())
 	}
-	if want := []string{"/opt/tuios", "plugins", "open", "local.tuios-office", "office"}; !slices.Equal(argv, want) {
+	if want := []string{"/opt/tuios", "plugins", "open", "local.tuios-agent-floor", "office"}; !slices.Equal(argv, want) {
 		t.Errorf("exec got %q, want %q", argv, want)
 	}
 
@@ -302,7 +302,7 @@ func (r *openRun) opened(t *testing.T) bool {
 	t.Helper()
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	want := []string{"/opt/tuios", "plugins", "open", "local.tuios-office", "office"}
+	want := []string{"/opt/tuios", "plugins", "open", "local.tuios-agent-floor", "office"}
 	switch {
 	case len(r.ran) == 0:
 		return false

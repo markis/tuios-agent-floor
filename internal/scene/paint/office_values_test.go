@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/paint"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/paint"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The office theme's parts hold the painter's own values: the carpet's speckle,

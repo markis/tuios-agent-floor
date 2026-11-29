@@ -19,12 +19,12 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/panics"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout/layouttest"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/tui"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/panics"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout/layouttest"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/tui"
 )
 
 func env(kv ...string) func(string) string {
@@ -127,7 +127,7 @@ func TestHelpPrintsTheUsageAndNoError(t *testing.T) {
 	if _, err := parseOptions([]string{"-h"}, ownEnv(t), &out); !errors.Is(err, flag.ErrHelp) {
 		t.Fatalf("err = %v, want %v", err, flag.ErrHelp)
 	}
-	if n := strings.Count(out.String(), "Usage of tuios-office"); n != 1 {
+	if n := strings.Count(out.String(), "Usage of tuios-agent-floor"); n != 1 {
 		t.Errorf("usage printed %d times, want 1:\n%s", n, out.String())
 	}
 }
@@ -274,7 +274,7 @@ func TestACrashWhileOpeningIsNoCleanEnd(t *testing.T) {
 	if !errors.Is(err, tui.ErrCrashed) || !strings.Contains(err.Error(), "panic with a string") || strings.Contains(err.Error(), marker) {
 		t.Errorf("run = %v", err)
 	}
-	if text := fileText(t, filepath.Join(dir, "tuios-office", "crash.log")); strings.Count(text, "panic with a string") != 1 {
+	if text := fileText(t, filepath.Join(dir, "tuios-agent-floor", "crash.log")); strings.Count(text, "panic with a string") != 1 {
 		t.Errorf("reported %q", text)
 	}
 	stopped := &office{term: &crashingTerminal{err: errNotEnded}, world: loadOffice, start: quietly}
@@ -318,7 +318,7 @@ func TestWhatACrashSaysIsSafeToShow(t *testing.T) {
 		t.Errorf("run = %v", err)
 	}
 	line, rest, _ := strings.Cut(shown.String(), "\n")
-	if rest != "" || strings.ContainsFunc(line, agent.IsTerminalUnsafe) || !strings.Contains(line, "pe/tuios-office/crash.log") {
+	if rest != "" || strings.ContainsFunc(line, agent.IsTerminalUnsafe) || !strings.Contains(line, "pe/tuios-agent-floor/crash.log") {
 		t.Errorf("it says %q", shown.String())
 	}
 }
@@ -336,7 +336,7 @@ func TestWithNoStateDirectoryNothingIsWritten(t *testing.T) {
 		if err := run(&o, getenv, &shown, program("the theme's load")); !errors.Is(err, tui.ErrCrashed) {
 			t.Errorf("run = %v", err)
 		}
-		if line := shown.String(); !strings.HasPrefix(line, "tuios-office: crashed: panic with a string at ") ||
+		if line := shown.String(); !strings.HasPrefix(line, "tuios-agent-floor: crashed: panic with a string at ") ||
 			strings.Count(line, "\n") != 1 || strings.Contains(line, "report") {
 			t.Errorf("it says %q", line)
 		}
@@ -355,7 +355,7 @@ func TestFlagsAreGone(t *testing.T) {
 		if code := command(args, ownEnv(t, "TERM", "xterm-256color"), &shown, of); code != 2 {
 			t.Errorf("%v: exits with %d, want 2", args, code)
 		}
-		if !strings.Contains(shown.String(), "\ntuios-office: reading the flags: flag provided but not defined") {
+		if !strings.Contains(shown.String(), "\ntuios-agent-floor: reading the flags: flag provided but not defined") {
 			t.Errorf("%v: says %q", args, shown.String())
 		}
 	}

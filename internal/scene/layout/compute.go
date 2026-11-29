@@ -3,8 +3,8 @@ package layout
 import (
 	"slices"
 
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/rng"
 )
 
 // Computing an office: the size gate, the floor's zones and the order its pieces
@@ -20,7 +20,7 @@ import (
 // pods.go and decor_place.go, and parts of rooms.go, walls.go, mask.go,
 // contract.go, decor.go and placement.go) are not linked into the program,
 // nor computed as the package starts. Three tests guard that:
-// TestTheProgramLinksNoneOfTodaysOffice (internal/scene) builds cmd/tuios-office
+// TestTheProgramLinksNoneOfTodaysOffice (internal/scene) builds cmd/tuios-agent-floor
 // and cmd/snap and reads their symbols;
 // TestOnlyTheTestsAndToolsNameTodaysOffice (internal/scene) lets only tests,
 // layouttest and the two commands name Compute or MinSize outside this package;

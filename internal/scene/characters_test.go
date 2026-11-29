@@ -10,13 +10,13 @@ import (
 	"testing/fstest"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/figure"
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/rng"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/figure"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/rng"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // castKeys are the keys the test cast's seven characters are drawn in, one

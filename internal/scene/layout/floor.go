@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"tuios-office/internal/scene/art"
+	"tuios-agent-floor/internal/scene/art"
 )
 
 // Placed is one catalog piece standing on a floor.

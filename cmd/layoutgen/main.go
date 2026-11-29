@@ -22,9 +22,9 @@ import (
 	"strconv"
 	"strings"
 
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // floors is how many floors layoutgen writes today's office of: floors 0 to 9.

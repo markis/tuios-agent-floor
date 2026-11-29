@@ -3,8 +3,8 @@ package skyline_test
 import (
 	"testing"
 
-	"tuios-office/internal/scene/skyline"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/skyline"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The office theme's view holds the city's own values: each plane's depth, the

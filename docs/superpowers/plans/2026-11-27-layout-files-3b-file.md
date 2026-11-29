@@ -118,7 +118,7 @@ t  ..........D...D.............
 - Create `assets/layouts/open-floor.layout`; modify `assets/assets.go` to embed `layouts/*.layout`.
 - Modify `internal/scene/layout/golden_test.go` and `testdata/floors.golden` (Task 1 only); `internal/scene/layout/floor.go` (one exported helper for the floor's box).
 - Modify `internal/scene/engine.go`, `internal/scene/floor/capacity.go`, `internal/tui/office.go`: the layout's name.
-- Modify `internal/config/config.go`, `cmd/tuios-office/main.go`, `cmd/snap/main.go`: `layout` and `--layout`.
+- Modify `internal/config/config.go`, `cmd/tuios-agent-floor/main.go`, `cmd/snap/main.go`: `layout` and `--layout`.
 - Create `docs/LAYOUTS.md`; modify `README.md`.
 
 ---
@@ -508,7 +508,7 @@ func TestTheTooSmallNoticeNamesTheChosenLayoutsSize(t *testing.T) { /* it shows 
 
 - [ ] **Step 2: Run and see them fail.**
 
-- [ ] **Step 3: Implement.** `blueprint.Load` is called where the pack is loaded (`cmd/tuios-office/main.go`, `cmd/snap/main.go`, and the engine's test helper); a load error is a startup error like a bad pack's.
+- [ ] **Step 3: Implement.** `blueprint.Load` is called where the pack is loaded (`cmd/tuios-agent-floor/main.go`, `cmd/snap/main.go`, and the engine's test helper); a load error is a startup error like a bad pack's.
 
 - [ ] **Step 4: Run** `go test -short ./...` — PASS, both golden files and the reference images unchanged. Lint.
 
@@ -524,13 +524,13 @@ git commit -m "feat: the office asks for a floor by its layout's name"
 ### Task 6: Choosing a layout
 
 **Files:**
-- Modify: `internal/config/config.go`, `config_test.go`; `cmd/tuios-office/main.go` and its tests; `cmd/snap/main.go`, `main_test.go`
+- Modify: `internal/config/config.go`, `config_test.go`; `cmd/tuios-agent-floor/main.go` and its tests; `cmd/snap/main.go`, `main_test.go`
 - Create: `docs/LAYOUTS.md`; modify `README.md`
 
 **Interfaces:**
-- Produces: `config.Config.Layout string` (a built-in layout's name, or "" where the file names none); a flag `--layout NAME` on `tuios-office` and on `snap`.
+- Produces: `config.Config.Layout string` (a built-in layout's name, or "" where the file names none); a flag `--layout NAME` on `tuios-agent-floor` and on `snap`.
 
-Behaviour, mirroring `theme` (`internal/config/config.go:220`, `cmd/tuios-office/main.go:98-130`):
+Behaviour, mirroring `theme` (`internal/config/config.go:220`, `cmd/tuios-agent-floor/main.go:98-130`):
 - `layout = "open-floor"` in `config.toml` chooses it. A value that is no string, or names no layout, leaves the default and adds a warning that names the value and lists the layouts there are.
 - `--layout NAME` overrides the config. A name no layout has is an error that lists the layouts there are; `--layout ""` is an error too.
 - With neither, today's office.
@@ -549,7 +549,7 @@ func TestTheConfigChoosesALayout(t *testing.T) {
 	// layout = "nope" -> "", one warning holding "nope" and "open-floor"
 	// layout = 3 -> "", one warning; no layout key -> "", none
 }
-// cmd/tuios-office
+// cmd/tuios-agent-floor
 func TestTheFlagChoosesALayout(t *testing.T) {
 	// --layout open-floor -> the office's layout is "open-floor", over a config that names none or another
 	// --layout nope -> an error holding "nope" and "open-floor"; --layout "" -> an error
@@ -568,7 +568,7 @@ func TestSnapDrawsALayout(t *testing.T) {
 
 - [ ] **Step 4: Run everything**
 
-Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-office ./cmd/tuios-office && go run ./cmd/snap --layout open-floor --cols 168 --rows 59 --agents 6 "$TMPDIR/open-floor.png"`
+Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-agent-floor ./cmd/tuios-agent-floor && go run ./cmd/snap --layout open-floor --cols 168 --rows 59 --agents 6 "$TMPDIR/open-floor.png"`
 Expected: all pass, 0 issues, the binary builds, and the PNG is written. Read the PNG and say in the report what it shows.
 
 - [ ] **Step 5: Commit**
@@ -589,7 +589,7 @@ git commit -m "feat: layout in the config and --layout choose a built-in layout"
 
 - [ ] **Step 2: The whole suite, the linter and the build.**
 
-Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-office ./cmd/tuios-office`
+Run: `go test -short ./... && golangci-lint run ./... && go build -o bin/tuios-agent-floor ./cmd/tuios-agent-floor`
 
 - [ ] **Step 3: The notes for stage 4**: what the format can't yet say that today's five variants need, taken from the 3A notes' "Gaps stage 4 must close" and from writing `open-floor` (every time the author wanted something the format lacked); the exact resolve rules as built; and how long a floor takes to resolve and build beside `Compute`.
 

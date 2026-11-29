@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"tuios-office/internal/config"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/config"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // todaysNames are the six themes there were before themes were directories:

@@ -3,8 +3,8 @@ package scene
 import (
 	"testing"
 
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // Each span of the deep table has its lamp at its candle: the lamp is on the

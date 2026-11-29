@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/world"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/world"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // A sign of art has no tube to light: its floor's sign is dark whatever the

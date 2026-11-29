@@ -4,10 +4,10 @@ import (
 	"math"
 	"testing"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // The office a 192x80 terminal shows, its last row the footer's.

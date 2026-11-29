@@ -6,9 +6,9 @@ import (
 	"slices"
 	"sync"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/panics"
-	"tuios-office/internal/tuios"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/panics"
+	"tuios-agent-floor/internal/tuios"
 )
 
 // fakeLive stands in for a tuios.Source: a test says who is in the office and what is wrong, and

@@ -1,4 +1,4 @@
-# tuios-office
+# tuios-agent-floor
 
 An animated pixel office for a [tuios](https://github.com/Gaurav-Gosain/tuios) pane: one figure per agent pane, at a desk, busy or idle.
 
@@ -6,9 +6,9 @@ The office is based on an earlier MIT-licensed office project (see `LICENSE`), w
 
 ## Usage
 
-`tuios-office` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window and, for another machine, open-host-connection) when you pick a figure, and as a plugin it sets its dock cell (plugin-cell); it never types into a pane. In its state directory only its log and its crash file. As the plugin's pane, it also records that pane in the plugin's state folder while it is open, so that the dock cell can bring it to the front.
+`tuios-agent-floor` runs inside a tuios pane. It reads the agents tuios tracks from tuios's socket, `$TUIOS_SOCKET` (else tuios's default place for it), and `$TUIOS_SESSION` names the pane's session. It reads, and only ever moves tuios's focus (switch-session and focus-window and, for another machine, open-host-connection) when you pick a figure, and as a plugin it sets its dock cell (plugin-cell); it never types into a pane. In its state directory only its log and its crash file. As the plugin's pane, it also records that pane in the plugin's state folder while it is open, so that the dock cell can bring it to the front.
 
-    tuios-office [--theme THEME[/VARIANT]] [--layout NAME] [--motion MODE] [--max-desks N]
+    tuios-agent-floor [--theme THEME[/VARIANT]] [--layout NAME] [--motion MODE] [--max-desks N]
 
 - `--theme`: the theme and its colour variant, such as `office/dracula` (default: the config's, else `office`, in its first variant, `normal`). A variant's name alone, such as `dracula`, is that variant of `office`. See Themes below.
 - `--layout`: the office's layout, a built-in one such as `open-floor` or `office` (default: the config's, else the theme's, which for `office` is `office`). See Layouts below.
@@ -23,7 +23,7 @@ Switching floors drops a floor's walks; when you look at it again they are worke
 
 The windows look out on a city that stays as it is, under a sky that keeps the hour: the sun and the moon on their arcs, stars at night, dawn and dusk. The clouds are the machine's CPU over the last ten minutes, the oldest at the west end of the windows, just past the neon sign, and the newest at the east: the busier it was, the more and the bigger the clouds, and they drift west as time passes. The sky starts clear when the office opens, and a machine whose CPU can't be read shows no clouds. A pane too small to show any sky east of the sign shows no clouds. Under `--motion still` the clouds step once every 15 seconds.
 
-The config file is `$XDG_CONFIG_HOME/tuios-office/config.toml`, else `~/.config/tuios-office/config.toml`. Its keys are `theme`, `layout`, `motion` and `max-desks`, and `[[pets]]` stanzas for the pets. A theme, layout or motion it doesn't know, or a `max-desks` of 0, is left at its default, with a warning where the office is run. A value of the wrong type, such as `theme = 3`, makes the file malformed: all its settings go back to their defaults, with a warning.
+The config file is `$XDG_CONFIG_HOME/tuios-agent-floor/config.toml`, else `~/.config/tuios-agent-floor/config.toml`. Its keys are `theme`, `layout`, `motion` and `max-desks`, and `[[pets]]` stanzas for the pets. A theme, layout or motion it doesn't know, or a `max-desks` of 0, is left at its default, with a warning where the office is run. A value of the wrong type, such as `theme = 3`, makes the file malformed: all its settings go back to their defaults, with a warning.
 
 ## Themes
 
@@ -33,7 +33,7 @@ A theme is the whole look of the office: its layout, its room and furniture, how
 - `study-room`: a library's study room around one long wooden table, with a plank floor, a wainscoted wall, arched windows onto a sky with no city (the CPU's clouds cross it), a carved sign and a brass clock. Its variants are `day` and `night`, and `day` is its first. It is built on `office` and takes from it what it doesn't draw anew, and its layout is the built-in `study-room`.
 - `hawkthorne`: the fan game Journey to the Center of Hawkthorne's study room with its characters as the agents, Jeff, Britta, Abed and the rest, cut from the game's sprites at half size, twice as tall as the study room's figures. The room's blue diamond wallpaper, grey blinds, purple carpet, plaque, clock, tall plant, potted plant and red chairs are the game's; its door follows the owner's reference, and a lounge on the left holds two couches after the game's couch2 around a coffee table, a red chair stands at each end of the table and a supply counter with a globe and paper boxes under the windows, its cork board of flyers on the band above, an old desktop with a stack of red encyclopedias in the north-west corner, a small TV on a cart beside it and an air vent in the floor by the table, after the show's room. The rest of its furniture is the study room's, in the show's light oak and burnt orange, and its light is the study room's. Its variants are `day` and `night`, and `day` is its first. It is built on `study-room`, with the owner's door and a deeper table, and it is made for its own layout, the built-in `hawkthorne`, whose table is deep enough for characters that tall. The art is the game's, licensed CC BY-NC 4.0, and is for non-commercial use only: `assets/themes/hawkthorne/CREDITS.md` credits Project Hawkthorne, links the license and says what was changed. It needs a pane of at least 64 columns by 40 rows: a smaller one, such as 63x40, 64x39 or 80x24, reads "too small", where `study-room` and `office` still draw.
 
-Choose a theme and a variant with `theme = "office/dracula"` in the config file or `--theme office/dracula` on the command line, or `theme = "study-room"` and `"study-room/night"` for the study room, and `theme = "hawkthorne"` and `"hawkthorne/night"` for the fan game's cast. A theme's name alone, `office`, `study-room` or `hawkthorne`, draws its first variant. A variant's name alone, `theme = "dracula"`, is that variant of `office`, so a config written before there were themes keeps working. A theme or variant the office doesn't have gives a warning in the config file and falls back to `office`; on the command line it is an error that lists every `theme/variant` pair, as `tuios-office --help` does.
+Choose a theme and a variant with `theme = "office/dracula"` in the config file or `--theme office/dracula` on the command line, or `theme = "study-room"` and `"study-room/night"` for the study room, and `theme = "hawkthorne"` and `"hawkthorne/night"` for the fan game's cast. A theme's name alone, `office`, `study-room` or `hawkthorne`, draws its first variant. A variant's name alone, `theme = "dracula"`, is that variant of `office`, so a config written before there were themes keeps working. A theme or variant the office doesn't have gives a warning in the config file and falls back to `office`; on the command line it is an error that lists every `theme/variant` pair, as `tuios-agent-floor --help` does.
 
 The theme's layout is the default. `layout =` in the config and `--layout` still choose another, and it is checked against the theme's furniture catalog as the office starts: a layout that uses a piece the theme lacks is refused there, with the piece named (see `docs/LAYOUTS.md`). So the layout `hawkthorne`, whose deep table only that theme's pack has, is refused under `office` and `study-room`. The `hawkthorne` theme draws on other layouts, but its characters are then seated at desks spaced for smaller figures, and overlap where the desks are close.
 
@@ -41,7 +41,7 @@ A theme can bring its own characters. The study room has seven, each drawn in ev
 
 ## Layouts
 
-With no layout chosen the office is the layout `office`: the office the program used to draw by its own code, now drawn as layout files. Each floor takes the file of the variant that office gave it, and `office` is still a name you can choose (`layout = "office"` or `--layout office`). Floor 0 is exact at the three reference panes; the other floors are exact only where each drawing was made. Elsewhere it seats the original's number of desks on nearly every pane up to 320x220 pixels, but it often puts the desks, and the stops agents walk to, in other places, so agents often sit at other desks than before; `docs/office-files-differences.md` measures how often and lists what stays different, and the numbers in this paragraph come from it. On panes larger than 320x220 pixels the files are accepted as they are: there they mostly seat more desks than the original office did, up to 62 more at the largest pane measured (1000x798), and a few fewer on some wide ones (the last table of that document). The original office is not in the program any more. Its code, `layout.Compute`, stays in the source as the yardstick: the tests and the two developer commands (`cmd/layoutgen`, `cmd/layoutdiff`) compare the files against it, and a test checks that the built `tuios-office` and `snap` programs link none of it. `open-floor` is another built-in layout: a lounge and a pantry on the west, rows of desks that grow with the pane, and a lane along the south. The five files `office` is made of can be chosen too: `office-standard`, `office-senior`, `office-open-plan`, `office-lounge` and `office-dense` each put that one variant on every floor. Choose one by name with `layout = "open-floor"` in the config file or `--layout open-floor` (or `office`) on the command line, and look at it without running the office with `go run ./cmd/snap --layout open-floor out.png`. `open-floor` needs a pane at least 94 columns wide and 35 rows tall; a smaller one reads "too small".
+With no layout chosen the office is the layout `office`: the office the program used to draw by its own code, now drawn as layout files. Each floor takes the file of the variant that office gave it, and `office` is still a name you can choose (`layout = "office"` or `--layout office`). Floor 0 is exact at the three reference panes; the other floors are exact only where each drawing was made. Elsewhere it seats the original's number of desks on nearly every pane up to 320x220 pixels, but it often puts the desks, and the stops agents walk to, in other places, so agents often sit at other desks than before; `docs/office-files-differences.md` measures how often and lists what stays different, and the numbers in this paragraph come from it. On panes larger than 320x220 pixels the files are accepted as they are: there they mostly seat more desks than the original office did, up to 62 more at the largest pane measured (1000x798), and a few fewer on some wide ones (the last table of that document). The original office is not in the program any more. Its code, `layout.Compute`, stays in the source as the yardstick: the tests and the two developer commands (`cmd/layoutgen`, `cmd/layoutdiff`) compare the files against it, and a test checks that the built `tuios-agent-floor` and `snap` programs link none of it. `open-floor` is another built-in layout: a lounge and a pantry on the west, rows of desks that grow with the pane, and a lane along the south. The five files `office` is made of can be chosen too: `office-standard`, `office-senior`, `office-open-plan`, `office-lounge` and `office-dense` each put that one variant on every floor. Choose one by name with `layout = "open-floor"` in the config file or `--layout open-floor` (or `office`) on the command line, and look at it without running the office with `go run ./cmd/snap --layout open-floor out.png`. `open-floor` needs a pane at least 94 columns wide and 35 rows tall; a smaller one reads "too small".
 
 `study-room` is another built-in layout: a library's study room around one long wooden table, its agents seated on both sides of it, with bookcases, a chalkboard and a few fantasy touches in a warm storybook palette of its own sprites. The table grows longer with the pane (8 seats at 100x40 cells, 16 at 168x59, 22 at 226x75), and smaller panes, down to the smallest an office fits, get smaller drawings of the room. The guide's "The `study-room` layout" section describes it.
 
@@ -55,7 +55,7 @@ A layout is a text file you draw as a grid of characters. `docs/LAYOUTS.md` is t
 
 Build the binary where your `PATH` finds it:
 
-    go build -o ~/.local/bin/tuios-office ./cmd/tuios-office
+    go build -o ~/.local/bin/tuios-agent-floor ./cmd/tuios-agent-floor
 
 Then add one entry to `~/.config/tuios/config.toml`:
 
@@ -63,11 +63,11 @@ Then add one entry to `~/.config/tuios/config.toml`:
 [[keybindings.command]]
 key = "prefix+alt+o"
 type = "pane"
-command = "tuios-office"
+command = "tuios-agent-floor"
 description = "Office"
 ```
 
-`type = "pane"` opens a new pane next to the focused one and closes it when the office exits; `description` is its name in the command palette. Check that the key is free with `tuios keybinds doctor`. Running `tuios-office` by hand in any tuios pane works the same.
+`type = "pane"` opens a new pane next to the focused one and closes it when the office exits; `description` is its name in the command palette. Check that the key is free with `tuios keybinds doctor`. Running `tuios-agent-floor` by hand in any tuios pane works the same.
 
 Keys in the office:
 
@@ -85,7 +85,7 @@ Agents on machines you linked with `tuios hosts` work in the same office and tak
 
 The office needs the pane's `admin` grant to list every session and to move tuios's focus. A pane you open from a key binding holds `admin` under tuios's open default, so nothing needs approving.
 
-The config lives at `~/.config/tuios-office/config.toml`. A `config.toml` from the earlier office can be copied there, since the keys are the same.
+The config lives at `~/.config/tuios-agent-floor/config.toml`. A `config.toml` from the earlier office can be copied there, since the keys are the same.
 
 The furniture is described in `assets/themes/office/pack.toml`, one `[furniture.NAME]` table per piece. A table's numbers set the piece's size, the ground it blocks, where agents stand and sit at it and how long they stay; change one and the office follows. Its art comes from its sprite, or from its built-in painter.
 
@@ -107,19 +107,19 @@ tuios reads the terminal's colour support when the client starts, so detach, ope
 
 `tuios-plugin.toml` at the root of this repo makes it a tuios plugin. From a terminal outside tuios:
 
-    tuios plugins install --grant admin /home/markis/src/tuios-office
+    tuios plugins install --grant admin /home/markis/src/tuios-agent-floor
 
-and type `admin` to approve. A pane a plugin opens holds no more than the plugin, so it asks for `admin`: listing every session and moving the focus both need it. The approval covers the hash of `bin/tuios-office`, so each rebuild drops `admin` at the plugin's next start until you run this again:
+and type `admin` to approve. A pane a plugin opens holds no more than the plugin, so it asks for `admin`: listing every session and moving the focus both need it. The approval covers the hash of `bin/tuios-agent-floor`, so each rebuild drops `admin` at the plugin's next start until you run this again:
 
-    tuios plugins approve --grant admin local.tuios-office
+    tuios plugins approve --grant admin local.tuios-agent-floor
 
 Until then the plugin cannot list sessions or set its cell. That is why the key binding is the way to run it while you change the code. The two can coexist.
 
-The plugin also adds a dock cell on the right, `office ●N ◐M`, which says how many agents work and how many need you. Clicking it brings the office's pane to the front, or opens one when none is open. A startup process (`tuios-office --dock`) keeps the cell current, and it always runs, whether or not the office is open.
+The plugin also adds a dock cell on the right, `office ●N ◐M`, which says how many agents work and how many need you. Clicking it brings the office's pane to the front, or opens one when none is open. A startup process (`tuios-agent-floor --dock`) keeps the cell current, and it always runs, whether or not the office is open.
 
-tuios runs that process when the daemon starts, when you enable the plugin, and when an install restarts the plugin. An install made before the plugin had a dock cell needs the install command above again, or a daemon restart, to start the dock: `approve` does not run the startup process of a plugin that has already started. After a rebuild, the dock that runs keeps the old binary until the plugin restarts. tuios 0.13.3 has no `tuios plugins restart`, so run the install command again, or `tuios plugins disable local.tuios-office` and then `tuios plugins enable local.tuios-office`.
+tuios runs that process when the daemon starts, when you enable the plugin, and when an install restarts the plugin. An install made before the plugin had a dock cell needs the install command above again, or a daemon restart, to start the dock: `approve` does not run the startup process of a plugin that has already started. After a rebuild, the dock that runs keeps the old binary until the plugin restarts. tuios 0.13.3 has no `tuios plugins restart`, so run the install command again, or `tuios plugins disable local.tuios-agent-floor` and then `tuios plugins enable local.tuios-agent-floor`.
 
-The dock writes its warnings to the office's log, `$XDG_STATE_HOME/tuios-office/tuios-office.log` (else `~/.local/state/tuios-office/tuios-office.log`), as they happen, and to its stderr. `tuios plugins log local.tuios-office` shows that stderr only once the dock has ended: tuios keeps a process's output when it ends, and the dock runs until it fails, or until disabling or restarting the plugin kills it. A daemon that stops takes that log with it. The plugin runs on Linux and macOS.
+The dock writes its warnings to the office's log, `$XDG_STATE_HOME/tuios-agent-floor/tuios-agent-floor.log` (else `~/.local/state/tuios-agent-floor/tuios-agent-floor.log`), as they happen, and to its stderr. `tuios plugins log local.tuios-agent-floor` shows that stderr only once the dock has ended: tuios keeps a process's output when it ends, and the dock runs until it fails, or until disabling or restarting the plugin kills it. A daemon that stops takes that log with it. The plugin runs on Linux and macOS.
 
 ### Tests against a real tuios
 

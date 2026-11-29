@@ -10,9 +10,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"tuios-office/assets"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/layout"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/layout"
 )
 
 // The layouts built into the binary: assets/layouts/*.layout, each named for

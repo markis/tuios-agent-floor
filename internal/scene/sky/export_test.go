@@ -1,6 +1,6 @@
 package sky
 
-import "tuios-office/internal/scene/pix"
+import "tuios-agent-floor/internal/scene/pix"
 
 // Today's sky, as the code held it before the theme's parts did: the office
 // theme's parts must hold each value.

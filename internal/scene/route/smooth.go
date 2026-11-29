@@ -3,8 +3,8 @@ package route
 import (
 	"slices"
 
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/physics"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/physics"
 )
 
 // detourMargin is how far past the box a segment spans pixelDetour searches: the

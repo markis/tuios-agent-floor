@@ -3,9 +3,9 @@ package clouds
 import (
 	"math"
 
-	"tuios-office/internal/scene/pix"
-	"tuios-office/internal/scene/sky"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/internal/scene/pix"
+	"tuios-agent-floor/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // band is which of its tones a cloud cell is drawn in (clouds.rs:38 Band): an

@@ -3,9 +3,9 @@ package text
 import (
 	"slices"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/pix"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/pix"
 )
 
 // Icon is a symbol in a line of text, named by what it means; a terminal writes

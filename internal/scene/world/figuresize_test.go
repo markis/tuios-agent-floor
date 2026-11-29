@@ -6,7 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/assets"
+	"tuios-agent-floor/assets"
 )
 
 // themesFS is a copy of the embedded themes in dirs.

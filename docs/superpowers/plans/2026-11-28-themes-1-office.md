@@ -161,7 +161,7 @@ Why: only `normal`, `dracula` and `cyberpunk` have reference images. A one-value
   - `internal/scene/blueprint/{parse,bundled,file,resolve,closeness}.go` and their tests
   - `internal/scene/engine.go` (`layoutFor`, and the layout cache key)
   - `internal/scene/floor/capacity.go`, `internal/tui/office.go`
-  - `cmd/tuios-office/main.go`, `cmd/snap/main.go`, `cmd/layoutdiff/main.go`
+  - `cmd/tuios-agent-floor/main.go`, `cmd/snap/main.go`, `cmd/layoutdiff/main.go`
 - Delete: `art.BundledFurniture`
 
 **Interfaces:**
@@ -252,7 +252,7 @@ func (w *World) Variant(name string) (*theme.Theme, bool)
 
 - [ ] **Step 1: Write the failing test** `TestTheOfficeThemeHoldsTodaysValues`. It lives in the packages that own each constant, as external tests, so it can name them. Each office part value must equal today's constant or colour. Run it: it fails.
 - [ ] **Step 2: Implement `world`:** loading, base resolution, and `TestLoadNeverPanics` (hostile cases plus 500 mutations of `theme.toml`). Add tests for the cycle, missing-base and unknown-kind errors.
-- [ ] **Step 3: Plumb `Input.World` through the engine.** Construct it in `cmd/tuios-office`, `cmd/snap` and the test helpers from `world.Load("office")`.
+- [ ] **Step 3: Plumb `Input.World` through the engine.** Construct it in `cmd/tuios-agent-floor`, `cmd/snap` and the test helpers from `world.Load("office")`.
 - [ ] **Step 4: Run** the value test, the frame net, the full short suite and lint.
 - [ ] **Step 5: Commit** `feat: a theme is a world: its pack, parts, figures, signals and variants`
 
@@ -318,7 +318,7 @@ For each:
 
 **Files:**
 - Modify:
-  - `internal/config/config.go`, `cmd/tuios-office/main.go`, `cmd/snap/main.go`, `internal/tui/office.go`, and their tests
+  - `internal/config/config.go`, `cmd/tuios-agent-floor/main.go`, `cmd/snap/main.go`, `internal/tui/office.go`, and their tests
   - `README.md`, `docs/LAYOUTS.md`, `AGENTS.md`
 - Delete: `art.Bundled()`, `art.LoadBundled()`. `theme.ByName` and `theme.All` stay only if a test-only helper still needs them; move such a helper to the test files.
 

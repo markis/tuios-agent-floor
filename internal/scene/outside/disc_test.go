@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/sky"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/sky"
 )
 
 // discWall is celestial.rs's test wall: columns 0..96, a band 40 tall.

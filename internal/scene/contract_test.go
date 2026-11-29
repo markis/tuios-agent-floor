@@ -15,7 +15,7 @@ import (
 var repoRoot = filepath.Join("..", "..")
 
 // layoutImport is the package whose office nothing else may read.
-const layoutImport = "tuios-office/internal/scene/layout"
+const layoutImport = "tuios-agent-floor/internal/scene/layout"
 
 // todaysOffice are the fields, methods and types that name a room or a rule of
 // today's office: a floor read from a file has none of them, so nothing

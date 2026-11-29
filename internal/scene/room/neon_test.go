@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/light"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/world/worldtest"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/light"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
 // office is the office theme's sign, light and signals, as Step hands them on.

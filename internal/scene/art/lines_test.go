@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"tuios-office/assets"
+	"tuios-agent-floor/assets"
 )
 
 // officePackFS is a copy of the office theme's pack, its manifest and its

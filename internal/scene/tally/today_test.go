@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"tuios-office/internal/agent"
+	"tuios-agent-floor/internal/agent"
 )
 
 func TestTheHeadlineIsTheTokensElseTheCallsElseNothing(t *testing.T) {

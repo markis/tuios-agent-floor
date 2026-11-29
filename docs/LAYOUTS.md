@@ -8,7 +8,7 @@ This guide is for someone who wants to draw a new office. It assumes nothing abo
 
 A layout is one office floor: where the desks, the furniture, the rooms and the walking lane are. Each coding agent is a figure at a desk, and the layout decides where the desks are and where else the figures go.
 
-A layout is a file named `<name>.layout`. To choose one, either set it in `~/.config/tuios-office/config.toml`:
+A layout is a file named `<name>.layout`. To choose one, either set it in `~/.config/tuios-agent-floor/config.toml`:
 
 ```toml
 layout = "name"
@@ -17,7 +17,7 @@ layout = "name"
 or pass it on the command line:
 
 ```
-tuios-office --layout NAME
+tuios-agent-floor --layout NAME
 ```
 
 A layout file makes every floor alike. The `office` layout varies from floor to floor, with different furniture on each; a layout draws one office and every floor shows it, with only the agents differing.

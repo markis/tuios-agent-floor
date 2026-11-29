@@ -17,15 +17,15 @@ import (
 	"testing/fstest"
 	"time"
 
-	"tuios-office/assets"
-	"tuios-office/internal/refimg"
-	"tuios-office/internal/scene"
-	"tuios-office/internal/scene/art"
-	"tuios-office/internal/scene/blueprint"
-	"tuios-office/internal/scene/clock"
-	"tuios-office/internal/scene/layout"
-	"tuios-office/internal/scene/theme"
-	"tuios-office/internal/scene/world"
+	"tuios-agent-floor/assets"
+	"tuios-agent-floor/internal/refimg"
+	"tuios-agent-floor/internal/scene"
+	"tuios-agent-floor/internal/scene/art"
+	"tuios-agent-floor/internal/scene/blueprint"
+	"tuios-agent-floor/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/layout"
+	"tuios-agent-floor/internal/scene/theme"
+	"tuios-agent-floor/internal/scene/world"
 )
 
 // The office theme's files, and the study room's, which builds on it: what

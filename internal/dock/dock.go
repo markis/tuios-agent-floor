@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"tuios-office/internal/agent"
-	"tuios-office/internal/scene/tally"
-	"tuios-office/internal/scene/text"
+	"tuios-agent-floor/internal/agent"
+	"tuios-agent-floor/internal/scene/tally"
+	"tuios-agent-floor/internal/scene/text"
 )
 
 // Every is how often the cell is checked: at most 4 changes a second, where tuios allows 8.

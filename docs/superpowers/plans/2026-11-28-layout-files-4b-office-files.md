@@ -217,7 +217,7 @@ func TestAnOfficeFileIsExactWhereItWasDrawn(t *testing.T) {
 
 **Files:**
 - Create: `assets/layouts/office-standard-ref-100x78.layout`, `-168x116.layout`, `-226x148.layout` (generated; floor 0)
-- Modify: `assets/layouts/office-standard.layout` (three `@exact` lines), `internal/scene/blueprint/bundled.go`, `bundled_test.go`, `cmd/tuios-office/main.go` and `cmd/snap/main.go` if the name list needs it, `docs/LAYOUTS.md`, `README.md`
+- Modify: `assets/layouts/office-standard.layout` (three `@exact` lines), `internal/scene/blueprint/bundled.go`, `bundled_test.go`, `cmd/tuios-agent-floor/main.go` and `cmd/snap/main.go` if the name list needs it, `docs/LAYOUTS.md`, `README.md`
 - Create: `docs/office-files-differences.md`, `internal/scene/blueprint/office_test.go`
 
 **Interfaces:**

@@ -4,7 +4,7 @@
 // here changes the scene it is given.
 package tally
 
-import "tuios-office/internal/agent"
+import "tuios-agent-floor/internal/agent"
 
 // Counts is how many agents are in each state. One walking out is Exiting
 // whatever it last did, never folded into Idle, so a total holds the walkouts.

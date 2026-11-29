@@ -3,7 +3,7 @@ package outside
 import (
 	"testing"
 
-	"tuios-office/internal/scene/clock"
+	"tuios-agent-floor/internal/scene/clock"
 )
 
 // celestial.rs:492 a_star_twinkles_only_on_beats_across_its_cycle_range, under
