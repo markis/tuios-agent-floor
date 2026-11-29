@@ -1,0 +1,131 @@
+# The hawkthorne theme's day: a copy of the study room's day variant
+# (themes/study-room/variants/day.toml), since a theme's variants are its own;
+# only its display name differs.
+#
+# The study room by day, in warm honey light: honey through the glass, a honey
+# haze at the horizon, an ember-to-honey dusk, candle light from the
+# candelabras, a warmer yellow from the reading lamps, and gold ink on the
+# carved sign. The sky in the windows runs from its _a colour at the horizon to
+# its _b colour at the zenith. The tool glow, appliance and source colours are
+# the office's normal variant's.
+display_name = "Hawkthorne (day)"
+kind = "light"
+
+[surface]
+wall = "#a88c62"           # the plaster's middle, for anything that still fills the band flat
+wall_trim = "#46230e"      # the skirting under the wainscot: walnut, darkest
+carpet_base = "#a06c3a"    # the planks' middle (Ƒ), for a computed floor
+carpet_light = "#c89058"   # the planks' lit edge (σ)
+carpet_dark = "#5a3818"    # the planks' joints (d)
+window_frame = "#74401c"   # walnut, as the window sprite's frame
+bg_fallback = "#2a1c12"
+
+[office]
+room_wall_trim_light = "#a8642e"
+room_wall_trim_dark = "#46230e"
+runner_base = "#8c1c2c"    # a crimson runner
+runner_stripe = "#d8a838"  # with gold diamonds
+runner_edge = "#5c1620"
+neon_panel_bg = "#2a1408"  # the carved sign's field, as its art draws it
+building_dark = "#3a2c48"  # far towers at dusk, if the view keeps any
+building_light = "#6a5478"
+city_lit_windows = ["#ffd27a", "#ffb347", "#ffe6a8"]
+city_dark_window = "#3a2a3a"
+clock_rim = "#d8a840"      # brass
+clock_face = "#f4e6c0"     # cream
+clock_hand = "#2a1a10"
+shadow = "#3a2410"
+
+[lighting]
+day_sky_a = "#f0dcae"      # the horizon (the glass's foot): a honey haze
+day_sky_b = "#8fb4d4"      # the zenith (its top): a soft blue
+night_sky_a = "#2a3260"
+night_sky_b = "#141a3a"
+twilight_a = "#f8b860"     # dusk at the horizon: honey
+twilight_b = "#d8683c"     # dusk at the zenith: ember
+sun_spill = "#ffd890"      # honey light through the glass
+floor_lamp_halo = "#ffb347" # candle light
+desk_lamp = "#ffbf5a"      # the reading lamps, a touch yellower than a candle
+night_tint = "#1c1428"
+sun_core = "#fff0b8"
+moon_core = "#f4eedc"
+
+[furniture]
+wood_top = "#a06c3a"
+wood_trim = "#5a3818"
+rug_field = "#9c2232"      # crimson
+rug_trim = "#5c1620"       # the rug's outer border, crimson shaded
+rug_accent = "#d8a838"     # its gold ring
+magazine = "#3a62d8"       # a book's cover where the office has magazines
+magazine_trim = "#243c90"
+chair_trim = "#46230e"
+coffee_cup = "#f4ead0"     # a porcelain teacup
+coffee_cup_shadow = "#cbb070"
+tank_water = "#2e6f86"
+tank_water_line = "#9adbe8"
+tank_fish = "#e0862f"
+tank_fish_alt = "#d94f1f"
+tank_plant = "#3f8f3a"
+paper = "#f4e0a8"          # parchment
+paper_shade = "#cbb070"
+
+[effects]
+monitor_frame_lit = "#b4c8c8"
+monitor_idle = "#487091"
+sleep_z = "#8a7aa0"
+coffee_steam = "#e8e0d0"
+walking_dust = "#c8a070"
+requires_action_bubble = "#ffd84a"
+
+[ui]
+label_running = "#5cc85c"
+label_ok = "#5cc85c"
+label_requires_action = "#ffd84a"
+label_warn = "#ffb347"
+label_idle = "#b8a888"
+label_exiting = "#8a7a68"
+tooltip_bg = "#2a1a10"     # dark walnut
+tooltip_title = "#f4e0a8"  # parchment
+tooltip_text = "#e0d0b0"
+tooltip_dim = "#b09c80"    # light enough to read on the carved sign at noon
+neon_brand = "#f4c44a"     # the sign's gold-leaf ink
+neon_star = "#e85a6a"
+neon_alert = "#ff7a3a"     # its ink while someone waits
+
+[tool_glow]
+edit = "#64a0ff"
+read = "#50dcf0"
+bash = "#f0aa50"
+agent = "#c88cff"
+grep = "#b4dc78"
+default = "#8cf0aa"
+
+[appliance]
+vending_body = "#323741"
+vending_panel = "#b43c3c"
+vending_drinks = ["#dc3232", "#32a032", "#3250c8", "#dcb428"]
+vending_trim = "#b4aa64"
+vending_dark = "#282a30"
+printer_body = "#dcdce1"
+printer_top = "#3c3c44"
+printer_glass = "#82b4c8"
+printer_paper = "#f5f5f0"
+printer_tray = "#b4b4b9"
+coats = ["#c4303c", "#3b5bd0", "#e4d4a6"]
+
+[source]
+claude_code = "#c86e12"
+codex = "#1e80c0"
+reasonix = "#9c3cc0"
+antigravity = "#2e9e4a"
+codewhale = "#14b8b0"
+opencode = "#d83a3a"
+copilot = "#e0609c"
+cursor = "#96a0af"
+openclaw = "#ffaa30"
+hermes = "#6858e0"
+omp = "#8ac832"
+grok = "#30d0e8"
+kimi = "#c446fe"
+dsh = "#4d6bfe"
+jcode = "#60c080"

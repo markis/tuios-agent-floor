@@ -1,0 +1,136 @@
+# The Hawkthorne theme: notes
+
+The plan is `2026-11-28-hawkthorne-theme.md`, the design `docs/superpowers/specs/2026-11-28-hawkthorne-theme-design.md`. The game's sheets are read from the plan's scratch copy of the game (`hawkthorne-src/repo` in the session's scratchpad, commit `158021f`); they are never committed. The pictures named `snaps/task6/...` below are in the plan's workspace, `.superpowers/sdd/2026-11-28-hawkthorne-theme/`, outside the repository.
+
+## Task 6: the theme, Jeff, the credits and a cast sheet
+
+- `assets/themes/hawkthorne/`: `theme.toml` (`base = "study-room"`, `layout = "study-room"` until Task 7), `pack.toml` (Jeff's 15 colours, the `[room]` figure keys, Jeff's 13 sprites), `CREDITS.md`, `sprites/jeff_*.sprite`, `variants/{day,night}.toml` (the study room's, renamed "Hawkthorne (day)" and "(night)"; a test holds them equal to the study room's but for that name).
+- `cmd/castsheet`: every cast entry of a theme in every pose, frame 0, a row an entry.
+- `internal/scene/hawkthorne_test.go`, `cmd/castsheet/main_test.go`.
+
+### The second costumes
+
+The rule (the spec): a costume from the show's own episodes, never another franchise's character. The game files each costume under an episode (`category` in `src/characters/<name>.json`, `sXeY`); fan-made ones are `fanmade`. Among the costumes that qualify, each pick reads apart from the base at half size and fits the measured box, and the picks spread over episodes so the second round is not one outfit. The entry is `<name>_<sheet>`, the sheet being the PNG's name under `src/images/characters/<name>/`.
+
+| # | Entry | Sheet | The game's costume and episode |
+| --- | --- | --- | --- |
+| 21 | `jeff_astronaut` | `jeff/astronaut.png` | Astronaut, s2e4 |
+| 22 | `britta_paintball` | `britta/paintball.png` | Modern Warfare, s1e23 |
+| 23 | `abed_camo` | `abed/camo.png` | Camouflage, s1e23 |
+| 24 | `troy_paintball` | `troy/paintball.png` | Paintball, s1e23 |
+| 25 | `annie_asylum` | `annie/asylum.png` | Asylum, s3e19 |
+| 26 | `shirley_space` | `shirley/space.png` | Astronaut, s2e4 |
+| 27 | `pierce_astronaut` | `pierce/astronaut.png` | Astronaut, s2e4 |
+| 28 | `dean_devil` | `dean/devil.png` | Devil Dean, s3e5 |
+| 29 | `chang_safety` | `chang/safety.png` | Safety First, s1e24 |
+| 30 | `vicki_knight` | `vicki/knight.png` | Chess Knight, s3e19 (her only other) |
+| 31 | `garrett_alien` | `garrett/alien.png` | Creepy Alien, s1e5 |
+| 32 | `leonard_asylum` | `leonard/asylum.png` | Asylum, s3e19 |
+| 33 | `fatneil_coach` | `fatneil/coach.png` | Coach, s4e7 |
+| 34 | `vicedean_ghost` | `vicedean/ghost.png` | Ghost, s3e22 |
+
+Set aside: costumes of another franchise's character (Abed's Batman, Han Solo and Inspector Spacetime, Troy's Spiderman, Pierce's Paintball Trooper, a stormtrooper, Chang's Butch Coolidge, the Dean's Donna Reed); `fanmade` ones (Buddy's Master Exploder, Troy's Childish Gambino); Chang's Dictator, whose hat's brim spans the whole box (20 columns) and hides his hair; Fat Neil's Duquesne, whose staff makes him 21 wide, past the box; Garrett's Camo Jammies, which would be told from `abed_camo` by the head alone.
+
+### The figure box
+
+`png2sprite --measure` over the cells of the pose map below (`8,1 9,1 10,1 8,2 9,2 10,2 7,1 7,2 11,2`), each of the 34 entries' sheets in one run:
+
+- 20 wide: the Vice Dean, base and ghost, whose two slumped cells (7,1 and 7,2) lean two columns either way (half-size columns 2 to 21 of the cell). Every other entry is 12 to 16 wide.
+- 24 tall: Jeff's back walk (9,2 and 10,2 bob a row up), Pierce, and Garrett as the alien.
+
+So `character_sprite_w = 20`, `character_sprite_h = 24`, `walking_y_off = 24`. The box is exactly the measure: there is no slack, so nothing is drawn outside a character's own cells (the cup sits over the body, the lap within the box). The narrower box the plan hoped for (12 to 14) is not reachable: the Vice Dean's front view alone is 18 wide. The right-facing walk would not have widened it either (Jeff 18, the Vice Dean 19, the Dean's union 20).
+
+The other `[room]` figure keys are the office's plus 12 rows where they measure the figure's height (`seat_render_y_off = 19`, `desk_walk_y_off_back = 24`) and the office's where they measure the desk or the couch (`desk_walk_y_off = 4`, `seated_z_off = 2`). `chair_back_top_dy` is left to Task 7: with the study room's 6, a north-facing desk's chair crosses its sitter's head; 18 (the office's 6 plus 12) seats Jeff on it, but empty chairs then hang eight rows below the study room's table and run into the decor at 100x40 (tried, and set back).
+
+### Recipe
+
+Follow it for every cast entry; Jeff is the worked example. Coordinates are a frame's (column, row) from its top-left.
+
+#### 1. The pose map
+
+| Office pose | The game's cells | Frames, size | Head mark |
+| --- | --- | --- | --- |
+| `standing` | towards 8,1 | 1, 20x24 | `head.front` |
+| `walking` | crouchwalk 9,1 and 10,1, towards 8,1 between: 9,1 8,1 10,1 8,1 | 4, 20x24, stride 24 | `head.front` |
+| `walking_back` | gazewalk 9,2 and 10,2, gazeidle 8,2 between: 9,2 8,2 10,2 8,2 | 4, 20x24, stride 24 | `head.back` |
+| `seated` | towards 8,1, cut at the waist | 1, 20x22 | `head.front` |
+| `typing` | towards 8,1, cut at the waist | 2, 20x22 | `head.front` |
+| `seated_sleeping` | after depressed 7,1 (head bowed, turned west) | 1, 20x22 | `head.crown` |
+| `seated_sleeping_alt` | after depressed 7,2 (head bowed, slumped east) | 1, 20x22 | `head.crown` |
+| `holding_coffee` | towards 8,1, a cup in both hands | 1, 20x24 | `head.front` |
+| `back_couch` | gazeidle 8,2, cut at the waist, arms at rest | 1, 20x22 | `head.back` |
+| `walking_coffee` | `walking`, the cup in both hands | 4, 20x24, stride 24 | `head.front` |
+| `side_seated` | profile 11,2 (faces east), cut at the waist, a lap drawn | 1, 20x22 | `head.side` |
+| `seated_back` | gazeidle 8,2, cut at the waist | 1, 20x22 | `head.back` |
+| `typing_back` | gazeidle 8,2, cut at the waist | 2, 20x22 | `head.back` |
+
+Cells the game names in `src/character_map.json`, 1-based column then row. Row 1 faces west and row 2 east; the `crouch*` cells of row 1 (8 to 10) face us and the `gaze*` cells of row 2 (8 to 10) face away, whatever their names say. Not used: idle 1,1 and walk 2-4,1 or 2-4,2 (three-quarter side views, below); hold 1,5 and the front hold 7,5 (both hands raised to the head: at half size it reads as holding the head, and a cup over the head would make the box taller); interact 11-12,3 (a three-quarter reach, not a desk pose); profileaway 12,1 (8,2 is the whole back); crouch 10,5 (a squat).
+
+**`walking` faces us, from the game's own front walk.** The right-facing walk (2,2 3,2 4,2 3,2, mirrored for west) was drawn and set beside it (`snaps/task6/walk-choice.png`): it shows which way an agent goes east or west, the game's look. The front walk was kept because the spec's pose table asks for the walk cycle facing us, as the office's own walking art does; it is the game's art too (9,1 and 10,1); it shows the face on the walks to and from the desks and the door, which go south; it settles onto a south-facing seat without turning; and one front head, touched up once, serves `standing`, `walking`, `seated`, `typing` and both coffee poses, so the face is the same in all of them and each later character needs one front head, not a front and a three-quarter one. The cost: no profile on an east or west walk, as the office's own figures have none.
+
+#### 2. The draft: one `png2sprite` run per entry
+
+```
+go run ./cmd/png2sprite \
+  --sheet "$SRC/src/images/characters/<name>/<sheet>.png" \
+  --frames "8,1 9,1 10,1 8,2 9,2 10,2 7,1 7,2 11,2" \
+  --size 24x24 \
+  --palette assets/themes/office/pack.toml \
+  --palette assets/themes/study-room/pack.toml \
+  --palette assets/themes/hawkthorne/pack.toml \
+  --keys U+1401-U+166C,U+1200-U+135A \
+  --name <entry>_draft -o "$SCRATCH/draft" > "$SCRATCH/draft/<entry>.pal"
+```
+
+- One run for all of an entry's cells, so that its colours merge once (a second run can pick a skin one level off and add a key) and its frames share one horizontal origin, the cell's.
+- `--size 24x24`: the whole halved cell, each frame's feet on the last row. The draft is never committed.
+- The three `--palette` files: every key a base or an earlier character uses is skipped, and a colour already keyed (the outline `#000000` is `ᐁ`) reuses its key. If two implementers add keys at once, give each its own range in `--keys` (the plan: base costumes `U+1401-U+166C`, second costumes `U+1200-U+135A`).
+- Append the printed lines to `[palette]` under a `# --- <entry> (<name>/<sheet>.png)` heading, each with a comment saying what it colours. Drop a key no committed frame uses.
+- The box: the 20 columns centred on the front view. If the draft's towards frame (frame 0) is opaque from column `a` to `b`, the box starts at column `(a + b + 1) / 2 - 10`; for Jeff, 7 to 18, so columns 3 to 22.
+
+Jeff's run also cut 2,2 3,2 4,2 for the walk trial; his colours are the 15 under `# --- Jeff` in `pack.toml`.
+
+#### 3. Drawing by hand
+
+Halving loses every one-pixel line inside the figure: the dark tie wins, so the face's inner outlines, the hairline and the shirt's seams come out as black blocks and the eyes merge into them. Each view is redrawn in the box over the draft, which gives the silhouette and the colours, with the full-size cell beside it at a half-size grid for the details. Rules:
+
+- **The silhouette keeps the game's outline** (`ᐁ`), one pixel, closed. **Inside it, no black but the eyes**, the mouth and a sleeper's shut eyes; seams and the line between arm and body are the garment's shade.
+- **No black hairline**: the hair meets the skin directly, so the hairline is clear of the face.
+- **Two eyes**, each one column wide and two rows tall, black, in the face's skin, a skin column between each eye and the face's edge; the brows a row above in the hair's dark shade, two columns each, over the eyes and leaning in. A two-pixel mouth two rows under the eyes.
+- Ears in skin beside the eyes where the game shows them; the side hair a column wide in the lit hair colour above them.
+- Head first, once a view (front, back, profile), pasted into every frame of that view; the bodies under it.
+- The front head is centred on the box's columns 9 and 10 (Jeff's spans 4 to 15). Keep each character's own height: feet on row 23, the top where the game puts it.
+
+Jeff's touch-ups: the front head redrawn (hair cap and quiff on rows 1 to 5, the face rows 6 to 13: forehead, brows in `ᐋ`, eyes, mouth, a chin shaded in `ᐅ`), the hairline and the face's inner outlines dropped; the shirt's seams and placket from black to `ᐆ`; the hands set below the sleeves; the legs and shoes redrawn as two legs and two shoes; the back head and body cleaned the same way, the ears in `ᐌ`; the profile's face redrawn (one eye, a brow, the nose a pixel past the face, the mouth a notch).
+
+#### 4. The poses drawn by hand, and aliases
+
+No pose is an alias: every one has art of its own. Drawn by hand, in the character's own colours:
+
+- **Walking legs** (both walks): the west foot planted on rows 22 and 23 and the east lifted a row, then the other way; frames 1 and 3 are the standing frame. The front walk swings a hand forward a row. The back walk's striding frames are a row up, as the game's 9,2 and 10,2 are.
+- **Seated frames** (`seated`, `typing`, both sleepers, `back_couch`, `side_seated`, `seated_back`, `typing_back`): 22 rows, two fewer than the walking frame, as the office's seated frames are two rows shorter than its standing ones. The character's upper body, down to the shirt's hem, is on the last rows, with transparent rows above: for Jeff the standing frame's rows 0 to 19, two rows down. A south-facing sitter's last row falls behind the desk's far edge (`desk_walk_y_off = 4`), the hands just above it.
+- **Typing**: the seated frame with one hand a row up, the west in frame 0 and the east in frame 1, as the office's typing.
+- **Asleep**: the front head sunk two rows into the collar, a row more hair showing on top, the eyes shut as two-pixel black dashes, no mouth, the collar without the neck. `_alt` is that head a column east and a row lower, its east eye a row lower still.
+- **The cup** (`holding_coffee`, `walking_coffee`): three columns, the office's `w` rim over its `V` body and `%` shade, held in both hands over the shirt (Jeff: columns 9 to 11, rows 16 to 18), never outside the body.
+- **The lap** (`side_seated`): the profile's last row a thigh forward in the trousers' colours, the hand on it.
+- **`back_couch`**: the seated back with the hands off the frame, the arms at rest.
+
+#### 5. Head marks
+
+Every frame carries a head mark (`TestEveryHawkthorneFrameHasAHeadMark`), where a subagent's cap goes: its lower row on the mark, six columns wide, from three columns west of the mark. The mark is two rows below the top of the head, at the column east of the head's middle, so the cap sits on the crown and the hair shows under it (`snaps/task6/caps.png` draws every frame of Jeff with his cap). Jeff: `head.front 10 3` standing and walking, `10 5` seated; `head.back 10 3`, `10 2` on the back walk's raised frames, `10 5` seated; `head.side 10 5`; `head.crown 10 7` asleep and `11 8` slumped east. A mark lower on the forehead hid the hair under a band (tried: `snaps/task6/cap-placement.png`).
+
+#### 6. Files and timing
+
+- One file a pose, `<entry>_<pose>.sprite`, in `assets/themes/hawkthorne/sprites/`. The header names the character, the costume and its sheet, then `<pose>, WxH, N frames: ...` with the game's cells, as the study room's do.
+- `[sprites.<entry>_<pose>]` in `pack.toml`: `frame_ms = 600`, typing 125, the walks 220 with `stride = 24`.
+- The `[[figures.characters]]` entry in `theme.toml`, with a one-line comment describing the costume, and the 13 poses.
+- Look at the cast sheet (`go run ./cmd/castsheet --theme hawkthorne out.png`, ×4 by default; `--scale 1` for ×1) and a snap; `TestEveryHawkthorneFrameIsCutToTheRoomsBox` holds the frame sizes.
+
+#### Scratch helpers (not in the repository)
+
+In the session's scratchpad, `t6/tools/`: `ref.py` (a full-size cell with a half-size grid), `sprite2ascii.py` (a draft's frames as ASCII in the box), `ascii2sprite.py` (ASCII frames to `.sprite`), `render.py` (sprite files to a PNG; `--cap` draws the subagent's cap on every frame), `extent.py` (the measure above). `t6/jeff/build.py` is Jeff's frames as ASCII, the worked example. They are aids; the committed `.sprite` files are the record.
+
+### Left for Task 7
+
+- `chair_back_top_dy` (above), and the desks' spacing: at the study room's paired desks the sitters overlap, and two neighbours at 226x75 touch.
+- The door: Jeff stands taller than the study room's oak door.
