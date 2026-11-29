@@ -12,10 +12,10 @@ the same repository and commit: `src/images/tilesets/greendale-interior.png`,
 the tileset of its map `src/maps/studyroom.tmx`. Its plaque and clock are the
 game's as well; its door follows the reference the owner supplied, a single
 light-grey door with a tall blue window and a lever handle. Its tall plant,
-potted plant and red chairs come from `src/images/sprites/greendale/`
-(`tallplant.png`, `plant.png`, `chairs.png`). The rest of the furniture is the
-study room theme's own, recoloured in the game's colours; its light is the
-study room's.
+potted plant, red chairs and lounge couch come from
+`src/images/sprites/greendale/` (`tallplant.png`, `plant.png`, `chairs.png`,
+`couch2.png`). The rest of the furniture is the study room theme's own,
+recoloured in the game's colours; its light is the study room's.
 
 ## License
 
@@ -93,7 +93,11 @@ The room's art was changed too:
 - the game's **tall plant** (`tallplant.png`) and **potted plant**
   (`plant.png`) were **halved** and quantised to the theme's four sages and
   three browns; the study room's fern became the potted plant, and the tall
-  plant stands where the room's west bookcases were;
+  plant stands before the room's east bookcases;
+- the game's **couch2** (`couch2.png`) is **cut to two 5-wide vertical
+  sections**, three cushions each, in its terracotta, cushion shade and dark
+  outline; they face each other across a coffee table, one seat each in the
+  middle cushion, the lounge on the room's left;
 - the room's **desk chairs** are the game's red chairs (`chairs.png`),
   redrawn at the office's 8 by 5 chair;
 - the room's light is **the study room's**, not the game's.

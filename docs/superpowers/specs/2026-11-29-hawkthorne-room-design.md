@@ -1,6 +1,6 @@
 # The Hawkthorne room: the fan game's study room
 
-Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stages A (the room's surfaces), B (its door, plaque, clock and furniture colours) and C (the game's plants and red chairs) are built; the game's table, couch and chair row are left, as they need a room the layout does not have. The owner has not read this document yet.
+Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stages A (the room's surfaces), B (its door, plaque, clock and furniture colours), C (the game's plants and red chairs) and the left lounge (two couches around a coffee table) are built; the game's table, its full-width couch and its chair row are left, as they need a room the layout does not have. The owner has not read this document yet.
 
 ## Intent
 
@@ -19,8 +19,8 @@ The office looks at the room from a fixed front view with a receding floor; the 
 
 ## Non-goals (the rest of the game's furniture)
 
-- The game's **table, couch and chair row** (`table.png`, `couch.png`, `chairs.png` as a row). They are 37 by 27, 35 by 12 and 60 by 12 at half size, and the room's south strip is 16 rows deep, with the long table's sitters' frames in it; they need a layout with room for a lounge, not a piece dropped into this one. The owner's long table stays (2026-11-28).
-- The game's furniture **shapes beyond the chairs and plants**: the study bookcases, boards, banner, candelabra, lectern, tea cart and chest keep the study room's shapes, recoloured; the game's room has no counterpart for the last four.
+- The game's **full-width table, couch and chair row** (`table.png`, `couch2.png`, `chairs.png` as a row). The full couch is 35 by 17 at half size, the table 37 by 27 and the chair row 60 by 12; the lounge uses two 5-column couch sections, and the room's south strip is 16 rows deep, with the long table's sitters' frames in it. The full pieces need a layout with more room. The owner's long table stays (2026-11-28).
+- The game's furniture **shapes beyond the chairs, plants and lounge couch**: the study bookcases, boards, banner, candelabra, lectern, tea cart and chest keep the study room's shapes, recoloured; the game's room has no counterpart for the last four.
 - The game's side walls (grey stone with black diamonds). The office's room is one north wall; it has no side walls to hang them on.
 - The game's objects: its players, doors, vents, the room's own map.
 - Reading PNGs at run time. The game's PNGs stay uncommitted; the theme keeps `.sprite` text.
@@ -87,16 +87,26 @@ Stage B is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room-b.md`. W
 
 Stage C is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room-c.md`. What came out:
 
-- **The game's tall plant stands at the west wall.** `tallplant.png`, halved (12 by 48) and quantised to four sages and three browns, replaces the two west bookcases, which are removed from the layout. It fills the west wall's floor and leaves the table's west end clear; the chest and the lectern stand south of it.
+- **The game's tall plant stands at the east wall.** `tallplant.png`, halved (12 by 48) and quantised to four sages and three browns, stands before the east bookcases' west half (it first stood at the west, before the lounge took that wall). The chest and the lectern stand south of it.
 - **The game's potted plant is the fern.** `plant.png`, halved and quantised, redrawn at the fern's 7 by 10 slot at the east; the fern's name and the layout's `F` stay.
 - **The desk chairs are the game's red chairs.** `chairs.png`'s red back and seat, in the theme's maroon and brown, at the office's 8 by 5 chair.
-- **The layout places the tall plant as an optional piece,** `P`, anchored at its top-left so its 48-row art stands on the south strip; the west bookcases are gone, the east ones stay, and the tea cart, lectern, candelabra and chest stay.
-- **The table, couch and chair row are not placed.** Their sizes do not fit the room's south strip, and the north-facing sitters' frames occupy the rows in front of it; they need a layout with a lounge, not a piece in this one.
+- **The layout places the tall plant as an optional piece,** `P`, anchored at its top-left so its 48-row art stands on the south strip; the east bookcases stay and the tall plant stands before them.
+- **The table, full-width couch and chair row are not placed.** Their sizes do not fit the room's south strip, and the north-facing sitters' frames occupy the rows in front of it; they need a layout with a lounge, not a piece in this one.
+
+## The left lounge, as built (2026-11-29)
+
+The owner asked for a sitting area on the left of the room: two couches facing each other with a coffee table between them, using the game's `couch2.png`.
+
+- **Two couches, 5 by 20, three cushions, one seat each.** `couch2.png` is 70 by 35; cut to a 5-wide vertical section, its 3 cushions along the length, in its terracotta, cushion shade and dark outline. The west couch's back is on the wall and faces east; the east couch is the mirror, its back toward the study table and facing west; the two face each other with a gap on either side of the coffee table. Each has one seat in the middle cushion, the sitter in profile (`hawk_side_seat`, `pose = "side"`).
+- **A 3-by-12 coffee table between them,** on a rug (`q`, the area rug) that runs under the lounge.
+- **A two-column gap to the study table** and the aisle north and south keep the strip open and the seats reachable. The lounge sits high on the west wall, its top near the north wall, and the study table stands two columns further east than it did, so the east couch's back no longer touches it.
+- **The tall plant moved to the east wall,** before the bookcases; the west bookcases were already gone. The east bookcases, chest, lectern, tea cart and candelabras stay.
+- **The layout's seats grow.** The lounge adds two seats at the panes where the main layout fits; the fallback `hawkthorne-2` has no lounge.
 
 ## The rest of the game's furniture, sketched (not approved)
 
 A later plan can:
 
-- **Add a lounge to the layout**: a new panel or a smaller long table with room south of it, holding the game's table (37 by 27), its couch (35 by 12) and the row of chairs (60 by 12), with seats the theme's 20-by-24 figures fit.
+- **The game's full-width couch, table and chair row**: its couch is 35 by 17 at half, its table 37 by 27 and its chair row 60 by 12; the lounge uses two 5-column couch sections, so the full pieces need a room with more space (or the table moved east). The owner's long table stays.
 - **Choose the study room's leftovers**: the candelabras, lectern, tea cart and chest stay or go, as the owner chooses; the game's room has none.
 - **The game's bookcase shape**, if the owner wants it: the game's is 36 by 72 at half size, taller than the room's band, so it would need cutting or the room's band deepened.
