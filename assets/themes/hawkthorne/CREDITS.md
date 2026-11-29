@@ -7,6 +7,11 @@ its contributors are at https://github.com/hawkthorne/hawkthorne-journey (the
 contributors are named in its `CONTRIBUTORS` file). The sheets were read from
 the repository at commit `158021f53198dbbb0b7363970ab198057a982229`.
 
+The room's wallpaper, blinds and carpet are the game's study room's too, from
+the same repository and commit: `src/images/tilesets/greendale-interior.png`,
+the tileset of its map `src/maps/studyroom.tmx`. The room's furniture, its
+sign, its clock and its light are the study room theme's own, not the game's.
+
 ## License
 
 The game's copyright notice, kept as its `LICENSING.md` gives it:
@@ -60,3 +65,17 @@ pixels):
 The pose each sprite was cut from is named in the sprite file's header. The
 recipe, cell by cell, is in
 `docs/superpowers/plans/2026-11-28-hawkthorne-theme-notes.md`.
+
+The room's art was changed too:
+
+- the game's wallpaper (its tile 3), blinds (tiles 5 and 9), wall-foot skirting
+  (tile 28) and carpet (tile 15) were **cut from its tileset**;
+- the carpet was **halved**, each 2 by 2 block to its most common colour; the
+  wallpaper's one-pixel diamond lattice and the blinds' one-pixel slats would
+  be lost by halving, so both were **redrawn at half size**, the lattice six
+  pixels apart and the slats one pixel thick, from the game's colours;
+- the blinds, which the game draws shut, are **drawn open enough to show the
+  office's sky** between their slats: a lit slat, a shaded slat, then a row of
+  glass;
+- the room's furniture, door, sign, clock and light are **the study room's**,
+  not the game's.

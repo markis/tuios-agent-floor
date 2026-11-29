@@ -1,11 +1,11 @@
-# The hawkthorne theme: the study room, with the characters of the fan game
-# Journey to the Center of Hawkthorne (Project Hawkthorne) at its desks, cut
-# from the game's sprite sheets at half size. It builds on the study-room
-# theme: the room, its parts, its light and its signals are the study room's,
-# and so is every piece of the pack this theme's pack.toml does not name. Its
-# own are the characters, a taller door, a deeper table and its layout, and two
-# colour variants, copies of the study room's. CREDITS.md says whose the
-# characters are and what was changed.
+# The hawkthorne theme: the study room of the fan game Journey to the Center
+# of Hawkthorne (Project Hawkthorne), at half size, with the game's characters
+# at its desks. It builds on the study-room theme: the furniture, the sign,
+# the clock, the light and the signals are the study room's, and so is every
+# piece of the pack this theme's pack.toml does not name. Its own are the
+# game's wallpaper, blinds and carpet, its characters, a taller door, a deeper
+# table and its layout, and two colour variants. CREDITS.md says whose the art
+# is and what was changed.
 # internal/scene/world reads it.
 
 base = "study-room"
@@ -14,6 +14,28 @@ base = "study-room"
 layout = "hawkthorne"
 # The variants in picker order; the first is the default.
 variants = ["day", "night"]
+
+# The room's surfaces are the fan game's own study room's: its blue wallpaper,
+# its purple carpet, and its blinds, redrawn at half size for the office's
+# angle (CREDITS.md). The furniture, the sign, the clock and the light are the
+# study room's still.
+
+# The game's purple carpet, a 12-pixel tile repeated both ways.
+[parts.floor]
+kind = "tiles"
+sprite = "greendale_carpet"
+
+# The game's blue diamond wallpaper over its grey skirting, the tile's foot on
+# the band's, its lattice repeated upward for a taller band.
+[parts.wall]
+kind = "tiles"
+sprite = "greendale_wall"
+
+# The game's blinds over each window, stretched to fit it: a slat, a shaded
+# slat and a row of glass, so the office's sky shows between them.
+[parts.window]
+kind = "sprite"
+sprite = "blinds"
 
 # The study room's oak door, made taller than the characters who come in by it
 # (pack.toml's [room] elevator_w and elevator_h).

@@ -12,17 +12,17 @@ display_name = "Hawkthorne (day)"
 kind = "light"
 
 [surface]
-wall = "#a88c62"           # the plaster's middle, for anything that still fills the band flat
-wall_trim = "#46230e"      # the skirting under the wainscot: walnut, darkest
-carpet_base = "#a06c3a"    # the planks' middle (Ƒ), for a computed floor
-carpet_light = "#c89058"   # the planks' lit edge (σ)
-carpet_dark = "#5a3818"    # the planks' joints (d)
-window_frame = "#74401c"   # walnut, as the window sprite's frame
-bg_fallback = "#2a1c12"
+wall = "#738ca6"           # the game's wallpaper, for anything that still fills the band flat
+wall_trim = "#52575f"      # the wall's skirting, the game's (tile 28)
+carpet_base = "#757a9f"    # the game's carpet, its ground (tile 15)
+carpet_light = "#8b90b3"   # a lit strand, for a computed floor
+carpet_dark = "#676d8b"    # the game's carpet, its figure
+window_frame = "#52575f"   # the blinds' frame, the game's (tile 5)
+bg_fallback = "#2b3140"
 
 [office]
-room_wall_trim_light = "#a8642e"
-room_wall_trim_dark = "#46230e"
+room_wall_trim_light = "#6b7c92"
+room_wall_trim_dark = "#3f4550"
 runner_base = "#8c1c2c"    # a crimson runner
 runner_stripe = "#d8a838"  # with gold diamonds
 runner_edge = "#5c1620"
@@ -34,7 +34,7 @@ city_dark_window = "#3a2a3a"
 clock_rim = "#d8a840"      # brass
 clock_face = "#f4e6c0"     # cream
 clock_hand = "#2a1a10"
-shadow = "#3a2410"
+shadow = "#2b2f3a"
 
 [lighting]
 day_sky_a = "#f0dcae"      # the horizon (the glass's foot): a honey haze

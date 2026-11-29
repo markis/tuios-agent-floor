@@ -1,0 +1,83 @@
+# The Hawkthorne room: the fan game's study room
+
+Status: started 2026-11-29 at the owner's asking (the follow-up "The game's own room for the hawkthorne theme", `docs/FOLLOW-UPS.md`). Stage A is built; Stage B is left for a later plan. The owner has not read this document yet.
+
+## Intent
+
+The `hawkthorne` theme has the fan game's characters in the study room's room. The owner asked for the fan game's own study room, so that the theme is the game's room with the game's cast, not the study room with the game's cast. The game's room is Greendale Community College's study room: blue patterned wallpaper over a grey skirting, closed venetian blinds along the back wall, a purple carpet, a brown bookcase, plants, a round table, a couch and a door (`src/maps/studyroom.tmx`, tileset `src/images/tilesets/greendale-interior.png`).
+
+The office looks at the room from a fixed front view with a receding floor; the game draws it as a single side-on screen. The wall, the windows and the floor map onto the office's north wall and ground almost directly. The furniture does not: the game draws it face-on, and the office needs its top and its footprint.
+
+## Goals
+
+1. The theme's north wall, windows and floor are the game's: its wallpaper lattice over its skirting, its blinds, its carpet.
+2. They are at half size, as the cast is: one office pixel for two game pixels. A 24-pixel game tile becomes 12 office pixels; the game's 12-pixel wallpaper diamonds become 6.
+3. The tiles are seamless: the wall repeats along the band, the carpet both ways.
+4. The office's sky still shows: the blinds hang open enough that the view (the hour's light, stars, sun and moon) reads between the slats.
+5. `office` and `study-room` draw exactly as before; their frame nets, goldens and reference images do not change.
+6. The credits say what was taken from the game and what was redrawn.
+
+## Non-goals (left for Stage B)
+
+- The game's furniture: its round table, couch, chairs, bookcase, plants and door. The theme keeps the study room's long table and chairs (the owner's choice, 2026-11-28), the walnut bookcases, boards, rugs, candelabras, the oak door, the carved sign and the brass clock. Stage B redraws them in the game's materials.
+- The game's side walls (grey stone with black diamonds). The office's room is one north wall; it has no side walls to hang them on.
+- The game's objects: its players, doors, vents, the room's own map.
+- Reading PNGs at run time. The game's PNGs stay uncommitted; the theme keeps `.sprite` text.
+
+## Anti-goals: it fails even if it works when
+
+- `office` or `study-room` changes by one pixel;
+- a seam shows where the wall or the carpet repeats;
+- the blinds show no sky at all, so the theme loses the hour;
+- the room is refused at load at a pane the old room drew at;
+- the copied tiles ship without a statement of what was changed.
+
+## Constraints
+
+- The game's art is CC BY-NC 4.0 (its `LICENSING.md`; its README says 3.0). It needs credit, a license link, a statement of changes and non-commercial use. The existing `assets/themes/hawkthorne/CREDITS.md` carries these; the room is added to it.
+- The read source is the repository at the same commit as the cast, `158021f53198dbbb0b7363970ab198057a982229`: `src/images/tilesets/greendale-interior.png`. The PNG is not committed.
+- Stage A is data only in the theme: no change to the program's Go. The theme's load test changes, since the variants and three parts are now the theme's own.
+- `AGENTS.md` binds: the frame net is a protected record, updated only for this task and shown; lint at 0; `go test -short`.
+
+## What stood in the way (found 2026-11-29)
+
+1. **Halving loses the lines.** The game's wallpaper is a diamond lattice drawn in one-pixel lines on a 24-pixel tile (one dark pixel in every 2 by 2 block), and its blinds are one-pixel light and dark stripes. Halving by a 2 by 2 block's most common colour, as `cmd/png2sprite` does, flattens both: the wallpaper becomes one colour and the blinds become one grey. They must be redrawn at half size, not downsampled. The carpet's weave is two pixels wide and halves cleanly.
+2. **A window's art stretches by one row.** `fit` (`internal/scene/paint/background.go`) repeats the single row a window's `stretch_y` mark names for every row a window is taller than the art, and drops rows from that mark for a shorter one. An art a little taller than the window would leave a flat band of one slat in the middle of every tall window. So the art is 80 rows tall: a 140-row terminal's window fits without repeating, and the reference panes (17 to 38 rows) drop slats from under the top frame. A window taller than that gets a deeper headrail.
+3. **The office's windows are floor-to-ceiling.** The game's blinds hang in the middle of the wall with wallpaper under them. The office's window rows run from `window_top` to the trim row, and every theme draws its glass that way; the blinds fill those rows. Changing that is a room-geometry change, not a theme's.
+4. **The room is front-on, not side-on.** Only the furniture is really side-on. The wall and floor map directly; the furniture is Stage B's work.
+
+## How it is built
+
+- **Three sprites**, in `assets/themes/hawkthorne/sprites/`:
+  - `greendale_wall.sprite`, 12 by 16, seamless along the wall. Rows 0-11 are the game's blue diamond lattice at half size: the diamonds six pixels apart, their lines one pixel wide. Rows 12-15 are the skirting, from the game's wall-foot tile (tile 28): its lit top edge, its grey field and its shadow. `@mark repeat_y 0 11` repeats the lattice upward for a taller band; the last row sits on the band's foot.
+  - `greendale_carpet.sprite`, 12 by 12, seamless both ways: the game's purple carpet (tile 15), each 2 by 2 block's most common colour, so its weave is a shade darker than its ground.
+  - `blinds.sprite`, 22 by 80, the narrowest window wide. The game's blinds are shut; here a three-row period hangs them open: a lit slat, a shaded slat, a row of glass. The frame is the game's dark grey, one pixel on every side; the glass rows keep their side frames opaque so the view shows between them. `@mark stretch_x 10 1` widens a window at a slat column; `@mark stretch_y 1 1` adds a headrail above a window taller than the art.
+- **Nine palette keys**, U+16A0 to U+16A8 (Runic), which no base uses: the wallpaper's two colours, the blinds' four greys, the carpet's two purples and the skirting's shadow. The pack's `[palette]` names them under a "the room" heading.
+- **The theme's parts** name the sprites: `floor` and `wall` stay `tiles` with the new sprites, and `window` stays `sprite` with `blinds`. The office's window geometry is unchanged, so the wall band, the window slots, the door's slot and the sign's place are as they were.
+- **The variants** take the room's colours where a variant still fills a surface flat or computes a piece: `surface.wall`, `wall_trim`, `carpet_base`, `carpet_light`, `carpet_dark`, `window_frame`, `bg_fallback`, the office's room trim and the shadow. Their light stays the theme's own (honey by day, candlelit blue at night).
+- **The credits** add the tileset's path and commit, the license, and the changes: the carpet halved; the wallpaper and the blinds redrawn one pixel thick; the blinds left open enough to show the sky; the room's furniture still the study room's.
+- **The frame net** is recorded again for the theme's own pixels. The office's and the study room's nets stay identical.
+
+## What is left to the builder
+
+- Whether the blinds' three-row period reads best at 1, 2 or 3 rows of glass; the snapshots decide.
+- Whether the wallpaper's six-pixel lattice is too busy at a small pane; a 12-pixel lattice at 2px lines is the fallback.
+- Stage B's order and art: the door, the sign, the clock, then the furniture.
+
+## As built (2026-11-29)
+
+Stage A is built, by `docs/superpowers/plans/2026-11-29-hawkthorne-room.md`; the notes file holds the recipe and each finding. What came out differently from the design:
+
+- **The blinds are 80 rows, not about 20.** `fit` repeats one row for the whole excess, so an art only as tall as the tallest reference window (38) would leave a flat band in any taller window; a 41-row draft did, at a 63-row window. At 80 the reference panes and a 140-row terminal drop slats instead.
+- **The wallpaper is a hand-drawn lattice.** A 2 by 2 downsample flattens it: every block holds exactly one dark pixel. The 6-pixel lattice, one pixel thick, is drawn from the game's two colours.
+- **The load test was split in three.** It held that the variants were copies of the study room's and every part but the door was the study room's. Now the variants differ in the room's colours and the parts in the room's sprites, so the test checks the theme's name and variants, the variants' colours, and the parts one by one.
+- **The room's furniture is untouched.** The blue room with the study room's walnut table, crimson runner and candlelight is what Stage A looks like; Stage B is the owner's to start.
+
+## Stage B, sketched (not approved)
+
+A later plan can, in some order:
+
+- **The game's double doors** (tiles 45-46 and 56-57, the grey doors with diamond windows) in the door's 18 by 26 slot, three frames as the oak door has.
+- **The wall speaker** (tile 24) or a Greendale plaque as the sign, if the sign's brand text can be written on it; the clock in the game's grey and blue.
+- **The furniture** redrawn in the game's materials and from its sheets: the round table (`images/sprites/greendale/table.png`), the couch and chairs (`couch.png`, `chairs.png`), the tall bookcase (tiles 10-11 and 21-22 and their rows), the plants (`plant.png`, `tallplant.png`), the pot (tile 39). The office's long table stays, redrawn in the game's brown wood and grey iron.
+- **The layout** takes the game's furniture where the room has space for it, without losing the deep table the theme's figures need.
