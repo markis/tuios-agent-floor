@@ -51,3 +51,42 @@ walking_coffee = "jeff_walking_coffee"
 side_seated = "jeff_side_seated"
 seated_back = "jeff_seated_back"
 typing_back = "jeff_typing_back"
+
+# Shirley Bennett, in her base costume: a purple shawl over a grey dress, black shoes, her dark hair up.
+[[figures.characters]]
+name = "shirley"
+
+[figures.characters.poses]
+seated = "shirley_seated"
+typing = "shirley_typing"
+standing = "shirley_standing"
+walking = "shirley_walking"
+walking_back = "shirley_walking_back"
+seated_sleeping = "shirley_seated_sleeping"
+seated_sleeping_alt = "shirley_seated_sleeping_alt"
+holding_coffee = "shirley_holding_coffee"
+back_couch = "shirley_back_couch"
+walking_coffee = "shirley_walking_coffee"
+side_seated = "shirley_side_seated"
+seated_back = "shirley_seated_back"
+typing_back = "shirley_typing_back"
+
+# Pierce Hawthorne, in his base costume: a maroon jacket, charcoal trousers, brown shoes, white hair round a
+# bald crown, and round glasses.
+[[figures.characters]]
+name = "pierce"
+
+[figures.characters.poses]
+seated = "pierce_seated"
+typing = "pierce_typing"
+standing = "pierce_standing"
+walking = "pierce_walking"
+walking_back = "pierce_walking_back"
+seated_sleeping = "pierce_seated_sleeping"
+seated_sleeping_alt = "pierce_seated_sleeping_alt"
+holding_coffee = "pierce_holding_coffee"
+back_couch = "pierce_back_couch"
+walking_coffee = "pierce_walking_coffee"
+side_seated = "pierce_side_seated"
+seated_back = "pierce_seated_back"
+typing_back = "pierce_typing_back"
