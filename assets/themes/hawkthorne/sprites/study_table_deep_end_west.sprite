@@ -1,38 +1,41 @@
 # Recoloured for the hawkthorne theme's room, after the show's: the woods
 # in its light oak, the metals in the game's greys, the golds in the game's
 # pale panel and the reds in the game's maroon.
-# The hawkthorne table's rounded west end, 7x30, in the show's light oak:
+# The hawkthorne table's rounded west end, 9x30, in the show's light oak:
 # the far board with an open book, the middle board and the near board,
-# their edges lit, and a leg. Pinned by its top-left on the south desks'
-# top row, west of the first span; its rows run as the span's do.
+# their edges lit, and a leg. The map's red chair is drawn into the end's
+# west columns, where the show's map puts it: a separate chair piece could
+# not paint over the table. Pinned by its top-left on the south desks' top
+# row, west of the first span; its rows run as the span's do, its boards
+# where the 7x30 end's were, two columns in from this art's edge.
 @frame 0
-. . ᚬ ᚬ ᚬ ᚬ ᚬ
-. ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ Ñ Ñ ñ Ñ Ñ
-ᚬ ᚫ Ñ $ ñ $ Ñ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ
-ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
-. ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ
-. . ᚪ ᚩ . . .
-. . ᚪ ᚩ . . .
+. . . . ᚬ ᚬ ᚬ ᚬ ᚬ
+. . . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ Ñ Ñ ñ Ñ Ñ
+. . ᚬ ᚫ Ñ $ ñ $ Ñ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ
+. . ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ ᚬ
+. . ᚬ ᚬ ᚬ ᚬ ᚫ ᚫ ᚫ
+. . ᚯ ᚯ ᚯ ᚯ ᚫ ᚫ ᚫ
+. . ᚯ ᚰ ᚰ ᚯ ᚫ ᚫ ᚫ
+. ᚬ ᚯ ᚯ ᚯ ᚯ ᚬ ᚫ ᚫ
+. ᚩ ᚬ ᚫ ᚫ ᚫ ᚩ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . ᚬ ᚫ ᚫ ᚫ ᚫ ᚫ ᚫ
+. . . ᚭ ᚭ ᚭ ᚭ ᚭ ᚭ
+. . . . ᚪ ᚩ . . .
+. . . . ᚪ ᚩ . . .

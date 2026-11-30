@@ -108,7 +108,7 @@ The owner asked for a sitting area on the left of the room: two couches facing e
 The show's map puts a chair on every side of the table, a console along the back wall and the couch area on the left; the room now follows it where the office's furniture lets it:
 
 - **The table still grows.** Its desk columns tile with a wider pane, as before; the two end pieces keep their fixed places. The layout's growth with the screen is unchanged.
-- **A red chair at each end.** The map's chairs at the table's ends are the game's red desk-chair art, drawn over each end piece; the sitter sits at that end piece's new seat (`hawk_side_seat`, facing east on the west end and west on the east), so the table has chairs on all four sides: the desk chairs along its long sides and these at its ends.
+- **A red chair at each end.** The map's chairs at the table's ends are the game's red desk-chair art, drawn over each end piece, so the table has chairs on all four sides: the desk chairs along its long sides and these at its ends. They are decoration, not seats: the lounge's east couch stands two pixels west of the west end and the tall plant against the east end, so a sitter in profile centered on an end would sit inside the tabletop (fixed 2026-11-30, at the owner's asking).
 - **A console under the windows.** A 20-by-6 sideboard in the room's browns stands along the north wall, the map's back-wall console, behind the far sitters.
 - The lounge on the left, the east bookcases, the south pieces and the door are as before.
 

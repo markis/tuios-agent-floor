@@ -103,8 +103,7 @@ The room's art was changed too:
   middle cushion, the lounge on the room's left;
 - the room's **desk chairs** are the game's red chairs (`chairs.png`),
   redrawn at the office's 8 by 5 chair; the chairs at the study table's ends
-  reuse that art, over the table's end pieces, whose new seats hold their
-  sitters;
+  reuse that art, drawn into the table's end pieces as decoration, not seats;
 - the **supply counter** under the windows is original, 28 by 12 in the room's
   oak, with a globe, paper boxes, books and a pencil cup on top, after the
   counter behind the study table in the show's room;
