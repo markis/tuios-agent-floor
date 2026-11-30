@@ -523,16 +523,20 @@ frame_ms = 450
 # over its own six columns, covers the filing cabinets the office stands west
 # of the desks east of it, and its art reaches under those desks: the middle
 # board between them and the near board in front of the north desk.
+#
+# The ends carry no seat. The lounge's east couch stands two pixels west of the
+# west end and the tall plant against the east end, so a sitter in profile has
+# no floor at either end: centered on the end, they sit inside the tabletop.
+# The map's red chair is drawn into the west end's own art, which a separate
+# chair piece could not paint over; the layout's hawk_end_chair row supplies the
+# chair the wider panes repeat, under the table.
 [furniture.study_table_deep_end_west]
 sprite = "study_table_deep_end_west"
-visual = [7, 30]
-footprint = [7, 24]
+visual = [9, 30]
+footprint = [9, 24]
+ground = ["start", "start"]
 pad = 0
 pivot = "top_left"
-seat = "hawk_side_seat"
-seats = [
-  { dx = 3, dy = 15, facing = "east" },
-]
 
 [furniture.study_table_deep_end_east]
 sprite = "study_table_deep_end_east"
@@ -540,10 +544,6 @@ visual = [3, 30]
 footprint = [3, 24]
 pad = 0
 pivot = "top_left"
-seat = "hawk_side_seat"
-seats = [
-  { dx = 1, dy = 15, facing = "west" },
-]
 
 [furniture.study_table_deep_span]
 sprite = "study_table_deep_span"
@@ -604,9 +604,11 @@ visual = [3, 12]
 footprint = [3, 3]
 pivot = "top_left"
 
-# The map's chairs at the table's ends: the red chair's art, drawn over the
-# table's ends. Their sitters sit at the table's end pieces, whose seats are
-# below; the art carries no ground of its own.
+# The map's chairs at the table's ends. The west end's chair is part of that
+# end's art (see above); this piece draws the chair the wider panes repeat,
+# under the table. It is decoration, not a seat: the room has no floor at
+# either end for a sitter, so the table's ends carry no seat. The art carries
+# no ground of its own.
 [furniture.hawk_end_chair]
 sprite = "hawk_end_chair"
 visual = [8, 5]

@@ -388,6 +388,51 @@ func sitterReach(p *art.Pack, c *world.CharacterFigures, f art.Facing) []image.P
 	return slices.Collect(maps.Keys(reach))
 }
 
+// TestNoOneSitsInsideTheDeepTablesEnds holds the owner's fix of 2026-11-30: the
+// map's red chairs at the table's ends are decoration, not seats. Each end
+// blocks all of its own width, so no agent can stand on the chair, and no
+// waypoint lies inside either end's art, where a sitter would straddle the
+// tabletop.
+func TestNoOneSitsInsideTheDeepTablesEnds(t *testing.T) {
+	w := hawkthorneWorld(t)
+	ends := map[string]bool{
+		"study_table_deep_end_west": true,
+		"study_table_deep_end_east": true,
+	}
+	for name := range ends {
+		e, ok := w.Pack.Furniture(name)
+		if !ok {
+			t.Fatalf("the hawkthorne pack has no %q", name)
+		}
+		if e.Footprint.X != e.Visual.X {
+			t.Errorf("%s blocks %d of its %d columns: an agent can stand inside its end",
+				name, e.Footprint.X, e.Visual.X)
+		}
+	}
+	laidOut := 0
+	for _, v := range layouttest.ShortPanes() {
+		sc, ok := blueprint.Scene(w.Pack, "hawkthorne", v, 0, nil)
+		if !ok {
+			continue
+		}
+		laidOut++
+		for _, f := range sc.Fixtures() {
+			if !ends[f.Furniture] {
+				continue
+			}
+			for i, wp := range sc.Waypoints {
+				if f.Visual.Contains(wp.Pos) {
+					t.Errorf("at %v, insets %v: waypoint %d (%v, %s) lies inside %s at %v",
+						v.Size, v.Insets, i, wp.Pos, wp.Piece.Name, f.Furniture, f.Visual)
+				}
+			}
+		}
+	}
+	if laidOut == 0 {
+		t.Fatal("the hawkthorne layout laid out on no pane of the short sweep")
+	}
+}
+
 // With every desk of the hawkthorne layout taken, no sitter covers another: at
 // every pane of the short sweep where it lays out, no pixel any character of
 // the cast draws at one desk, in any pose a sitter there takes, breathing in or
