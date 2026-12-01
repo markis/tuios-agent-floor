@@ -57,14 +57,14 @@ func towerCells(t *testing.T, cols, rows int) image.Rectangle {
 func TestAnAgentComesAndItsLeavingTakesItAway(t *testing.T) {
 	h := newHouse(t)
 	r := h.opens(168, 60)
-	r.until("an empty office", func() bool { return strings.HasPrefix(r.footer(), " 0 ") && r.shows("office empty") })
+	r.until("an empty office", func() bool { return strings.HasPrefix(r.footer(), " 0 ") })
 	tower := towerCells(t, 168, 60)
 	desk := tower.Inset(-3)
 	r.settled()
 	empty := r.cells(desk)
 	r.live.arrive(1)
 	r.until("its badge and its counts", func() bool {
-		return r.shows("cc·app") && strings.HasPrefix(r.footer(), " 1 · ○1 I ") && r.shows("1 idle")
+		return r.shows("cc·app") && strings.HasPrefix(r.footer(), " 1 · ○1 I ")
 	})
 	r.settled()
 	idle := r.cells(tower)
@@ -77,7 +77,7 @@ func TestAnAgentComesAndItsLeavingTakesItAway(t *testing.T) {
 	towered := r.cells(tower)
 	r.live.arrive(0)
 	r.until("its leaving", func() bool {
-		return !r.shows("cc·app") && strings.HasPrefix(r.footer(), " 0 ") && r.shows("office empty")
+		return !r.shows("cc·app") && strings.HasPrefix(r.footer(), " 0 ")
 	})
 	if slices.Equal(r.cells(tower), towered) {
 		t.Error("its tower stays")

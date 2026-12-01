@@ -13,10 +13,10 @@ import "tuios-agent-floor/internal/scene/art"
 // The sizes are the room's (art.Room): window_w, a window's narrowest width,
 // frame included, which the wall left over widens, so the skyline detail reads
 // the same on every terminal; post_w, the frame post between two slots;
-// first_window_x, the first window's left edge, which the neon sign hangs in
-// front of; window_edge_margin, the wall east of the door's slot; window_top,
-// the windows' top frame row; frame_w, a window's outer frame on every side;
-// and trim_h, the rows the band's trim takes at its foot.
+// first_window_x, the first window's left edge; window_edge_margin, the wall
+// east of the door's slot; window_top, the windows' top frame row; frame_w, a
+// window's outer frame on every side; and trim_h, the rows the band's trim takes
+// at its foot.
 
 // WindowBay is one window on the north wall.
 type WindowBay struct {

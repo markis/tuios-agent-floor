@@ -1,7 +1,6 @@
 package paint
 
 import (
-	"tuios-agent-floor/internal/scene/light"
 	"tuios-agent-floor/internal/scene/pix"
 	"tuios-agent-floor/internal/scene/world"
 	"tuios-agent-floor/internal/scene/world/worldtest"
@@ -22,12 +21,3 @@ func officeFurniture() *world.RecolourFurniture { return officeParts().Furniture
 
 // officeSignals is the office theme's live signals.
 func officeSignals() *world.Signals { return &worldtest.Office().Signals }
-
-// The office sign's moods.
-var (
-	neonAlert   = light.NeonLevels(officeParts().Sign.Neon.Alert)
-	neonRunning = light.NeonLevels(officeParts().Sign.Neon.Running)
-	neonCalm    = light.NeonLevels(officeParts().Sign.Neon.Calm)
-	neonVacant  = light.NeonLevels(officeParts().Sign.Neon.Vacant)
-	neonFlash   = light.NeonLevels(officeParts().Sign.Neon.Flash)
-)

@@ -189,8 +189,8 @@ func (s *Scene) WithPack(pack *art.Pack) *Scene {
 	return &c
 }
 
-// Room is the room this office stands in, its pack's: the wall, windows, sign,
-// door, clock and seats every reader of the office measures by. Never mutate
+// Room is the room this office stands in, its pack's: the wall, windows, door,
+// clock and seats every reader of the office measures by. Never mutate
 // it. Build and Compute give every scene its pack, and a scene put together by
 // hand takes one (WithPack): Room, and every reader that measures by the room,
 // panics on a scene with none, such as the zero Scene.

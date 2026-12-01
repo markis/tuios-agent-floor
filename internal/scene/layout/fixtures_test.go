@@ -42,7 +42,6 @@ var kindKeys = map[FixtureKind]string{
 	FixtureTrashBin:      "TrashBin",
 	FixtureDoor:          "Door",
 	FixtureRunner:        "Runner",
-	FixtureNeonSign:      "NeonSign",
 	FixtureClock:         "Clock",
 }
 
@@ -62,7 +61,7 @@ var everyKindKey = []string{
 	"MeetingRug", "MeetingSofa", "MeetingTable", "MeetingChair", "CoatRack",
 	"Doormat", "NoticeBoard", "LoungeRug", "LoungeCouch", "SideTable", "FloorLamp",
 	"FishTank", "KitchenIsland", "PantryMat", "IslandMat", "WaterCooler",
-	"TrashBin", "Door", "Runner", "NeonSign", "Clock",
+	"TrashBin", "Door", "Runner", "Clock",
 }
 
 // offices is sizes by seeds that between them place every fixture kind.
@@ -425,7 +424,7 @@ func TestOnlyFixturesStandingOnTheFloorCastAShadow(t *testing.T) {
 	s := mustCompute(t, Full(192, 158), nil, 0)
 	flat := []FixtureKind{
 		FixtureMeetingRug, FixtureDoormat, FixtureNoticeBoard, FixtureLoungeRug,
-		FixturePantryMat, FixtureIslandMat, FixtureDoor, FixtureRunner, FixtureNeonSign, FixtureClock,
+		FixturePantryMat, FixtureIslandMat, FixtureDoor, FixtureRunner, FixtureClock,
 	}
 	standing := []FixtureKind{
 		FixtureDesk, FixtureFilingCabinet, FixtureDeskChair, FixtureStation,
@@ -571,7 +570,7 @@ func TestTheClockHangsCentredOnAWindowPost(t *testing.T) {
 		}
 		if clock == nil {
 			if n := len(WindowPosts(officeRoom(), s.WallSpan())); n > 1 {
-				t.Errorf("%s: no clock, though a post stands clear of the neon", at)
+				t.Errorf("%s: no clock, though the wall has a post to hang it on", at)
 			}
 			continue
 		}
@@ -587,22 +586,6 @@ func TestTheClockHangsCentredOnAWindowPost(t *testing.T) {
 	}
 	if met == 0 {
 		t.Error("the census met no clock")
-	}
-}
-
-// The board is the sign the painter draws less the frame it lights, wherever
-// the insets hang the sign.
-func TestTheBoardIsTheNeonSignsInterior(t *testing.T) {
-	insets := Insets{Top: 7, Right: 3, Bottom: 5, Left: 9}
-	for _, v := range []Viewport{Full(240, 144), {Size: Size{240, 144}, Insets: insets}} {
-		s := mustCompute(t, v, nil, 0)
-		sign := fixtureOf(t, s, FixtureNeonSign).Visual
-		board, b := s.Board(), NeonPanelBorder
-		got := [4]int{board.X, board.Y, board.Right(), board.Bottom()}
-		want := [4]int{sign.X + b, sign.Y + b, sign.Right() - b, sign.Bottom() - b}
-		if got != want {
-			t.Errorf("%+v: board edges %v, want %v", v, got, want)
-		}
 	}
 }
 
@@ -1045,7 +1028,7 @@ func TestTheRosterListsEveryBoxTheLayoutClearedForDesks(t *testing.T) {
 // Every fixture joins its piece: the visible chrome has art, the flat ones none.
 func TestFixturesCarryTheirPieceAndPivot(t *testing.T) {
 	flat := []FixtureKind{
-		FixtureMeetingRug, FixtureLoungeRug, FixtureDoormat, FixturePantryMat, FixtureIslandMat, FixtureRunner, FixtureNeonSign,
+		FixtureMeetingRug, FixtureLoungeRug, FixtureDoormat, FixturePantryMat, FixtureIslandMat, FixtureRunner,
 	}
 	s := mustCompute(t, Full(192, 158), nil, 0)
 	for _, f := range s.Fixtures() {
@@ -1093,10 +1076,8 @@ func TestTheWallsMinimumHoldsItsTallestPieceWithNoRowToSpare(t *testing.T) {
 		trim := WallTrimRow(officeRoom(), s.WallBandH())
 		var hung []Bounds
 		for _, f := range s.Fixtures() {
-			if f.Kind == FixtureNeonSign || f.Kind == FixtureClock {
-				if f.Kind == FixtureClock {
-					clocks++
-				}
+			if f.Kind == FixtureClock {
+				clocks++
 				hung = append(hung, f.Visual)
 			}
 		}

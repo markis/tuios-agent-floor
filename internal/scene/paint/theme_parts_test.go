@@ -76,11 +76,6 @@ func TestThePainterDrawsTheRoomFromTheThemesParts(t *testing.T) {
 			p.View.CitySky = &v
 		}, anyScene},
 		{"the windows' transom", func(p *world.Parts) { p.Window.Frame = &world.Frame{TransomPct: 40} }, anyScene},
-		{"the neon's tube", func(p *world.Parts) {
-			n := *p.Sign.Neon
-			n.TubeWhiten, n.InteriorTint, n.White = 0.9, 0.5, pix.RGB{R: 255, G: 200}
-			p.Sign.Neon = &n
-		}, holds("", layout.FixtureNeonSign)},
 		{"the door's art", func(p *world.Parts) { p.Door.Elevator = &world.Elevator{Sprite: art.Pantry.Name()} }, holds("", layout.FixtureDoor)},
 		{"the clock's dial", func(p *world.Parts) {
 			d := *p.Clock.Dial

@@ -56,11 +56,11 @@ func seatsADesk(pack *art.Pack, inner Bounds, viewportH int) bool {
 }
 
 // wallPiecesH is the rows the north wall's tallest piece needs above its trim
-// row, from the north edge inside the insets: room's neon sign and clock hang
-// from the top, and the window the door stands in runs down from the window
-// top as tall as the door.
+// row, from the north edge inside the insets: room's clock hangs from the top,
+// and the window the door stands in runs down from the window top as tall as
+// the door.
 func wallPiecesH(room *art.Room) int {
-	return max(room.NeonPanelY+room.NeonPanelH, room.ClockY+room.ClockH, room.WindowTop+room.ElevatorH)
+	return max(room.ClockY+room.ClockH, room.WindowTop+room.ElevatorH)
 }
 
 // minWallDepth is the top margin's minimum depth below the insets, the apron
@@ -135,17 +135,25 @@ func widestMidXPct() int {
 // minLayoutW wide inside the insets, and a bare viewport minLayoutH tall. Under
 // an inset on the top or bottom the gate asks seatsADesk itself, since the top
 // margin is a share of the whole canvas. BOTH axes are SOLVED against the band,
-// and the width against the north wall too: no narrower wall hangs the door clear
-// of the neon. They are solved on each call, a few dozen steps, rather than as
+// and the width against the north wall too: no narrower wall holds the first
+// window and the door's slot east of it, on the wall the neon sign used to
+// stand on. They are solved on each call, a few dozen steps, rather than as
 // the package starts, so the program, which never lays out today's office, links
 // none of it (TestTheProgramLinksNoneOfTodaysOffice).
 func minLayoutW(pack *art.Pack) int {
-	w := max(deskBandMinW(pack), pack.Room().NeonDoorWallW())
+	room := pack.Room()
+	w := max(deskBandMinW(pack), signWallW+room.WindowW+room.WindowEdgeMargin)
 	for bandW(w, widestMidXPct()) < deskBandMinW(pack) {
 		w++
 	}
 	return w
 }
+
+// signWallW is the wall the neon sign stood on, from the wall's west end inside
+// the insets: the panel's offset and width. The office no longer draws the sign,
+// but its layout files were drawn on that wall, and the yardstick must not lay
+// out an office narrower than they can draw.
+const signWallW = 31
 
 func minLayoutH(pack *art.Pack) int {
 	h := deskBandMinH(pack)

@@ -120,13 +120,6 @@ func Frame(ctx *Context, buf *pix.Buffer) []figure.Placement {
 	// The floor's wash, over the foreground: the overlays above ran before any of
 	// it existed, so nothing painted carries the hour yet.
 	washSince(buf, before, tones.ObjectWash)
-
-	// Late, so the light lands on the shelf and the clock instead of behind them;
-	// after the wash, since the sign's light isn't dimmed with the room it falls
-	// on. Only a neon throws one.
-	if n := ctx.Parts.Sign.Neon; n != nil {
-		paintLight(buf, lit, ctx.Lights.Neon, neonLookOf(ctx.Lights.NeonLevels, th, n).halo)
-	}
 	return drawn
 }
 

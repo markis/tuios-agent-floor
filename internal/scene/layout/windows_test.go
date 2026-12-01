@@ -98,7 +98,7 @@ func expectEvenWidths(t *testing.T, bufW int, windows []WindowBay) {
 // moved with it.
 func TestAWallOffColumn0TilesItsWindowsMovedWithIt(t *testing.T) {
 	x0 := 9
-	for _, w := range []int{NeonDoorWallW, 120, 240} {
+	for _, w := range []int{doorSlotEast(officeRoom()) + officeRoom().FirstWindowX, 120, 240} {
 		var moved []WindowBay
 		for _, b := range WindowSlots(officeRoom(), Span{0, w}) {
 			b.X += x0

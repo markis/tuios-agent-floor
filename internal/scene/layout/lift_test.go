@@ -137,7 +137,7 @@ func TestLiftNeverPanics(t *testing.T) {
 }
 
 // liftedAsAPiece reports whether f, a fixture of today's office, is a piece a
-// lifted floor places: not the engine's (the neon sign, the clock, the door and
+// lifted floor places: not the engine's (the clock, the door and
 // the exit sign over it, which Build hangs itself), no desk, filing cabinet or
 // desk chair (Build makes them from the desks) and no finish.
 func liftedAsAPiece(f *Fixture) bool {

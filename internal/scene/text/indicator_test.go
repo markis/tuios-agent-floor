@@ -2,11 +2,11 @@ package text
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"tuios-agent-floor/internal/scene/layout"
 	"tuios-agent-floor/internal/scene/pix"
-	"tuios-agent-floor/internal/scene/tally"
 	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
@@ -89,22 +89,11 @@ func TestTheIndicatorNamesItsFloorOverTheDoor(t *testing.T) {
 	}
 }
 
-// The signs are the board's lines, then the indicator, over every badge.
-func TestTheSignsAreTheBoardThenTheIndicator(t *testing.T) {
-	s := laidOut(t, layout.Full(160, 96))
-	place := Place{Index: 1, Floors: 3}
-	b := BuildBoard(tally.Counts{Idle: 1, Total: 1}, 0, place, "", epochBeat(0), officeBoardW())
-	signs := Signs(&b, s, place, normal)
-	runs := b.Runs(normal, s.Board())
-	if len(signs) != len(runs)+1 {
-		t.Fatalf("%d signs", len(signs))
+// spansText is what a terminal writes of spans.
+func spansText(spans []Span) string {
+	var out strings.Builder
+	for _, sp := range spans {
+		out.WriteString(sp.Glyphs())
 	}
-	for i := range runs {
-		if !signs[i].Equal(&runs[i]) {
-			t.Errorf("sign %d is %+v, want %+v", i, signs[i], runs[i])
-		}
-	}
-	if ind := Indicator(s, place, normal); !signs[len(runs)].Equal(&ind) {
-		t.Errorf("the last sign is %+v, want the indicator", signs[len(runs)])
-	}
+	return out.String()
 }

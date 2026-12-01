@@ -189,43 +189,6 @@ func TestASoundMarkInABadgeLeavesTheCellsAfterItInPlace(t *testing.T) {
 	}
 }
 
-// The board's lines land on the neon sign's interior, a cell row each: the brand
-// leading L1, the mood on L2, the context on L3. The lines are the reference test's
-// own (its star and gateway chip are not ours); the board's model is Task 11's.
-func TestTheBoardRunsLandOnTheSignsInterior(t *testing.T) {
-	office, ok := layout.Compute(worldtest.Office().Pack, layout.Full(120, 88), nil, 0)
-	if !ok {
-		t.Fatal("120x88 does not lay out")
-	}
-	board := office.Board()
-	line := func(n int) layout.Point { return layout.Point{X: board.X, Y: board.Y + n*layout.CellRows} }
-	lamp := func(i text.Icon, c pix.RGB) text.Span { return text.Span{Icon: i, Ink: c} }
-	brand := run(line(0), text.Left, text.Span{Text: "tuios-agent-floor", Ink: normal.UI.NeonBrand})
-	brand.Bold = true
-	l := text.Layer{
-		Signs: []text.Run{
-			brand,
-			run(line(1), text.Left,
-				lamp(text.Alert, normal.UI.LabelRequiresAction), ink("1 req"), ink("  "),
-				lamp(text.Running, normal.UI.LabelRunning), ink("2 run"), ink("  "),
-				lamp(text.Idle, normal.UI.LabelIdle), ink("1 idle")),
-			run(line(2), text.Left, ink("up <1m")),
-		},
-		Within: office.TextArea(),
-	}
-	s, _ := overPicture(t, 120, 44, &l)
-	row := func(n int) string { return strings.Join(cells(s, board.Y/2+n, board.X, board.W), "") }
-	if l1 := row(0); !strings.HasPrefix(l1, "tuios-agent-floor") {
-		t.Errorf("the brand does not lead L1: %q", l1)
-	}
-	if l2 := row(1); !strings.HasPrefix(l2, "\u25b21 req  \u25cf2 run  \u25cb1 idle") {
-		t.Errorf("the mood is not L2: %q", l2)
-	}
-	if l3 := row(2); !strings.HasPrefix(l3, "up <1m") {
-		t.Errorf("the context is not L3: %q", l3)
-	}
-}
-
 // World text paints in exactly the cells LineAt gives its line: a badge centers on
 // its anchor in the cell row LabelGap rows over it, whichever row its anchor falls
 // on, and every sign, the padded indicator too, in its own.

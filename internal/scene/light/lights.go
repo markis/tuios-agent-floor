@@ -2,7 +2,6 @@ package light
 
 import (
 	"tuios-agent-floor/internal/scene/art"
-	"tuios-agent-floor/internal/scene/clock"
 	"tuios-agent-floor/internal/scene/layout"
 	"tuios-agent-floor/internal/scene/pix"
 	"tuios-agent-floor/internal/scene/sky"
@@ -46,10 +45,6 @@ type Lights struct {
 	Desks []DeskLights
 	// MonitorHalos hang over the lit screens, in the order they are told in.
 	MonitorHalos []Emitter
-	// Neon is the neon sign's halo on the wall around it, and NeonLevels the
-	// sign's own light, which the painter colors its tube by.
-	Neon       Emitter
-	NeonLevels NeonLevels
 	// Spills is the sun through each window, left to right; none while it is
 	// down.
 	Spills []Emitter
@@ -68,21 +63,15 @@ type Inputs struct {
 	// IndoorScale is the room's artificial-light level, which a vacant floor
 	// turns down.
 	IndoorScale float32
-	Neon        NeonLevels
-	// Beat is what the neon halo's breath steps on.
-	Beat clock.Beat
 	// Screens are the lit ones.
 	Screens []Screen
-	// Light is the theme's light, Sign its sign, whose halo the lights throw,
-	// and Signals which of its live signals they show: the frame's theme's, for
-	// reading only, and none of them nil.
+	// Light is the theme's light, and Signals which of its live signals they
+	// show: the frame's theme's, for reading only, and none of them nil.
 	Light   *world.Light
-	Sign    *world.Sign
 	Signals *world.Signals
 }
 
-// Of is the lights s shows under m, in in's theme's light and sign. The terminal
-// sets the frame's world text, so the board hangs and throws its light.
+// Of is the lights s shows under m, in in's theme's light.
 //
 // Two of the theme's live signals are gated here. Without Halo, no lit screen
 // throws a halo. Without IdleDim, no screen glows on standby, and the lamps
@@ -94,8 +83,7 @@ func Of(s *layout.Scene, m *sky.Moment, p *art.Pack, in *Inputs) Lights {
 	}
 	bulbs := newDeskBulbs(p)
 	l := Lights{
-		Desks:      make([]DeskLights, len(s.HomeDesks)),
-		NeonLevels: in.Neon,
+		Desks: make([]DeskLights, len(s.HomeDesks)),
 	}
 	if in.Signals.Halo {
 		l.MonitorHalos = monitorHalos(s, fall, in.Screens)
@@ -111,14 +99,6 @@ func Of(s *layout.Scene, m *sky.Moment, p *art.Pack, in *Inputs) Lights {
 		l.Desks[i] = deskLights(in.Light, d.At, d.Facing, bulbs.at(d.Facing), darkness, indoor)
 		if !in.Signals.IdleDim {
 			l.Desks[i].ScreenIdle = 0
-		}
-	}
-	// Only a neon throws a halo: a sign of art has no tube.
-	if panel, neon := s.BoardPanel(), in.Sign.Neon; neon != nil {
-		l.Neon = Emitter{
-			Kind:     NeonGlow,
-			Light:    Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: neon.HaloRadius},
-			Strength: neonHaloStrength(neon, in.Neon, in.Beat, darkness),
 		}
 	}
 	// Sunlight already carries the weather, so heavy cloud dims the spill with it.

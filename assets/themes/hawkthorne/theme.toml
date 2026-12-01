@@ -22,8 +22,7 @@ variants = ["day", "night"]
 # its purple carpet, and its blinds, redrawn at half size for the office's
 # angle (CREDITS.md). The furniture is the study room's in the show's light
 # oak and burnt orange; the show's supply counter, flyer board and old desktop
-# are the theme's own. The sign, the clock and the light are the study room's
-# still.
+# are the theme's own. The clock and the light are the study room's still.
 
 # The game's purple carpet, a 12-pixel tile repeated both ways.
 [parts.floor]
@@ -49,14 +48,6 @@ sprite = "blinds"
 [parts.door]
 kind = "elevator"
 sprite = "greendale_door"
-
-# The game's grey-blue plaque, the neon panel's size, its brand written in
-# the variant's ink.
-[parts.sign]
-kind = "sprite"
-sprite = "greendale_sign"
-ink = "ui.neon_brand"
-alert_ink = "ui.neon_alert"
 
 # The game's grey clock, with today's hands from its middle in the variant's
 # clock hand.

@@ -115,7 +115,6 @@ func TestLoadNeverPanics(t *testing.T) {
 		{"[parts.wall]\nkind = \"band\"", "[parts.wall]\nkind = \"tiles\"\nsprite = \"nowhere\""},
 		{"kind = \"frame\"\ntransom_pct = 70", "kind = \"sprite\"\nsprite = \"nowhere\""},
 		{`kind = "city-sky"`, `kind = "sky"`},
-		{`kind = "neon"`, `kind = "sprite"`},
 		{`kind = "dial"`, `kind = "sprite-hands"`},
 	} {
 		if !strings.Contains(src, c.old) {

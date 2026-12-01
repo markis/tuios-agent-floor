@@ -109,10 +109,6 @@ frame_ms = 600
 frames   = ["door.sprite"]
 frame_ms = 999999
 
-[sprites.carved_sign]
-frames   = ["sign.sprite"]
-frame_ms = 600
-
 [sprites.brass_clock]
 frames   = ["wall_clock.sprite"]
 frame_ms = 600

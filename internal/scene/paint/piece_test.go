@@ -74,7 +74,7 @@ func TestEveryFixtureButTheEnginesNamesItsPiece(t *testing.T) {
 			t.Fatalf("floor %d must lay out", floor)
 		}
 		for _, f := range s.Fixtures() {
-			engines := f.Kind == layout.FixtureDoor || f.Kind == layout.FixtureNeonSign || f.Kind == layout.FixtureClock
+			engines := f.Kind == layout.FixtureDoor || f.Kind == layout.FixtureClock
 			if engines != (f.Furniture == "") {
 				t.Errorf("floor %d: kind %d names the entry %q", floor, f.Kind, f.Furniture)
 			}
@@ -178,8 +178,6 @@ func legacyPaintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) { //no
 		paintTrashBin(buf, f.Visual, officeFurniture())
 	case layout.FixtureRunner:
 		paintRunner(buf, f.Visual, th, officeFurniture())
-	case layout.FixtureNeonSign:
-		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, neonLookOf(ctx.Lights.NeonLevels, th, officeParts().Sign.Neon))
 	case layout.FixtureClock:
 		paintClock(buf, f.TopLeft(), ctx.Timing.Now, th, officeParts().Clock.Dial)
 	default:

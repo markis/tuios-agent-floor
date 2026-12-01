@@ -14,7 +14,6 @@ import (
 	"tuios-agent-floor/internal/scene/pix"
 	"tuios-agent-floor/internal/scene/room"
 	"tuios-agent-floor/internal/scene/sky"
-	"tuios-agent-floor/internal/scene/tally"
 	"tuios-agent-floor/internal/scene/theme"
 	"tuios-agent-floor/internal/scene/world/worldtest"
 )
@@ -73,18 +72,17 @@ func momentAt(th *theme.Theme, now time.Time, w sky.Weather) sky.Moment {
 // of a floor with nobody in it.
 func emptyOffice(tb testing.TB, s *layout.Scene, th *theme.Theme, now time.Time, w sky.Weather) *Context {
 	tb.Helper()
-	parts, signals := &worldtest.Office().Parts, &worldtest.Office().Signals
-	indoor, neon := room.Settled(&parts.Sign, &parts.Light, signals, tally.Counts{}, false, clock.Full.Timing(now))
-	return litOffice(tb, s, th, now, w, &light.Inputs{IndoorScale: indoor, Neon: neon})
+	parts := &worldtest.Office().Parts
+	indoor := room.Settled(&parts.Light, false, clock.Full.Timing(now))
+	return litOffice(tb, s, th, now, w, &light.Inputs{IndoorScale: indoor})
 }
 
 // litOffice is emptyOffice under the room's light in.
 func litOffice(tb testing.TB, s *layout.Scene, th *theme.Theme, now time.Time, w sky.Weather, in *light.Inputs) *Context {
 	tb.Helper()
 	timing, m, pack := clock.Full.Timing(now), momentAt(th, now, w), testPack(tb)
-	in.Beat = timing.Beat
 	parts := &worldtest.Office().Parts
-	in.Light, in.Sign, in.Signals = &parts.Light, &parts.Sign, &worldtest.Office().Signals
+	in.Light, in.Signals = &parts.Light, &worldtest.Office().Signals
 	return &Context{
 		Scene: s, Pack: pack, Theme: th, Parts: parts, Signals: officeSignals(), Moment: m, Lights: light.Of(s, &m, pack, in), Timing: timing,
 	}
@@ -239,71 +237,6 @@ func noise(seed uint32) func() pix.RGB {
 	return func() pix.RGB {
 		seed = seed*1664525 + 1013904223
 		return pix.RGB{R: uint8(seed >> 24), G: uint8(seed >> 16), B: uint8(seed >> 8)}
-	}
-}
-
-// The neon halo lifts the window glass it falls on: the frame lit by the tube
-// differs from the one with the tube off on glass the sign does not cover.
-func TestTheNeonHaloLiftsTheWindowGlassItFallsOn(t *testing.T) {
-	s := office(t, 192, 160)
-	paint := func(levels light.NeonLevels) *pix.Buffer {
-		return painted(litOffice(t, s, normal(), atHour(23), sky.Clear, &light.Inputs{IndoorScale: 1, Neon: levels}))
-	}
-	lit, dark := paint(neonFlash), paint(neonVacant)
-	sign := s.BoardPanel()
-	lifted := 0
-	for _, pane := range s.WindowPanes() {
-		for y := pane.Y; y < pane.Bottom(); y++ {
-			for x := pane.X; x < pane.Right(); x++ {
-				if !sign.Contains(layout.Point{X: x, Y: y}) && lit.At(x, y) != dark.At(x, y) {
-					lifted++
-				}
-			}
-		}
-	}
-	if lifted == 0 {
-		t.Error("the sign's glow reaches no window glass")
-	}
-}
-
-// The halo is laid last, in its own color: over the fixtures, so it lands on
-// what hangs beside the sign, and after their wash, so the dark room does not dim
-// it.
-func TestTheNeonHaloIsLaidLastInItsOwnColour(t *testing.T) {
-	// An office whose wall decor hangs within the halo's reach, at night, when the
-	// wash is at its strongest.
-	s := office(t, 120, 70)
-	ctx := litOffice(t, s, normal(), atHour(23), sky.Clear, &light.Inputs{IndoorScale: 1, Neon: neonRunning})
-	if ctx.Moment.Tones.ObjectWash[0].Strength <= 0 {
-		t.Fatal("no wash at night: a halo laid under it would pass")
-	}
-	off := *ctx
-	off.Lights.Neon.Strength = 0
-	lit, dark := painted(ctx), painted(&off)
-
-	want := dark.Clone()
-	paintLight(want, &officeParts().Light, ctx.Lights.Neon, neonLookOf(neonRunning, ctx.Theme, officeParts().Sign.Neon).halo)
-	expectEqual(t, "the halo over the halo-off frame", lit, want)
-
-	// It changes pixels of a fixture the foreground painted, or one laid under the
-	// fixtures would pass.
-	onFixtures := 0
-	for _, f := range s.Fixtures() {
-		if f.Backdrop || !ctx.Lights.Neon.Bounds().Overlaps(f.Visual) {
-			continue
-		}
-		alone := pix.NewBuffer(s.BufW, s.BufH, blank)
-		paintFixture(ctx, alone, &f)
-		for y := f.Visual.Y; y < f.Visual.Bottom(); y++ {
-			for x := f.Visual.X; x < f.Visual.Right(); x++ {
-				if alone.At(x, y) != blank && lit.At(x, y) != dark.At(x, y) {
-					onFixtures++
-				}
-			}
-		}
-	}
-	if onFixtures == 0 {
-		t.Error("the halo reaches no fixture here")
 	}
 }
 

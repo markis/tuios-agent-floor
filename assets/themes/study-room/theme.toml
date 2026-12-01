@@ -4,8 +4,8 @@
 # furniture's colours are the office's, and so is every piece of the pack this
 # theme's pack.toml does not draw anew. Its own are a plank floor, a
 # wainscoted wall, arched leaded windows onto a sky with no city, an oak door,
-# a carved sign, a brass clock, the light with no screens in it, the study desk
-# and its wooden chair, the characters, and two colour variants.
+# a brass clock, the light with no screens in it, the study desk and its wooden
+# chair, the characters, and two colour variants.
 # internal/scene/world reads it.
 #
 # A part is a table under [parts]: kind names how it is drawn, and the kind's
@@ -94,14 +94,6 @@ fog = "#e4e5e9"
 overcast = "#d2d2d7"
 windy = "#f8f8f5"
 smog = "#d7c8a5"
-
-# A carved walnut board, the neon panel's size: the board's brand is written
-# on it in the variant's neon_brand, and in its neon_alert while someone waits.
-[parts.sign]
-kind = "sprite"
-sprite = "carved_sign"
-ink = "ui.neon_brand"
-alert_ink = "ui.neon_alert"
 
 # An oak door in an arched frame, where the office's elevator stands.
 [parts.door]
@@ -335,8 +327,7 @@ seated_back = "pip_seated_back"
 typing_back = "pip_typing_back"
 
 # The live signals. There are no screens and no paper towers, so no screen
-# glows, no halo, no face tint and no token tower; the carved sign takes the
-# alert ink while someone waits, and does not dim. The lamps dim when the room
+# glows, no halo, no face tint and no token tower. The lamps dim when the room
 # is empty.
 [signals]
 monitor_glow = false
@@ -344,5 +335,3 @@ idle_dim = true
 halo = false
 face_tint = false
 token_tower = false
-neon_alert = true
-neon_dim = false

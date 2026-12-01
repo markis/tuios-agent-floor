@@ -332,8 +332,6 @@ func fixtureName(f *Fixture) string {
 		return f.Furniture
 	case f.Kind == FixtureDoor:
 		return "door"
-	case f.Kind == FixtureNeonSign:
-		return "neon sign"
 	case f.Kind == FixtureClock:
 		return "clock"
 	}
@@ -547,14 +545,14 @@ func readFixtures(s *Scene) fixtureList {
 
 // kindsThePainterReads are the fixture kinds the painter tells apart: it draws
 // each its own way, and every other kind by its catalog entry.
-var kindsThePainterReads = map[FixtureKind]bool{FixtureDesk: true, FixtureDoor: true, FixtureNeonSign: true, FixtureClock: true}
+var kindsThePainterReads = map[FixtureKind]bool{FixtureDesk: true, FixtureDoor: true, FixtureClock: true}
 
 // PainterReads reports whether the painter may read field, the name of one of
 // Fixture's exported fields, of f (internal/scene/paint: frame.go, fixtures.go,
 // piece.go); Differences compares a field of two matched fixtures only where it
 // does of either. It never reads Station, Room, Item, Seat, FacesAway or
 // HasPiece (it asks the entry whether it has a sprite). It reads Kind of a
-// desk, the door, the neon sign and the clock, which it draws each its own way,
+// desk, the door and the clock, which it draws each its own way,
 // and Waypoint of a busy entry, whose stop it asks. It reads Facing of a desk
 // and of the meeting chair's painter; Piece of the door, a steaming entry (the
 // spout) and an entry with neither sprite nor painter; At of a sprite pinned by
@@ -593,7 +591,7 @@ func drawnFrom(pack *art.Pack, f *Fixture, field string) bool {
 		return field == fieldFacing
 	case FixtureDoor:
 		return field == fieldPiece
-	case FixtureNeonSign, FixtureClock:
+	case FixtureClock:
 		return false
 	}
 	e := entryNamed(pack, f.Furniture)

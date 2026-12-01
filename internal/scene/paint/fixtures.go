@@ -33,22 +33,15 @@ func fixtureDrawable(f *layout.Fixture) drawable {
 }
 
 // sparedTheWash reports whether the hour's object wash skips a fixture of kind
-// k under parts, since it lights itself: the neon sign and the dial do, and a
-// sign or a clock face of art does not. Only the background pass can spare one:
-// the foreground's wash reaches everything the y-sort paints.
+// k under parts, since it lights itself: the dial does. Only the background pass
+// can spare one: the foreground's wash reaches everything the y-sort paints.
 func sparedTheWash(k layout.FixtureKind, parts *world.Parts) bool {
-	switch k { //nolint:exhaustive // no other kind lights itself
-	case layout.FixtureNeonSign:
-		return parts.Sign.Neon != nil
-	case layout.FixtureClock:
-		return parts.Clock.Dial != nil
-	}
-	return false
+	return k == layout.FixtureClock && parts.Clock.Dial != nil
 }
 
 // paintFixture paints f as it stands this frame: a desk with what its occupant
-// shows on it, the engine's own door, sign and clock as the theme's parts draw
-// them, and every other fixture as its catalog piece.
+// shows on it, the engine's own door and clock as the theme's parts draw them,
+// and every other fixture as its catalog piece.
 func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 	switch f.Kind { //nolint:exhaustive // every other kind is a catalog piece, drawn by paintPiece
 	case layout.FixtureDesk:
@@ -57,14 +50,6 @@ func paintFixture(ctx *Context, buf *pix.Buffer, f *layout.Fixture) {
 		// The elevator shows the frame of its art its walkers have it at: 0 is shut.
 		door := ctx.Pack.Named(ctx.Parts.Door.Elevator.Sprite)
 		art.Blit(door.FrameAt(ctx.Door), f.TopLeft().X, f.TopLeft().Y, buf)
-	case layout.FixtureNeonSign:
-		if s := ctx.Parts.Sign.Sprite; s != nil {
-			// A board of art: the board's text is the host's, over it.
-			art.Blit(ctx.Pack.Named(s.Sprite).FrameAt(0), f.Visual.X, f.Visual.Y, buf)
-			return
-		}
-		look := neonLookOf(ctx.Lights.NeonLevels, ctx.Theme, ctx.Parts.Sign.Neon)
-		paintNeonPanel(buf, f.Visual, ctx.Scene.Room().NeonPanelBorder, look)
 	case layout.FixtureClock:
 		if h := ctx.Parts.Clock.SpriteHands; h != nil {
 			paintArtClock(buf, f.TopLeft(), ctx.Timing.Now, ctx.Theme, ctx.Pack.Named(h.Sprite).FrameAt(0), h)

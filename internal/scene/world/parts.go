@@ -1,7 +1,6 @@
 package world
 
 import (
-	"tuios-agent-floor/internal/scene/clock"
 	"tuios-agent-floor/internal/scene/pix"
 	"tuios-agent-floor/internal/scene/theme"
 )
@@ -24,7 +23,6 @@ type Parts struct {
 	Wall      Wall
 	Window    Window
 	View      View
-	Sign      Sign
 	Door      Door
 	Clock     Clock
 	Light     Light
@@ -268,154 +266,6 @@ type CityDepth struct {
 	Gap         [2]int  `range:"0,64"`  // the least and the most columns after each building
 }
 
-// Sign is the sign on the wall.
-type Sign struct {
-	Kind   string
-	Neon   *Neon       `kind:"neon"`
-	Sprite *SpriteSign `kind:"sprite"`
-}
-
-// SpriteSign is a sign drawn from the pack's art, the room's neon panel's
-// size, with the board's brand written on it in the variant's color Ink, and
-// in AlertInk while someone on its floor waits on their user, where the theme
-// shows NeonAlert. It has no tube, no halo and no dimming: it lights nothing,
-// and takes the hour's wash as the furniture does. Each ink is a variant's
-// color as its file spells it, its table and its key ("ui.neon_brand").
-type SpriteSign struct {
-	Sprite   string // the pack's piece or [sprites] art
-	Ink      string
-	AlertInk string
-}
-
-// check refuses an ink that is no color of a variant.
-func (s *SpriteSign) check() *invalid {
-	return inksOf(map[string]string{"ink": s.Ink, "alert_ink": s.AlertInk})
-}
-
-// inksOf refuses the first key, in key order, of inks whose ink is no color
-// of a variant (theme.IsColor).
-func inksOf(inks map[string]string) *invalid {
-	for _, key := range sortedKeys(inks) {
-		if !theme.IsColor(inks[key]) {
-			return invalidf(key, "is %q, no color of a variant (a table and its key, as \"ui.neon_brand\")", inks[key])
-		}
-	}
-	return nil
-}
-
-// Neon is today's sign: a tube driven by the room's mood, a faintly tinted
-// interior, and a breathing halo (paint/background.go, light/neon.go,
-// room/neon.go).
-type Neon struct {
-	TubeWhiten       float32 // how far a lit tube's hue is pushed toward White: a neon's core reads near-white
-	InteriorTint     float32 // how much of the hue the dark interior takes at full power
-	White            pix.RGB // the lit tube's anchor
-	Black            pix.RGB // the unlit tube's anchor
-	HaloRadius       int     `range:"0,64"` // how far the halo reaches past the sign's panel
-	HaloBrand        float32 // the halo's strength in the brand hue
-	HaloAlert        float32 // the halo's strength in the alert hue
-	BreathMS         int     `range:"1,600000"` // the brand breath's period: slow, and a third of a second at the least (check)
-	BreathFloor      float32 // the brand breath's trough, as a share of its crest
-	AlertBreathMS    int     `range:"1,600000"` // the alert breath's period: faster, urgency without a strobe (check)
-	AlertBreathFloor float32 // the alert breath's trough: deeper
-	DaylightMin      float32 // the share of its halo daylight leaves the sign at noon; at night it keeps all of it
-
-	// The sign's moods, which the room picks its light among.
-	Alert   NeonLevels // someone is waiting on the user
-	Running NeonLevels // agents are working, and nobody is waiting
-	Calm    NeonLevels // everyone present is idle
-	Vacant  NeonLevels // the room is vacant: the tube barely holds, and stutters
-	Flash   NeonLevels // a stutter's flash: the starved tube catching for an instant
-
-	FadeMS    int `range:"1,600000"` // how long the sign takes into a new mood
-	StutterMS int `range:"1,600000"` // a starved tube's stutter cycle
-	// StutterFlashesMS is the flashes in a stutter, each [start, end) ms
-	// into it, in order. Each flash and each dark between, the cycle's wrap
-	// too, lasts the photosensitive least (clock.PhotosensitivePhaseMinMS),
-	// and no second of a stutter holds more flashes than
-	// clock.PhotosensitiveFlashesPerSecond. None is a starved tube that
-	// never catches.
-	StutterFlashesMS [][2]int `len:"0,64" range:"0,600000"`
-}
-
-// NeonLevels is how alarmed and how lit the sign is: Alert is 0 for its brand
-// hue and 1 for its alert hue, and Power is how hard its tube is driven, 0 to
-// 1.
-type NeonLevels struct {
-	Alert float32
-	Power float32
-}
-
-// check refuses a starved tube at full power, which the halo divides by its
-// lack, a breath or a stutter that swings faster than the photosensitive
-// allow, and a flash outside its stutter.
-func (n *Neon) check() *invalid {
-	if n.Vacant.Power >= 1 {
-		return invalidf("vacant", "has power %v: a starved tube must have less than 1", n.Vacant.Power)
-	}
-	// A breath swings the halo from its floor to its crest and back once a
-	// period: no more often than the stutter flashes.
-	const secondMS, most = 1000, clock.PhotosensitiveFlashesPerSecond
-	for _, b := range [...]struct {
-		key string
-		ms  int
-	}{{"breath_ms", n.BreathMS}, {"alert_breath_ms", n.AlertBreathMS}} {
-		if b.ms*most < secondMS {
-			return invalidf(b.key, "is %d ms: a breath lasts at least %d ms, %d a second at most, for the photosensitive",
-				b.ms, (secondMS+most-1)/most, most)
-		}
-	}
-	for i, f := range n.StutterFlashesMS {
-		if f[0] >= f[1] || f[1] > n.StutterMS {
-			return invalidf("stutter_flashes_ms", "[%d] is %v, not a window within a stutter of %d ms", i, f, n.StutterMS)
-		}
-	}
-	return n.checkStutter()
-}
-
-// checkStutter refuses a flash, or the dark after it up to the next (the
-// cycle's first, past its end), shorter than clock.PhotosensitivePhaseMinMS;
-// flashes out of order; and more than clock.PhotosensitiveFlashesPerSecond
-// flashes in any second of the stutter, played round, in loop time. Each
-// flash is a window within the stutter (check).
-func (n *Neon) checkStutter() *invalid {
-	const key, least, most = "stutter_flashes_ms", clock.PhotosensitivePhaseMinMS, clock.PhotosensitiveFlashesPerSecond
-	flashes := n.StutterFlashesMS
-	for i, f := range flashes {
-		if f[1]-f[0] < least {
-			return invalidf(key, "[%d] is %v, a flash of %d ms: one lasts at least %d ms, for the photosensitive", i, f, f[1]-f[0], least)
-		}
-		if i > 0 && f[0] < flashes[i-1][1] {
-			return invalidf(key, "[%d] is %v, which does not start after the flash before it ends, for the photosensitive", i, f)
-		}
-		next := flashes[0][0] + n.StutterMS
-		if i+1 < len(flashes) {
-			next = flashes[i+1][0]
-		}
-		if dark := next - f[1]; dark >= 0 && dark < least {
-			return invalidf(key, "[%d] is %v, dark %d ms after it: a dark lasts at least %d ms, for the photosensitive", i, f, dark, least)
-		}
-	}
-	// The stutter played round often enough that every second, those across
-	// a wrap too, lies in it: a flash and its dark take 2*least of it at the
-	// least, so a second holds a few.
-	const secondMS = 1000
-	rounds := secondMS/n.StutterMS + 2
-	ms := func(v int) uint64 { return uint64(max(v, 0)) }
-	samples := make([]clock.Sample, 0, 1+2*rounds*len(flashes))
-	samples = append(samples, clock.Sample{})
-	for r := range rounds {
-		for _, f := range flashes {
-			start, end := ms(r*n.StutterMS+f[0]), ms(r*n.StutterMS+f[1])
-			samples = append(samples, clock.Sample{MS: start, Level: 1}, clock.Sample{MS: end})
-		}
-	}
-	if got := clock.MostFlashesInASecond(samples); got > most {
-		return invalidf(key, "flashes %d times in a second: at most %d, for the photosensitive", got, most)
-	}
-	return nil
-}
-
 // Door is the door the agents come in by.
 type Door struct {
 	Kind     string
@@ -454,8 +304,8 @@ type Hands struct {
 
 // SpriteHands is a clock face drawn from the pack's art, the room's clock's
 // size, with today's Hands over it in the variant's color Hand, spelled as a
-// SpriteSign's ink is. It lights nothing, and takes the hour's wash as the
-// furniture does.
+// variant's color is (its table and its key). It lights nothing, and takes the
+// hour's wash as the furniture does.
 type SpriteHands struct {
 	Sprite string // the pack's piece or [sprites] art
 	Hand   string
@@ -464,6 +314,17 @@ type SpriteHands struct {
 
 // check refuses a hand that is no color of a variant.
 func (h *SpriteHands) check() *invalid { return inksOf(map[string]string{"hand": h.Hand}) }
+
+// inksOf refuses the first key, in key order, of inks whose ink is no color of
+// a variant (theme.IsColor).
+func inksOf(inks map[string]string) *invalid {
+	for _, key := range sortedKeys(inks) {
+		if !theme.IsColor(inks[key]) {
+			return invalidf(key, "is %q, no color of a variant (a table and its key, as \"ui.clock_hand\")", inks[key])
+		}
+	}
+	return nil
+}
 
 // check refuses a dial that is not a rectangle of rim, face and nothing.
 func (d *Dial) check() *invalid {

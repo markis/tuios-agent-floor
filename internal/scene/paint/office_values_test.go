@@ -14,7 +14,7 @@ import (
 )
 
 // The office theme's parts hold the painter's own values: the carpet's speckle,
-// the wall's band, the neon's tube, the clock's dial, the room walls' glass and
+// the wall's band, the clock's dial, the room walls' glass and
 // the code-drawn furniture's colors and keys.
 func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 	w, err := world.Load("office")
@@ -27,21 +27,6 @@ func TestTheOfficeThemeHoldsTodaysValues(t *testing.T) {
 	}
 	theCarpetIsTodays(t, p.Floor.Speckle)
 	theDialIsTodays(t, p.Clock.Dial)
-
-	n := p.Sign.Neon
-	for _, c := range []struct {
-		name      string
-		got, want any
-	}{
-		{"neon tube_whiten", n.TubeWhiten, paint.NeonTubeWhiten},
-		{"neon interior_tint", n.InteriorTint, paint.NeonInteriorTint},
-		{"neon white", n.White, paint.White},
-		{"neon black", n.Black, paint.Black},
-	} {
-		if c.got != c.want {
-			t.Errorf("%s is %v, want %v", c.name, c.got, c.want)
-		}
-	}
 
 	g := p.Glass.SeeThrough
 	if g.MullionStride != paint.MullionStride || g.GlintAt != paint.GlintAt || g.GlintGap != paint.GlintGap ||

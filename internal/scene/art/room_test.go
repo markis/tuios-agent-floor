@@ -25,11 +25,6 @@ post_w = 3
 first_window_x = 3
 window_edge_margin = 2
 frame_w = 1
-neon_panel_x = 1
-neon_panel_y = 1
-neon_panel_w = 30
-neon_panel_h = 8
-neon_panel_border = 1
 elevator_w = 16
 elevator_h = 14
 door_threshold_clearance_px = 4
@@ -134,8 +129,6 @@ func TestEveryRoomFieldHasItsKey(t *testing.T) {
 // The room's derived values follow the values they come from.
 func TestTheRoomDerivesItsSizes(t *testing.T) {
 	m, files := filledManifest("")
-	m = strings.Replace(m, "neon_panel_w = 30\n", "neon_panel_w = 40\n", 1)
-	m = strings.Replace(m, "neon_panel_border = 1\n", "neon_panel_border = 2\n", 1)
 	m = strings.Replace(m, "desk_w = 10\n", "desk_w = 12\n", 1)
 	pack, err := loadPackOver(nil, manifestName, m, lookupIn(files))
 	if err != nil {
@@ -146,9 +139,6 @@ func TestTheRoomDerivesItsSizes(t *testing.T) {
 		name      string
 		got, want int
 	}{
-		{"NeonPanelInnerW", r.NeonPanelInnerW(), 36},
-		{"NeonPanelInnerH", r.NeonPanelInnerH(), 4},
-		{"NeonDoorWallW", r.NeonDoorWallW(), 1 + 40 + 22 + 2},
 		{"BadgeCells", r.BadgeCells(), 12 + 4},
 	} {
 		if c.got != c.want {
@@ -178,10 +168,6 @@ func TestWhatIsWrongWithARoomNamesItsLine(t *testing.T) {
 		{
 			"a percent past the whole", "wall_depth_pct = 30\n", "wall_depth_pct = 101\n", "wall_depth_pct = 101", errRoomRange,
 			"[room] wall_depth_pct 101 is not from 0 to 100",
-		},
-		{
-			"a border that fills the sign", "neon_panel_border = 1\n", "neon_panel_border = 4\n", "neon_panel_border = 4", errRoomBorder,
-			"[room] neon_panel_border 4 leaves the 30x8 sign no dark interior",
 		},
 		{
 			"a door wider than its window", "elevator_w = 16\n", "elevator_w = 23\n", "elevator_w = 23", errRoomDoor,
@@ -228,13 +214,12 @@ func TestAPackWithoutARoomIsRefused(t *testing.T) {
 	}
 }
 
-// Each limit holds at its edge: the widest desk a badge allows, the thickest
-// border, the widest door and the narrowest glass. The filler's north seat is
-// already the least, at walking_y_off.
+// Each limit holds at its edge: the widest desk a badge allows, the widest door
+// and the narrowest glass. The filler's north seat is already the least, at
+// walking_y_off.
 func TestARoomAtItsLimitsLoads(t *testing.T) {
 	m, files := filledManifest("")
 	m = strings.Replace(m, "desk_w = 10\n", fmt.Sprintf("desk_w = %d\n", agent.MaxFieldChars-badgeOverhang-1), 1)
-	m = strings.Replace(m, "neon_panel_border = 1\n", "neon_panel_border = 3\n", 1)
 	m = strings.Replace(m, "elevator_w = 16\n", "elevator_w = 22\n", 1)
 	m = strings.Replace(m, "screen_glass_col_end = 9\n", "screen_glass_col_end = 4\n", 1)
 	if _, err := loadPackOver(nil, manifestName, m, lookupIn(files)); err != nil {

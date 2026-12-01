@@ -29,13 +29,10 @@ func testPack(t *testing.T) *art.Pack {
 // officeLight is the office theme's light, which the tests' lights are thrown in.
 func officeLight() *world.Light { return &worldtest.Office().Parts.Light }
 
-// officeNeon is the office theme's sign.
-func officeNeon() *world.Neon { return worldtest.Office().Parts.Sign.Neon }
-
 // inOffice is in, under the office theme's light, sign and signals.
 func inOffice(in *Inputs) *Inputs {
 	w := worldtest.Office()
-	in.Light, in.Sign, in.Signals = &w.Parts.Light, &w.Parts.Sign, &w.Signals
+	in.Light, in.Signals = &w.Parts.Light, &w.Signals
 	return in
 }
 
@@ -102,7 +99,7 @@ func TestADeskScreenGlowsOnStandbyOnlyWhereItFacesUs(t *testing.T) {
 
 func TestTheSunSpillsThroughEveryWindowByDayAndNoneByNight(t *testing.T) {
 	s, pack := officeAt(t), testPack(t)
-	in := inOffice(&Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)})
+	in := inOffice(&Inputs{IndoorScale: 1})
 	noon := Of(s, momentAt(12), pack, in)
 	if len(noon.Spills) != len(s.WindowBays()) || len(noon.Spills) == 0 {
 		t.Fatalf("%d spills for %d windows", len(noon.Spills), len(s.WindowBays()))
@@ -117,13 +114,12 @@ func TestTheSunSpillsThroughEveryWindowByDayAndNoneByNight(t *testing.T) {
 	}
 }
 
-// The lamps and the board's glow throw their light at night, scaled by the
+// The lamps throw their light at night, scaled by the
 // room's level, and an empty floor's lamps are dimmed, not off.
 func TestAnEmptyFloorsLampsAreDimmedNotOff(t *testing.T) {
 	s, pack := officeAt(t), testPack(t)
-	beat := clock.BeatAtMS(0)
-	lit := Of(s, momentAt(0), pack, inOffice(&Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: beat}))
-	empty := Of(s, momentAt(0), pack, inOffice(&Inputs{IndoorScale: 0.10, Neon: NeonVacant, Beat: beat}))
+	lit := Of(s, momentAt(0), pack, inOffice(&Inputs{IndoorScale: 1}))
+	empty := Of(s, momentAt(0), pack, inOffice(&Inputs{IndoorScale: 0.10}))
 	if len(empty.Desks) != len(s.HomeDesks) || len(empty.MonitorHalos) != 0 {
 		t.Fatalf("%d desks, %d halos", len(empty.Desks), len(empty.MonitorHalos))
 	}
@@ -143,7 +139,7 @@ func TestAnEmptyFloorsLampsAreDimmedNotOff(t *testing.T) {
 
 func TestTheFloorLampHaloPoolsOnItsBase(t *testing.T) {
 	s := officeAt(t)
-	lights := Of(s, momentAt(0), testPack(t), inOffice(&Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)}))
+	lights := Of(s, momentAt(0), testPack(t), inOffice(&Inputs{IndoorScale: 1}))
 	if s.Lounge == nil || len(lights.FloorLamps) != 1 {
 		t.Fatal("a lounge with a lamp")
 	}
@@ -158,32 +154,6 @@ func TestTheFloorLampHaloPoolsOnItsBase(t *testing.T) {
 	}
 }
 
-// The terminal sets the board's text, so the board hangs and throws its light.
-func TestTheBoardHangsAndThrowsItsLightAtNight(t *testing.T) {
-	s := officeAt(t)
-	lights := Of(s, momentAt(0), testPack(t), inOffice(&Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)}))
-	if lights.Neon.Strength <= 0 {
-		t.Errorf("neon strength %v", lights.Neon.Strength)
-	}
-	g := lights.Neon.Light.(Glow)
-	panel := s.BoardPanel()
-	if g.At != (layout.Point{X: panel.X, Y: panel.Y}) || g.W != panel.W || g.H != panel.H || g.Reach != officeNeon().HaloRadius {
-		t.Errorf("glow %+v around %+v", g, panel)
-	}
-}
-
-// The painter colors the tube by the levels its halo is thrown at.
-func TestTheLightsCarryTheSignsOwnLevels(t *testing.T) {
-	s, pack := officeAt(t), testPack(t)
-	for _, neon := range []NeonLevels{NeonVacant, NeonFlash, NeonAlert} {
-		if got := Of(s, momentAt(0), pack, inOffice(&Inputs{IndoorScale: 1, Neon: neon})).NeonLevels; got != neon {
-			t.Errorf("levels %+v, want %+v", got, neon)
-		}
-	}
-}
-
-// The two desk emitters go down with the room's level: dropping either factor makes
-// that emitter's two readings equal.
 func TestAnEmptiedFloorTakesBothDeskEmittersDownWithTheLevel(t *testing.T) {
 	const vacant float32 = 0.10
 	bulb := newDeskBulbs(testPack(t)).at(art.North)
@@ -201,17 +171,6 @@ func TestAnEmptiedFloorTakesBothDeskEmittersDownWithTheLevel(t *testing.T) {
 	}
 }
 
-func TestTheNeonHaloThrowsTheSignsOwnLevels(t *testing.T) {
-	s, pack, m := officeAt(t), testPack(t), momentAt(0)
-	beat := clock.BeatAtMS(wallClockMS)
-	for _, levels := range []NeonLevels{NeonCalm, NeonAlert, NeonVacant} {
-		lights := Of(s, m, pack, inOffice(&Inputs{IndoorScale: 1, Neon: levels, Beat: beat}))
-		if want := neonHaloStrength(officeNeon(), levels, beat, m.Tones.Darkness); lights.Neon.Strength != want {
-			t.Errorf("%+v: strength %v, want %v", levels, lights.Neon.Strength, want)
-		}
-	}
-}
-
 // One halo over each screen it is told of, on the row above its desk, at the column
 // of the middle of the glass, in the hue of its work; none for a desk the layout
 // lacks. Whose screens are lit, and which face us, is for the one who tells it
@@ -222,9 +181,9 @@ func TestAMonitorHaloHangsOverEachScreenInItsHue(t *testing.T) {
 	last := len(s.HomeDesks) - 1
 	screens := []Screen{{Desk: last, Hue: read}, {Desk: 0, Hue: edit}, {Desk: -1, Hue: edit}, {Desk: last + 1, Hue: read}}
 	for _, in := range []Inputs{
-		{IndoorScale: 1, Neon: NeonRunning, Screens: screens},
+		{IndoorScale: 1, Screens: screens},
 		// Neither the room's level nor the hour is in a screen's light.
-		{IndoorScale: 0.1, Neon: NeonVacant, Screens: screens},
+		{IndoorScale: 0.1, Screens: screens},
 	} {
 		for _, hour := range []int{0, 12} {
 			halos := Of(s, momentAt(hour), pack, inOffice(&in)).MonitorHalos
@@ -259,7 +218,7 @@ func TestTheLightsAreTheThemesOwn(t *testing.T) {
 	fall.FloorLampRadius, fall.DeskLampRadius, fall.FloorLampGain, fall.DeskLampMax = 4, 2, 0.3, 0.25
 	fall.ScreenIdleMax, fall.MonitorHaloIntensity, fall.MonitorHaloW, fall.MonitorHaloH = 0.35, 0.6, 3, 1
 	fall.MonitorHaloShare, fall.SpillSill, fall.SpillDepth, fall.SpillMaxWiden = 0.45, 0.2, 5, 1
-	in := inOffice(&Inputs{IndoorScale: 1, Neon: NeonRunning, Screens: []Screen{{Desk: 0}}})
+	in := inOffice(&Inputs{IndoorScale: 1, Screens: []Screen{{Desk: 0}}})
 	in.Light = &world.Light{Kind: "falloff", Falloff: &fall}
 	l, dark := Of(s, m, pack, in), m.Tones.Darkness
 	if m.Tones.Sunlight <= 0 || dark <= 0 {
@@ -293,31 +252,6 @@ func TestTheLightsAreTheThemesOwn(t *testing.T) {
 	}
 }
 
-// The neon's halo is the theme's sign's: its reach, its brand and alert
-// strengths, and the level its tube is starved at.
-func TestTheNeonHaloIsTheThemesOwn(t *testing.T) {
-	s, pack, m := officeAt(t), testPack(t), momentAt(0)
-	neon := *officeNeon()
-	// No breath and no daylight, so the halo is thrown at its strengths.
-	neon.HaloRadius, neon.HaloBrand, neon.HaloAlert = 3, 0.3, 0.4
-	neon.BreathFloor, neon.AlertBreathFloor, neon.DaylightMin = 1, 1, 1
-	neon.Vacant.Power = 0.5
-	in := inOffice(&Inputs{IndoorScale: 1})
-	in.Sign = &world.Sign{Kind: "neon", Neon: &neon}
-	for _, c := range []struct {
-		levels NeonLevels
-		want   float32
-	}{{NeonRunning, 0.3}, {NeonAlert, 0.4}, {NeonLevels{Power: 0.75}, 0.15}, {NeonLevels{Power: 0.5}, 0}} {
-		in.Neon = c.levels
-		l := Of(s, m, pack, in)
-		if g := l.Neon.Light.(Glow); g.Reach != 3 || l.Neon.Strength != c.want {
-			t.Errorf("a neon at %+v throws %+v at %v, want a reach of 3 at %v", c.levels, g, l.Neon.Strength, c.want)
-		}
-	}
-}
-
-// A theme without the halo signal throws none over a lit screen, whatever the
-// hour and the room's level; the office throws one over each.
 func TestAThemeWithoutHaloThrowsNone(t *testing.T) {
 	s, pack := officeAt(t), testPack(t)
 	signals := worldtest.Office().Signals
@@ -325,7 +259,7 @@ func TestAThemeWithoutHaloThrowsNone(t *testing.T) {
 	screens := []Screen{{Desk: 0, Hue: pix.RGB{R: 250, G: 180, B: 60}}, {Desk: len(s.HomeDesks) - 1}}
 	for _, hour := range []int{0, 12} {
 		for _, indoor := range []float32{1, 0.1} {
-			in := inOffice(&Inputs{IndoorScale: indoor, Neon: NeonRunning, Screens: screens})
+			in := inOffice(&Inputs{IndoorScale: indoor, Screens: screens})
 			if got := Of(s, momentAt(hour), pack, in).MonitorHalos; len(got) != len(screens) {
 				t.Fatalf("the office throws %d halos over %d lit screens", len(got), len(screens))
 			}
@@ -345,7 +279,7 @@ func TestAThemeWithoutIdleDimNeverDims(t *testing.T) {
 	signals := worldtest.Office().Signals
 	signals.IdleDim = false
 	lightsAt := func(indoor float32, signals *world.Signals) Lights {
-		in := inOffice(&Inputs{IndoorScale: indoor, Neon: NeonRunning})
+		in := inOffice(&Inputs{IndoorScale: indoor})
 		in.Signals = signals
 		return Of(s, m, pack, in)
 	}
@@ -386,7 +320,7 @@ func TestAThemeWithoutIdleDimNeverDims(t *testing.T) {
 func TestAFloorWithNoLampLightsNone(t *testing.T) {
 	s := officeAt(t)
 	s.Lamps = nil
-	l := Of(s, momentAt(0), testPack(t), inOffice(&Inputs{IndoorScale: 1, Neon: NeonRunning, Beat: clock.BeatAtMS(0)}))
+	l := Of(s, momentAt(0), testPack(t), inOffice(&Inputs{IndoorScale: 1}))
 	if len(l.FloorLamps) != 0 {
 		t.Errorf("%d floor lamps with no Lamps", len(l.FloorLamps))
 	}
@@ -397,7 +331,7 @@ func TestEachLampIsLit(t *testing.T) {
 	s.Lamps = []layout.Point{{X: 20, Y: 40}, {X: 90, Y: 55}}
 	m := momentAt(0)
 	const indoor = 0.5
-	l := Of(s, m, testPack(t), inOffice(&Inputs{IndoorScale: indoor, Neon: NeonRunning, Beat: clock.BeatAtMS(0)}))
+	l := Of(s, m, testPack(t), inOffice(&Inputs{IndoorScale: indoor}))
 	if len(l.FloorLamps) != 2 {
 		t.Fatalf("%d emitters for two lamps", len(l.FloorLamps))
 	}
@@ -417,19 +351,3 @@ func TestEachLampIsLit(t *testing.T) {
 // officeRoom is the office theme's room, which the bundled pack holds and the
 // tests' offices are laid out in.
 func officeRoom() *art.Room { return worldtest.Office().Pack.Room() }
-
-// A sign of art has no tube, so it throws no halo, whatever its levels and the
-// hour.
-func TestASignOfArtThrowsNoHalo(t *testing.T) {
-	s, pack := officeAt(t), testPack(t)
-	in := inOffice(&Inputs{IndoorScale: 1})
-	in.Sign = &world.Sign{Kind: "sprite", Sprite: &world.SpriteSign{Sprite: "board", Ink: "ui.neon_brand", AlertInk: "ui.neon_alert"}}
-	for _, hour := range []int{0, 12} {
-		for _, levels := range []NeonLevels{NeonRunning, NeonAlert, {}} {
-			in.Neon = levels
-			if l := Of(s, momentAt(hour), pack, in); l.Neon.Strength != 0 {
-				t.Errorf("at %d:00 a sign of art at %+v throws a halo of %v", hour, levels, l.Neon.Strength)
-			}
-		}
-	}
-}

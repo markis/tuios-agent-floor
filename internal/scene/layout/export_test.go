@@ -46,15 +46,6 @@ const (
 	WindowEdgeMargin = 2
 	FrameW           = 1
 
-	NeonPanelX      = 1
-	NeonPanelY      = 1
-	NeonPanelW      = 30
-	NeonPanelH      = 8
-	NeonPanelBorder = 1
-	NeonPanelInnerW = NeonPanelW - 2*NeonPanelBorder
-	NeonPanelInnerH = NeonPanelH - 2*NeonPanelBorder
-	NeonDoorWallW   = NeonPanelX + NeonPanelW + WindowW + WindowEdgeMargin
-
 	ElevatorW                = 16
 	ElevatorH                = 14
 	DoorThresholdClearancePx = 4

@@ -63,7 +63,7 @@ func Build(f *Floor) (*Scene, error) {
 	// Check keeps every piece, desk and blocked box off the threshold, so only a
 	// wall or the floor's edge covers it, and no drop opens it. Pieces give way
 	// before the seal is judged, so it is judged on the floor that is built.
-	kept := f.clearOfTheSign(inner, topMargin, dw.door)
+	kept := f.clearOfTheDoor(inner, topMargin, dw.door)
 	kept = giveWay(f.Pack, kept, b.desks, topMargin)
 	mask := b.mask(kept)
 	if !mask.Walkable(threshold.X, threshold.Y) {
@@ -135,14 +135,13 @@ func (f *Floor) resolvedWalls(inner Bounds, topMargin, canvasH int) []WallPiece 
 	return wallPieces(f.Pack.Room(), walls, doorways, topMargin)
 }
 
-// clearOfTheSign is f's pieces but each on the wall or the band whose art would
-// cross the neon sign's panel, the elevator door's box or the exit sign's,
-// dropped before anything is built from it, as today's wall decor is
-// (placeWallDecor) for the sign and today's notice boards keep clear of all
-// three. A band too short to hang a piece under the sign drops it.
-func (f *Floor) clearOfTheSign(inner Bounds, topMargin int, door Point) []Placed {
+// clearOfTheDoor is f's pieces but each on the wall or the band whose art would
+// cross the elevator door's box or the exit sign's, dropped before anything is
+// built from it, as today's wall decor is (placeWallDecor) and today's notice
+// boards keep clear of both.
+func (f *Floor) clearOfTheDoor(inner Bounds, topMargin int, door Point) []Placed {
 	room := f.Pack.Room()
-	covered := []Bounds{neonPanel(room, inner), DoorRect(room, door)}
+	covered := []Bounds{DoorRect(room, door)}
 	if pos, ok := ExitSignPos(f.Pack, door, inner.Y); ok {
 		covered = append(covered, boxed(pos, Def(f.Pack, ExitSign).Visual))
 	}

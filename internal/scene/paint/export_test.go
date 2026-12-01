@@ -17,8 +17,6 @@ import (
 // theme's parts.
 const (
 	SpecklePeriod       = 17
-	NeonTubeWhiten      = float32(0.38)
-	NeonInteriorTint    = float32(0.07)
 	MullionStride       = 10
 	GlintAt             = 5
 	GlintGap            = 2

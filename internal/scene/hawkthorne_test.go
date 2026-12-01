@@ -105,15 +105,12 @@ func TestTheHawkthorneRoomIsTheGamesAndTheRestTheStudyRooms(t *testing.T) {
 	if d := w.Parts.Door.Elevator; d == nil || d.Sprite != "greendale_door" {
 		t.Errorf("the door part is %+v; want an elevator drawn from greendale_door", w.Parts.Door)
 	}
-	if s := w.Parts.Sign.Sprite; s == nil || s.Sprite != "greendale_sign" {
-		t.Errorf("the sign part is %+v; want a sprite drawn from greendale_sign", w.Parts.Sign)
-	}
 	if c := w.Parts.Clock.SpriteHands; c == nil || c.Sprite != "greendale_clock" {
 		t.Errorf("the clock part is %+v; want sprite hands drawn from greendale_clock", w.Parts.Clock)
 	}
 	parts := w.Parts
 	parts.Door, parts.Floor, parts.Wall, parts.Window = study.Parts.Door, study.Parts.Floor, study.Parts.Wall, study.Parts.Window
-	parts.Sign, parts.Clock = study.Parts.Sign, study.Parts.Clock
+	parts.Clock = study.Parts.Clock
 	if !reflect.DeepEqual(parts, study.Parts) || w.Signals != study.Signals {
 		t.Error("the parts but the room's, or the signals, are not the study room's")
 	}

@@ -542,7 +542,7 @@ var fixtureFieldsLeftOut = map[string]bool{"Station": true, "Room": true, "Item"
 
 // kindsComparedOutside are the FixtureKind constants Differences compares and
 // so a reader outside layout may name.
-var kindsComparedOutside = map[string]bool{"FixtureDesk": true, "FixtureDoor": true, "FixtureNeonSign": true, "FixtureClock": true}
+var kindsComparedOutside = map[string]bool{"FixtureDesk": true, "FixtureDoor": true, "FixtureClock": true}
 
 // A selector of a left-out field is only told to be a Fixture's by the file it is
 // in: one that imports layout and handles fixtures (layout.Fixture or a

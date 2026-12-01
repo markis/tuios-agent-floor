@@ -20,7 +20,6 @@ const (
 	DeskLamp
 	// MonitorHalo hangs over a monitor lit by work, whose Hue it has.
 	MonitorHalo
-	NeonGlow
 	WindowSpill
 )
 
@@ -39,13 +38,6 @@ type Halo struct {
 	Center layout.Point
 	Radius int
 	Share  float32
-}
-
-// Glow lies around a W by H panel at At: the square of how much of Reach is left
-// past its edge, and nothing inside the panel.
-type Glow struct {
-	At          layout.Point
-	W, H, Reach int
 }
 
 // Spill lies below a W-wide window at X, from row Top down Depth rows: fading
@@ -106,31 +98,6 @@ func (h Halo) level(strength float32, x, y int) float32 {
 		return 0
 	}
 	return (1 - sqrt32(r2/r2max)) * peak
-}
-
-func (g Glow) bounds() layout.Bounds {
-	x0, y0 := max(g.At.X-g.Reach, 0), max(g.At.Y-g.Reach, 0)
-	return layout.Bounds{X: x0, Y: y0, W: g.At.X + g.W + g.Reach - x0, H: g.At.Y + g.H + g.Reach - y0}
-}
-
-// peak: nothing lights inside the panel, so its brightest cells stand one out
-// from its edge.
-func (g Glow) peak(strength float32) float32 {
-	near := 1 - 1/float32(g.Reach)
-	return float32(strength*near) * near
-}
-
-func (g Glow) level(strength float32, x, y int) float32 {
-	left, right := float32(g.At.X), float32(g.At.X+g.W-1)
-	top, bottom := float32(g.At.Y), float32(g.At.Y+g.H-1)
-	fx, fy := float32(x), float32(y)
-	dx := max(left-fx, fx-right, 0)
-	dy := max(top-fy, fy-bottom, 0)
-	leftOfReach := 1 - sqrt32(float32(dx*dx)+float32(dy*dy))/float32(g.Reach)
-	if !(dx > 0 || dy > 0) || leftOfReach <= 0 {
-		return 0
-	}
-	return float32(strength*leftOfReach) * leftOfReach
 }
 
 func (s Spill) bounds() layout.Bounds {

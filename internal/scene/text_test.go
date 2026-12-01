@@ -63,9 +63,8 @@ func TestAClassicFrameHandsOverItsBadgesAndSignsApart(t *testing.T) {
 		t.Errorf("the text keeps to %+v, not the text area %+v", f.Text.Within, f.Layout.TextArea())
 	}
 	place := text.Place{Index: 0, Floors: 1}
-	board := text.WallBoard(floorOnly(in.Agents, 0), place, in.Timing, f.Layout.Room().NeonPanelInnerW())
-	if want := text.Signs(&board, f.Layout, place, in.Theme); !sameRuns(f.Text.Signs, want) {
-		t.Errorf("the signs are %+v, want the board's then the indicator: %+v", f.Text.Signs, want)
+	if want := []text.Run{text.Indicator(f.Layout, place, in.Theme)}; !sameRuns(f.Text.Signs, want) {
+		t.Errorf("the signs are %+v, want the floor indicator: %+v", f.Text.Signs, want)
 	}
 	for _, r := range f.Text.Signs {
 		if strings.Contains(lineOf(&r), "cc·") {
@@ -235,9 +234,9 @@ func badgeFor(l *text.Layer, id agent.ID) *text.Badge {
 	return nil
 }
 
-// The board and the indicator speak for the floor shown: its counts, its oldest
-// agent, and its place among the building's floors, which one past the highest
-// desk counts, or the floor shown where it is higher.
+// The indicator speaks for the floor shown: its place among the building's
+// floors, which one past the highest desk counts, or the floor shown where it is
+// higher.
 func TestTheSignsSpeakForTheFloorShown(t *testing.T) {
 	ground := seated("ground", 0, agent.IdleActivity())
 	ground.CreatedAt = nightfall.Add(-2 * time.Hour)
@@ -247,57 +246,25 @@ func TestTheSignsSpeakForTheFloorShown(t *testing.T) {
 	nobody.Desk = nil
 	whole := peopled(ground, upstairs, nobody)
 	for _, tc := range []struct {
-		agents        *agent.Scene
-		floor         int
-		mood, context string
-		indicator     string
+		agents    *agent.Scene
+		floor     int
+		indicator string
 	}{
-		{whole, 0, "○1 idle", "up 2h0m  F1/2", " ▲ F1 ▽ "},
-		{whole, 1, "▲1 req", "up <1m  F2/2", " △ F2 ▼ "},
-		{whole, 3, "— office empty —", "up <1m  F4/4", " △ F4 ▼ "},
-		{peopled(ground), 0, "○1 idle", "up 2h0m", " △ F1 ▽ "},
-		{nil, 0, "— office empty —", "up <1m", " △ F1 ▽ "},
+		{whole, 0, " ▲ F1 ▽ "},
+		{whole, 1, " △ F2 ▼ "},
+		{whole, 3, " △ F4 ▼ "},
+		{peopled(ground), 0, " △ F1 ▽ "},
+		{nil, 0, " △ F1 ▽ "},
 	} {
 		in := live(tc.floor, nightfall, tc.agents)
 		in.Timing = clock.Still.Timing(nightfall)
 		signs := render(t, in).Text.Signs
-		if len(signs) != 4 {
+		if len(signs) != 1 {
 			t.Fatalf("floor %d: %d signs", tc.floor, len(signs))
 		}
-		got := []string{lineOf(&signs[0]), lineOf(&signs[1]), lineOf(&signs[2]), lineOf(&signs[3])}
-		if want := []string{"tuios-agent-floor", tc.mood, tc.context, tc.indicator}; !slices.Equal(got, want) {
-			t.Errorf("floor %d: %q, want %q", tc.floor, got, want)
+		if got := lineOf(&signs[0]); got != tc.indicator {
+			t.Errorf("floor %d: %q, want %q", tc.floor, got, tc.indicator)
 		}
-	}
-}
-
-// A Still floor's wall board holds its flap: an instant where the same office under
-// Full rolls its board within one beat leaves the Still board as it was. The text,
-// like the pixels, is the input's alone.
-func TestAStillFloorHoldsItsWallBoardFlap(t *testing.T) {
-	agents := peopled(wearing(seated("typist", 0, editing()), "cc·api"))
-	signsAt := func(m clock.Motion, at time.Time) []text.Run {
-		in := live(0, at, agents)
-		in.Timing = m.Timing(at)
-		return render(t, in).Text.Signs
-	}
-	t0 := time.Unix(1_700_000_000, 0)
-	rolling := time.Time{}
-	for n := range 64 {
-		at := t0.Add(time.Duration(n) * clock.FullTick)
-		if !sameRuns(signsAt(clock.Full, at), signsAt(clock.Full, at.Add(clock.FullTick))) {
-			rolling = at
-			break
-		}
-	}
-	if rolling.IsZero() {
-		t.Fatal("a Full board rolls its flap within a cycle")
-	}
-	if !sameRuns(signsAt(clock.Still, rolling), signsAt(clock.Still, rolling.Add(clock.FullTick))) {
-		t.Error("the Still board rolled")
-	}
-	if !sameRuns(signsAt(clock.Full, rolling), signsAt(clock.Full, rolling)) {
-		t.Error("one instant, two boards")
 	}
 }
 
@@ -382,9 +349,8 @@ func (s *snapshot) inked(col, row int, ink pix.RGB) bool {
 	return false
 }
 
-// glyphs checks that each glyph of spans, set from col on row, is in its ink, and
-// is the column past them.
-func (s *snapshot) glyphs(what string, spans []text.Span, col, row int) int {
+// glyphs checks that each glyph of spans, set from col on row, is in its ink.
+func (s *snapshot) glyphs(what string, spans []text.Span, col, row int) {
 	s.t.Helper()
 	for _, sp := range spans {
 		for cluster, cells := range text.Clusters(sp.Glyphs()) {
@@ -394,7 +360,6 @@ func (s *snapshot) glyphs(what string, spans []text.Span, col, row int) int {
 			col += cells
 		}
 	}
-	return col
 }
 
 // plated checks that a line's plate covers exactly the cells from col on row, and
@@ -411,24 +376,9 @@ func (s *snapshot) plated(what string, plate pix.RGB, col, row, cells int) {
 	}
 }
 
-// endsAt checks that no glyph of spans' inks is on row from col to end: the line
-// stops where the frame's does.
-func (s *snapshot) endsAt(what string, spans []text.Span, col, end, row int) {
-	s.t.Helper()
-	for x := col; x < end; x++ {
-		for _, sp := range spans {
-			if s.inked(x, row, sp.Ink) {
-				s.t.Errorf("%s: the reference's line runs on to cell %d", what, x)
-			}
-		}
-	}
-}
-
 // The reference images are of the terminal, so its text is in them, drawn in
 // cells: each badge and the floor indicator on its plate over exactly the cells
-// this frame sets it in, each glyph of theirs and of the board's lines in the ink
-// this frame gives it. The brand is ours, so only the start it shares with the
-// reference's is read.
+// this frame sets it in, each glyph of theirs in the ink this frame gives it.
 func TestTheReferenceImagesShowTheTextWhereTheFrameSetsIt(t *testing.T) {
 	e := testEngine(t)
 	for _, r := range references {
@@ -444,15 +394,7 @@ func TestTheReferenceImagesShowTheTextWhereTheFrameSetsIt(t *testing.T) {
 				shot.plated(b.Name.Text, b.Plate, col, row, cells)
 				shot.glyphs(b.Name.Text, []text.Span{{Text: text.BadgeMarker, Ink: b.Marker}, b.Name}, col, row)
 			}
-			signs := f.Text.Signs
-			brandCol, brandRow, _ := lineAt(&signs[0])
-			shot.glyphs("the brand", []text.Span{{Text: "pix", Ink: signs[0].Spans[0].Ink}}, brandCol, brandRow)
-			for _, s := range signs[1:3] {
-				col, row, _ := lineAt(&s)
-				end := shot.glyphs(lineOf(&s), s.Spans, col, row)
-				shot.endsAt(lineOf(&s), s.Spans, end, f.Layout.Board().Right(), row)
-			}
-			ind := &signs[3]
+			ind := &f.Text.Signs[0]
 			col, row, cells := lineAt(ind)
 			shot.plated(lineOf(ind), *ind.Plate, col, row, cells)
 			shot.glyphs(lineOf(ind), ind.Spans, col+1, row)

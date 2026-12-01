@@ -90,10 +90,8 @@ func pieceOf(name string) (art.Piece, bool) {
 }
 
 // The study room's code-drawn parts keep the room's geometry: the window
-// frame is the narrowest window wide and marks where it stretches, the sign is
-// the neon panel's size with one flat field inside its border for the board's
-// text, the clock face is the clock's size, and the floor and the wall are
-// tiles of one frame.
+// frame is the narrowest window wide and marks where it stretches, the clock
+// face is the clock's size, and the floor and the wall are tiles of one frame.
 func TestTheStudyRoomsRoomArtFitsTheRoom(t *testing.T) {
 	w, _ := studyRoomAndOffice(t)
 	study, p := w.Pack, &w.Parts
@@ -109,19 +107,6 @@ func TestTheStudyRoomsRoomArtFitsTheRoom(t *testing.T) {
 	for _, name := range []string{"stretch_x", "stretch_y"} {
 		if !slices.Contains(marks, name) {
 			t.Errorf("the window frame marks no %s", name)
-		}
-	}
-	sign := study.Named(p.Sign.Sprite.Sprite).FrameAt(0)
-	if sign.W() != room.NeonPanelW || sign.H() != room.NeonPanelH {
-		t.Fatalf("the sign is %dx%d; the panel is %dx%d", sign.W(), sign.H(), room.NeonPanelW, room.NeonPanelH)
-	}
-	in := room.NeonPanelBorder
-	field, _ := sign.Get(in, in)
-	for y := in; y < sign.H()-in; y++ {
-		for x := in; x < sign.W()-in; x++ {
-			if px, _ := sign.Get(x, y); px != field || !px.Opaque {
-				t.Fatalf("the sign's field is not one flat color at (%d,%d)", x, y)
-			}
 		}
 	}
 	face := study.Named(p.Clock.SpriteHands.Sprite).FrameAt(0)

@@ -254,10 +254,10 @@ func steamBeats() []time.Time {
 	return out
 }
 
-// The self-lit wall fixtures are the only ones spared the hour's wash.
-func TestOnlyTheNeonSignAndTheClockAreSparedTheWash(t *testing.T) {
+// The self-lit wall clock is the only fixture spared the hour's wash.
+func TestOnlyTheClockIsSparedTheWash(t *testing.T) {
 	for k := layout.FixtureDesk; k <= layout.FixtureClock; k++ {
-		if want := k == layout.FixtureNeonSign || k == layout.FixtureClock; sparedTheWash(k, officeParts()) != want {
+		if want := k == layout.FixtureClock; sparedTheWash(k, officeParts()) != want {
 			t.Errorf("kind %d spared: %v", k, !want)
 		}
 	}

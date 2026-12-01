@@ -277,34 +277,8 @@ func TestAGroundWashLaysItsBlendsInOrder(t *testing.T) {
 	}
 }
 
-const (
-	// panelAt is room for the panel plus its whole halo on every side.
-	panelAt = 12
-	// litStrength is a lit sign's halo strength at the tube.
-	litStrength = 0.5
-)
-
+// plainWall is the wall's color, which a light paints over.
 var plainWall = pix.RGB{R: 90, G: 90, B: 90}
-
-// glow is a neon halo around the panel, thrown at strength.
-func glow(panel layout.Bounds, strength float32) light.Emitter {
-	reach := worldtest.Office().Parts.Sign.Neon.HaloRadius
-	return light.Emitter{
-		Kind:     light.NeonGlow,
-		Light:    light.Glow{At: layout.Point{X: panel.X, Y: panel.Y}, W: panel.W, H: panel.H, Reach: reach},
-		Strength: strength,
-	}
-}
-
-func litWall(levels light.NeonLevels) (*pix.Buffer, neonLook) {
-	side := panelAt*2 + officeRoom().NeonPanelW
-	buf := pix.NewBuffer(side, side, plainWall)
-	look := neonLookOf(levels, normal(), officeParts().Sign.Neon)
-	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
-	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
-	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, litStrength), look.halo)
-	return buf, look
-}
 
 // halo is a monitor's halo centered on (x, y), over an edit.
 func halo(x, y int) light.Emitter {
@@ -346,117 +320,6 @@ func TestCeilingHaloNearEdgeDoesNotPanic(t *testing.T) {
 	}
 }
 
-func TestNeonHueIsTheBrandUntilSomeoneWaits(t *testing.T) {
-	th := normal()
-	for _, c := range []struct {
-		levels light.NeonLevels
-		want   pix.RGB
-	}{{neonRunning, th.UI.NeonBrand}, {neonCalm, th.UI.NeonBrand}, {neonAlert, th.UI.NeonAlert}} {
-		if got := neonLookOf(c.levels, th, officeParts().Sign.Neon).halo; got != c.want {
-			t.Errorf("%+v: %v, want %v", c.levels, got, c.want)
-		}
-	}
-}
-
-// A full tube is its hue pushed its whiten toward the sign's white and an
-// unpowered one is its black; the interior picks up its tint of the hue.
-func TestAStarvedTubeIsDarkerThanALitOne(t *testing.T) {
-	th, n := normal(), officeParts().Sign.Neon
-	starved, running := neonLookOf(neonVacant, th, n), neonLookOf(neonRunning, th, n)
-	if want := pix.Blend(th.UI.NeonBrand, n.White, n.TubeWhiten); running.tube != want {
-		t.Errorf("a full tube is %v, want %v", running.tube, want)
-	}
-	if want := pix.Blend(n.Black, running.tube, neonVacant.Power); starved.tube != want {
-		t.Errorf("a starved tube is %v, want %v", starved.tube, want)
-	}
-	if want := pix.Blend(th.Office.NeonPanelBg, th.UI.NeonBrand, n.InteriorTint); running.interior != want {
-		t.Errorf("the interior is %v, want %v", running.interior, want)
-	}
-}
-
-// A text cell shows only its bottom pixel under the board's text, so the
-// interior must be one flat color and the halo must stay out of it.
-func TestTheInteriorIsOneFlatColorTheHaloNeverEnters(t *testing.T) {
-	buf, look := litWall(neonAlert)
-	b := officeRoom().NeonPanelBorder
-	for dy := range officeRoom().NeonPanelH {
-		for dx := range officeRoom().NeonPanelW {
-			want := look.interior
-			if dx < b || dx >= officeRoom().NeonPanelW-b || dy < b || dy >= officeRoom().NeonPanelH-b {
-				want = look.tube
-			}
-			if got := buf.At(panelAt+dx, panelAt+dy); got != want {
-				t.Fatalf("(%d,%d) is %v, want %v", dx, dy, got, want)
-			}
-		}
-	}
-}
-
-func TestTheHaloLightsTheWallBesideTheTubeAndStopsAtItsRadius(t *testing.T) {
-	buf, _ := litWall(neonAlert)
-	midY := panelAt + officeRoom().NeonPanelH/2
-	if buf.At(panelAt-1, midY) == plainWall {
-		t.Error("the wall next to the tube is unlit")
-	}
-	if buf.At(panelAt-officeParts().Sign.Neon.HaloRadius, midY) != plainWall {
-		t.Error("the halo reaches its radius")
-	}
-	// A 4x4 tile's worth of the reach, beside the tube and near its edge: the
-	// dither lights fewer of the far cells.
-	litIn := func(x0 int) int {
-		n := 0
-		for dx := range 4 {
-			for dy := range 4 {
-				if buf.At(x0-dx, midY-2+dy) != plainWall {
-					n++
-				}
-			}
-		}
-		return n
-	}
-	if near, far := litIn(panelAt-1), litIn(panelAt-3); near <= far {
-		t.Errorf("%d cells lit near the tube, %d further out", near, far)
-	}
-}
-
-// A falloff is a few flat tones, dithered, never a soft blend with a tone per
-// pixel.
-func TestAHaloPaintsNoMoreTonesThanItsRampHas(t *testing.T) {
-	buf, look := litWall(neonAlert)
-	tones := map[pix.RGB]bool{}
-	for _, c := range buf.Pix() {
-		if c != plainWall && c != look.tube && c != look.interior {
-			tones[c] = true
-		}
-	}
-	// A literal, not FalloffTones: the rule is "a few", whatever the constant
-	// grows to.
-	if len(tones) < 1 || len(tones) > 4 {
-		t.Errorf("%d tones: %v", len(tones), tones)
-	}
-}
-
-func TestAnUnpoweredHaloLeavesTheWallAlone(t *testing.T) {
-	buf := pix.NewBuffer(60, 40, plainWall)
-	panel := layout.Bounds{X: panelAt, Y: panelAt, W: officeRoom().NeonPanelW, H: officeRoom().NeonPanelH}
-	paintLight(buf, &officeParts().Light, glow(panel, 0), neonLookOf(neonVacant, normal(), officeParts().Sign.Neon).halo)
-	if _, ok := paintedBox(buf, plainWall); ok {
-		t.Error("a halo of no strength paints")
-	}
-}
-
-// Off-edge must clip, not panic.
-func TestNeonPanelOffEdgeDoesNotPanic(t *testing.T) {
-	buf := pix.NewBuffer(10, 10, black)
-	look := neonLookOf(neonAlert, normal(), officeParts().Sign.Neon)
-	panel := layout.Bounds{X: 8, Y: 8, W: 6, H: 5}
-	paintNeonPanel(buf, panel, officeRoom().NeonPanelBorder, look)
-	paintLight(buf, &worldtest.Office().Parts.Light, glow(panel, litStrength), look.halo)
-	if buf.At(8, 8) == black {
-		t.Error("the in-bounds frame paints nothing")
-	}
-}
-
 // A shadow darkens the floor under its solid at strength, and paints nothing at
 // none; past the buffer's edge it is clipped.
 func TestAShadowPaintsOnlyAtStrength(t *testing.T) {
@@ -481,12 +344,12 @@ func TestEveryLightPaintsOnlyInsideItsBounds(t *testing.T) {
 	m := momentAt(normal(), atHour(7), sky.Clear)
 	parts := &worldtest.Office().Parts
 	l := light.Of(s, &m, pack, &light.Inputs{
-		IndoorScale: 1, Neon: neonFlash, Light: &parts.Light, Sign: &parts.Sign, Signals: &worldtest.Office().Signals,
+		IndoorScale: 1, Light: &parts.Light, Signals: &worldtest.Office().Signals,
 	})
 	if len(l.Spills) == 0 || len(l.FloorLamps) != 1 {
 		t.Fatal("no spill or no floor lamp to check")
 	}
-	emitters := append(append([]light.Emitter{}, l.FloorLamps...), l.Neon)
+	emitters := append([]light.Emitter{}, l.FloorLamps...)
 	emitters = append(emitters, l.Spills...)
 	for _, d := range l.Desks {
 		emitters = append(emitters, d.Lamp)

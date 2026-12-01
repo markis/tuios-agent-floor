@@ -172,11 +172,7 @@ func placeWallDecor(plan *floorPlan, door Point, deskArt []Rect, podDecor []PodD
 	if hasScreen {
 		decor = append(decor, WallDecorItem{WallMeetingScreen, Point{screenX, max(plan.topMargin-screen.H, 0)}})
 	}
-	// A band too short to hang a piece under the neon sign drops it.
-	panel := neonPanel(pack.Room(), plan.inner)
-	return slices.DeleteFunc(decor, func(d WallDecorItem) bool {
-		return panel.Overlaps(boxed(d.Pos, Def(pack, d.Kind.Kind()).Visual))
-	})
+	return decor
 }
 
 // whiteboardPos is the westmost spot in the aisle east of the divider that hides

@@ -458,10 +458,6 @@ frame_ms = 600
 frames   = ["greendale_door.sprite"]
 frame_ms = 999999
 
-[sprites.greendale_sign]
-frames   = ["greendale_sign.sprite"]
-frame_ms = 600
-
 [sprites.greendale_clock]
 frames   = ["greendale_clock.sprite"]
 frame_ms = 600

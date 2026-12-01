@@ -11,10 +11,10 @@ import (
 )
 
 // Room is the room a pack's theme draws: the north wall and its windows, the
-// sign, the door and the clock hung on it, the notice board, and where a figure
-// stands and sits at a desk. [room] in pack.toml holds one key for each field,
-// its name in snake_case. Every value is in buffer pixels (a column, or a
-// half-block row) unless its name says otherwise.
+// door and the clock hung on it, the notice board, and where a figure stands
+// and sits at a desk. [room] in pack.toml holds one key for each field, its name
+// in snake_case. Every value is in buffer pixels (a column, or a half-block row)
+// unless its name says otherwise.
 type Room struct {
 	// The wall band.
 	WallBandToTopMargin int // carpet apron rows under the wall band, above the floor's top margin
@@ -28,14 +28,6 @@ type Room struct {
 	FirstWindowX     int // the first window's left edge
 	WindowEdgeMargin int // the wall east of the door's slot
 	FrameW           int // a window's outer frame, on every side
-
-	// The neon sign: its offset from the north-west corner inside the insets,
-	// its outer size, and the frame lit on every side.
-	NeonPanelX      int
-	NeonPanelY      int
-	NeonPanelW      int
-	NeonPanelH      int
-	NeonPanelBorder int
 
 	// The elevator door, which stands in the last window's slot, and what
 	// hangs over it.
@@ -73,19 +65,6 @@ type Room struct {
 	PodDecorBaseDY      int // rows from an aisle slot's center down to the row its decor stands on
 }
 
-// NeonPanelInnerW is the sign's dark interior's width, the board's usable
-// text width: its outer width less its border on either side.
-func (r *Room) NeonPanelInnerW() int { return r.NeonPanelW - 2*r.NeonPanelBorder }
-
-// NeonPanelInnerH is the sign's dark interior's height.
-func (r *Room) NeonPanelInnerH() int { return r.NeonPanelH - 2*r.NeonPanelBorder }
-
-// NeonDoorWallW is the narrowest wall whose door's slot stands clear of the
-// neon: the sign, and the door's slot east of it.
-func (r *Room) NeonDoorWallW() int {
-	return r.NeonPanelX + r.NeonPanelW + r.WindowW + r.WindowEdgeMargin
-}
-
 // BadgeCells is a badge's width in cells, its marker included: its desk's
 // width, and the cells a badge may run past it.
 func (r *Room) BadgeCells() int { return r.DeskW + badgeOverhang }
@@ -107,7 +86,6 @@ var (
 	errRoomKey     = errors.New("has an unknown key")
 	errRoomMissing = errors.New("is missing")
 	errRoomRange   = errors.New("is not from")
-	errRoomBorder  = errors.New("leaves the")
 	errRoomDoor    = errors.New("is wider than window_w")
 	errRoomGlass   = errors.New("is before screen_glass_col_start")
 	errRoomSeat    = errors.New("is less than walking_y_off")
@@ -163,11 +141,6 @@ func (r *Room) keys() []roomKey {
 		{"first_window_x", &r.FirstWindowX, 0, px},
 		{"window_edge_margin", &r.WindowEdgeMargin, 0, px},
 		{"frame_w", &r.FrameW, 0, px},
-		{"neon_panel_x", &r.NeonPanelX, 0, px},
-		{"neon_panel_y", &r.NeonPanelY, 0, px},
-		{"neon_panel_w", &r.NeonPanelW, 1, px},
-		{"neon_panel_h", &r.NeonPanelH, 1, px},
-		{"neon_panel_border", &r.NeonPanelBorder, 0, px},
 		{"elevator_w", &r.ElevatorW, 1, px},
 		{"elevator_h", &r.ElevatorH, 1, px},
 		{"door_threshold_clearance_px", &r.DoorThresholdClearancePx, 0, px},
@@ -235,9 +208,6 @@ func buildRoomOver(base *Room, file, src string, values map[string]int) (Room, e
 // check is the first of r's values that disagrees with another, and why.
 func (r *Room) check() (string, error) {
 	switch {
-	case 2*r.NeonPanelBorder >= min(r.NeonPanelW, r.NeonPanelH):
-		return "neon_panel_border", fmt.Errorf("[room] neon_panel_border %d %w %dx%d sign no dark interior",
-			r.NeonPanelBorder, errRoomBorder, r.NeonPanelW, r.NeonPanelH)
 	case r.ElevatorW > r.WindowW:
 		return "elevator_w", fmt.Errorf("[room] elevator_w %d %w %d: the door stands in a window's slot",
 			r.ElevatorW, errRoomDoor, r.WindowW)

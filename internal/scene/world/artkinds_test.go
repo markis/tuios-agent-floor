@@ -115,12 +115,6 @@ sprite = "plaster"
 kind = "sprite"
 sprite = "arch"
 
-[parts.sign]
-kind = "sprite"
-sprite = "board"
-ink = "ui.neon_brand"
-alert_ink = "ui.neon_alert"
-
 [parts.clock]
 kind = "sprite-hands"
 sprite = "brass"
@@ -132,18 +126,17 @@ diagonal_minute_reach = 1
 ` + skyView
 
 // artFS is the office with the theme art beside it: artFile, its pack's art
-// (the office's room's sizes: a 22-wide window, a 30x8 sign and a 7x7 clock)
-// and its one variant.
+// (the office's room's sizes: a 22-wide window and a 7x7 clock) and its one
+// variant.
 func artFS(tb testing.TB) fstest.MapFS {
 	tb.Helper()
 	fsys := officeFS(tb)
 	files := map[string][]byte{
 		"theme.toml":             []byte(artFile),
-		"pack.toml":              artPack("planks", "plaster", "arch", "board", "brass"),
+		"pack.toml":              artPack("planks", "plaster", "arch", "brass"),
 		"sprites/planks.sprite":  spriteOf("HK", "KH"),
 		"sprites/plaster.sprite": spriteOf("HHH", "KKK", "SSS"),
 		"sprites/arch.sprite":    spriteOf(box(5, 5, ".")...),
-		"sprites/board.sprite":   spriteOf(box(30, 8, "K")...),
 		"sprites/brass.sprite":   spriteOf(box(7, 7, "K")...),
 		"variants/day.toml":      fsys["themes/office/variants/normal.toml"].Data,
 	}
@@ -161,25 +154,24 @@ func TestEachArtKindLoads(t *testing.T) {
 	p := &w.Parts
 	kinds := map[string]string{
 		"floor": p.Floor.Kind, "wall": p.Wall.Kind, "window": p.Window.Kind,
-		"view": p.View.Kind, "sign": p.Sign.Kind, "clock": p.Clock.Kind,
+		"view": p.View.Kind, "clock": p.Clock.Kind,
 	}
 	want := map[string]string{
-		"floor": "tiles", "wall": "tiles", "window": "sprite", "view": "sky", "sign": "sprite", "clock": "sprite-hands",
+		"floor": "tiles", "wall": "tiles", "window": "sprite", "view": "sky", "clock": "sprite-hands",
 	}
 	if !reflect.DeepEqual(kinds, want) {
 		t.Errorf("kinds %v, want %v", kinds, want)
 	}
-	values := []any{p.Floor.Tiles, p.Wall.Tiles, p.Window.Sprite, p.Sign.Sprite, p.Clock.SpriteHands}
+	values := []any{p.Floor.Tiles, p.Wall.Tiles, p.Window.Sprite, p.Clock.SpriteHands}
 	wantValues := []any{
 		&Tiles{"planks"}, &Tiles{"plaster"}, &SpriteWindow{"arch"},
-		&SpriteSign{"board", "ui.neon_brand", "ui.neon_alert"},
 		&SpriteHands{Sprite: "brass", Hand: "office.clock_hand", Hands: Hands{1, 2, 1}},
 	}
 	if !reflect.DeepEqual(values, wantValues) {
 		t.Errorf("values %+v, want %+v", values, wantValues)
 	}
 	if p.Floor.Speckle != nil || p.Wall.Band != nil || p.Window.Frame != nil || p.View.CitySky != nil ||
-		p.Sign.Neon != nil || p.Clock.Dial != nil {
+		p.Clock.Dial != nil {
 		t.Error("a part holds the values of a kind it is not")
 	}
 	office, err := testLoader(artFS(t)).load("office")
@@ -210,7 +202,6 @@ func TestAnArtKindsArtIsCheckedAsTheThemeLoads(t *testing.T) {
 		{name: "a floor the pack lacks", old: `sprite = "planks"`, new: `sprite = "parquet"`, want: errArt, line: `sprite = "planks"`},
 		{name: "a wall the pack lacks", old: `sprite = "plaster"`, new: `sprite = "stucco"`, want: errArt, line: `sprite = "plaster"`},
 		{name: "a window the pack lacks", old: `sprite = "arch"`, new: `sprite = "oriel"`, want: errArt, line: `sprite = "arch"`},
-		{name: "a sign the pack lacks", old: `sprite = "board"`, new: `sprite = "plaque"`, want: errArt, line: `sprite = "board"`},
 		{name: "a clock the pack lacks", old: `sprite = "brass"`, new: `sprite = "sundial"`, want: errArt, line: `sprite = "brass"`},
 		{name: "a floor tile with a hole", sprite: "planks", data: spriteOf("HK", "K."), want: errArt, line: `sprite = "planks"`},
 		{
@@ -222,28 +213,12 @@ func TestAnArtKindsArtIsCheckedAsTheThemeLoads(t *testing.T) {
 			want: errArt, line: `sprite = "arch"`,
 		},
 		{
-			name: "a sign narrower than the room's panel", sprite: "board", data: spriteOf(box(29, 8, "K")...),
-			want: errArt, line: `sprite = "board"`,
-		},
-		{
-			name: "a sign shorter than the room's panel", sprite: "board", data: spriteOf(box(30, 7, "K")...),
-			want: errArt, line: `sprite = "board"`,
-		},
-		{
 			name: "a clock smaller than the room's", sprite: "brass", data: spriteOf(box(7, 6, "K")...),
 			want: errArt, line: `sprite = "brass"`,
 		},
 		{
 			name: "a clock wider than the room's", sprite: "brass", data: spriteOf(box(8, 7, "K")...),
 			want: errArt, line: `sprite = "brass"`,
-		},
-		{
-			name: "an ink that is no color", old: `ink = "ui.neon_brand"`, new: `ink = "ui.neon"`,
-			want: errInvalid, line: `ink = "ui.neon_brand"`,
-		},
-		{
-			name: "an alert ink that is a list", old: `alert_ink = "ui.neon_alert"`, new: `alert_ink = "office.city_lit_windows"`,
-			want: errInvalid, line: `alert_ink = "ui.neon_alert"`,
 		},
 		{
 			name: "a hand that is no color", old: `hand = "office.clock_hand"`, new: `hand = "clock_hand"`,
@@ -317,18 +292,13 @@ func TestAnArtThemeNeverPanics(t *testing.T) {
 		{`sprite = "planks"`, `sprite = ["planks"]`},
 		{`sprite = "plaster"`, `sprite = { a = 1 }`},
 		{`sprite = "arch"`, `sprite = "a/b"`},
-		{`sprite = "board"`, `sprite = "desk"`},
 		{`sprite = "brass"`, `sprite = "plant"`},
-		{`ink = "ui.neon_brand"`, `ink = ""`},
-		{`ink = "ui.neon_brand"`, "ink = \"ui.\xff\""},
-		{`alert_ink = "ui.neon_alert"`, `alert_ink = 1`},
 		{`hand = "office.clock_hand"`, `hand = "office"`},
 		{"hour_reach = 1", "hour_reach = -1"},
 		{"minute_reach = 2", "minute_reach = 100000"},
 		{"diagonal_minute_reach = 1", "diagonal_minute_reach = 1.5"},
 		{`kind = "sky"`, `kind = "city-sky"`},
 		{`kind = "sprite-hands"`, `kind = "dial"`},
-		{`kind = "sprite"` + "\nsprite = \"board\"", `kind = "neon"` + "\nsprite = \"board\""},
 		{"horizon_at = 0.7", "horizon_at = 0.0"},
 		{"sky_bands = 4", "sky_bands = 1"},
 		{"star_min = 0.15", "star_min = 1.0"},

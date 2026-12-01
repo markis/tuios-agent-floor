@@ -163,6 +163,6 @@ func fixtureFault(s *layout.Scene, fx *layout.Fixture) string {
 // The fixture kinds the engine owns, which name no entry, and those drawn with
 // a desk, which name it.
 var (
-	engines = map[layout.FixtureKind]bool{layout.FixtureDoor: true, layout.FixtureNeonSign: true, layout.FixtureClock: true}
+	engines = map[layout.FixtureKind]bool{layout.FixtureDoor: true, layout.FixtureClock: true}
 	desks   = map[layout.FixtureKind]bool{layout.FixtureDesk: true, layout.FixtureFilingCabinet: true, layout.FixtureDeskChair: true}
 )

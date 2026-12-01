@@ -28,11 +28,6 @@ func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 		"FirstWindowX":             layout.FirstWindowX,
 		"WindowEdgeMargin":         layout.WindowEdgeMargin,
 		"FrameW":                   layout.FrameW,
-		"NeonPanelX":               layout.NeonPanelX,
-		"NeonPanelY":               layout.NeonPanelY,
-		"NeonPanelW":               layout.NeonPanelW,
-		"NeonPanelH":               layout.NeonPanelH,
-		"NeonPanelBorder":          layout.NeonPanelBorder,
 		"ElevatorW":                layout.ElevatorW,
 		"ElevatorH":                layout.ElevatorH,
 		"DoorThresholdClearancePx": layout.DoorThresholdClearancePx,
@@ -79,9 +74,6 @@ func TestTheOfficeRoomIsTodaysGeometry(t *testing.T) {
 		name      string
 		got, want int
 	}{
-		{"NeonPanelInnerW", room.NeonPanelInnerW(), layout.NeonPanelInnerW},
-		{"NeonPanelInnerH", room.NeonPanelInnerH(), layout.NeonPanelInnerH},
-		{"NeonDoorWallW", room.NeonDoorWallW(), layout.NeonDoorWallW},
 		{"BadgeCells", room.BadgeCells(), layout.DeskW + 4},
 	} {
 		if c.got != c.want {

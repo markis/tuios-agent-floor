@@ -101,14 +101,14 @@ func TestABuiltFloorsFixtures(t *testing.T) {
 	fixtures := s.Fixtures()
 
 	want := []string{
-		"", "", "", "exit_sign",
+		"", "", "exit_sign",
 		"filing_cabinet", "desk", "desk", "filing_cabinet", "desk", "desk",
 		"lounge_couch", "printer", "plant",
 	}
 	if got := fixtureNames(fixtures); !slices.Equal(got, want) {
 		t.Fatalf("fixtures %q, want %q", got, want)
 	}
-	for i, kind := range []FixtureKind{FixtureNeonSign, FixtureClock, FixtureDoor, FixturePiece} {
+	for i, kind := range []FixtureKind{FixtureClock, FixtureDoor, FixturePiece} {
 		if fixtures[i].Kind != kind {
 			t.Errorf("fixture %d is kind %d, want %d", i, fixtures[i].Kind, kind)
 		}
@@ -194,8 +194,8 @@ func dressedFloor(t *testing.T) *Floor {
 func TestABuiltFloorsFinishesLieFlatAfterTheEnginesOwn(t *testing.T) {
 	f := dressedFloor(t)
 	fixtures := mustBuild(t, f).Fixtures()
-	// The neon sign, the clock, the door and the exit sign over it.
-	const engines = 4
+	// The clock, the door and the exit sign over it.
+	const engines = 3
 	for i, fin := range f.Finishes {
 		got := fixtures[engines+i]
 		if got.Kind != FixturePiece || !got.Backdrop || got.Visual != fin.Bounds || got.Furniture != fin.Piece.Name || got.HasContact {
@@ -722,60 +722,8 @@ func TestABuiltFloorHangsTheExitSignAsTodaysDoes(t *testing.T) {
 	}
 }
 
-// A door so far west that the exit sign over it would cross the neon sign has
-// none, as today's wall decor drops there.
-func TestNoExitSignHangsOverTheNeonSign(t *testing.T) {
-	s := &Scene{pack: worldtest.Office().Pack, Inner: Bounds{0, 0, 120, 90}, Door: Point{5, 9}}
-	pos, ok := ExitSignPos(worldtest.Office().Pack, s.Door, s.Inner.Y)
-	if !ok || !s.BoardPanel().Overlaps(boxed(pos, Def(worldtest.Office().Pack, ExitSign).Visual)) {
-		t.Fatalf("premise: the sign at %v (%t) does not cross the neon sign %v", pos, ok, s.BoardPanel())
-	}
-	if f, ok := s.exitSign(); ok {
-		t.Errorf("an exit sign over the neon sign: %+v", f)
-	}
-	s.Door = Point{60, 9}
-	if _, ok := s.exitSign(); !ok {
-		t.Error("no exit sign over a door clear of the neon sign")
-	}
-}
-
-// A piece on the wall whose art would cross the neon sign's panel drops before
-// anything is built from it, as today's wall decor does: no ground, no stop and
-// no fixture. On a 120x60 pane the wall's last row is 19, so a bookshelf stands
-// on rows 8 to 19, and the panel's last row is 8.
-func TestAPieceOnTheWallUnderTheNeonSignDrops(t *testing.T) {
-	v := Full(120, 60)
-	shelf := catalogPiece(t, "bookshelf")
-	plain := mustBuild(t, floorOn(t, v))
-	f := floorOn(t, v)
-	f.Pieces = []Placed{
-		{Piece: shelf, At: Point{10, 0}, Facing: art.South, OnWall: true},
-		{Piece: shelf, At: Point{60, 0}, Facing: art.South, OnWall: true},
-	}
-	s := mustBuild(t, f)
-	if under := (Bounds{10, 8, 8, 12}); !s.BoardPanel().Overlaps(under) {
-		t.Fatalf("premise: the first shelf %v does not cross the neon sign %v", under, s.BoardPanel())
-	}
-	shelves := fixturesOf(s.Fixtures(), "bookshelf")
-	if len(shelves) != 1 || shelves[0].At.X != 60 {
-		t.Errorf("bookshelf fixtures %+v, want only the one at column 60", shelves)
-	}
-	if !slices.Equal(s.Waypoints, plain.Waypoints) {
-		t.Errorf("waypoints %v, want the bare floor's %v", s.Waypoints, plain.Waypoints)
-	}
-	f.Pieces = f.Pieces[1:]
-	kept := mustBuild(t, f)
-	if maskGrid(kept) == maskGrid(plain) {
-		t.Fatal("premise: the shelf clear of the neon sign stamps no ground")
-	}
-	if maskGrid(s) != maskGrid(kept) {
-		t.Error("the shelf under the neon sign changed the mask")
-	}
-}
-
 // A piece on the wall whose art would cross the elevator door's box or the exit
-// sign's drops before anything is built from it, as one under the neon sign
-// does; one clear of all three stays.
+// sign's drops before anything is built from it; one clear of both stays.
 func TestAPieceOnTheWallOverTheDoorDrops(t *testing.T) {
 	v := Full(120, 100)
 	shelf := catalogPiece(t, "bookshelf")
