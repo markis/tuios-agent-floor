@@ -2,6 +2,13 @@
 
 Work the owner has asked for that is not started. Newest first.
 
+## The removed wall sign's colours remain in the variants (found 2026-12-01)
+
+The wall sign was removed in every theme, so `office.neon_panel_bg` is read by
+nothing and `ui.neon_alert` only by the theme parser; `ui.neon_brand` stays in
+use as the floor indicator's ink. Removing the two dead colours would edit every
+variant file and the `Theme` struct's groups, so they are left here.
+
 ## Small findings of the hawkthorne review (found 2026-11-29)
 
 - **An `Effect`'s zero W draws a z at At.X−3 and a question mark at At.X−1,** `internal/scene/figure/effects.go`: one not placed by `sized` puts them off its figure. All three constructors call `sized` today; constructors that take the frame would make it impossible to forget.

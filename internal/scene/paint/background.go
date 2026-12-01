@@ -338,34 +338,6 @@ func paintShadows(buf *pix.Buffer, lit *world.Light, depths *pix.Grid[float32], 
 	}
 }
 
-// neonLook is the neon sign's colors: a bright tube, the halo it throws on the
-// wall and whatever hangs there, and a faintly tinted interior.
-type neonLook struct{ tube, interior, halo pix.RGB }
-
-// neonLookOf is levels in th's colors, as the theme's sign n lights them: its
-// tube is the hue pushed its whiten toward white (the core of a real neon reads
-// near-white, the color lives in the halo), then toward black as far as it is
-// starved, and its dark interior picks up its tint of the hue at full power. How
-// strongly the halo throws them is the lights' call.
-func neonLookOf(levels light.NeonLevels, th *theme.Theme, n *world.Neon) neonLook {
-	hue := th.UI.NeonBrand.Mix(th.UI.NeonAlert, levels.Alert)
-	return neonLook{
-		tube:     pix.Blend(n.Black, pix.Blend(hue, n.White, n.TubeWhiten), levels.Power),
-		interior: pix.Blend(th.Office.NeonPanelBg, hue, n.InteriorTint*levels.Power),
-		halo:     hue,
-	}
-}
-
-// paintNeonPanel paints the neon sign's panel, a flat dark interior inside a lit
-// tube border wide. Its text is the host's.
-func paintNeonPanel(buf *pix.Buffer, panel layout.Bounds, border int, look neonLook) {
-	fill(buf, panel, look.tube)
-	// The room's border, which the board's text box is cut by, so the cells left
-	// dark are the cells the text may fill.
-	inside := layout.Bounds{X: panel.X + border, Y: panel.Y + border, W: panel.W - 2*border, H: panel.H - 2*border}
-	fill(buf, inside, look.interior)
-}
-
 // paintClock paints the wall clock at at, telling now in now's own zone: the
 // theme's dial d, R its rim and F its face, and its hands in the variant's
 // clock hand.

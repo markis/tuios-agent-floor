@@ -111,31 +111,6 @@ overcast = "#d2d2d7"
 windy = "#f8f8f5"
 smog = "#d7c8a5"
 
-# The neon sign: its tube and interior (paint/background.go), its halo and
-# moods (light/neon.go), and its fade and stutter (room/neon.go).
-[parts.sign]
-kind = "neon"
-tube_whiten = 0.38
-interior_tint = 0.07
-white = "#ffffff"
-black = "#000000"
-halo_radius = 7
-halo_brand = 0.44
-halo_alert = 0.58
-breath_ms = 6000
-breath_floor = 0.85
-alert_breath_ms = 3000
-alert_breath_floor = 0.62
-daylight_min = 0.5
-alert = { alert = 1.0, power = 1.0 }
-running = { alert = 0.0, power = 1.0 }
-calm = { alert = 0.0, power = 0.62 }
-vacant = { alert = 0.0, power = 0.16 }
-flash = { alert = 0.0, power = 0.9 }
-fade_ms = 1600
-stutter_ms = 5000
-stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]
-
 # The elevator door, drawn from the pack's door frames.
 [parts.door]
 kind = "elevator"
@@ -308,5 +283,3 @@ idle_dim = true
 halo = true
 face_tint = true
 token_tower = true
-neon_alert = true
-neon_dim = true

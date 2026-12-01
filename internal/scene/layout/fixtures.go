@@ -70,8 +70,6 @@ const (
 	FixtureDoor
 	// FixtureRunner is the corridor's runner carpet.
 	FixtureRunner
-	// FixtureNeonSign is the neon sign the wall board shows its text on.
-	FixtureNeonSign
 	// FixtureClock is the wall clock.
 	FixtureClock
 	// FixturePiece is a catalog piece of a built office (Furniture): a piece or
@@ -146,7 +144,7 @@ type Fixture struct {
 	Piece    art.Piece
 	HasPiece bool
 	// Furniture is its catalog entry; "" for a fixture the engine owns: the
-	// door, the neon sign and the clock.
+	// door and the clock.
 	Furniture string
 	// Flipped is drawn mirrored top to bottom: a seat we see the back of.
 	Flipped bool
@@ -281,10 +279,10 @@ func (s *Scene) Fixtures() []Fixture {
 	return s.roster()
 }
 
-// signAndClock is the engine's own fixtures on the north wall, no catalog
-// piece's: the neon sign, and the clock where a window post is clear for it.
-func (s *Scene) signAndClock() []Fixture {
-	out := []Fixture{*backdropFixture(FixtureNeonSign, "", s.BoardPanel())}
+// wallFixtures is the engine's own fixture on the north wall, no catalog
+// piece's: the clock, where a window post is clear for it.
+func (s *Scene) wallFixtures() []Fixture {
+	var out []Fixture
 	if at, ok := s.clockPos(); ok {
 		out = append(out, *backdropFixture(FixtureClock, "", boxed(at, s.clockSize())).drawing(art.WallClock))
 	}
@@ -311,7 +309,7 @@ func (f *Fixture) castsShadow() {
 // backdrop first and then in the order that breaks the y-sort's ties.
 func (s *Scene) roster() []Fixture { //nolint:gocyclo // the roster in the order of the reference's fixtures
 	floorEnd := s.Inner.Bottom()
-	out := s.signAndClock()
+	out := s.wallFixtures()
 	add := func(f *Fixture) { out = append(out, *f) }
 
 	add(backdropFixture(FixtureRunner, runnerEntry, s.Corridor))
@@ -504,7 +502,7 @@ func standsOnFloor(kind FixtureKind) bool {
 		FixtureFishTank, FixtureKitchenIsland, FixtureWaterCooler, FixtureTrashBin:
 		return true
 	case FixtureWall, FixtureMeetingRug, FixtureDoormat, FixtureNoticeBoard, FixtureLoungeRug,
-		FixturePantryMat, FixtureIslandMat, FixtureDoor, FixtureRunner, FixtureNeonSign, FixtureClock:
+		FixturePantryMat, FixtureIslandMat, FixtureDoor, FixtureRunner, FixtureClock:
 		return false
 	case FixturePiece:
 		// Not by its kind: a built piece casts its shadow as it is placed
@@ -523,7 +521,7 @@ func (s *Scene) takenFromBoards() []Bounds {
 	for _, p := range s.Plants {
 		taken = append(taken, centered(p.Pos, Def(s.pack, p.Kind.Kind()).Visual))
 	}
-	taken = append(taken, s.DoorRect(), s.BoardPanel())
+	taken = append(taken, s.DoorRect())
 	if at, ok := s.clockPos(); ok {
 		taken = append(taken, boxed(at, s.clockSize()))
 	}
@@ -588,18 +586,14 @@ func (s *Scene) noticeBoardRect(room int) (Bounds, bool) {
 func (s *Scene) clockSize() Size { return Size{s.Room().ClockW, s.Room().ClockH} }
 
 // clockPos is the wall clock's top-left: centered on the window post nearest the
-// wall's middle that the neon sign leaves clear; false on a wall with none.
+// wall's middle; false on a wall with none.
 func (s *Scene) clockPos() (Point, bool) {
 	room := s.Room()
 	span := s.WallSpan()
 	middle := (span.Start + span.End) / 2
-	panel := s.BoardPanel()
 	best, bestDist, found := 0, 0, false
 	for _, post := range WindowPosts(room, span) {
 		center := (post.Start + post.End) / 2
-		if center-room.ClockW/2 < panel.Right() {
-			continue
-		}
 		if d := abs(center - middle); !found || d < bestDist {
 			best, bestDist, found = center, d, true
 		}
@@ -608,14 +602,6 @@ func (s *Scene) clockPos() (Point, bool) {
 		return Point{}, false
 	}
 	return Point{best - room.ClockW/2, s.Inner.Y + room.ClockY}, true
-}
-
-// Board is the wall board's text box: the neon sign's dark interior, not its
-// outer box, or the lit text overruns the glowing frame by the border on each
-// side.
-func (s *Scene) Board() Bounds {
-	room, panel := s.Room(), s.BoardPanel()
-	return Bounds{panel.X + room.NeonPanelBorder, panel.Y + room.NeonPanelBorder, room.NeonPanelInnerW(), room.NeonPanelInnerH()}
 }
 
 // doormat is the mat outside meeting room r's door; false when the lounge's side

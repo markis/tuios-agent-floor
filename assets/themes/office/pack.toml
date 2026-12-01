@@ -1366,18 +1366,9 @@ wall_depth_pct = 30          # the wall's depth, in percent of the viewport's he
 window_top = 1          # the windows' top frame row; one wall row stands above it
 window_w = 22           # a window's narrowest width, frame included: the wall left over widens them all
 post_w = 3              # the frame post between two window slots
-first_window_x = 3      # the first window's left edge; the neon sign hangs in front of it
+first_window_x = 3      # the first window's left edge
 window_edge_margin = 2  # the wall east of the door's slot
 frame_w = 1             # a window's outer frame, on every side
-
-# The neon sign: its offset from the north-west corner inside the insets, its
-# outer size (a pixel column is a terminal cell column), and the frame lit on
-# every side. The dark interior inside the frame holds the board's text.
-neon_panel_x = 1
-neon_panel_y = 1
-neon_panel_w = 30
-neon_panel_h = 8
-neon_panel_border = 1
 
 # The elevator door, door.sprite's size, and what hangs over it.
 elevator_w = 16

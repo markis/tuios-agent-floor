@@ -9,6 +9,4 @@ type Signals struct {
 	Halo        bool // a lit monitor throws a halo
 	FaceTint    bool // a lit screen tints its user's face
 	TokenTower  bool // a desk's paper tower grows with its agent's tokens
-	NeonAlert   bool // the neon turns to its alert color while someone waits
-	NeonDim     bool // the neon dims while the room is calm or vacant
 }

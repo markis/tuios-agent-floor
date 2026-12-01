@@ -1,25 +1,10 @@
 package layout
 
-import "tuios-agent-floor/internal/scene/art"
-
-// What a painter or a host reads to lay its chrome over an office: the sign and
-// the floor indicator its chrome keeps clear of, and the glass the sky shows
-// through.
+// What a painter or a host reads to lay its chrome over an office: the floor
+// indicator its chrome keeps clear of, and the glass the sky shows through.
 //
-// The wall's hung pieces are the room's (art.Room), as the reference's roster.rs
-// gives them: the neon sign's offset from the north-west corner inside the
-// insets, its outer size and the frame the painter lights on every side, whose
-// interior is the board's text box; and the clock's face, and its top row from
-// the north edge inside the insets.
-
-// neonPanel is room's neon sign's outer box on the area inner.
-func neonPanel(room *art.Room, inner Bounds) Bounds {
-	return Bounds{inner.X + room.NeonPanelX, inner.Y + room.NeonPanelY, room.NeonPanelW, room.NeonPanelH}
-}
-
-// BoardPanel is the wall sign's outer box, its glowing frame included, which a
-// host's chrome keeps clear of.
-func (s *Scene) BoardPanel() Bounds { return neonPanel(s.Room(), s.Inner) }
+// The wall's hung pieces are the room's (art.Room): the clock's face, and its
+// top row from the north edge inside the insets.
 
 // TextArea is the area the world text keeps to: Inner, open to the largest
 // coordinate past a side no inset covers, where text runs on into the host's own

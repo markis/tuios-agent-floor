@@ -289,8 +289,6 @@ func TestTheWashCoversFiguresMarksPropsAndScreens(t *testing.T) {
 		if wash[0].Strength <= 0 {
 			t.Fatal("no wash: a figure out of it would pass")
 		}
-		// The sign's light falls after the wash, and the empty office has none.
-		night.Lights.Neon.Strength = 0
 		empty := *night
 		empty.Agents, empty.Figures, empty.Desks = nil, nil, nil
 		bare := func(c *Context) *pix.Buffer {

@@ -8,19 +8,18 @@ import (
 	"tuios-agent-floor/internal/scene/world/worldtest"
 )
 
-// notes §9, measured on the layouts. The axis starts at the first glass column
-// east of the sign (x 1..30): at 140x84 and 168x116 the second window's glass,
-// at 80x60 the column of the second window's glass past the sign; at Need() the
-// one window's glass ends at 27, under the sign, and the axis is empty.
+// notes §9, measured on the layouts. The axis starts at the westmost glass
+// column: at 140x84 and 168x116 the first window's glass, at 80x60 the same,
+// and at Need() the one window's glass, which the sign used to hide.
 func TestTheWallIsTheLayouts(t *testing.T) {
 	for _, c := range []struct {
 		w, h, bays, glassH int
 		run, axis          layout.Span
 	}{
-		{140, 84, 4, 17, layout.Span{Start: 3, End: 138}, layout.Span{Start: 32, End: 112}},
-		{168, 116, 5, 26, layout.Span{Start: 3, End: 166}, layout.Span{Start: 32, End: 140}},
-		{80, 60, 2, 12, layout.Span{Start: 3, End: 78}, layout.Span{Start: 31, End: 52}},
-		{55, 46, 1, 12, layout.Span{Start: 3, End: 53}, layout.Span{}},
+		{140, 84, 4, 17, layout.Span{Start: 3, End: 138}, layout.Span{Start: 4, End: 112}},
+		{168, 116, 5, 26, layout.Span{Start: 3, End: 166}, layout.Span{Start: 4, End: 140}},
+		{80, 60, 2, 12, layout.Span{Start: 3, End: 78}, layout.Span{Start: 4, End: 52}},
+		{55, 46, 1, 12, layout.Span{Start: 3, End: 53}, layout.Span{Start: 4, End: 27}},
 	} {
 		wall := WallOf(sceneOf(t, c.w, c.h))
 		if wall.Run() != c.run || wall.Axis() != c.axis || len(wall.Bays) != c.bays || wall.GlassH() != c.glassH {
@@ -36,36 +35,6 @@ func TestTheWallIsTheLayouts(t *testing.T) {
 	}
 	if got := (Wall{}).Axis(); got != (layout.Span{}) {
 		t.Errorf("Wall{}.Axis = %v, want {0 0}", got)
-	}
-}
-
-// The sign hides the glass's rows it hangs over, and only those: a sign under
-// the glass, or none, leaves the axis at the westmost glass.
-func TestTheAxisStartsEastOfTheSign(t *testing.T) {
-	s := sceneOf(t, 140, 84)
-	wall := WallOf(s)
-	glass := wall.Bays[0].GlassBox(wall.Rows())
-	if sign := s.BoardPanel(); sign != (layout.Bounds{X: 1, Y: 1, W: 30, H: 8}) || wall.SignEast != 31 {
-		t.Fatalf("premise: the sign is %v, east of it %d; want x 1..30, rows 1..8, and 31", sign, wall.SignEast)
-	}
-	for _, c := range []struct {
-		name  string
-		sign  layout.Bounds
-		start int
-	}{
-		{"the sign", s.BoardPanel(), 32},
-		{"no sign", layout.Bounds{}, glass.X},
-		{"a sign under the glass", layout.Bounds{X: 1, Y: glass.Bottom(), W: 30, H: 8}, glass.X},
-		{"a sign over the glass's last row", layout.Bounds{X: 1, Y: glass.Bottom() - 1, W: 30, H: 8}, 32},
-		{"a sign over the glass's first row", layout.Bounds{X: 1, Y: glass.Y - 7, W: 30, H: 8}, 32},
-		{"a sign over the frame above it", layout.Bounds{X: 1, Y: glass.Y - 8, W: 30, H: 8}, glass.X},
-		{"a sign whose edge is in the glass", layout.Bounds{X: 1, Y: 1, W: 9, H: 8}, 10},
-	} {
-		w := wall
-		w.SignEast = w.eastOf(c.sign)
-		if got := w.Axis(); got != (layout.Span{Start: c.start, End: 112}) {
-			t.Errorf("%s: axis %v, want {%d 112}", c.name, got, c.start)
-		}
 	}
 }
 

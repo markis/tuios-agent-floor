@@ -48,7 +48,6 @@ func TestASpillsBoundsHoldEveryRowWhicheverWayItLeans(t *testing.T) {
 func TestAnEmittersLevelIsZeroOutsideItsBounds(t *testing.T) {
 	emitters := []Emitter{
 		{Kind: FloorLamp, Light: Halo{Center: layout.Point{X: 30, Y: 30}, Radius: 11, Share: 1}, Strength: 0.5},
-		{Kind: NeonGlow, Light: Glow{At: layout.Point{X: 20, Y: 4}, W: 30, H: 6, Reach: 7}, Strength: 0.4},
 		{Kind: WindowSpill, Light: spillAt(40, 0.5), Strength: 0.3},
 		{Kind: MonitorHalo, Light: patchAt(layout.Point{X: 30, Y: 20}), Strength: 0.8},
 		{Kind: MonitorHalo, Light: patchAt(layout.Point{X: 1}), Strength: 0.8},
@@ -74,17 +73,10 @@ func TestAnEmittersLevelIsZeroOutsideItsBounds(t *testing.T) {
 	}
 }
 
-func TestAHalosCentreGetsItsShareAndAGlowLightsNothingInsideItsPanel(t *testing.T) {
+func TestAHalosCentreGetsItsShare(t *testing.T) {
 	h := Emitter{Light: Halo{Center: layout.Point{X: 10, Y: 10}, Radius: 5, Share: 0.42}, Strength: 0.5}
 	if got, want := h.LevelAt(10, 10), h.Peak(); got != want || want != float32(0.5)*0.42 {
 		t.Errorf("center %v, peak %v", got, want)
-	}
-	g := Emitter{Light: Glow{At: layout.Point{X: 10, Y: 10}, W: 4, H: 2, Reach: 7}, Strength: 1}
-	if g.LevelAt(11, 10) != 0 {
-		t.Error("a glow lit inside its panel")
-	}
-	if g.LevelAt(9, 10) != g.Peak() {
-		t.Errorf("one out from the edge %v, peak %v", g.LevelAt(9, 10), g.Peak())
 	}
 }
 
@@ -92,7 +84,6 @@ func TestAHalosCentreGetsItsShareAndAGlowLightsNothingInsideItsPanel(t *testing.
 func TestALevelAllocatesNothing(t *testing.T) {
 	for _, e := range []Emitter{
 		{Kind: FloorLamp, Light: Halo{Center: layout.Point{X: 30, Y: 30}, Radius: 11, Share: 1}, Strength: 0.5},
-		{Kind: NeonGlow, Light: Glow{At: layout.Point{X: 20, Y: 4}, W: 30, H: 6, Reach: 7}, Strength: 0.4},
 		{Kind: WindowSpill, Light: spillAt(40, 0.5), Strength: 0.3},
 		{Kind: MonitorHalo, Light: patchAt(layout.Point{X: 45, Y: 15}), Strength: 0.8},
 	} {
@@ -109,7 +100,6 @@ func TestALightsPeakIsItsBrightestCell(t *testing.T) {
 	for _, l := range []Light{
 		Halo{Center: at(30, 20), Radius: 11, Share: 1},
 		Halo{Center: at(30, 20), Radius: 5, Share: 0.42},
-		Glow{At: at(20, 20), W: 30, H: 8, Reach: officeNeon().HaloRadius},
 		spillAt(20, 0.3),
 		patchAt(at(30, 20)),
 		Patch{Center: at(30, 20), W: 1, H: 1, Share: 0.4},

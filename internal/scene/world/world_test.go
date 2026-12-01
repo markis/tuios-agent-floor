@@ -128,12 +128,12 @@ func TestTheOfficesPartsAreOfTodaysKinds(t *testing.T) {
 	}
 	kinds := map[string]string{
 		"floor": w.Parts.Floor.Kind, "wall": w.Parts.Wall.Kind, "window": w.Parts.Window.Kind,
-		"view": w.Parts.View.Kind, "sign": w.Parts.Sign.Kind, "door": w.Parts.Door.Kind,
+		"view": w.Parts.View.Kind, "door": w.Parts.Door.Kind,
 		"clock": w.Parts.Clock.Kind, "light": w.Parts.Light.Kind, "glass": w.Parts.Glass.Kind,
 		"furniture": w.Parts.Furniture.Kind, "figures": w.Figures.Kind,
 	}
 	want := map[string]string{
-		"floor": "speckle", "wall": "band", "window": "frame", "view": "city-sky", "sign": "neon",
+		"floor": "speckle", "wall": "band", "window": "frame", "view": "city-sky",
 		"door": "elevator", "clock": "dial", "light": "falloff", "glass": "see-through",
 		"furniture": "recolour", "figures": "recolour",
 	}
@@ -142,11 +142,11 @@ func TestTheOfficesPartsAreOfTodaysKinds(t *testing.T) {
 	}
 	p := &w.Parts
 	if p.Floor.Speckle == nil || p.Wall.Band == nil || p.Window.Frame == nil || p.View.CitySky == nil ||
-		p.Sign.Neon == nil || p.Door.Elevator == nil || p.Clock.Dial == nil || p.Light.Falloff == nil ||
+		p.Door.Elevator == nil || p.Clock.Dial == nil || p.Light.Falloff == nil ||
 		p.Glass.SeeThrough == nil || p.Furniture.Recolour == nil || w.Figures.Recolour == nil {
 		t.Error("a part of the office holds no values of its kind")
 	}
-	if w.Signals != (Signals{true, true, true, true, true, true, true}) {
+	if w.Signals != (Signals{true, true, true, true, true}) {
 		t.Errorf("signals %+v, want every one on", w.Signals)
 	}
 }
@@ -260,8 +260,6 @@ idle_dim = false
 halo = false
 face_tint = false
 token_tower = false
-neon_alert = false
-neon_dim = false
 `
 
 // A theme takes from its base every part it does not set, and a part it sets
@@ -383,8 +381,8 @@ func TestWhatIsWrongWithAThemeNamesItsLine(t *testing.T) {
 		{"a missing part", "[parts.wall]\nkind = \"band\"\n", "", errMissing, ""},
 		{"a missing layout", `layout = "office"` + "\n", "", errMissing, ""},
 		{"a layout that is a path", `layout = "office"`, `layout = "../office"`, errName, `layout = "office"`},
-		{"a missing signal", "neon_dim = true\n", "", errMissing, "[signals]"},
-		{"a signal that is no bool", "neon_dim = true", "neon_dim = 1", errType, "neon_dim = true"},
+		{"a missing signal", "token_tower = true\n", "", errMissing, "[signals]"},
+		{"a signal that is no bool", "token_tower = true", "token_tower = 1", errType, "token_tower = true"},
 		{"an unknown variant", `"gruvbox"]`, `"gruvbox", "nope"]`, errVariant, ""},
 		{"a variant named twice", `"gruvbox"]`, `"gruvbox", "normal"]`, errVariant, ""},
 		{"a variant left out", `, "gruvbox"]`, `]`, errVariant, ""},
@@ -401,11 +399,6 @@ func TestWhatIsWrongWithAThemeNamesItsLine(t *testing.T) {
 			errRange, `variants = ["normal", "cyberpunk", "dracula", "tokyo-night", "catppuccin", "gruvbox"]`,
 		},
 		{"a dial smaller than the room's clock", `"..RRR..",` + "\n", "", errArt, "rows = ["},
-		{
-			"a starved neon at full power", "vacant = { alert = 0.0, power = 0.16 }", "vacant = { alert = 0.0, power = 1.0 }", errInvalid,
-			"vacant = { alert = 0.0, power = 0.16 }",
-		},
-		{"a flash past the stutter", "[4125, 4250]", "[4125, 5250]", errInvalid, ""},
 		{"a block wider at its least than its most", "block_w = [2, 5]", "block_w = [6, 5]", errInvalid, "block_w = [2, 5]"},
 	} {
 		if !strings.Contains(src, c.old) {
@@ -486,54 +479,6 @@ func TestAThemeWithABaseAndAPackBuildsOnItsBasesPack(t *testing.T) {
 	fsys["themes/derived/pack.toml"] = &fstest.MapFile{Data: []byte("[palette]\n\"H\" = \"#ff00ff\"\n")}
 	if _, err := testLoader(fsys).load("derived"); err == nil || !strings.Contains(err.Error(), "themes/derived/pack.toml:2") {
 		t.Errorf("a redefined key: %v", err)
-	}
-}
-
-// A sign whose stutter flashes faster than the photosensitive allow is
-// refused: a flash, or the dark after it, the cycle's wrap too, shorter than
-// the least the neon keeps to, flashes out of order, or more in a second than
-// it allows. The office's own stutter keeps to all of it.
-func TestAStutterThatFlashesTooFastIsALoadError(t *testing.T) {
-	src := officeFile(t)
-	const file = "themes/office/theme.toml"
-	const office = "stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]"
-	line := lineIn(src, office)
-	if line == 0 {
-		t.Fatalf("the office's theme.toml holds no %q", office)
-	}
-	for _, c := range []struct{ name, stutter, flashes, says string }{
-		{"a flash of 75 ms", "5000", "[[1875, 1950], [2125, 2250]]", "lasts at least 100 ms"},
-		{"a flash of 1 ms", "5000", "[[1875, 1876]]", "lasts at least 100 ms"},
-		{"a dark of 50 ms", "5000", "[[1875, 2000], [2050, 2250]]", "lasts at least 100 ms"},
-		{"a dark of 60 ms at the wrap", "5000", "[[50, 2000], [4125, 4990]]", "lasts at least 100 ms"},
-		{"flashes out of order", "5000", "[[2125, 2250], [1875, 2000]]", "after the flash before it"},
-		{"overlapping flashes", "5000", "[[1875, 2200], [2100, 2300]]", "after the flash before it"},
-		{"four flashes in a second", "5000", "[[1000, 1100], [1200, 1300], [1400, 1500], [1600, 1700]]", "at most 3"},
-		{"a short stutter of one flash", "200", "[[0, 100]]", "at most 3"},
-	} {
-		edited := strings.Replace(src, office, "stutter_flashes_ms = "+c.flashes, 1)
-		edited = strings.Replace(edited, "stutter_ms = 5000", "stutter_ms = "+c.stutter, 1)
-		fsys := officeFS(t)
-		fsys[file] = &fstest.MapFile{Data: []byte(edited)}
-		w, err := testLoader(fsys).load("office")
-		var we *Error
-		switch {
-		case err == nil || w != nil:
-			t.Errorf("%s: loaded", c.name)
-		case !errors.As(err, &we) || we.File != file || we.Line != line || !errors.Is(err, errInvalid):
-			t.Errorf("%s: got %v, want %q at %s:%d", c.name, err, errInvalid, file, line)
-		case !strings.Contains(err.Error(), c.says) || !strings.Contains(err.Error(), "photosensitive"):
-			t.Errorf("%s: %v says neither %q nor why", c.name, err, c.says)
-		}
-	}
-	// Today's three flashes in 625 ms, each flash and each dark 125 ms or
-	// more, and three of the least.
-	for _, flashes := range []string{"[[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]", "[[0, 100], [200, 300], [400, 500]]"} {
-		fsys := officeFS(t)
-		fsys[file] = &fstest.MapFile{Data: []byte(strings.Replace(src, office, "stutter_flashes_ms = "+flashes, 1))}
-		if _, err := testLoader(fsys).load("office"); err != nil {
-			t.Errorf("%s: %v", flashes, err)
-		}
 	}
 }
 
@@ -788,51 +733,6 @@ func editErr(t *testing.T, name string, edits [][2]string, want error, at string
 		t.Errorf("%s: loaded", name)
 	case !errors.As(err, &we) || we.File != file || we.Line != line || !errors.Is(err, want):
 		t.Errorf("%s: got %v, want %q at %s:%d", name, err, want, file, line)
-	}
-}
-
-// editLoads loads the office with each of edits made to its theme.toml,
-// failing t if it does not load.
-func editLoads(t *testing.T, name string, edits [][2]string) *World {
-	t.Helper()
-	edited := officeFile(t)
-	for _, e := range edits {
-		if !strings.Contains(edited, e[0]) {
-			t.Fatalf("%s: the office's theme.toml holds no %q", name, e[0])
-		}
-		edited = strings.Replace(edited, e[0], e[1], 1)
-	}
-	fsys := officeFS(t)
-	fsys["themes/office/theme.toml"] = &fstest.MapFile{Data: []byte(edited)}
-	w, err := testLoader(fsys).load("office")
-	if err != nil {
-		t.Errorf("%s: %v", name, err)
-	}
-	return w
-}
-
-// A sign's breath swings its halo from its floor to its crest and back once
-// a period: a period shorter than a third of a second swings it more often
-// than the photosensitive allow, which the stutter keeps to, and is refused.
-func TestABreathFasterThanThePhotosensitiveAllowIsALoadError(t *testing.T) {
-	for _, c := range []struct{ name, old, new string }{
-		{"a brand breath of 250 ms", "breath_ms = 6000", "breath_ms = 250"},
-		{"a brand breath of 1 ms", "breath_ms = 6000", "breath_ms = 1"},
-		{"an alert breath of 333 ms", "alert_breath_ms = 3000", "alert_breath_ms = 333"},
-	} {
-		editErr(t, c.name, [][2]string{{"\n" + c.old, "\n" + c.new}}, errInvalid, c.new)
-	}
-	editLoads(t, "breaths of 334 ms", [][2]string{
-		{"\nbreath_ms = 6000", "\nbreath_ms = 334"}, {"alert_breath_ms = 3000", "alert_breath_ms = 334"},
-	})
-}
-
-// A sign whose tube dims need not stutter: an empty stutter loads.
-func TestASignThatNeverStuttersLoads(t *testing.T) {
-	const office = "stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]"
-	w := editLoads(t, "no flashes", [][2]string{{office, "stutter_flashes_ms = []"}})
-	if w != nil && len(w.Parts.Sign.Neon.StutterFlashesMS) != 0 {
-		t.Errorf("flashes %v, want none", w.Parts.Sign.Neon.StutterFlashesMS)
 	}
 }
 

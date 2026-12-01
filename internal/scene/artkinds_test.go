@@ -11,7 +11,6 @@ import (
 	"tuios-agent-floor/internal/refimg"
 	"tuios-agent-floor/internal/scene/art"
 	"tuios-agent-floor/internal/scene/blueprint"
-	"tuios-agent-floor/internal/scene/tally"
 	"tuios-agent-floor/internal/scene/world"
 )
 
@@ -33,7 +32,6 @@ func artWorld(tb testing.TB) *world.World {
 		"planks":  {"Dd", "dD"},
 		"plaster": {"wV", "Vw", "DD"},
 		"arch":    {".DDD.", "D...D", "D...D", "ddddd"},
-		"board":   panel(30, 8, "D", "d"),
 		"brass":   panel(7, 7, "y", "w"),
 	}
 	fsys := fstest.MapFS{}
@@ -64,7 +62,6 @@ func artWorld(tb testing.TB) *world.World {
 	p.Window = world.Window{Kind: "sprite", Sprite: &world.SpriteWindow{Sprite: "arch"}}
 	s := office.Parts.View.CitySky.Sky
 	p.View = world.View{Kind: "sky", Sky: &s}
-	p.Sign = world.Sign{Kind: "sprite", Sprite: &world.SpriteSign{Sprite: "board", Ink: "ui.label_idle", AlertInk: "ui.label_requires_action"}}
 	p.Clock = world.Clock{Kind: "sprite-hands", SpriteHands: &world.SpriteHands{
 		Sprite: "brass", Hand: "office.clock_hand", Hands: office.Parts.Clock.Dial.Hands,
 	}}
@@ -72,13 +69,10 @@ func artWorld(tb testing.TB) *world.World {
 }
 
 // An office drawn from art kinds draws, by day and by night, with agents and a
-// busy CPU: through its windows a sky with no city and the CPU's clouds, and
-// on its sign the board's brand in the sign's ink, its alert ink while someone
-// waits.
+// busy CPU: through its windows a sky with no city and the CPU's clouds.
 func TestAnOfficeOfArtKindsDraws(t *testing.T) {
 	w := artWorld(t)
 	e := NewEngine(w.Pack)
-	waited := false
 	for _, h := range []int{0, 12, 19} {
 		now := time.Date(2026, 11, 27, h, 0, 0, 0, time.UTC)
 		for _, agents := range []int{0, 6} {
@@ -97,21 +91,10 @@ func TestAnOfficeOfArtKindsDraws(t *testing.T) {
 			if o := e.outsideOf(in, ctx.Scene, &ctx.Moment); o.City != nil || o.Clouds == nil {
 				t.Errorf("at %d:00 a sky with no city shows a city (%v) or no clouds (%v)", h, o.City != nil, o.Clouds == nil)
 			}
-			f, ok := e.Render(in)
-			if !ok {
+			if _, ok := e.Render(in); !ok {
 				t.Fatal("too small")
 			}
-			want := in.Theme.UI.LabelIdle
-			if ctx.Agents != nil && tally.Of(ctx.Agents).RequiresAction > 0 {
-				want, waited = in.Theme.UI.LabelRequiresAction, true
-			}
-			if got := f.Text.Signs[0].Spans[0].Ink; got != want {
-				t.Errorf("at %d:00 with %d agents the brand is in %v, want %v", h, agents, got, want)
-			}
 		}
-	}
-	if !waited {
-		t.Error("nobody waited in any frame")
 	}
 }
 

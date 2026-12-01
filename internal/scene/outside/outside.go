@@ -20,51 +20,28 @@ type Wall struct {
 	Span  layout.Span
 	BandH int
 	Bays  []layout.WindowBay
-	// SignEast is the first column east of the neon sign, which hangs before
-	// the glass at the wall's west end; 0 where it hangs before none of the
-	// glass's rows (eastOf).
-	SignEast int
 }
 
 // WallOf is the wall of s.
 func WallOf(s *layout.Scene) Wall {
-	w := Wall{Room: s.Room(), Span: s.WallSpan(), BandH: s.WallBandH(), Bays: s.WindowBays()}
-	w.SignEast = w.eastOf(s.BoardPanel())
-	return w
-}
-
-// eastOf is the first column east of sign where it hangs before any of the
-// glass's rows, which it hides; 0 where it hangs before none of them, or is no
-// box at all.
-func (w Wall) eastOf(sign layout.Bounds) int {
-	top := w.GlassTop()
-	if sign.W <= 0 || sign.H <= 0 || sign.Y >= top+w.GlassH() || sign.Bottom() <= top {
-		return 0
-	}
-	return sign.Right()
+	return Wall{Room: s.Room(), Span: s.WallSpan(), BandH: s.WallBandH(), Bays: s.WindowBays()}
 }
 
 // Run is the columns the city's strip spans: the window run, the door's slot
 // included.
 func (w Wall) Run() layout.Span { return layout.WindowRun(w.Room, w.Span) }
 
-// Axis is the columns the clouds' time axis spans: from the first glass column
-// east of the sign (SignEast) to the eastmost glass's east end, so the whole of
-// it is glass that shows. With SignEast 0 it starts at the westmost glass's west
-// column. {0, 0} with no window, or with no glass east of the sign.
+// Axis is the columns the clouds' time axis spans: from the westmost glass
+// column to the eastmost glass's east end, so the whole of it is glass that
+// shows. {0, 0} with no window.
 func (w Wall) Axis() layout.Span {
 	if len(w.Bays) == 0 {
 		return layout.Span{}
 	}
 	rows := w.Rows()
 	last := w.Bays[len(w.Bays)-1].GlassBox(rows)
-	for _, bay := range w.Bays {
-		glass := bay.GlassBox(rows)
-		if west := max(glass.X, w.SignEast); west < glass.Right() {
-			return layout.Span{Start: west, End: last.Right()}
-		}
-	}
-	return layout.Span{}
+	first := w.Bays[0].GlassBox(rows)
+	return layout.Span{Start: first.X, End: last.Right()}
 }
 
 // Rows is the rows a window spans, frame included.

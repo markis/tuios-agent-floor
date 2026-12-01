@@ -15,7 +15,6 @@ import (
 	"tuios-agent-floor/internal/scene/pix"
 	"tuios-agent-floor/internal/scene/room"
 	"tuios-agent-floor/internal/scene/sky"
-	"tuios-agent-floor/internal/scene/tally"
 	"tuios-agent-floor/internal/scene/world"
 	"tuios-agent-floor/internal/scene/world/worldtest"
 )
@@ -23,20 +22,14 @@ import (
 // The tests' art, each a .sprite file's rows, a palette key a cell: a floor
 // tile 3 by 2; two wall tiles 2 by 3, one repeating its first two rows above
 // it; two window frames 7 by 5, one marking the column and the row it
-// stretches by; a sign the room's panel's size; and a clock face the room's
-// clock's size.
+// stretches by; and a clock face the room's clock's size.
 var testArt = map[string][]string{
 	"planks":  {"HKS", "KSH"},
 	"plaster": {"HK", "SH", "KS"},
 	"stucco":  {"@mark repeat_y 0 1", "HK", "SH", "KS"},
 	"arch":    {"@mark stretch_x 1 0", "@mark stretch_y 0 3", ".HHHHH.", "H..K..H", "H..K..H", "H.....H", "SSSSSSS"},
 	"pane":    {".HHHHH.", "H..K..H", "H..K..H", "H.....H", "SSSSSSS"},
-	"board": {
-		strings.Repeat("H", 30), "H" + strings.Repeat("K", 28) + "H", "H" + strings.Repeat("K", 28) + "H",
-		"H" + strings.Repeat("K", 28) + "H", "H" + strings.Repeat("K", 28) + "H", "H" + strings.Repeat("K", 28) + "H",
-		"H" + strings.Repeat("K", 28) + "H", strings.Repeat("H", 30),
-	},
-	"brass": {"SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS"},
+	"brass":   {"SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS", "SSSSSSS"},
 }
 
 // spriteFile is a .sprite file of one frame of rows: a mark as it is, each
@@ -96,9 +89,9 @@ func partsWith(edit func(p *world.Parts)) *world.Parts {
 func artOffice(ctx *Context, parts *world.Parts, pack *art.Pack) *Context {
 	out := *ctx
 	out.Parts, out.Pack = parts, pack
-	indoor, neon := room.Settled(&parts.Sign, &parts.Light, out.Signals, tally.Counts{}, false, out.Timing)
+	indoor := room.Settled(&parts.Light, false, out.Timing)
 	out.Lights = light.Of(out.Scene, &out.Moment, pack, &light.Inputs{
-		IndoorScale: indoor, Neon: neon, Beat: out.Timing.Beat, Light: &parts.Light, Sign: &parts.Sign, Signals: out.Signals,
+		IndoorScale: indoor, Light: &parts.Light, Signals: out.Signals,
 	})
 	return &out
 }
@@ -222,8 +215,8 @@ func TestAWindowFramedByArtStretchesOverEachWindow(t *testing.T) {
 		paintGroundAndWalls(buf, w, &m.Tones, th, parts, artPack(t))
 		paintWindows(buf, w, views, &m.Tones, th)
 		rows := layout.WindowRows(officeRoom(), w.bandH)
-		if len(w.bays) < 2 || s.BoardPanel().Right() <= w.bays[0].X {
-			t.Fatal("the office's sign hangs before no window")
+		if len(w.bays) < 2 {
+			t.Fatal("the office shows fewer than two windows")
 		}
 		for _, bay := range w.bays {
 			wide, tall := bay.W-7, rows.Len()-5
@@ -257,31 +250,6 @@ func TestAWindowFramedByArtStretchesOverEachWindow(t *testing.T) {
 				}
 			}
 		}
-	}
-}
-
-func TestASignOfArtIsItsArtWithNoTubeOrHalo(t *testing.T) {
-	s, th := office(t, 168, 116), normal()
-	parts := partsWith(func(p *world.Parts) {
-		p.Sign = world.Sign{Kind: "sprite", Sprite: &world.SpriteSign{Sprite: "board", Ink: "ui.neon_brand", AlertInk: "ui.neon_alert"}}
-	})
-	ctx := artOffice(emptyOffice(t, s, th, atHour(0), sky.Clear), parts, artPack(t))
-	if ctx.Lights.Neon.Strength != 0 {
-		t.Errorf("a sign of art throws a halo of %v", ctx.Lights.Neon.Strength)
-	}
-	sign := fixtureOf(t, s, layout.FixtureNeonSign)
-	buf := pix.NewBuffer(s.BufW, s.BufH, blank)
-	paintFixture(ctx, buf, sign)
-	box := sign.Visual
-	for y := box.Y; y < box.Bottom(); y++ {
-		for x := box.X; x < box.Right(); x++ {
-			if want, _ := artAt(t, "board", x-box.X, y-box.Y); buf.At(x, y) != want {
-				t.Fatalf("the sign's (%d, %d): %v, want its art's %v", x, y, buf.At(x, y), want)
-			}
-		}
-	}
-	if b, ok := paintedBox(buf, blank); !ok || b != box {
-		t.Errorf("the sign painted %v, want its box %v", b, box)
 	}
 }
 
@@ -323,35 +291,24 @@ func TestAClockOfArtTellsTheTimeWithTodaysHandsInItsInk(t *testing.T) {
 	}
 }
 
-// A sign and a clock of art light nothing of their own, so the hour's wash
-// falls on them as on the furniture; the neon and the dial are spared it.
-func TestASignAndAClockOfArtTakeTheHoursWash(t *testing.T) {
+// A clock of art lights nothing of its own, so the hour's wash falls on it as on
+// the furniture; the dial is spared it.
+func TestAClockOfArtTakesTheHoursWash(t *testing.T) {
 	drawn := partsWith(func(p *world.Parts) {
-		p.Sign = world.Sign{Kind: "sprite", Sprite: &world.SpriteSign{Sprite: "board", Ink: "ui.neon_brand", AlertInk: "ui.neon_alert"}}
 		p.Clock = world.Clock{Kind: "sprite-hands", SpriteHands: &world.SpriteHands{Sprite: "brass", Hand: "office.clock_hand"}}
 	})
 	for k := layout.FixtureDesk; k <= layout.FixtureClock; k++ {
 		if sparedTheWash(k, drawn) {
-			t.Errorf("kind %d is spared the wash under a sign and a clock of art", k)
+			t.Errorf("kind %d is spared the wash under a clock of art", k)
 		}
 	}
 	s, th := office(t, 168, 116), normal()
 	ctx := artOffice(emptyOffice(t, s, th, atHour(0), sky.Clear), drawn, artPack(t))
 	buf := painted(ctx)
-	sign, clk := fixtureOf(t, s, layout.FixtureNeonSign), fixtureOf(t, s, layout.FixtureClock)
-	for _, c := range []struct {
-		name   string
-		at     layout.Point
-		art    string
-		tx, ty int
-	}{
-		{"the sign", layout.Point{X: sign.Visual.X + 5, Y: sign.Visual.Y + 1}, "board", 5, 1},
-		{"the clock", clk.TopLeft(), "brass", 0, 0},
-	} {
-		raw, _ := artAt(t, c.art, c.tx, c.ty)
-		if got, want := buf.At(c.at.X, c.at.Y), washObject(raw, ctx.Moment.Tones.ObjectWash); got != want {
-			t.Errorf("%s at midnight: %v, want its art under the hour's wash, %v", c.name, got, want)
-		}
+	clk := fixtureOf(t, s, layout.FixtureClock)
+	raw, _ := artAt(t, "brass", 0, 0)
+	if got, want := buf.At(clk.TopLeft().X, clk.TopLeft().Y), washObject(raw, ctx.Moment.Tones.ObjectWash); got != want {
+		t.Errorf("the clock at midnight: %v, want its art under the hour's wash, %v", got, want)
 	}
 }
 

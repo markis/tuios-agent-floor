@@ -216,9 +216,7 @@ func textOf(in *Input, ctx *paint.Context, drawn []figure.Placement, bubbles []c
 		}
 	}
 	place := placeOf(in)
-	board := text.WallBoard(ctx.Agents, place, in.Timing, ctx.Scene.Room().NeonPanelInnerW())
-	board.WriteOn(&in.World.Parts.Sign, &in.World.Signals, in.Theme)
-	l.Signs = text.Signs(&board, ctx.Scene, place, in.Theme)
+	l.Signs = []text.Run{text.Indicator(ctx.Scene, place, in.Theme)}
 	return l
 }
 
@@ -265,7 +263,7 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) 
 		e.coffee.Evict(in.Agents)
 	}
 	moment := momentOf(in)
-	indoor, neon := e.roomLight(in, agents)
+	indoor := e.roomLight(in, agents)
 	ctx := &paint.Context{
 		Scene: s, Pack: e.pack, Theme: in.Theme, Parts: &w.Parts, Signals: &w.Signals,
 		Moment: moment, Timing: in.Timing, Agents: agents, Looks: e.looks,
@@ -277,11 +275,8 @@ func (e *Engine) contextOf(in *Input) (*paint.Context, []chitchat.Bubble, bool) 
 	}
 	ctx.Lights = light.Of(s, &moment, e.pack, &light.Inputs{
 		IndoorScale: indoor,
-		Neon:        neon,
-		Beat:        in.Timing.Beat,
 		Screens:     litScreens(ctx.Desks),
 		Light:       &w.Parts.Light,
-		Sign:        &w.Parts.Sign,
 		Signals:     &w.Signals,
 	})
 	return ctx, bubbles, true
@@ -481,11 +476,11 @@ func (e *Engine) walksOf(in *Input) *walk.Floor {
 	return e.walks[in.Floor]
 }
 
-// roomLight is how lit in's floor is and how its sign shines, for agents, who are
-// on it, under its theme's sign and light; for a live frame, a step on from its
-// last one. A floor past the building's tenth, which no agent has a desk on,
-// keeps no light, and is as a still shows it.
-func (e *Engine) roomLight(in *Input, agents *agent.Scene) (float32, light.NeonLevels) {
+// roomLight is how lit in's floor is for agents, who are on it, under its
+// theme's light; for a live frame, a step on from its last one. A floor past the
+// building's tenth, which no agent has a desk on, keeps no light, and is as a
+// still shows it.
+func (e *Engine) roomLight(in *Input, agents *agent.Scene) float32 {
 	var counts tally.Counts
 	if agents != nil {
 		counts = tally.Of(agents)
@@ -493,9 +488,9 @@ func (e *Engine) roomLight(in *Input, agents *agent.Scene) (float32, light.NeonL
 	occupied := counts.Total > 0
 	parts := &in.World.Parts
 	if in.Settled || in.Floor < 0 || in.Floor >= len(e.rooms) {
-		return room.Settled(&parts.Sign, &parts.Light, &in.World.Signals, counts, occupied, in.Timing)
+		return room.Settled(&parts.Light, occupied, in.Timing)
 	}
-	return e.rooms[in.Floor].Step(&parts.Sign, &parts.Light, &in.World.Signals, counts, occupied, in.Timing, in.Timing.Now)
+	return e.rooms[in.Floor].Step(&parts.Light, occupied, in.Timing.Now)
 }
 
 // litScreens are the screens of desks that are lit, which the halos over them

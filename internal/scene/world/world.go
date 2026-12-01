@@ -505,8 +505,8 @@ func (n *node) checkKeys(k *FigureKeys) error {
 
 // checkSprites refuses an art kind's sprite the pack does not draw, or whose
 // first frame does not fit the room: a tile with a hole, a window frame wider
-// than the room's narrowest window, and a sign or a clock face of another size
-// than the room's panel or clock.
+// than the room's narrowest window, and a clock face of another size than the
+// room's clock.
 func (n *node) checkSprites() error {
 	parts, room := &n.w.Parts, n.w.Pack.Room()
 	type sprite struct {
@@ -541,9 +541,6 @@ func (n *node) checkSprites() error {
 			}
 			return ""
 		}})
-	}
-	if s := parts.Sign.Sprite; s != nil {
-		sprites = append(sprites, sprite{"sign", s.Sprite, exactly("sign", room.NeonPanelW, room.NeonPanelH)})
 	}
 	if s := parts.Clock.SpriteHands; s != nil {
 		sprites = append(sprites, sprite{"clock", s.Sprite, exactly("clock", room.ClockW, room.ClockH)})

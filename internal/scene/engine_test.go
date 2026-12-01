@@ -57,7 +57,7 @@ var references = []reference{
 	{"empty-night", 22, 0, sky.Rain, "normal", 0, 0.1374},
 	{"empty-dracula", 17, 0, sky.Overcast, "dracula", 0, 0.1374},
 	{"empty-minute", 10, 1937, sky.Clear, "normal", 0, 0.1374},
-	{"empty-small", 10, 0, sky.Clear, "normal", 0, 0.1007},
+	{"empty-small", 10, 0, sky.Clear, "normal", 0, 0.1025},
 	{"empty-cyber", 22, 2711, sky.Snow, "cyberpunk", 0, 0.1612},
 	{"agents-day", 10, 0, sky.Clear, "normal", 6, 0.1440},
 	{"agents-night", 22, 0, sky.Rain, "normal", 6, 0.1440},
@@ -165,11 +165,10 @@ func rendered(t *testing.T, e *Engine, r reference) (Frame, *pix.Buffer) {
 }
 
 // referenceMask is what the comparison leaves out of in's frame: the sky the
-// windows show, which the snapshots draw with their own weather and clouds,
-// and the board's interior, the floor
-// indicator and the badges, which the terminal writes its text over. The windows' frames are
-// compared, and so is every glass pixel something opaque hangs in front of: the
-// clock, the sign's tube, the wall decor.
+// windows show, which the snapshots draw with their own weather and clouds, and
+// the floor indicator and the badges, which the terminal writes its text over.
+// The windows' frames are compared, and so is every glass pixel something opaque
+// hangs in front of: the clock and the wall decor.
 func referenceMask(t *testing.T, e *Engine, in *Input) []image.Rectangle {
 	t.Helper()
 	ctx, _, ok := e.contextOf(in)
@@ -201,10 +200,28 @@ func referenceMask(t *testing.T, e *Engine, in *Input) []image.Rectangle {
 			}
 		}
 	}
-	for _, b := range []layout.Bounds{s.Board(), s.FloorIndicator()} {
+	for _, b := range []layout.Bounds{s.FloorIndicator()} {
 		mask = append(mask, image.Rect(b.X, b.Y, b.X+b.W, b.Y+b.H))
 	}
 	return append(mask, badgeCells(t, ctx)...)
+}
+
+// referenceSignPanel is where the snapshots' neon sign stood: the office's wall
+// sign at the north-west corner inside the insets, 30 by 8. This office no
+// longer draws it.
+func referenceSignPanel(s *layout.Scene) layout.Bounds {
+	return layout.Bounds{X: s.Inner.X + 1, Y: s.Inner.Y + 1, W: 30, H: 8}
+}
+
+// signLightMask is where the snapshots' neon sign threw its light, which this
+// office no longer draws: the panel's halo, its reach each way. The exact
+// comparisons leave it out, so that the sky and the text's mask (referenceMask)
+// stays as narrow as it was.
+func signLightMask(s *layout.Scene) []image.Rectangle {
+	panel := referenceSignPanel(s)
+	const reach = 7 // the office's old halo radius
+	x0, y0 := max(panel.X-reach, 0), max(panel.Y-reach, 0)
+	return []image.Rectangle{image.Rect(x0, y0, panel.Right()+reach, panel.Bottom()+reach)}
 }
 
 // paintedOverGlass is ctx's frame with bare glass of one color: the outside the
@@ -268,12 +285,15 @@ func TestMatchesReference(t *testing.T) {
 
 // The spec's bar is TestMatchesReference's 98% within 3. The painter is exact
 // today, so this one holds it there: any drift shows as a failure here first.
+// Where the snapshots' neon sign lit the wall, which this office no longer draws,
+// its old light is left out too.
 func TestMatchesReferenceExactly(t *testing.T) {
 	e := testEngine(t)
 	for _, r := range references {
 		t.Run(r.name, func(t *testing.T) {
 			f, want := rendered(t, e, r)
-			rep := refimg.Compare(f.Pixels, want, referenceMask(t, e, r.input(want.W(), want.H())), 0)
+			mask := append(referenceMask(t, e, r.input(want.W(), want.H())), signLightMask(f.Layout)...)
+			rep := refimg.Compare(f.Pixels, want, mask, 0)
 			if rep.Share() != 1 {
 				t.Errorf("share %.6f (%d of %d); worst %v", rep.Share(), rep.Within, rep.Compared, rep.Worst)
 			}

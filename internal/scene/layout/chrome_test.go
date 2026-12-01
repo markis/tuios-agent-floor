@@ -2,17 +2,6 @@ package layout
 
 import "testing"
 
-func TestTheBoardPanelIsTheNeonSignOffTheInsets(t *testing.T) {
-	insets := Insets{Top: 7, Right: 3, Bottom: 5, Left: 9}
-	for _, v := range []Viewport{Full(240, 144), {Size: Size{240, 144}, Insets: insets}} {
-		s := mustCompute(t, v, nil, 0)
-		want := Bounds{s.Inner.X + NeonPanelX, s.Inner.Y + NeonPanelY, NeonPanelW, NeonPanelH}
-		if got := s.BoardPanel(); got != want {
-			t.Errorf("%+v: panel %v, want %v", v, got, want)
-		}
-	}
-}
-
 // The text area is the inside of the insets, open to the largest coordinate past a
 // side no inset covers, where text runs on into the host's own margin.
 func TestTheTextAreaIsTheInnerOpenPastAnUncoveredSide(t *testing.T) {
@@ -30,13 +19,6 @@ func TestTheTextAreaIsTheInnerOpenPastAnUncoveredSide(t *testing.T) {
 		if got, want := s.TextArea(), tc.want(s.Inner); got != want {
 			t.Errorf("insets %+v, inner %v: text area %v, want %v", tc.insets, s.Inner, got, want)
 		}
-	}
-}
-
-func TestTheNeonTableKeepsTheInteriorInsideTheFrame(t *testing.T) {
-	if NeonPanelInnerW <= 0 || NeonPanelInnerW >= NeonPanelW || NeonPanelInnerH <= 0 || NeonPanelInnerH >= NeonPanelH {
-		t.Errorf("interior %dx%d is not a strict part of the frame %dx%d",
-			NeonPanelInnerW, NeonPanelInnerH, NeonPanelW, NeonPanelH)
 	}
 }
 

@@ -37,7 +37,8 @@ func TestTheReferenceImagesHoldOverTheOfficeFiles(t *testing.T) {
 	for _, r := range references {
 		t.Run(r.name, func(t *testing.T) {
 			f, in, want := renderedOffice(t, e, r)
-			rep := refimg.Compare(f.Pixels, want, referenceMask(t, e, in), 0)
+			mask := append(referenceMask(t, e, in), signLightMask(f.Layout)...)
+			rep := refimg.Compare(f.Pixels, want, mask, 0)
 			if rep.Share() != 1 {
 				t.Errorf("share %.6f (%d of %d); worst %v", rep.Share(), rep.Within, rep.Compared, rep.Worst)
 			}

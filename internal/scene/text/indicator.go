@@ -33,9 +33,3 @@ func Indicator(s *layout.Scene, place Place, th *theme.Theme) Run {
 		Bold:  true,
 	}
 }
-
-// Signs are the room's signs over s, in paint order: b's lines on its board, then
-// the floor indicator naming place's floor over its elevator.
-func Signs(b *Board, s *layout.Scene, place Place, th *theme.Theme) []Run {
-	return append(b.Runs(th, s.Board()), Indicator(s, place, th))
-}

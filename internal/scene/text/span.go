@@ -126,8 +126,8 @@ type Badge struct {
 
 // Layer is the text a frame shows over its picture, in paint order: the badges,
 // the later over the earlier, then the bubbles over the badges, then the signs,
-// the wall board's lines and the floor indicator, over every bubble; the card
-// of the agent picked or hovered last, over everything.
+// the floor indicator, over every bubble; the card of the agent picked or
+// hovered last, over everything.
 type Layer struct {
 	Badges  []Badge
 	Bubbles []Run

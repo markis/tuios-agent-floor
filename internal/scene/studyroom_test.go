@@ -26,7 +26,6 @@ import (
 	"tuios-agent-floor/internal/scene/layout"
 	"tuios-agent-floor/internal/scene/layout/layouttest"
 	"tuios-agent-floor/internal/scene/pix"
-	"tuios-agent-floor/internal/scene/text"
 	"tuios-agent-floor/internal/scene/theme"
 	"tuios-agent-floor/internal/scene/world"
 )
@@ -93,20 +92,17 @@ func TestTheStudyRoomThemeLoads(t *testing.T) {
 	p := &w.Parts
 	kinds := map[string]string{
 		"floor": p.Floor.Kind, "wall": p.Wall.Kind, "window": p.Window.Kind, "view": p.View.Kind,
-		"sign": p.Sign.Kind, "door": p.Door.Kind, "clock": p.Clock.Kind,
+		"door": p.Door.Kind, "clock": p.Clock.Kind,
 	}
 	wantKinds := map[string]string{
 		"floor": "tiles", "wall": "tiles", "window": "sprite", "view": "sky",
-		"sign": "sprite", "door": "elevator", "clock": "sprite-hands",
+		"door": "elevator", "clock": "sprite-hands",
 	}
 	if !reflect.DeepEqual(kinds, wantKinds) {
 		t.Errorf("parts of kinds %v; want %v", kinds, wantKinds)
 	}
 	if p.Door.Elevator.Sprite == office.Parts.Door.Elevator.Sprite {
 		t.Errorf("the door is drawn by %q, the office's", p.Door.Elevator.Sprite)
-	}
-	if p.Sign.Sprite.Ink != "ui.neon_brand" || p.Sign.Sprite.AlertInk != "ui.neon_alert" {
-		t.Errorf("the sign writes in %q, and %q while someone waits", p.Sign.Sprite.Ink, p.Sign.Sprite.AlertInk)
 	}
 	if !reflect.DeepEqual(p.Glass, office.Parts.Glass) || !reflect.DeepEqual(p.Furniture, office.Parts.Furniture) {
 		t.Error("the glass or the furniture's colors are not the office's")
@@ -118,7 +114,7 @@ func TestTheStudyRoomThemeLoads(t *testing.T) {
 	if p.Light.Kind != office.Parts.Light.Kind || !reflect.DeepEqual(*p.Light.Falloff, light) {
 		t.Errorf("the light %+v; want the office's with no standby screen, %+v", p.Light.Falloff, light)
 	}
-	wantSignals := world.Signals{IdleDim: true, NeonAlert: true}
+	wantSignals := world.Signals{IdleDim: true}
 	if w.Signals != wantSignals {
 		t.Errorf("signals %+v; want %+v", w.Signals, wantSignals)
 	}
@@ -270,10 +266,6 @@ func TestABrokenStudyRoomThemeIsAStartError(t *testing.T) {
 			"a pose drawn by art the pack lacks", "theme.toml",
 			replace(`seated = "wren_seated"`, `seated = "wren_sitting"`), themeAt + `.*"wren" draws seated with "wren_sitting"`,
 		},
-		{
-			"a sign's ink that is no color", "theme.toml",
-			replace(`ink = "ui.neon_brand"`, `ink = "ui.neon_brandy"`), themeAt + `.*ui\.neon_brandy`,
-		},
 		{"a part of no kind", "theme.toml", replace(`kind = "tiles"`, `kind = "carpet"`), themeAt + `.*carpet`},
 		{"a palette key of the office's", "pack.toml", replace(`"Ƥ" = "#a68a62"`, `"B" = "#a68a62"`), packAt},
 		{
@@ -281,8 +273,8 @@ func TestABrokenStudyRoomThemeIsAStartError(t *testing.T) {
 			themeAt + `.*"wren" walks \(walking\) in "wren_walking", which has no stride`,
 		},
 		{
-			"a sprite in a key no palette has", "sprites/sign.sprite", replace("Ä Ȃ", "Ä ☃"),
-			`^themes/study-room/sprites/sign\.sprite:9: unknown palette key '☃'$`,
+			"a sprite in a key no palette has", "sprites/wren_seated.sprite", replace("Ĝ Ä ĝ", "Ĝ ☃ ĝ"),
+			`^themes/study-room/sprites/wren_seated\.sprite:7: unknown palette key '☃'$`,
 		},
 		{
 			"a variant's key mistyped", "variants/night.toml", replace("wall_trim =", "wall_trimm ="),
@@ -416,13 +408,10 @@ func drawCastFrames(t *testing.T, w *world.World, newEngine func(testing.TB) *En
 	return net
 }
 
-// The study room's sign is legible in each variant at every moment of its
-// net: each span of the board's three lines, the brand in the sign's ink or its
-// alert ink and the tally and context in their labels' colors, stands off the
-// board's field it is written over, the bottom pixel of its first cell, by a
-// contrast of at least minSignContrast; and so does the floor indicator over
-// the door on its plate.
-func TestTheStudyRoomsSignIsLegible(t *testing.T) {
+// The floor indicator is legible in each variant at every moment of the net:
+// its number and arrows stand off the plate it is written on by a contrast of at
+// least minSignContrast.
+func TestTheFloorIndicatorIsLegible(t *testing.T) {
 	const minSignContrast = 4.5
 	w := studyRoomWorld(t)
 	for _, th := range w.Variants {
@@ -433,23 +422,21 @@ func TestTheStudyRoomsSignIsLegible(t *testing.T) {
 				if !ok {
 					t.Fatalf("%s %dx%d %s: too small", th.Name, p.cols, p.rows, m.name)
 				}
-				if len(f.Text.Signs) < 4 {
-					t.Fatalf("%s %dx%d %s: %d lines on the sign", th.Name, p.cols, p.rows, m.name, len(f.Text.Signs))
+				if len(f.Text.Signs) != 1 {
+					t.Fatalf("%s %dx%d %s: %d lines over the room", th.Name, p.cols, p.rows, m.name, len(f.Text.Signs))
 				}
-				for i, run := range f.Text.Signs[:4] {
-					col, row, _ := text.LineAt(run.At, run.Align, 1, f.Text.Within)
-					field := f.Pixels.At(col, 2*row+1)
-					if run.Plate != nil {
-						field = *run.Plate
+				run := f.Text.Signs[0]
+				field := f.Pixels.At(run.At.X, 2*run.At.Y+1)
+				if run.Plate != nil {
+					field = *run.Plate
+				}
+				for _, span := range run.Spans {
+					if strings.TrimSpace(span.Glyphs()) == "" {
+						continue
 					}
-					for _, span := range run.Spans {
-						if strings.TrimSpace(span.Glyphs()) == "" {
-							continue
-						}
-						if c := contrast(span.Ink, field); c < minSignContrast {
-							t.Errorf("%s %dx%d %s: line %d's %q in %v on %v has a contrast of %.2f, below %.1f",
-								th.Name, p.cols, p.rows, m.name, i, span.Glyphs(), span.Ink, field, c, minSignContrast)
-						}
+					if c := contrast(span.Ink, field); c < minSignContrast {
+						t.Errorf("%s %dx%d %s: %q in %v on %v has a contrast of %.2f, below %.1f",
+							th.Name, p.cols, p.rows, m.name, span.Glyphs(), span.Ink, field, c, minSignContrast)
 					}
 				}
 			}

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"tuios-agent-floor/internal/scene/clock"
-	"tuios-agent-floor/internal/scene/light"
 	"tuios-agent-floor/internal/scene/rng"
 	"tuios-agent-floor/internal/scene/tally"
 	"tuios-agent-floor/internal/scene/world/worldtest"
@@ -16,6 +15,13 @@ import (
 type crew struct {
 	counts   tally.Counts
 	occupied bool
+}
+
+func countsOf(running, requiresAction, idle int) tally.Counts {
+	return tally.Counts{
+		Running: running, RequiresAction: requiresAction, Idle: idle,
+		Total: running + requiresAction + idle,
+	}
 }
 
 func crewOf(running, requiresAction, idle int) crew {
@@ -33,41 +39,27 @@ var (
 	crews   = []crew{nobody, waiting, working, resting, leaving}
 )
 
-type lit struct {
-	indoor float32
-	neon   light.NeonLevels
-}
+// lit is the room's light of one frame.
+type lit struct{ indoor float32 }
 
-// step steps s at now on m's beat.
-func step(s *State, c crew, m clock.Motion, now time.Time) lit {
-	p := worldtest.Office()
-	indoor, neon := s.Step(&p.Parts.Sign, &p.Parts.Light, &p.Signals, c.counts, c.occupied, m.Timing(now), now)
-	return lit{indoor, neon}
+// step steps s at now.
+func step(s *State, c crew, now time.Time) lit {
+	return lit{s.Step(&worldtest.Office().Parts.Light, c.occupied, now)}
 }
 
 // run steps s as a live painter does for d from at, and gives its last light and
 // the instant after.
-func run(s *State, c crew, m clock.Motion, at time.Time, d time.Duration) (lit, time.Time) {
+func run(s *State, c crew, at time.Time, d time.Duration) (lit, time.Time) {
 	var last lit
 	for range int(d / paintFrame) {
 		at = at.Add(paintFrame)
-		last = step(s, c, m, at)
+		last = step(s, c, at)
 	}
 	return last, at
 }
 
-// steady is l without the catch of a starved tube.
-func (l lit) steady() lit {
-	if l.neon == neonFlash {
-		l.neon = neonVacant
-	}
-	return l
-}
-
-func settled(c crew, m clock.Motion, now time.Time) lit {
-	p := worldtest.Office()
-	indoor, neon := Settled(&p.Parts.Sign, &p.Parts.Light, &p.Signals, c.counts, c.occupied, m.Timing(now))
-	return lit{indoor, neon}
+func settled(c crew, now time.Time) lit {
+	return lit{Settled(&worldtest.Office().Parts.Light, c.occupied, clock.Full.Timing(now))}
 }
 
 func TestSettledIsTheLightAFloorFadesTo(t *testing.T) {
@@ -75,93 +67,39 @@ func TestSettledIsTheLightAFloorFadesTo(t *testing.T) {
 		crew crew
 		want lit
 	}{
-		{nobody, lit{0.10, neonVacant}},
-		{waiting, lit{1, neonAlert}},
-		{working, lit{1, neonRunning}},
-		{resting, lit{1, neonCalm}},
-		{leaving, lit{1, neonCalm}},
+		{nobody, lit{dimTo}},
+		{waiting, lit{1}},
+		{working, lit{1}},
+		{resting, lit{1}},
+		{leaving, lit{1}},
 		// whoever is on it, a floor that is told vacant is
-		{crew{waiting.counts, false}, lit{0.10, neonVacant}},
+		{crew{waiting.counts, false}, lit{dimTo}},
 	} {
-		for _, m := range clock.Motions {
-			// in a flash, on a beat, and at times no office is open
-			for _, now := range append([]time.Time{inCycle(flashes[0][0]), inCycle(0)}, farOff...) {
-				if got := settled(tc.crew, m, now); got != tc.want {
-					t.Errorf("%+v, %v at %v: %+v, want %+v", tc.crew, m, now, got, tc.want)
-				}
+		// at times no office is open
+		for _, now := range append(farOff, t0) {
+			if got := settled(tc.crew, now); got != tc.want {
+				t.Errorf("%+v at %v: %+v, want %+v", tc.crew, now, got, tc.want)
 			}
 		}
 	}
 }
 
-// A fresh office is lit, its sign that of whoever is in it, and an empty one dims
-// once its debounce has run out; each ends as a still shows it.
+// A fresh office is lit, and an empty one dims once its debounce has run out; each
+// ends as a still shows it.
 func TestAFreshFloorIsLitAndFadesToItsSettledLight(t *testing.T) {
-	for _, m := range clock.Motions {
-		for _, c := range crews {
-			var s State
-			first := step(&s, c, m, t0)
-			want := settled(c, m, t0)
-			if c == nobody {
-				want = lit{1, neonCalm}
-			}
-			if first != want {
-				t.Errorf("%v, %+v: its first frame is %+v, want %+v", m, c, first, want)
-			}
-			if l, _ := run(&s, c, m, t0, heldFor-paintFrame); l != want {
-				t.Errorf("%v, %+v: within the debounce it is %+v, want %+v", m, c, l, want)
-			}
-			l, _ := run(&s, c, m, t0.Add(heldFor-paintFrame), 10*time.Second)
-			if want := settled(c, m, t0); l.steady() != want {
-				t.Errorf("%v, %+v: it fades to %+v, want %+v", m, c, l, want)
-			}
+	for _, c := range crews {
+		var s State
+		first := step(&s, c, t0)
+		if first != (lit{1}) {
+			t.Errorf("%+v: its first frame is %+v, want a lit floor", c, first)
 		}
-	}
-}
-
-// Still holds the stutter and nothing else: lamps and sign fade on it as on Full.
-func TestLightsFadeAtEveryMotionAlike(t *testing.T) {
-	var states [len(clock.Motions)]State
-	at := t0
-	for i, c := range []crew{working, nobody, resting, nobody, waiting, working, nobody} {
-		for range int((2*time.Second + time.Duration(i)*time.Second) / paintFrame) {
-			at = at.Add(paintFrame)
-			var shown [len(clock.Motions)]lit
-			for k, m := range clock.Motions {
-				shown[k] = step(&states[k], c, m, at)
-				if m == clock.Still && shown[k].neon == neonFlash {
-					t.Fatalf("a flash at rest, %v", at)
-				}
-			}
-			for k := range shown {
-				if shown[k].steady() != shown[0].steady() {
-					t.Fatalf("%v: %v shows %+v, Full %+v", at, clock.Motions[k], shown[k], shown[0])
-				}
-			}
+		if l, _ := run(&s, c, t0, heldFor-paintFrame); l != (lit{1}) {
+			t.Errorf("%+v: within the debounce it is %+v, want a lit floor", c, l)
 		}
-	}
-}
-
-// Port of S/pixel_painter/tests.rs: the sign is handed the room's verdict, not its
-// level, which trails it: a gap between transcripts does not starve the sign of a
-// room that once dimmed.
-func TestSimStepKeepsTheSignLitThroughAGapInARoomThatOnceDimmed(t *testing.T) {
-	var s State
-	l, at := run(&s, nobody, clock.Full, t0, 3*heldFor)
-	if l.neon != neonVacant && l.neon != neonFlash {
-		t.Fatalf("the room does not dim: %+v", l)
-	}
-	_, at = run(&s, working, clock.Full, at, time.Minute)
-	if l, _ = run(&s, nobody, clock.Full, at, heldFor/2); l.neon != neonCalm || l.indoor != 1 {
-		t.Errorf("a lit room in a gap: %+v", l)
-	}
-	// Nor does one it is still rising from.
-	_, at = run(&s, nobody, clock.Full, at, 4*heldFor)
-	if l, at = run(&s, working, clock.Full, at, signFade+2*paintFrame); l.indoor == 1 || l.neon != neonRunning {
-		t.Fatalf("it has risen already, or not lit its sign: %+v", l)
-	}
-	if l, _ = run(&s, nobody, clock.Full, at, signFade+2*paintFrame); l.neon != neonCalm {
-		t.Errorf("a room that rises, in a gap: %+v", l)
+		l, _ := run(&s, c, t0.Add(heldFor-paintFrame), 10*time.Second)
+		if want := settled(c, t0); l != want {
+			t.Errorf("%+v: it fades to %+v, want %+v", c, l, want)
+		}
 	}
 }
 
@@ -172,29 +110,29 @@ func TestAFloorToldVacantDimsWhoeverIsOnIt(t *testing.T) {
 	at := t0
 	for range int(3 * heldFor / paintFrame) {
 		at = at.Add(paintFrame)
-		a := step(&full, crew{countsOf(0, 0, 3), false}, clock.Full, at)
-		if b := step(&empty, nobody, clock.Full, at); a != b {
+		a := step(&full, crew{countsOf(0, 0, 3), false}, at)
+		if b := step(&empty, nobody, at); a != b {
 			t.Fatalf("%v: %+v, and emptied %+v", at, a, b)
 		}
 	}
-	if l := step(&full, nobody, clock.Full, at); l.indoor != dimTo {
+	if l := step(&full, nobody, at); l.indoor != dimTo {
 		t.Errorf("it is at %v", l.indoor)
 	}
 }
 
-// The last agent walking out of a room keeps it lit and its sign calm; the room
-// starts its debounce once they are gone.
+// The last agent walking out of a room keeps it lit; the room starts its debounce
+// once they are gone.
 func TestARoomIsLitUntilItsLastAgentIsGone(t *testing.T) {
 	var s State
-	_, at := run(&s, working, clock.Full, t0, 10*time.Second)
-	l, at := run(&s, leaving, clock.Full, at, time.Minute)
-	if l != (lit{1, neonCalm}) {
+	_, at := run(&s, working, t0, 10*time.Second)
+	l, at := run(&s, leaving, at, time.Minute)
+	if l != (lit{1}) {
 		t.Errorf("as they leave: %+v", l)
 	}
-	if l, at = run(&s, nobody, clock.Full, at, heldFor-paintFrame); l != (lit{1, neonCalm}) {
+	if l, at = run(&s, nobody, at, heldFor-paintFrame); l != (lit{1}) {
 		t.Errorf("once they are gone: %+v", l)
 	}
-	if l, _ = run(&s, nobody, clock.Full, at, heldFor); l.steady() != (lit{dimTo, neonVacant}) {
+	if l, _ = run(&s, nobody, at, heldFor); l != (lit{dimTo}) {
 		t.Errorf("10 s on: %+v", l)
 	}
 }
@@ -207,12 +145,12 @@ func TestAGapOfTenHoursShowsTheLightAtOnce(t *testing.T) {
 		for _, after := range crews {
 			for _, into := range []time.Duration{0, time.Second, heldFor + time.Second, time.Minute} {
 				var s State
-				_, at := run(&s, before, clock.Full, t0, into)
-				got := step(&s, after, clock.Full, at.Add(gap))
-				want := settled(after, clock.Full, t0)
+				_, at := run(&s, before, t0, into)
+				got := step(&s, after, at.Add(gap))
+				want := settled(after, t0)
 				// A floor last seen occupied, or never, is found vacant just now.
 				if !after.occupied && (before.occupied || into == 0) {
-					want = lit{1, neonCalm}
+					want = lit{1}
 				}
 				if got != want {
 					t.Errorf("%+v for %v, then %+v: %+v, want %+v", before, into, after, got, want)
@@ -250,8 +188,8 @@ func wildClock(r *rng.Stream, at time.Time) time.Time {
 
 // Whatever the clock does, the light stays in its band, and a clock that then runs
 // as a clock does brings the floor to its settled light in the time it always
-// takes, its sign never flashing more than three times a second on the way.
-func TestNoClockLeavesAFloorStuckOrFlickering(t *testing.T) {
+// takes.
+func TestNoClockLeavesAFloorStuck(t *testing.T) {
 	for seed := range uint64(300) {
 		r := rng.NewStream(seed)
 		var s State
@@ -265,21 +203,15 @@ func TestNoClockLeavesAFloorStuckOrFlickering(t *testing.T) {
 			if r.Draw()%10 == 0 {
 				c = crews[r.Draw()%uint64(len(crews))]
 			}
-			l := step(&s, c, clock.Motions[r.Draw()%3], at)
-			if !(l.indoor >= dimTo && l.indoor <= 1) || !(l.neon.Alert >= 0 && l.neon.Alert <= 1) ||
-				!(l.neon.Power >= neonVacant.Power && l.neon.Power <= 1) {
+			if l := step(&s, c, at); !(l.indoor >= dimTo && l.indoor <= 1) {
 				t.Fatalf("seed %d: %+v", seed, l)
 			}
 		}
-		samples := make([]clock.Sample, int((heldFor+6*time.Second)/paintFrame))
-		for i := range samples {
+		for range int((heldFor + 6*time.Second) / paintFrame) {
 			at = at.Add(paintFrame)
-			samples[i] = clock.Sample{MS: uint64(i) * 33, Level: step(&s, c, clock.Full, at).neon.Power}
+			step(&s, c, at)
 		}
-		if most := clock.MostFlashesInASecond(samples); most > clock.PhotosensitiveFlashesPerSecond {
-			t.Errorf("seed %d: %d flashes in a second", seed, most)
-		}
-		if l, want := step(&s, c, clock.Full, at).steady(), settled(c, clock.Full, at); l != want {
+		if l, want := step(&s, c, at), settled(c, at); l != want {
 			t.Errorf("seed %d: it is left at %+v, want %+v", seed, l, want)
 		}
 	}
@@ -291,19 +223,19 @@ func TestNoClockMakesASteadyFloorsLightTurn(t *testing.T) {
 	for seed := range uint64(300) {
 		r := rng.NewStream(seed)
 		var s State
-		_, at := run(&s, working, clock.Full, t0, time.Second)
+		_, at := run(&s, working, t0, time.Second)
 		if seed%2 == 0 {
-			_, at = run(&s, nobody, clock.Full, at, heldFor+time.Duration(r.Draw()%uint64(3*time.Second)))
+			_, at = run(&s, nobody, at, heldFor+time.Duration(r.Draw()%uint64(3*time.Second)))
 		}
 		for _, c := range []crew{nobody, resting, nobody} {
-			last := step(&s, c, clock.Full, at)
+			last := step(&s, c, at)
 			rises := false
 			for range 300 {
 				at = wildClock(r, at)
-				l := step(&s, c, clock.Full, at).steady()
+				l := step(&s, c, at)
 				// A floor emptied as it rises goes on rising until its debounce ends.
 				rises = rises || l.indoor < last.indoor
-				if c == nobody && rises && (l.indoor > last.indoor || l.neon.Power > last.neon.Power) {
+				if c == nobody && rises && l.indoor > last.indoor {
 					t.Fatalf("seed %d: a vacant floor brightens from %+v to %+v", seed, last, l)
 				}
 				if c.occupied && l.indoor < last.indoor {
@@ -315,16 +247,14 @@ func TestNoClockMakesASteadyFloorsLightTurn(t *testing.T) {
 	}
 }
 
-// The state steps on the now it is given; of the timing it takes the beat alone.
+// The state steps on the now it is given.
 func TestTheStateGoesByTheNowItIsGiven(t *testing.T) {
 	var a, b State
 	for i := range 400 {
 		now := t0.Add(paintFrame * time.Duration(i))
-		odd := clock.Timing{Now: now.Add(time.Duration(i) * time.Hour), Beat: clock.Full.Beat(now)}
-		p := worldtest.Office()
-		indoor, neon := a.Step(&p.Parts.Sign, &p.Parts.Light, &p.Signals, nobody.counts, false, odd, now)
-		if want := step(&b, nobody, clock.Full, now); (lit{indoor, neon}) != want {
-			t.Fatalf("frame %d: %v %+v, want %+v", i, indoor, neon, want)
+		got := lit{a.Step(&worldtest.Office().Parts.Light, false, now.Add(time.Duration(i)*time.Hour))}
+		if want := step(&b, nobody, now); got != want {
+			t.Fatalf("frame %d: %+v, want %+v", i, got, want)
 		}
 	}
 }

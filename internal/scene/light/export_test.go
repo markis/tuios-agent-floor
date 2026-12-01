@@ -23,29 +23,6 @@ const (
 	ContactFlatten               = 3
 	ContactHalfHMin              = 2
 	ContactHalfHMax              = 3
-	NeonHaloRadius               = 7
-	NeonHaloBrand        float32 = 0.44
-	NeonHaloAlert        float32 = 0.58
-	NeonBreathMS                 = 6_000
-	NeonBreathFloor      float32 = 0.85
-	NeonAlertBreathMS            = 3_000
-	NeonAlertBreathFloor float32 = 0.62
-	NeonDaylightMin      float32 = 0.5
-)
-
-// Today's sign moods, which room picked the sign's levels among until the
-// theme's sign held them (world.Neon): the office theme's sign must hold each.
-var (
-	// NeonAlert is someone waiting on the user.
-	NeonAlert = NeonLevels{Alert: 1, Power: 1}
-	// NeonRunning is agents working, nobody waiting.
-	NeonRunning = NeonLevels{Alert: 0, Power: 1}
-	// NeonCalm is everyone present idle.
-	NeonCalm = NeonLevels{Alert: 0, Power: 0.62}
-	// NeonVacant is a vacant room: the tube barely holds, and stutters.
-	NeonVacant = NeonLevels{Alert: 0, Power: 0.16}
-	// NeonFlash is a stutter's flash: the starved tube catching for an instant.
-	NeonFlash = NeonLevels{Alert: 0, Power: 0.9}
 )
 
 // Bayer4x4 is today's ordered dither's threshold matrix.

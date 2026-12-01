@@ -58,9 +58,10 @@ func TestMinSizeIsTheSmallestViewportThatLaysOut(t *testing.T) {
 	if got := MinSize(worldtest.Office().Pack); got != (Size{minLayoutW(worldtest.Office().Pack), minLayoutH(worldtest.Office().Pack)}) {
 		t.Errorf("got %v", got)
 	}
-	// The width floor must hold the door clear of the neon sign.
-	if minLayoutW(worldtest.Office().Pack) < NeonDoorWallW {
-		t.Errorf("least width %d under the neon and door's %d", minLayoutW(worldtest.Office().Pack), NeonDoorWallW)
+	// The width floor must hold the wall the sign stood on and the door's slot east of it.
+	room := worldtest.Office().Pack.Room()
+	if got, want := minLayoutW(worldtest.Office().Pack), signWallW+room.WindowW+room.WindowEdgeMargin; got < want {
+		t.Errorf("least width %d under the sign's wall and the door's %d", got, want)
 	}
 }
 
@@ -216,8 +217,10 @@ func TestADegradedDenseFloorReadsTheStandardColumnPercent(t *testing.T) {
 // on the width axis nothing else can.
 func TestNeitherFloorCarriesASafetyMargin(t *testing.T) {
 	pack := worldtest.Office().Pack
-	if under := minLayoutW(pack) - 1; bandW(under, widestMidXPct()) >= deskBandMinW(pack) && under >= NeonDoorWallW {
-		t.Errorf("the width floor is not tight: %d px still clears the band and the neon", under)
+	room := pack.Room()
+	if under := minLayoutW(pack) - 1; bandW(under, widestMidXPct()) >= deskBandMinW(pack) &&
+		under >= signWallW+room.WindowW+room.WindowEdgeMargin {
+		t.Errorf("the width floor is not tight: %d px still clears the band and the wall", under)
 	}
 	if under := minLayoutH(pack) - 1; seatsADesk(pack, Bounds{H: under}, under) {
 		t.Errorf("the height floor is not tight: %d px still seats a desk", under)
