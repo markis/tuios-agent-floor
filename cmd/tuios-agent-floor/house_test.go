@@ -24,9 +24,17 @@ import (
 // The office in this process, with a fake live of its own: on a screen of the test's, with a home
 // and a state directory of its own, and no socket of anybody's.
 
-// loadOffice is the office theme, loaded once for every test, whatever theme is
-// asked for: the tests' office.world.
-func loadOffice(string) (*world.World, error) { return worldtest.Office(), nil }
+// loadOffice is the office's art under whatever theme a test asks for: the
+// theme's name is set to the asked one, so the office's variant check passes,
+// and the tests draw the office without loading a theme for real.
+func loadOffice(name string) (*world.World, error) {
+	if name == "" || name == "office" {
+		return worldtest.Office(), nil
+	}
+	w := *worldtest.Office()
+	w.Name = name
+	return &w, nil
+}
 
 // house is a home of a test's own.
 type house struct {

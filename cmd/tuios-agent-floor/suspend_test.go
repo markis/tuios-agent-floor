@@ -31,7 +31,7 @@ func beStoppable() {
 	}()
 	says := func(what ...any) { fmt.Fprintln(os.Stdout, what...) }
 	of := &office{term: &saying{Terminal: &tui.Terminal{}, says: says}, world: loadOffice, start: quietly}
-	os.Exit(command(nil, os.Getenv, os.Stderr, of))
+	os.Exit(command([]string{"--theme", "office"}, os.Getenv, os.Stderr, of))
 }
 
 // saying is a terminal whose screen says that it is painted, once after it is opened and once

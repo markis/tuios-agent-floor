@@ -191,12 +191,13 @@ func TestSnapDrawsALayout(t *testing.T) {
 	}
 }
 
-// With no layout chosen snap draws the layout office, pixel for pixel. At 168x59
-// cells (the reference pane) that is today's office, as the scene package's
-// TestTheReferenceImagesHoldOverTheOfficeFiles holds by drawing both.
+// With the office theme and no layout chosen snap draws the layout office,
+// pixel for pixel. At 168x59 cells (the reference pane) that is today's office,
+// as the scene package's TestTheReferenceImagesHoldOverTheOfficeFiles holds by
+// drawing both.
 func TestSnapDrawsTheOfficeLayoutWithNoLayoutChosen(t *testing.T) {
-	plain := written(t, "--cols", "168", "--rows", "59")
-	chosen := written(t, "--cols", "168", "--rows", "59", "--layout", "office")
+	plain := written(t, "--cols", "168", "--rows", "59", "--theme", "office")
+	chosen := written(t, "--cols", "168", "--rows", "59", "--theme", "office", "--layout", "office")
 	if plain.W() != chosen.W() || plain.H() != chosen.H() {
 		t.Fatalf("--layout office drew %dx%d; with no layout chosen it is %dx%d", chosen.W(), chosen.H(), plain.W(), plain.H())
 	}
@@ -211,7 +212,7 @@ func TestSnapDrawsTheOfficeLayoutWithNoLayoutChosen(t *testing.T) {
 
 // --theme takes a theme and its variant, "office/dracula", a theme alone, in
 // its first variant, and today's names, each the office's variant of that name.
-// The default is the office, in its first variant. A theme or variant there is
+// The default is hawkthorne, in its first variant. A theme or variant there is
 // not is refused.
 func TestSnapChoosesAThemeAndItsVariant(t *testing.T) {
 	common := []string{"--cols", "168", "--rows", "59", "--at", "2026-01-02T22:00:00Z"}
@@ -222,13 +223,19 @@ func TestSnapChoosesAThemeAndItsVariant(t *testing.T) {
 		}
 	}
 	plain := written(t, common...)
-	for _, name := range []string{"office", "office/normal", "normal"} {
+	for _, name := range []string{"hawkthorne", "hawkthorne/day"} {
 		if !equal(written(t, append([]string{"--theme", name}, common...)...), plain) {
-			t.Errorf("--theme %s: not the office in its first variant, as with no theme chosen", name)
+			t.Errorf("--theme %s: not hawkthorne in its first variant, as with no theme chosen", name)
 		}
 	}
-	if equal(plain, dracula) {
-		t.Error("the variants draw alike")
+	office := written(t, append([]string{"--theme", "office"}, common...)...)
+	for _, name := range []string{"office/normal", "normal"} {
+		if !equal(written(t, append([]string{"--theme", name}, common...)...), office) {
+			t.Errorf("--theme %s: not the office in its first variant", name)
+		}
+	}
+	if equal(plain, office) || equal(plain, dracula) {
+		t.Error("the themes draw alike")
 	}
 	for _, name := range []string{"office/nope", "nope", "office/", ""} {
 		if err := run([]string{"--theme", name, filepath.Join(t.TempDir(), "o.png")}); !errors.Is(err, errTheme) {

@@ -245,7 +245,7 @@ func (r *reading) layout(layouts []string) error {
 	case slices.Contains(layouts, *name):
 		r.cfg.Layout = *name
 	default:
-		r.warnf("unknown layout %q in config — ignoring (falling back to the default office); layouts: %s",
+		r.warnf("unknown layout %q in config — ignoring (falling back to the default layout); layouts: %s",
 			*name, strings.Join(layouts, ", "))
 	}
 	return nil

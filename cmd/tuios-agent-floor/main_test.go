@@ -225,7 +225,7 @@ func TestALayoutOfAPieceThePackLacksIsRefusedAsTheOfficeStarts(t *testing.T) {
 	}
 	lacking := *w
 	lacking.Pack = pack
-	o := options0(t, ownEnv(t), "--layout", "study-room")
+	o := options0(t, ownEnv(t), "--theme", "office", "--layout", "study-room")
 	term := &unopened{}
 	of := &office{term: term, world: func(string) (*world.World, error) { return &lacking, nil }, start: quietly}
 	err = run(&o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)
@@ -234,7 +234,7 @@ func TestALayoutOfAPieceThePackLacksIsRefusedAsTheOfficeStarts(t *testing.T) {
 		t.Errorf("run = %v, the terminal opened %v; want %q, before it opens", err, term.opened, want)
 	}
 	// The same pack lays out a layout that names no study_chest.
-	o = options0(t, ownEnv(t), "--layout", "open-floor")
+	o = options0(t, ownEnv(t), "--theme", "office", "--layout", "open-floor")
 	if err := run(&o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of); !errors.Is(err, errNotEnded) || !term.opened {
 		t.Errorf("open-floor: run = %v, the terminal opened %v; want it opened", err, term.opened)
 	}

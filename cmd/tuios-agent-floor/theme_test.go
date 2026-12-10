@@ -56,7 +56,7 @@ func TestAnOldThemeNameIsAnOfficeVariant(t *testing.T) {
 
 // A theme and one of its variants are chosen in one word, "<theme>/<variant>", by the flag or the
 // config: the theme is the one loaded, and the variant the colors it is drawn in. A theme alone is
-// drawn in its first variant, and with neither the flag nor the config naming one, the office is.
+// drawn in its first variant, and with neither the flag nor the config naming one, hawkthorne is.
 func TestAThemeAndVariantAreChosenTogether(t *testing.T) {
 	w := worldtest.Office()
 	for _, tc := range []struct {
@@ -65,7 +65,6 @@ func TestAThemeAndVariantAreChosenTogether(t *testing.T) {
 		want   config.Theme
 		colors string
 	}{
-		{"", nil, config.Theme{Name: "office"}, w.Variants[0].Name},
 		{"", []string{"--theme", "office"}, config.Theme{Name: "office"}, w.Variants[0].Name},
 		{"", []string{"--theme", "office/dracula"}, config.Theme{Name: "office", Variant: "dracula"}, "dracula"},
 		{"theme = \"office/gruvbox\"\n", nil, config.Theme{Name: "office", Variant: "gruvbox"}, "gruvbox"},
@@ -89,6 +88,20 @@ func TestAThemeAndVariantAreChosenTogether(t *testing.T) {
 		if v, _ := w.Variant(tc.colors); d.world != w || d.colors != v || !slices.Equal(asked, []string{"office"}) {
 			t.Errorf("%q %v: drawn from %q in %v, loaded %q; want office, in its %s", tc.config, tc.args, d.world.Name, d.colors, asked, tc.colors)
 		}
+	}
+	// With neither the flag nor the config naming a theme, hawkthorne is drawn
+	// in its first variant.
+	defaults := options0(t, withConfig(t, ""))
+	if defaults.theme != (config.Theme{Name: "hawkthorne"}) {
+		t.Errorf("the default theme is %+v, want hawkthorne", defaults.theme)
+	}
+	defDrawing, defErr := (&office{world: world.Load}).load(&defaults)
+	if defErr != nil {
+		t.Fatalf("the default theme does not load: %v", defErr)
+	}
+	if defDrawing.world.Name != "hawkthorne" || defDrawing.colors != defDrawing.world.Variants[0] || defDrawing.layout != "hawkthorne" {
+		t.Errorf("the default draws %s in %v by %s, want hawkthorne in its first variant, by hawkthorne",
+			defDrawing.world.Name, defDrawing.colors, defDrawing.layout)
 	}
 	if w.Variants[0].Name != "normal" {
 		t.Errorf("the office's first variant is %s, want normal: the colors when none is chosen", w.Variants[0].Name)
@@ -138,7 +151,7 @@ func TestAnUnknownVariantWarns(t *testing.T) {
 			}
 		}
 		o := options0(t, withConfig(t, "theme = \""+name+"\"\n"))
-		if len(o.warnings) != 1 || !strings.Contains(o.warnings[0], "unknown theme \""+name+"\"") || o.theme != (config.Theme{Name: "office"}) {
+		if len(o.warnings) != 1 || !strings.Contains(o.warnings[0], "unknown theme \""+name+"\"") || o.theme != (config.Theme{Name: "hawkthorne"}) {
 			t.Errorf("theme = %q: %+v, warnings %q; want the office, and a warning", name, o.theme, o.warnings)
 		}
 	}
@@ -155,11 +168,11 @@ func TestTheThemesLayoutIsTheDefault(t *testing.T) {
 		args   []string
 		want   string
 	}{
-		{worldtest.Office(), "", nil, "office"},
-		{&open, "", nil, "open-floor"},
-		{&open, "layout = \"study-room\"\n", nil, "study-room"},
-		{&open, "layout = \"study-room\"\n", []string{"--layout", "office-standard"}, "office-standard"},
-		{&open, "", []string{"--layout", "office"}, "office"},
+		{worldtest.Office(), "", []string{"--theme", "office"}, "office"},
+		{&open, "", []string{"--theme", "office"}, "open-floor"},
+		{&open, "layout = \"study-room\"\n", []string{"--theme", "office"}, "study-room"},
+		{&open, "layout = \"study-room\"\n", []string{"--theme", "office", "--layout", "office-standard"}, "office-standard"},
+		{&open, "", []string{"--theme", "office", "--layout", "office"}, "office"},
 	} {
 		o := options0(t, withConfig(t, tc.config), tc.args...)
 		d, err := (&office{world: func(string) (*world.World, error) { return tc.w, nil }}).load(&o)
@@ -169,7 +182,7 @@ func TestTheThemesLayoutIsTheDefault(t *testing.T) {
 	}
 	nowhere := *worldtest.Office()
 	nowhere.Layout = "nowhere"
-	o := options0(t, ownEnv(t))
+	o := options0(t, ownEnv(t), "--theme", "office")
 	if _, err := (&office{world: func(string) (*world.World, error) { return &nowhere, nil }}).load(&o); err == nil ||
 		err.Error() != `layout "nowhere" is no built-in layout` {
 		t.Errorf("a theme whose layout is none: %v", err)
@@ -205,7 +218,7 @@ func TestALayoutOverrideNamingAMissingPieceIsAStartError(t *testing.T) {
 		{"the flag's over the theme's", &itsOwn, "", []string{"--layout", "open-floor"}, true},
 		{"the config's over the theme's", &itsOwn, "layout = \"office\"\n", nil, true},
 	} {
-		o := options0(t, withConfig(t, tc.config), tc.args...)
+		o := options0(t, withConfig(t, tc.config), append([]string{"--theme", "office"}, tc.args...)...)
 		term := &unopened{}
 		of := &office{term: term, world: func(string) (*world.World, error) { return tc.w, nil }, start: quietly}
 		err := run(&o, ownEnv(t, "TERM", "xterm-256color"), io.Discard, of)

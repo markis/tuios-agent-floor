@@ -49,13 +49,13 @@ func TestTheFlagBeatsTheConfigBeatsTheDefaultForTheTheme(t *testing.T) {
 		args   []string
 		want   string
 	}{
-		{"", nil, "office"},
+		{"", nil, "hawkthorne"},
 		{"theme = \"gruvbox\"\n", nil, "office/gruvbox"},
 		{"theme = \"gruvbox\"\n", []string{"--theme", "dracula"}, "office/dracula"},
-		// A flag that says what the default is still says it.
+		// A flag that names a theme still wins over the config.
 		{"theme = \"gruvbox\"\n", []string{"--theme", "office"}, "office"},
 		{"theme = \"gruvbox\"\n", []string{"--theme", "normal"}, "office/normal"},
-		{"theme = \"nope\"\n", nil, "office"},
+		{"theme = \"nope\"\n", nil, "hawkthorne"},
 		{"theme = \"nope\"\n", []string{"--theme", "dracula"}, "office/dracula"},
 		{"theme = \"office/tokyo-night\"\n", []string{"--theme", "office/dracula"}, "office/dracula"},
 	} {
@@ -150,7 +150,7 @@ func TestMaxDesksIsTheFlagThenTheConfig(t *testing.T) {
 
 func TestAMalformedConfigIsNoErrorAndResetsAll(t *testing.T) {
 	o := options0(t, withConfig(t, "theme = \"gruvbox\"\nmotion = \"still\"\nnot toml {{"))
-	if o.theme.String() != "office" || o.motion != clock.Full || len(o.warnings) != 1 ||
+	if o.theme.String() != "hawkthorne" || o.motion != clock.Full || len(o.warnings) != 1 ||
 		!strings.Contains(o.warnings[0], "ALL settings reset") {
 		t.Errorf("%s %v %q", o.theme, o.motion, o.warnings)
 	}
@@ -167,7 +167,7 @@ func TestTheOptionsReadNoConfigButWhereTheEnvironmentNames(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(configDir, "config.toml"), []byte("theme = \"gruvbox\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := options0(t, env("HOME", t.TempDir(), "XDG_RUNTIME_DIR", t.TempDir())).theme.String(); got != "office" {
+	if got := options0(t, env("HOME", t.TempDir(), "XDG_RUNTIME_DIR", t.TempDir())).theme.String(); got != "hawkthorne" {
 		t.Errorf("theme %s from the working directory", got)
 	}
 }

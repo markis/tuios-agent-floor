@@ -19,7 +19,11 @@ type Theme struct {
 
 // DefaultTheme is the theme where neither the file nor the flag names one, drawn in its first
 // variant.
-const DefaultTheme = "office"
+const DefaultTheme = "hawkthorne"
+
+// legacyTheme is the theme a bare variant name names: the office, where the variants were before
+// themes were directories. It stays the office whatever DefaultTheme is.
+const legacyTheme = "office"
 
 // ParseTheme is the theme and variant that name spells exactly: "<theme>/<variant>", or a theme
 // alone. A name that is no theme but is a variant of the office theme is that variant of the
@@ -35,8 +39,8 @@ func ParseTheme(name string) (Theme, bool) {
 		}
 	case slices.Contains(world.Names(), name):
 		return Theme{Name: name}, true
-	case slices.Contains(world.VariantNames(DefaultTheme), name):
-		return Theme{Name: DefaultTheme, Variant: name}, true
+	case slices.Contains(world.VariantNames(legacyTheme), name):
+		return Theme{Name: legacyTheme, Variant: name}, true
 	}
 	return Theme{}, false
 }

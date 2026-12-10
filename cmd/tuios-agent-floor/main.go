@@ -121,7 +121,7 @@ func parseOptions(args []string, getenv func(string) string, out io.Writer) (opt
 	// A flag left out is told from one that says its default, so neither has a default here. Its
 	// usage lists the themes and their variants, whose names are read only when it is printed
 	// (themeUsage).
-	themeName := fs.String("theme", "", "theme and variant (default: the config's, else office)")
+	themeName := fs.String("theme", "", "theme and variant (default: the config's, else hawkthorne)")
 	motion := fs.String("motion", "",
 		"how much moves: auto, full, calm or still (default: the config's, else auto; auto is calm over SSH or in tmux)")
 	maxDesks := fs.Int("max-desks", 0, "most desks on a floor, at least 1 (default: the config's, else what fits)")
@@ -211,7 +211,7 @@ func checkLayout(name string) error {
 // their names (config.ThemeNames), and parses none.
 func themeUsage() string {
 	return "theme and variant: " + themeNames() + "; a theme alone is its first variant, and today's names " +
-		"(dracula) are the office's (default: the config's, else office)"
+		"(dracula) are the office's (default: the config's, else hawkthorne)"
 }
 
 // themeNames is every theme's variants, spelled "<theme>/<variant>" as --theme takes them.
