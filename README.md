@@ -53,7 +53,11 @@ A layout is a text file you draw as a grid of characters. `docs/LAYOUTS.md` is t
 
 ## In tuios
 
-Each tagged release carries archives for Linux and macOS, on amd64 and arm64: <https://github.com/markis/tuios-agent-floor/releases>. Each holds the binary, this README, `LICENSE` and the hawkthorne art's credits, with a `SHA256SUMS` file beside the archives. Unpack it and put `tuios-agent-floor` on your `PATH`.
+Each tagged release carries archives for Linux and macOS, on amd64 and arm64: <https://github.com/markis/tuios-agent-floor/releases>. Each holds the binary, this README, `LICENSE` and the hawkthorne art's credits, with a `SHA256SUMS` file beside the archives. Unpack it and put `tuios-agent-floor` on your `PATH`. Homebrew users can install it from the tap:
+
+    brew tap markis/tap
+    brew trust markis/tap
+    brew install tuios-agent-floor
 
 Or build the binary where your `PATH` finds it:
 

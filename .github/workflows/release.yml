@@ -113,3 +113,52 @@ jobs:
           else
             gh release create "$tag" "${args[@]}" dist/*.tar.gz dist/SHA256SUMS
           fi
+
+  bump-tap:
+    name: bump the Homebrew tap
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - name: no tap token
+        if: env.TAP_TOKEN == ''
+        run: echo "::warning::HOMEBREW_TAP_TOKEN is not set; the Homebrew tap was not bumped"
+      - uses: actions/checkout@v4
+        if: env.TAP_TOKEN != ''
+        with:
+          repository: markis/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - uses: actions/checkout@v4
+        if: env.TAP_TOKEN != ''
+        with:
+          path: source
+      - name: write the formula
+        if: env.TAP_TOKEN != ''
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sums
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern SHA256SUMS --dir /tmp/sums --clobber
+          python3 scripts/homebrew_tap.py \
+            --tap ../tap --tag "$GITHUB_REF_NAME" --sums /tmp/sums/SHA256SUMS
+      - name: commit and push
+        if: env.TAP_TOKEN != ''
+        working-directory: tap
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- Formula/tuios-agent-floor.rb; then
+            echo "formula unchanged"
+            exit 0
+          fi
+          git add Formula/tuios-agent-floor.rb
+          git commit -m "tuios-agent-floor ${GITHUB_REF_NAME}"
+          git push
