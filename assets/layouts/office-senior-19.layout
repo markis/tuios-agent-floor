@@ -29,7 +29,6 @@
   q  plant optional 3
   r  floor_lamp
   s  coat_rack
-  t  notice_board band
   b  region window wander 30
   c  region pantry wander 25
   d  region lane wander 20
@@ -40,8 +39,9 @@
   i  finish area_rug sorted 1
   !  water_cooler from 0x51
   $  trash_bin from 115x41
-  %  meeting_screen optional 2 wall from 55x49
   &  fish_tank from 125x0
+  A  bookshelf optional 2 wall
+  B  meeting_screen optional 2 wall
 
 @frame columns west:35% east:1
 
@@ -359,7 +359,7 @@
 =  gggggggggggggggggggggggggggggggggggggggg
 @place n 4 29 3
 @place s 33 5 11
-@place t 19 0 13
 @place ! 33 28 4
 @place $ 3 27 5
-@place % 1 0 12
+@place A 21 0 12
+@place B 1 0 13

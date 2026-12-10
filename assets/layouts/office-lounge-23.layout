@@ -33,6 +33,7 @@
   h  finish area_rug sorted 1
   !  fish_tank from 104x0
   $  water_cooler from 0x26
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -294,3 +295,4 @@
 =  ggggggggggggggggggggg
 @place l 0 15 300
 @place $ 14 10 1
+@place A 17 0 702

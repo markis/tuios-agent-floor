@@ -33,9 +33,9 @@
   h  finish area_rug sorted 1
   !  water_cooler from 0x26
   $  snack_shelf west from 0x42
-  %  bookshelf optional 2 wall from 0x49
   &  fish_tank from 99x0
   *  pantry_counter_small from 117x0
+  A  bookshelf optional 2 wall
 
 @frame columns west:18% east:1
 
@@ -200,8 +200,8 @@
 @place n 71 26 8
 @place o 51 9 9
 @place p 40 8 10
-@place % 0 0 12
 @place & 50 3 11
+@place A 0 0 12
 
 @panel west
 @cols  ====1===1=======

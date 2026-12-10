@@ -35,6 +35,7 @@
   h  finish area_rug sorted 1
   !  fish_tank from 104x0
   $  snack_shelf west from 0x40
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -396,3 +397,4 @@
 @place k 14 10 100
 @place n 0 22 400
 @place $ 4 18 401
+@place A 17 0 802

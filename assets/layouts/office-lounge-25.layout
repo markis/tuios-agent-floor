@@ -25,6 +25,7 @@
   e  region window-2 wander 10
   f  finish runner
   !  pantry_counter_small from 96x0
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -219,3 +220,4 @@
 =  ffffffffffff
 @place h 3 15 100
 @place ! 0 15 1
+@place A 9 0 301

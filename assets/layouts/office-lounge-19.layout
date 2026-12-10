@@ -34,6 +34,7 @@
   !  pantry_counter_small from 96x0
   $  snack_shelf west from 0x40
   %  water_cooler from 60x0
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -392,3 +393,4 @@
 @place ! 0 22 301
 @place $ 4 18 302
 @place % 5 10 1
+@place A 10 0 601

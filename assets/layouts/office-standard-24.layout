@@ -23,7 +23,6 @@
   h  desk south
   i  plant_flower optional 1
   j  plant_succulent optional 1
-  k  notice_board band
   a  region window wander 30
   b  region pantry wander 25
   c  region lane wander 20
@@ -37,6 +36,7 @@
   &  floor_lamp from 69x0
   *  pantry_counter_small from 75x0
   +  coat_rack from 75x0
+  A  meeting_screen optional 2 wall
 
 @frame columns west:28% east:1
 
@@ -262,6 +262,6 @@
 =  fffffffffffffffff
 =  fffffffffffffffff
 =  fffffffffffffffff
-@place k 8 0 300
 @place * 0 19 3
 @place + 10 2 202
+@place A 1 0 203

@@ -586,10 +586,10 @@ func TestCheckKnowsEveryKind(t *testing.T) {
 	for i := -1; i < len(partKeys); i++ {
 		kinds += checkEveryKindOf(t, w, i)
 	}
-	// the office's eleven, its ten parts' and its figures', and tiles twice,
-	// sprite twice, sky, sprite-hands and characters
-	if kinds != 18 {
-		t.Errorf("%d kinds checked; want 18", kinds)
+	// the office's nine parts' and its figures', and tiles twice, sprite
+	// twice, sky, sprite-hands and characters
+	if kinds != 16 {
+		t.Errorf("%d kinds checked; want 16", kinds)
 	}
 	study, err := Load("study-room")
 	if err != nil {

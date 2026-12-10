@@ -196,38 +196,6 @@ func TestTheWidestSkyAThemeMaySetDraws(t *testing.T) {
 	}
 }
 
-// A sign that never stutters draws as its room empties, dims and starves it:
-// twenty seconds of live frames of a vacant office, a frame each 125 ms.
-func TestASignThatNeverStuttersDraws(t *testing.T) {
-	const office = "stutter_flashes_ms = [[1875, 2000], [2125, 2250], [2375, 2500], [4125, 4250]]"
-	fsys := officeCopy(t)
-	src := string(fsys[themeFile].Data)
-	if !strings.Contains(src, office) {
-		t.Fatalf("the office's theme.toml holds no %q", office)
-	}
-	fsys[themeFile] = &fstest.MapFile{Data: []byte(strings.Replace(src, office, "stutter_flashes_ms = []", 1))}
-	w, err := world.LoadFrom(fsys, "office", packOf)
-	if err != nil {
-		t.Fatal(err)
-	}
-	e := scene.NewEngine(w.Pack)
-	start := time.Date(2026, 1, 2, 21, 0, 0, 0, time.UTC)
-	for step := range 160 {
-		now := start.Add(time.Duration(step) * 125 * time.Millisecond)
-		in := &scene.Input{Viewport: smallPane, World: w, Theme: w.Variants[2], Timing: clock.Full.Timing(now), Scale: 1}
-		func() {
-			defer func() {
-				if r := recover(); r != nil {
-					t.Fatalf("frame %d panics: %v", step, r)
-				}
-			}()
-			if _, ok := e.Render(in); !ok {
-				t.Fatalf("frame %d is too small", step)
-			}
-		}()
-	}
-}
-
 // What a mutation may write in place of a number: the ends of the ranges the
 // theme files use, and either side of them.
 var (

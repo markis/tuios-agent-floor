@@ -37,8 +37,6 @@
   y  meeting_chair west
   z  fish_tank
   A  coat_rack
-  B  bookshelf optional 2 wall
-  C  notice_board band
   b  region window wander 30
   c  region pantry wander 25
   d  region lane wander 20
@@ -49,7 +47,9 @@
   i  finish area_rug sorted
   j  finish area_rug sorted 1
   !  water_cooler from 0x51
-  $  meeting_screen optional 2 wall from 55x49
+  B  bookshelf optional 2 wall
+  C  meeting_screen optional 2 wall
+  D  notice_board band
 
 @frame columns west:35% east:1
 
@@ -432,7 +432,7 @@
 @place x 17 12 14
 @place y 35 12 15
 @place A 45 7 17
-@place B 41 0 18
-@place C 20 0 20
 @place ! 45 32 4
-@place $ 1 0 19
+@place B 41 0 18
+@place C 1 0 19
+@place D 20 0 20

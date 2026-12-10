@@ -198,10 +198,30 @@ func couchBesideTable(fixtures []Fixture) int {
 // orderMutations are changes to the fixtures' order. Two fixtures swapped are
 // another office where they overlap and tie, as the painter then draws them in
 // list order, and two backdrops swapped are; two that do not overlap, swapped,
-// are the same office. On computedFloor the couch and its side table are
-// fixtures 59 and 60, side by side, both sorting on row 51; the pantry's mat and
-// the island's are backdrops 4 and 5.
-func orderMutations() []mutation {
+// are the same office. On computedFloor the couch and its side table are side
+// by side and sort on one row; the first two backdrops are the pantry's mat and
+// the island's. The indices are found, not kept: the fixtures before them move
+// as the office does.
+func orderMutations(t *testing.T) []mutation {
+	t.Helper()
+	base := computedFloor(t).Fixtures()
+	c := couchBesideTable(base)
+	backdrop := func() (int, int) {
+		first := -1
+		for i := range base {
+			if !base[i].Backdrop {
+				continue
+			}
+			if first < 0 {
+				first = i
+				continue
+			}
+			return first, i
+		}
+		t.Fatal("computedFloor has fewer than two backdrops")
+		return 0, 0
+	}
+	firstBackdrop, secondBackdrop := backdrop()
 	swap := func(list []Fixture) {
 		c := couchBesideTable(list)
 		s := c + 1
@@ -216,18 +236,20 @@ func orderMutations() []mutation {
 		list[s].SortRow, list[s].Tie = list[c].SortRow, list[c].Tie
 	}
 	backdrops := func(list []Fixture) {
-		if !list[4].Backdrop || !list[5].Backdrop {
-			panic("fixtures 4 and 5 are no backdrops")
-		}
-		list[4], list[5] = list[5], list[4]
+		list[firstBackdrop], list[secondBackdrop] = list[secondBackdrop], list[firstBackdrop]
 	}
 	return []mutation{
 		{
-			name: "two fixtures that overlap and tie, swapped", part: "paint order of fixtures 59 and 60", count: 1,
+			name: "two fixtures that overlap and tie, swapped",
+			part: fmt.Sprintf("paint order of fixtures %d and %d", c, c+1), count: 1,
 			both: withFixtures(overlapping), mutate: withFixtures(swap),
 		},
 		{name: "two fixtures that do not overlap, swapped", mutate: withFixtures(swap)},
-		{name: "two backdrops swapped", part: "paint order of fixtures 4 and 5", count: 1, mutate: withFixtures(backdrops)},
+		{
+			name:  "two backdrops swapped",
+			part:  fmt.Sprintf("paint order of fixtures %d and %d", firstBackdrop, secondBackdrop),
+			count: 1, mutate: withFixtures(backdrops),
+		},
 	}
 }
 
@@ -243,7 +265,9 @@ func scalarMutations() []mutation {
 	}
 }
 
-func sceneMutations() []mutation {
+func sceneMutations(t *testing.T) []mutation {
+	t.Helper()
+	n := len(computedFloor(t).Fixtures())
 	return []mutation{
 		{name: "a desk moved", part: "desk 0", mutate: func(s *Scene) { s.HomeDesks[0].At.X++ }},
 		{name: "a desk turned", part: "desk 0", mutate: func(s *Scene) {
@@ -263,14 +287,15 @@ func sceneMutations() []mutation {
 		{name: "the reach set alone", part: "reach set", mutate: func(s *Scene) { s.Reachable = reachWithACellOut(s.Reachable) }},
 		{name: "the routing graph alone", part: "routing graph", mutate: func(s *Scene) { s.Walkable = sameOpenOtherRouted(s.Walkable) }},
 		{name: "a fixture removed", part: "fixture 3", count: 2, mutate: func(s *Scene) { s.built = slices.Delete(s.Fixtures(), 3, 4) }},
-		{name: "a fixture added", part: "extra fixture 99", count: 2, mutate: func(s *Scene) {
-			s.built = append(s.Fixtures(), s.Fixtures()[60])
+		{name: "a fixture added", part: fmt.Sprintf("extra fixture %d", n), count: 2, mutate: func(s *Scene) {
+			fs := s.Fixtures()
+			s.built = append(fs, fs[len(fs)-1])
 		}},
 	}
 }
 
 func TestADifferenceIsNamed(t *testing.T) {
-	cases := slices.Concat(scalarMutations(), sceneMutations(), orderMutations(), fixtureFieldMutations(t))
+	cases := slices.Concat(scalarMutations(), sceneMutations(t), orderMutations(t), fixtureFieldMutations(t))
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			base, mutated := computedFloor(t), computedFloor(t)
@@ -800,7 +825,7 @@ func TestTheDigestAndTheComparisonAgree(t *testing.T) {
 			}
 		}
 	}
-	mutations := slices.Concat(scalarMutations(), sceneMutations(), orderMutations(), fixtureFieldMutations(t))
+	mutations := slices.Concat(scalarMutations(), sceneMutations(t), orderMutations(t), fixtureFieldMutations(t))
 	// check holds: no Difference means b's fixtures are a's, reordered without
 	// changing what paints over what, and equal digests once that order and what
 	// is left out are blanked.

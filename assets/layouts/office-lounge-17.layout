@@ -36,6 +36,7 @@
   g  finish runner
   h  finish area_rug sorted 1
   !  snack_shelf west from 0x40
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -401,3 +402,4 @@
 @place l 2 27 200
 @place o 6 22 500
 @place ! 4 18 501
+@place A 22 0 1101

@@ -28,6 +28,7 @@
   f  finish runner
   !  pantry_counter_small from 96x0
   $  snack_shelf west from 0x40
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -296,3 +297,4 @@
 @place i 3 27 100
 @place ! 0 22 1
 @place $ 4 18 101
+@place A 9 0 301

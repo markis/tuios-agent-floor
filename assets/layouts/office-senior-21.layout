@@ -21,7 +21,6 @@
   h  desk south
   i  plant_flower optional 1
   j  plant_succulent optional 1
-  k  notice_board band
   a  region window wander 30
   b  region pantry wander 25
   c  region lane wander 20
@@ -30,9 +29,9 @@
   f  finish runner
   g  finish doormat
   !  water_cooler from 0x51
-  $  meeting_screen optional 2 wall from 55x49
   %  pantry_counter_small from 60x0
   &  coat_rack from 60x0
+  A  meeting_screen optional 2 wall
 
 @frame columns west:35% east:1
 
@@ -297,8 +296,7 @@
 =  fffffffffffffffffff
 =  fffffffffffffffffff
 =  fffffffffffffffffff
-@place k 5 0 7
 @place ! 12 28 1
-@place $ 1 0 5
 @place % 0 29 2
 @place & 12 5 6
+@place A 1 0 7

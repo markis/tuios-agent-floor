@@ -24,7 +24,6 @@
   k  plant_flower optional 1
   l  plant_succulent optional 1
   m  coat_rack
-  n  notice_board band
   a  region window wander 30
   b  region pantry wander 25
   c  region lane wander 20
@@ -35,11 +34,11 @@
   !  water_cooler from 0x51
   $  trash_bin from 72x41 until 103x41
   %  trash_bin from 115x41
-  &  meeting_screen optional 2 wall from 55x49
   *  pantry_counter from 103x0
   +  lounge_couch north sort-south from 76x0
   ?  side_table from 76x0
   ^  floor_lamp from 76x0
+  A  meeting_screen optional 2 wall
 
 @frame columns west:35% east:1
 
@@ -311,9 +310,8 @@
 =  ffffffffffffffffffffffff
 @place j 3 29 3
 @place m 17 5 11
-@place n 9 0 13
 @place ! 17 28 4
 @place $ 3 27 5
 @place % 3 27 7
-@place & 1 0 12
 @place * 2 29 1
+@place A 1 0 12

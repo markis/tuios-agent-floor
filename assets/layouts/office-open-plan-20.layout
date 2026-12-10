@@ -24,6 +24,7 @@
   d  region desks wander 15
   e  region window-2 wander 10
   f  finish runner
+  A  bookshelf optional 2 wall
 
 @frame columns west:18% east:1
 
@@ -122,6 +123,7 @@
 @place g 11 13
 @place i 8 25 2
 @place j 40 26 3
+@place A 0 0 4
 
 @panel west
 @cols  ====11===

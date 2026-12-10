@@ -30,7 +30,6 @@
   q  floor_lamp
   r  fish_tank
   s  coat_rack
-  t  notice_board band
   b  region window wander 30
   c  region pantry wander 25
   d  region lane wander 20
@@ -39,6 +38,9 @@
   g  finish runner
   h  finish doormat
   i  finish area_rug sorted 1
+  A  bookshelf optional 2 wall
+  B  meeting_screen optional 2 wall
+  C  notice_board band
 
 @frame columns west:35% east:1
 
@@ -299,4 +301,6 @@
 =  gggggggggggggggggggggggggggggggggggggggggggggggggggg
 @place m 10 19 3
 @place s 45 2 10
-@place t 20 0 11
+@place A 27 0 11
+@place B 1 0 12
+@place C 18 0 13

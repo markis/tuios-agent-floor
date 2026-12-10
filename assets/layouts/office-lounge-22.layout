@@ -34,6 +34,7 @@
   g  finish runner
   h  finish area_rug sorted 1
   !  water_cooler from 0x26
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -298,3 +299,4 @@
 @place j 2 15 100
 @place m 6 15 400
 @place ! 20 10 1
+@place A 22 0 1001

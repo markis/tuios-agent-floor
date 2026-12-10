@@ -40,7 +40,6 @@
   w  meeting_chair east
   x  meeting_chair west
   y  fish_tank
-  z  notice_board band
   b  region window wander 30
   c  region pantry wander 25
   d  region lane wander 20
@@ -53,7 +52,8 @@
   !  coat_rack from 140x0
   $  trash_bin from 140x0
   %  water_cooler from 0x51
-  &  meeting_screen optional 2 wall from 58x49
+  A  bookshelf optional 2 wall
+  B  meeting_screen optional 2 wall
 
 @frame columns west:28% east:1
 
@@ -434,8 +434,8 @@
 @place r 19 16 600
 @place w 10 12 1200
 @place x 28 12 1300
-@place z 17 0 1500
 @place ! 31 7 1401
 @place $ 1 35 301
 @place % 31 32 302
-@place & 1 0 1402
+@place A 17 0 1402
+@place B 1 0 1403

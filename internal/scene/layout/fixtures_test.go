@@ -640,6 +640,9 @@ var overlapByDesign = []struct {
 	// edge of the one behind it.
 	{keyPair{"MeetingChair", "MeetingSofa"}, nil},
 	{keyPair{"MeetingSofa", "MeetingTable"}, nil},
+	// A coat rack standing in front of the wall hides the lower corner of what
+	// hangs there on a short floor.
+	{keyPair{"CoatRack", "Wall"}, &Size{5, 2}},
 }
 
 // overlapDefects is the overlapKey pairs still overlapping where they should

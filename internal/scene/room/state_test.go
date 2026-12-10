@@ -247,13 +247,16 @@ func TestNoClockMakesASteadyFloorsLightTurn(t *testing.T) {
 	}
 }
 
-// The state steps on the now it is given.
+// The state steps on the now it is given: the same passing of time, a hundred
+// days later, fades exactly the same way.
 func TestTheStateGoesByTheNowItIsGiven(t *testing.T) {
+	const shift = 100 * 24 * time.Hour
 	var a, b State
 	for i := range 400 {
 		now := t0.Add(paintFrame * time.Duration(i))
-		got := lit{a.Step(&worldtest.Office().Parts.Light, false, now.Add(time.Duration(i)*time.Hour))}
-		if want := step(&b, nobody, now); got != want {
+		got := lit{a.Step(&worldtest.Office().Parts.Light, false, now)}
+		want := lit{b.Step(&worldtest.Office().Parts.Light, false, now.Add(shift))}
+		if got != want {
 			t.Fatalf("frame %d: %+v, want %+v", i, got, want)
 		}
 	}

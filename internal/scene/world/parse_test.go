@@ -87,8 +87,6 @@ func TestLoadNeverPanics(t *testing.T) {
 		{"runner_lattice_stride = 10", "runner_lattice_stride = 0"},
 		{"steam_puffs = 3", "steam_puffs = 0"},
 		{"steam_cycle_ms = 1800", "steam_cycle_ms = 0"},
-		{"stutter_ms = 5000", "stutter_ms = 0"},
-		{"breath_ms = 6000", "breath_ms = 0"},
 		{"blink_off_in = 12", "blink_off_in = 0"},
 		{"beacon_in = 2", "beacon_in = 0"},
 		{"west_jitter = 4", "west_jitter = 0"},

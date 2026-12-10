@@ -35,7 +35,6 @@
   r  plant optional 3
   s  floor_lamp
   t  coat_rack until 108x0
-  u  notice_board band
   b  region window wander 30
   c  region pantry wander 25
   d  region lane wander 20
@@ -45,7 +44,6 @@
   h  finish doormat
   i  finish area_rug sorted 1
   !  water_cooler from 0x51
-  $  meeting_screen optional 2 wall from 58x49
   %  finish area_rug sorted from 108x44
   &  meeting_table from 108x44
   *  meeting_sofa from 108x44
@@ -53,6 +51,8 @@
   ?  meeting_chair east from 108x44
   ^  meeting_chair west from 108x44
   ~  fish_tank from 113x0
+  A  bookshelf optional 2 wall
+  B  meeting_screen optional 2 wall
 
 @frame columns west:28% east:1
 
@@ -477,11 +477,11 @@
 @place l 3 35 100
 @place o 7 35 400
 @place t 22 7 900
-@place u 5 0 1000
 @place ! 22 32 401
-@place $ 1 0 801
 @place & 14 12 402
 @place * 14 8 101
 @place + 14 16 102
 @place ? 5 12 802
 @place ^ 23 12 803
+@place A 19 0 901
+@place B 1 0 902

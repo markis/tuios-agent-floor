@@ -23,7 +23,6 @@
   j  plant_flower optional 1
   k  plant_succulent optional 1
   l  coat_rack
-  m  notice_board band
   a  region window wander 30
   b  region pantry wander 25
   c  region lane wander 20
@@ -35,6 +34,7 @@
   $  lounge_couch north sort-south from 76x0
   %  side_table from 76x0
   &  floor_lamp from 76x0
+  A  meeting_screen optional 2 wall
 
 @frame columns west:35% east:1
 
@@ -232,5 +232,5 @@
 =  ffffffffffffffffffffffff
 @place i 3 19 3
 @place l 17 2 8
-@place m 9 0 9
 @place ! 2 19 1
+@place A 1 0 9

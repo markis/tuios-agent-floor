@@ -121,9 +121,9 @@ func TestALayoutThatFailsAgainstAPackIsSetAsideAlone(t *testing.T) {
 			aside: []string{"office-lounge-25"},
 			refused: map[string]string{
 				"office-lounge": "layout office-lounge-25 does not lay out with theme office: " +
-					"with @apron, panel west's first 5 rows are the apron's, fixed: row 4 is '6' (line 135)",
+					"with @apron, panel west's first 5 rows are the apron's, fixed: row 4 is '6' (line 136)",
 				"": "layout office-lounge-25 does not lay out with theme office: " +
-					"with @apron, panel west's first 5 rows are the apron's, fixed: row 4 is '6' (line 135)",
+					"with @apron, panel west's first 5 rows are the apron's, fixed: row 4 is '6' (line 136)",
 			},
 			// Their desks' region starts on the floor's first row, which a
 			// five-row apron covers, so they load and lay out at no size.

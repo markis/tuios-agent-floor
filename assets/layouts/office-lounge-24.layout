@@ -32,6 +32,7 @@
   h  finish area_rug sorted 1
   !  pantry_counter_small from 96x0
   $  water_cooler from 60x26
+  A  bookshelf optional 2 wall
 
 @frame columns west:22% east:1
 @pieces numbered
@@ -291,3 +292,4 @@
 @place j 3 15 100
 @place ! 0 15 301
 @place $ 5 10 1
+@place A 10 0 601

@@ -26,7 +26,9 @@ func officeView() *world.View { return &worldtest.Office().Parts.View }
 // Every value the clouds take from the theme's view shows in them: a view that
 // changes one paints other clouds by day, at sunset or by night.
 func TestEveryValueOfTheViewShowsInTheClouds(t *testing.T) {
-	wall := wallAt(t, 140, 84)
+	// Wide glass on purpose: the farthest clouds must show past the nearer ones
+	// for the sky mix at depth 0 to be visible at all.
+	wall := wallAt(t, 240, 120)
 	behind := pix.RGB{R: 90, G: 140, B: 220}
 	clouds := func(view *world.View) []pix.RGB {
 		var out []pix.RGB
