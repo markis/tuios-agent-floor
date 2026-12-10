@@ -562,24 +562,24 @@ pivot = "top_left"
 # or the table, facing each other. One seat each, in the middle cushion.
 [furniture.hawk_couch_w]
 sprite = "hawk_couch_w"
-visual = [5, 20]
+visual = [5, 24]
 footprint = [5, 3]
 pivot = "top_left"
 traits = ["plant_repel"]
 seat = "hawk_side_seat"
 seats = [
-  { dx = 2, dy = 10, facing = "east" },
+  { dx = 2, dy = 12, facing = "east" },
 ]
 
 [furniture.hawk_couch_e]
 sprite = "hawk_couch_e"
-visual = [5, 20]
+visual = [5, 24]
 footprint = [5, 3]
 pivot = "top_left"
 traits = ["plant_repel"]
 seat = "hawk_side_seat"
 seats = [
-  { dx = 2, dy = 10, facing = "west" },
+  { dx = 2, dy = 12, facing = "west" },
 ]
 
 # A sitter in profile, for the lounge's facing couches.
