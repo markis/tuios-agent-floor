@@ -223,17 +223,17 @@ func orderMutations(t *testing.T) []mutation {
 	}
 	firstBackdrop, secondBackdrop := backdrop()
 	swap := func(list []Fixture) {
-		c := couchBesideTable(list)
-		s := c + 1
-		list[c], list[s] = list[s], list[c]
+		ci := couchBesideTable(list)
+		s := ci + 1
+		list[ci], list[s] = list[s], list[ci]
 	}
 	// overlapping moves the side table onto the couch, on its row and tie.
 	overlapping := func(list []Fixture) {
-		c := couchBesideTable(list)
-		s := c + 1
-		couch := list[c].Visual
+		ci := couchBesideTable(list)
+		s := ci + 1
+		couch := list[ci].Visual
 		list[s].Visual = Bounds{couch.X + 2, couch.Y + 1, list[s].Visual.W, list[s].Visual.H}
-		list[s].SortRow, list[s].Tie = list[c].SortRow, list[c].Tie
+		list[s].SortRow, list[s].Tie = list[ci].SortRow, list[ci].Tie
 	}
 	backdrops := func(list []Fixture) {
 		list[firstBackdrop], list[secondBackdrop] = list[secondBackdrop], list[firstBackdrop]
@@ -288,8 +288,8 @@ func sceneMutations(t *testing.T) []mutation {
 		{name: "the routing graph alone", part: "routing graph", mutate: func(s *Scene) { s.Walkable = sameOpenOtherRouted(s.Walkable) }},
 		{name: "a fixture removed", part: "fixture 3", count: 2, mutate: func(s *Scene) { s.built = slices.Delete(s.Fixtures(), 3, 4) }},
 		{name: "a fixture added", part: fmt.Sprintf("extra fixture %d", n), count: 2, mutate: func(s *Scene) {
-			fs := s.Fixtures()
-			s.built = append(fs, fs[len(fs)-1])
+			fixtures := s.Fixtures()
+			s.built = slices.Concat(fixtures, fixtures[len(fixtures)-1:])
 		}},
 	}
 }

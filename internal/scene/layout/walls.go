@@ -306,7 +306,7 @@ func deriveRoomWalls(rooms []MeetingRoom, pantry *Bounds) ([]WallSegment, []Door
 		if belowMeeting || belowPantry {
 			requests = append(requests, wallRequest{run: southOf(b)})
 		}
-		if i > 0 && stacked(rooms[i-1].Bounds, b) {
+		if i > 0 && stacked(rooms[i-1].Bounds, b) { //nolint:gosec // i > 0 guards rooms[i-1]
 			// Meeting to meeting: solid, no door.
 			requests = append(requests, wallRequest{run: northOf(b)})
 		}

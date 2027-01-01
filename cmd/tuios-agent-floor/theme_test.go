@@ -57,7 +57,7 @@ func TestAnOldThemeNameIsAnOfficeVariant(t *testing.T) {
 // A theme and one of its variants are chosen in one word, "<theme>/<variant>", by the flag or the
 // config: the theme is the one loaded, and the variant the colors it is drawn in. A theme alone is
 // drawn in its first variant, and with neither the flag nor the config naming one, hawkthorne is.
-func TestAThemeAndVariantAreChosenTogether(t *testing.T) {
+func TestAThemeAndVariantAreChosenTogether(t *testing.T) { //nolint:gocyclo // one table of cases
 	w := worldtest.Office()
 	for _, tc := range []struct {
 		config string
@@ -151,7 +151,8 @@ func TestAnUnknownVariantWarns(t *testing.T) {
 			}
 		}
 		o := options0(t, withConfig(t, "theme = \""+name+"\"\n"))
-		if len(o.warnings) != 1 || !strings.Contains(o.warnings[0], "unknown theme \""+name+"\"") || o.theme != (config.Theme{Name: "hawkthorne"}) {
+		warned := len(o.warnings) == 1 && strings.Contains(o.warnings[0], "unknown theme \""+name+"\"")
+		if !warned || o.theme != (config.Theme{Name: "hawkthorne"}) {
 			t.Errorf("theme = %q: %+v, warnings %q; want the office, and a warning", name, o.theme, o.warnings)
 		}
 	}
